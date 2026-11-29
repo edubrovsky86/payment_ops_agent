@@ -64,10 +64,25 @@ export class SepaSimRail implements Rail, DeliversDue {
   private _deliverNow(): void {
     const now = this._clock.now().getTime()
     const due = this._scheduled.filter((scheduled) => scheduled.dueAt <= now).sort((a, b) => a.dueAt - b.dueAt)
+    const errors: unknown[] = []
     for (const scheduled of due) {
-      for (const listener of this._listeners) listener(scheduled.event)
-      this._scheduled = this._scheduled.filter((candidate) => candidate !== scheduled)
+      const failures = this._notify(scheduled.event)
+      if (failures.length === 0) this._scheduled = this._scheduled.filter((candidate) => candidate !== scheduled)
+      errors.push(...failures)
     }
+    if (errors.length > 0) throw new AggregateError(errors, 'Some rail event listeners failed')
+  }
+
+  private _notify(event: RailEvent): unknown[] {
+    const failures: unknown[] = []
+    for (const listener of this._listeners) {
+      try {
+        listener(event)
+      } catch (error) {
+        failures.push(error)
+      }
+    }
+    return failures
   }
 
   private _schedule(

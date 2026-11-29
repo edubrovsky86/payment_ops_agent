@@ -112,11 +112,34 @@ describe('SepaSimRail', () => {
       await rail.submit(instructionTo('p1', OK_ACCOUNT))
       clock.advance(ADVANCE_PAST_ALL_MS)
 
-      await expect(rail.deliverDue()).rejects.toThrow('db down')
+      await expect(rail.deliverDue()).rejects.toBeInstanceOf(AggregateError)
       fail = false
       await rail.deliverDue()
 
       expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railSettled'])
+    })
+  })
+
+  describe('deliverDue with a poison event', () => {
+    it('still delivers the other payments, then rejects with an AggregateError and retries the failed one', async () => {
+      const clock = new MockClock()
+      const rail = new SepaSimRail({ clock, scenario: contractScenario })
+      const delivered: string[] = []
+      let failP1 = true
+      rail.subscribe((event) => {
+        if (failP1 && event.paymentId === paymentIdSchema.parse('p1')) throw new Error('poison')
+        delivered.push(event.id)
+      })
+      await rail.submit(instructionTo('p1', OK_ACCOUNT))
+      await rail.submit(instructionTo('p2', OK_ACCOUNT))
+      clock.advance(ADVANCE_PAST_ALL_MS)
+
+      await expect(rail.deliverDue()).rejects.toBeInstanceOf(AggregateError)
+      expect(delivered).toStrictEqual(['p2:accepted', 'p2:settled'])
+
+      failP1 = false
+      await rail.deliverDue()
+      expect(delivered).toStrictEqual(['p2:accepted', 'p2:settled', 'p1:accepted', 'p1:settled'])
     })
   })
 
