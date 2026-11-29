@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { normalizeName } from '../normalize'
+import { normalizeName, sortTokens } from '../normalize'
 
 describe('normalizeName', () => {
   describe.each([
@@ -10,9 +10,19 @@ describe('normalizeName', () => {
     ['legal suffix GmbH', 'Müller & Söhne GmbH', 'muller sohne'],
     ['extra whitespace', '  Blue   Lotus ', 'blue lotus'],
     ['a name that is only a suffix', 'Ltd', 'ltd'],
+    ['only suffixes', 'Co Ltd', 'co ltd'],
+    ['empty input', '', ''],
+    ['punctuation only', '...', ''],
+    ['non-decomposable characters', 'Søren Straße', 'søren straße'],
   ])('with %s', (_label, input, expected) => {
     it('normalizes', () => {
       expect(normalizeName(input)).toBe(expected)
     })
+  })
+})
+
+describe('sortTokens', () => {
+  it('orders words alphabetically', () => {
+    expect(sortTokens('petrov ivan sergeyevich')).toBe('ivan petrov sergeyevich')
   })
 })

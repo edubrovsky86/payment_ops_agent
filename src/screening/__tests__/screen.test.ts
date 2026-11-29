@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { MatchBasis, PartyRole, SANCTIONS_MATCH_THRESHOLD } from '../constants'
+import { MAX_COMPARED_NAME_LENGTH, MatchBasis, PartyRole, SANCTIONS_MATCH_THRESHOLD } from '../constants'
 import { SAMPLE_SANCTIONS_LIST } from '../sample-list'
 import { nameSimilarity, screenPayment } from '../screen'
 import type { Party } from '../../types/evidence'
@@ -101,6 +101,36 @@ describe('screenPayment', () => {
     })
   })
 
+  describe('when the debtor wallet address is listed', () => {
+    it('matches on the debtor', () => {
+      const result = screenPayment(payment({ account: '0xA0B1C2D3E4F5061728394A5B6C7D8E9F0A1B2C3D' }, {}))
+      expect(result).toMatchObject({
+        party: PartyRole.Debtor,
+        basis: MatchBasis.WalletAddress,
+        entry: { id: 'SAMPLE-1008' },
+      })
+    })
+  })
+
+  describe('when a name is just under the threshold', () => {
+    it('is cleared', () => {
+      expect(nameSimilarity('Viktor Morgan', 'Viktor Andreyevich Morozov')).toBeLessThan(SANCTIONS_MATCH_THRESHOLD)
+      expect(nameSimilarity('Viktor Morgan', 'Viktor Andreyevich Morozov')).toBeGreaterThan(0.8)
+      const [viktor] = SAMPLE_SANCTIONS_LIST
+      expect(
+        screenPayment(payment({ name: 'Viktor Morgan' }, {}), viktor ? [{ ...viktor, aliases: [] }] : []),
+      ).toStrictEqual({
+        type: 'screeningClear',
+      })
+    })
+  })
+
+  describe('when a name is in a non-Latin script', () => {
+    it('is not transliterated, so it does not match (known limit)', () => {
+      expect(screenPayment(payment({ name: 'Виктор Андреевич Морозов' }, {}))).toStrictEqual({ type: 'screeningClear' })
+    })
+  })
+
   describe('with a custom list', () => {
     it('screens against that list only', () => {
       expect(screenPayment(payment({ name: 'Viktor Morozov' }, {}), [])).toStrictEqual({ type: 'screeningClear' })
@@ -109,13 +139,32 @@ describe('screenPayment', () => {
 })
 
 describe('nameSimilarity', () => {
+  describe('when a name is empty after normalization', () => {
+    it('is 0, even against itself', () => {
+      expect(nameSimilarity('...', '---')).toBe(0)
+      expect(nameSimilarity('', '')).toBe(0)
+      expect(nameSimilarity('Ltd.', '!!!')).toBe(0)
+    })
+  })
+
+  describe('when names are very long', () => {
+    it('compares only a bounded prefix, in bounded time', () => {
+      const long = 'a'.repeat(MAX_COMPARED_NAME_LENGTH * 500)
+      const other = 'b'.repeat(MAX_COMPARED_NAME_LENGTH * 500)
+      const start = performance.now()
+      expect(nameSimilarity(long, other)).toBe(0)
+      expect(nameSimilarity(long, long + 'zzz')).toBe(1)
+      expect(performance.now() - start).toBeLessThan(500)
+    })
+  })
+
   describe('properties', () => {
     it('is symmetric', () => {
       fc.assert(fc.property(fc.string(), fc.string(), (a, b) => nameSimilarity(a, b) === nameSimilarity(b, a)))
     })
 
     it('is 1 for a name and itself', () => {
-      fc.assert(fc.property(fc.string(), (name) => nameSimilarity(name, name) === 1))
+      fc.assert(fc.property(fc.stringMatching(/^[a-z]{1,20}$/), (name) => nameSimilarity(name, name) === 1))
     })
 
     it('ignores case, accents and a legal suffix', () => {

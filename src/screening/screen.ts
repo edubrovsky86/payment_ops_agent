@@ -1,4 +1,10 @@
-import { EXACT_MATCH_SCORE, MatchBasis, PartyRole, SANCTIONS_MATCH_THRESHOLD } from './constants'
+import {
+  EXACT_MATCH_SCORE,
+  MAX_COMPARED_NAME_LENGTH,
+  MatchBasis,
+  PartyRole,
+  SANCTIONS_MATCH_THRESHOLD,
+} from './constants'
 import { jaroWinkler } from './jaro-winkler'
 import { normalizeName, sortTokens } from './normalize'
 import { SAMPLE_SANCTIONS_LIST } from './sample-list'
@@ -31,10 +37,15 @@ export function screenPayment(
   )
 }
 
-/** Similarity of two names after normalization, ignoring word order. Symmetric, from 0 to 1. */
+/**
+ * Similarity of two names after normalization, ignoring word order. Symmetric, from 0 to 1.
+ * Names are compared up to `MAX_COMPARED_NAME_LENGTH` characters. A name with nothing left after
+ * normalization (empty or punctuation only) is similar to nothing, so 0.
+ */
 export function nameSimilarity(a: string, b: string): number {
-  const normalizedA = normalizeName(a)
-  const normalizedB = normalizeName(b)
+  const normalizedA = normalizeName(a).slice(0, MAX_COMPARED_NAME_LENGTH)
+  const normalizedB = normalizeName(b).slice(0, MAX_COMPARED_NAME_LENGTH)
+  if (normalizedA.length === 0 || normalizedB.length === 0) return 0
   return Math.max(jaroWinkler(normalizedA, normalizedB), jaroWinkler(sortTokens(normalizedA), sortTokens(normalizedB)))
 }
 
@@ -43,6 +54,7 @@ function screenParty(party: Party, role: PartyRole, list: readonly SanctionsEntr
 }
 
 function matchWallet(party: Party, role: PartyRole, entry: SanctionsEntry): ScreeningMatch[] {
+  // Case-insensitive: right for hex (EVM) addresses; for case-sensitive formats it can only add false positives.
   const account = party.account.trim().toLowerCase()
   const listed = entry.walletAddresses.find((address) => address.toLowerCase() === account)
   if (listed === undefined) return []
