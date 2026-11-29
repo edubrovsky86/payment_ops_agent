@@ -112,25 +112,46 @@ export class CaseRepository {
 
   /**
    * Changes the status when the case is still in `change.from` (and still held by `change.lockedBy`), and
-   * releases the lease. Of two writers that read the same status, one applies and the other gets `false`.
+   * releases the lease. A customer reply or a human proposal restarts the count of attempts. Of two writers that read the same status, one applies and the other gets `false`.
    * @returns whether the change applied; `false` means the case moved on or the lease was lost: stop without writing
    * @throws InvalidCaseTransitionError when the change is not in the transition table
-   * @throws ValidationError when the case leaves `processing` without `lockedBy`
+   * @throws ValidationError when the case leaves `processing` without `lockedBy`, or another status has one
    */
   public async transition(change: CaseStatusChange): Promise<boolean> {
     assertTransition(change.from, change.to)
-    if (change.from === CaseStatus.Processing && change.lockedBy === undefined) {
-      throw new ValidationError('Leaving processing needs the case processor that holds the lease')
-    }
+    checkLease(change)
     let query = this._db
       .updateTable('cases')
-      .set({ status: change.to, locked_by: null, lock_expires_at: null, updated_at: sql<Date>`now()` })
+      .set({
+        status: change.to,
+        locked_by: null,
+        lock_expires_at: null,
+        updated_at: sql<Date>`now()`,
+        ...(restartsAttempts(change) ? { attempts: 0 } : {}),
+      })
       .where('id', '=', change.caseId)
       .where('status', '=', change.from)
     if (change.lockedBy !== undefined) query = query.where('locked_by', '=', change.lockedBy)
     const result = await query.executeTakeFirst()
     return result.numUpdatedRows > 0n
   }
+}
+
+function checkLease(change: CaseStatusChange): void {
+  if (change.from === CaseStatus.Processing && change.lockedBy === undefined) {
+    throw new ValidationError('Leaving processing needs the case processor that holds the lease')
+  }
+  if (change.from !== CaseStatus.Processing && change.lockedBy !== undefined) {
+    throw new ValidationError('Only a processing case has a lease')
+  }
+}
+
+/** `attempts` counts claims since the last human or customer step, so these two changes start it again. */
+function restartsAttempts(change: CaseStatusChange): boolean {
+  return (
+    (change.from === CaseStatus.AwaitingInfo && change.to === CaseStatus.New) ||
+    (change.from === CaseStatus.Escalated && change.to === CaseStatus.NeedsReview)
+  )
 }
 
 function toRecord(row: Selectable<Cases>): CaseRecord {

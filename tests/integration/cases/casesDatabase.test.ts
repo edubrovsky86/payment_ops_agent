@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 import { sql } from 'kysely'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -29,10 +30,16 @@ const AMOUNT = 10_000n
 /** More than the pool's 10 connections. */
 const PARALLEL_CALLS = 25
 const LEASE_MS = 60_000
+const KNOWN_CREDITOR = 'DE-KNOWN'
 const WORKER_A = 'worker-a'
 const WORKER_B = 'worker-b'
 const OPENED_AT = new Date('2026-03-10T12:00:00.000Z')
 const SECOND_ATTEMPT = 2
+const OLD_PAYMENT_AGE_MS = 400 * 86_400_000
+const MINUTE_MS = 60_000
+const RECENT_LIMIT = 20
+const OTHER_PAYMENTS = 25
+const LOCK_HOLD_MS = 100
 const UNIQUE_VIOLATION = '23505'
 
 interface Setup {
@@ -45,6 +52,7 @@ interface Setup {
 interface NewPayment {
   readonly status?: PaymentStatus
   readonly creditorName?: string
+  readonly creditorAccount?: string
   readonly reasonCode?: SepaReasonCode
   readonly createdAt?: Date
   readonly settledAt?: Date
@@ -73,7 +81,10 @@ async function insertPayment(db: Database, options: NewPayment = {}): Promise<Pa
       currency: 'EUR',
       debit_account_id: CUSTOMER,
       debtor: { name: 'Acme GmbH', account: 'DE00000000000000000099' },
-      creditor: { name: options.creditorName ?? 'Hans Becker', account: 'FR1420041010050500013M02606' },
+      creditor: {
+        name: options.creditorName ?? 'Hans Becker',
+        account: options.creditorAccount ?? 'FR1420041010050500013M02606',
+      },
       remittance_text: 'Invoice 42',
       created_at: options.createdAt ?? OPENED_AT,
       settled_at: options.settledAt ?? null,
@@ -165,6 +176,35 @@ describe('CaseOpenerRepository', () => {
       const record = await setupResult.cases.findCase(caseId)
       expect([record?.status, record?.route]).toStrictEqual([CaseStatus.Escalated, CaseRoute.Compliance])
       expect(await setupResult.cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })).toBeUndefined()
+      expect((await setupResult.audit.listForCase(caseId)).map((entry) => entry.event)).toStrictEqual([
+        'case_opened',
+        'case_escalated',
+      ])
+    })
+
+    it('includes the recent payments and every settled payment to the same creditor account', async () => {
+      const { db, opener, cases } = await setup()
+      const known = await insertPayment(db, {
+        status: PaymentStatus.Settled,
+        creditorAccount: KNOWN_CREDITOR,
+        createdAt: new Date(OPENED_AT.getTime() - OLD_PAYMENT_AGE_MS),
+      })
+      const others: PaymentId[] = []
+      for (let minute = 1; minute <= OTHER_PAYMENTS; minute += 1) {
+        others.push(
+          await insertPayment(db, {
+            status: PaymentStatus.Settled,
+            creditorAccount: `DE-OTHER-${minute}`,
+            createdAt: new Date(OPENED_AT.getTime() - minute * MINUTE_MS),
+          }),
+        )
+      }
+      const paymentId = await insertPayment(db, { creditorAccount: KNOWN_CREDITOR })
+
+      const { caseId } = await opener.openCase(paymentId)
+
+      const prior = (await cases.findCase(caseId))?.evidence.priorPayments.map((payment) => payment.id)
+      expect(prior).toStrictEqual([...others.slice(0, RECENT_LIMIT), known])
     })
 
     it('routes a failure no rule covers to the agent', async () => {
@@ -235,7 +275,58 @@ describe('CaseRepository', () => {
     })
   })
 
+  describe('claimNext while another transaction holds the row', () => {
+    it('skips the locked case at once instead of waiting', async () => {
+      const setupResult = await setup()
+      const caseId = await openCase(setupResult)
+
+      const claim = await setupResult.db.transaction().execute(async (trx) => {
+        await trx.selectFrom('cases').select('id').where('id', '=', caseId).forUpdate().execute()
+        return setupResult.cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })
+      })
+
+      expect(claim).toBeUndefined()
+      expect(await setupResult.cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })).toMatchObject({ caseId })
+    })
+  })
+
   describe('transition', () => {
+    it('rejects a writer that waited for a lock the winner held while changing the status', async () => {
+      const setupResult = await setup()
+      const caseId = await openCase(setupResult)
+      await setupResult.cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })
+      const change = { caseId, from: CaseStatus.Processing, lockedBy: WORKER_A }
+
+      const stale = await setupResult.db.transaction().execute(async (trx) => {
+        const winner = await new CaseRepository(trx).transition({ ...change, to: CaseStatus.NeedsReview })
+        const loser = setupResult.cases.transition({ ...change, to: CaseStatus.Escalated })
+        await sleep(LOCK_HOLD_MS)
+        return { winner, loser }
+      })
+
+      expect([stale.winner, await stale.loser]).toStrictEqual([true, false])
+      expect((await setupResult.cases.findCase(caseId))?.status).toBe(CaseStatus.NeedsReview)
+    })
+
+    it('restarts the attempts after a customer reply and after a human proposal', async () => {
+      const setupResult = await setup()
+      const caseId = await openCase(setupResult)
+      const { cases } = setupResult
+      await cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })
+      await cases.transition({ caseId, from: CaseStatus.Processing, to: CaseStatus.NeedsReview, lockedBy: WORKER_A })
+      await cases.transition({ caseId, from: CaseStatus.NeedsReview, to: CaseStatus.AwaitingInfo })
+      expect((await cases.findCase(caseId))?.attempts).toBe(1)
+
+      await cases.transition({ caseId, from: CaseStatus.AwaitingInfo, to: CaseStatus.New })
+      const afterReply = (await cases.findCase(caseId))?.attempts
+      await cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })
+      await cases.transition({ caseId, from: CaseStatus.Processing, to: CaseStatus.Escalated, lockedBy: WORKER_A })
+      const beforeHuman = (await cases.findCase(caseId))?.attempts
+      await cases.transition({ caseId, from: CaseStatus.Escalated, to: CaseStatus.NeedsReview })
+
+      expect([afterReply, beforeHuman, (await cases.findCase(caseId))?.attempts]).toStrictEqual([0, 1, 0])
+    })
+
     it('lets one of two writers that read the same status win, and clears the lease', async () => {
       const setupResult = await setup()
       const caseId = await openCase(setupResult)
@@ -289,6 +380,14 @@ describe('CaseRepository', () => {
       ).rejects.toThrow(InvalidCaseTransitionError)
       await expect(
         setupResult.cases.transition({ caseId, from: CaseStatus.Processing, to: CaseStatus.Escalated }),
+      ).rejects.toThrow(ValidationError)
+      await expect(
+        setupResult.cases.transition({
+          caseId,
+          from: CaseStatus.Escalated,
+          to: CaseStatus.NeedsReview,
+          lockedBy: WORKER_A,
+        }),
       ).rejects.toThrow(ValidationError)
     })
   })
@@ -371,6 +470,7 @@ describe('case tables', () => {
         'append-only',
       )
       await expect(setupResult.db.deleteFrom('audit_log').execute()).rejects.toThrow('append-only')
+      await expect(sql`TRUNCATE audit_log`.execute(setupResult.db)).rejects.toThrow('append-only')
       expect(await setupResult.audit.listForCase(caseId)).toHaveLength(2)
     })
   })

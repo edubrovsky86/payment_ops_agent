@@ -1,3 +1,4 @@
+import { sql } from 'kysely'
 import { z } from 'zod'
 
 import { NotFoundError } from '../errors'
@@ -9,14 +10,14 @@ import { reasonCodeSchema } from '../rails/reasonCodes'
 import { accountIdSchema, paymentIdSchema, railEventIdSchema } from '../types/entityIds'
 import { currencySchema, toMinorUnits } from '../types/money'
 
-import type { Selectable } from 'kysely'
+import type { SelectQueryBuilder, Selectable } from 'kysely'
 import type { Database } from '../db'
-import type { PaymentEvents, Payments } from '../db/schema'
+import type { DB, PaymentEvents, Payments } from '../db/schema'
 import type { CaseId, PaymentId } from '../types/entityIds'
 import type { Payment, PaymentEvent } from '../types/payment'
 import type { CaseSource } from './caseDraft'
 
-/** More history than a reviewer or the agent reads, and few enough to keep the bundle small. */
+/** The most recent payments of the account kept in the bundle: enough history to read, few enough to stay small. */
 const PRIOR_PAYMENTS_LIMIT = 20
 
 const paymentStatusSchema = z.enum(PaymentStatus)
@@ -47,15 +48,7 @@ export class CaseEvidenceRepository {
         .select(['id', 'name', 'currency'])
         .where('id', '=', row.debit_account_id)
         .executeTakeFirstOrThrow(),
-      this._db
-        .selectFrom('payments')
-        .selectAll()
-        .where('debit_account_id', '=', row.debit_account_id)
-        .where('id', '<>', paymentId)
-        .where('created_at', '<=', row.created_at)
-        .orderBy('created_at', 'desc')
-        .limit(PRIOR_PAYMENTS_LIMIT)
-        .execute(),
+      this._loadPriorPayments(row),
     ])
     return {
       caseId,
@@ -69,6 +62,35 @@ export class CaseEvidenceRepository {
       priorPayments: prior.map(toPayment),
     }
   }
+
+  /**
+   * The most recent payments of the debited account, plus every settled payment of that account to the same
+   * creditor account whatever its age, so a recent-only window cannot make a known beneficiary look new.
+   */
+  private async _loadPriorPayments(row: Selectable<Payments>): Promise<Selectable<Payments>[]> {
+    const sameAccount = (): SelectQueryBuilder<DB, 'payments', object> =>
+      this._db
+        .selectFrom('payments')
+        .where('debit_account_id', '=', row.debit_account_id)
+        .where('id', '<>', row.id)
+        .where('created_at', '<=', row.created_at)
+    const [recent, sameBeneficiary] = await Promise.all([
+      sameAccount().selectAll().orderBy('created_at', 'desc').orderBy('id').limit(PRIOR_PAYMENTS_LIMIT).execute(),
+      sameAccount()
+        .selectAll()
+        .where('status', '=', PaymentStatus.Settled)
+        .where(sql<boolean>`creditor ->> 'account' = ${partySchema.parse(row.creditor).account}`)
+        .orderBy('created_at', 'desc')
+        .orderBy('id')
+        .execute(),
+    ])
+    const byId = new Map([...recent, ...sameBeneficiary].map((payment) => [payment.id, payment]))
+    return [...byId.values()].sort(newestFirst)
+  }
+}
+
+function newestFirst(a: Selectable<Payments>, b: Selectable<Payments>): number {
+  return b.created_at.getTime() - a.created_at.getTime() || a.id.localeCompare(b.id)
 }
 
 function toPayment(row: Selectable<Payments>): Payment {

@@ -197,7 +197,7 @@ The `cases` table is the work queue. No separate job system. The failure handler
 | `escalated` | No open proposal. A human creates the next one |
 | `closed` | Fix posted. Terminal |
 
-`approved`, `rejected` and `superseded` are proposal statuses, not case statuses. Overview counts cases by the six statuses above.
+`approved`, `rejected` and `superseded` are proposal statuses, not case statuses. Overview counts cases by the six statuses above. A compliance case is created directly in `escalated` (creation, not a transition), and `attempts` counts claims since the last human or customer step.
 
 Transitions (a pure state machine in `src/cases/`; each change is a conditional `UPDATE`, see below):
 

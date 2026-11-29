@@ -12,13 +12,16 @@ export const auditQuerySchema = z.object({
 })
 export type AuditQuery = z.infer<typeof auditQuerySchema>
 
-/** One gateway decision, allowed or blocked. */
+/** One audit entry: a gateway decision, allowed or blocked, or a case event such as `case_opened`. */
 export const auditRowSchema = z.object({
   id: z.string().min(1),
   at: isoDateSchema,
   caseId: caseIdSchema.nullable(),
   reference: z.string().nullable(),
-  action: z.enum(FixAction),
+  /** What happened, for example `case_opened` or a gateway check. */
+  event: z.string().min(1),
+  /** The fix the entry is about. Null for events that are not about a fix. */
+  action: z.enum(FixAction).nullable(),
   decision: z.enum(AuditDecision),
   reason: z.string().min(1),
 })

@@ -7,6 +7,7 @@ import { describeOpening, draftCase } from './caseDraft'
 import { withTransaction } from '../db'
 import { UnreachableError } from '../errors'
 import { AuditDecision } from '../types/auditDecision'
+import { CaseStatus } from '../types/caseStatus'
 import { caseIdSchema } from '../types/entityIds'
 
 import type { Database } from '../db'
@@ -17,6 +18,9 @@ import type { CaseOpener, OpenedCase } from './caseOpener'
 /** Actor and event of the audit entry written when a case is opened. */
 const OPEN_ACTOR = 'system'
 const OPEN_EVENT = 'case_opened'
+/** A case that screening or the reason code sends to compliance is created `escalated`. */
+const ESCALATED_EVENT = 'case_escalated'
+const ESCALATED_REASON = 'Compliance route: no proposal is made, a compliance reviewer decides'
 
 /**
  * Opens cases in Postgres. The evidence bundle is built from the payments tables, screening and the reason code
@@ -39,13 +43,23 @@ export class CaseOpenerRepository implements CaseOpener {
       const cases = new CaseRepository(trx)
       const insertedId = await cases.insert(paymentId, draft)
       if (insertedId === undefined) return existingCase(cases, paymentId)
-      await new AuditLogRepository(trx).record({
+      const audit = new AuditLogRepository(trx)
+      await audit.record({
         caseId: insertedId,
         actor: OPEN_ACTOR,
         event: OPEN_EVENT,
         decision: AuditDecision.Allowed,
         reason: describeOpening(draft.evidence.route),
       })
+      if (draft.status === CaseStatus.Escalated) {
+        await audit.record({
+          caseId: insertedId,
+          actor: OPEN_ACTOR,
+          event: ESCALATED_EVENT,
+          decision: AuditDecision.Allowed,
+          reason: ESCALATED_REASON,
+        })
+      }
       return { caseId: insertedId, created: true }
     })
   }

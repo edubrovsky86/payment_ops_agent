@@ -10,7 +10,7 @@ export interface CaseRecord {
   readonly status: CaseStatus
   readonly route: CaseRoute
   readonly evidence: EvidenceBundle
-  /** Claims so far, counting each reclaim after an expired lease. */
+  /** Claims since the last human or customer step, counting each reclaim after an expired lease. */
   readonly attempts: number
   /** The case processor that holds the lease. Absent unless the case is `processing`. */
   readonly lockedBy?: string
