@@ -1,18 +1,30 @@
-import {
-  ALLOWED_ACTIONS_BY_ROUTE,
-  ApprovalsRequired,
-  BlockCode,
-  DUAL_APPROVAL_AMOUNT,
-  IMMUTABLE_RESEND_PARAMS,
-  MAX_RESEND_AMOUNT,
-  MAX_RETURN_AMOUNT,
-} from './constants'
+import { ApprovalsRequired, BlockCode } from './policyDecision'
 import { CaseRoute, FixAction, PaymentStatus, ProposalSource, Role } from '../../types/constants'
 import { CURRENCY_SCALE } from '../../types/money'
-import type { ApprovalCheck, ApprovalRequest, PolicyActor, PolicyBlocked, PolicyDecision, PolicyRequest } from './types'
+import type { ApprovalCheck, PolicyBlocked, PolicyDecision } from './policyDecision'
+import type { ApprovalRequest, PolicyActor, PolicyRequest } from './policyRequest'
 import type { EvidenceBundle } from '../../types/evidence'
 import type { Currency } from '../../types/money'
 import type { Proposal } from '../../types/proposal'
+
+/** Largest `return_to_sender`, in major units of the payment currency. Returns send money back where it came from, which is low risk. Above this the proposal is blocked and the case is escalated. */
+export const MAX_RETURN_AMOUNT = 100_000n
+
+/** Largest `resend_corrected`, in major units of the payment currency. A resend sends money to new details, the riskier direction, so the limit is lower. */
+export const MAX_RESEND_AMOUNT = 25_000n
+
+/** At or above this amount, in major units of the payment currency, a money-moving fix needs two approvals. */
+export const DUAL_APPROVAL_AMOUNT = 10_000n
+
+/** Fixes each route allows (docs/domain.md, Fix actions). Screening sends sanctions matches to `compliance`, where real sanctions handling is out of scope. */
+const ALLOWED_ACTIONS_BY_ROUTE: Readonly<Record<CaseRoute, readonly FixAction[]>> = {
+  [CaseRoute.Rules]: [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo],
+  [CaseRoute.Agent]: [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo, FixAction.Escalate],
+  [CaseRoute.Compliance]: [FixAction.ReturnToSender, FixAction.RequestInfo],
+}
+
+/** Resend parameters that would change what is sent. A resend keeps the original amount and currency (no foreign exchange). */
+const IMMUTABLE_RESEND_PARAMS: readonly string[] = ['amount', 'currency']
 
 type ResendProposal = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>
 

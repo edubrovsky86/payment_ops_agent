@@ -1,8 +1,14 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { ApprovalsRequired, BlockCode, DUAL_APPROVAL_AMOUNT, MAX_RESEND_AMOUNT, MAX_RETURN_AMOUNT } from '../constants'
-import { evaluateApproval, evaluateProposal } from '../policy'
+import {
+  DUAL_APPROVAL_AMOUNT,
+  MAX_RESEND_AMOUNT,
+  MAX_RETURN_AMOUNT,
+  evaluateApproval,
+  evaluateProposal,
+} from '../evaluatePolicy'
+import { ApprovalsRequired, BlockCode } from '../policyDecision'
 import {
   CaseRoute,
   Confidence,
@@ -15,7 +21,7 @@ import {
 import { evidenceBundleSchema } from '../../../types/evidence'
 import { CURRENCY_SCALE, Currency } from '../../../types/money'
 import { proposalSchema } from '../../../types/proposal'
-import type { PolicyActor, SystemActor, UserActor } from '../types'
+import type { PolicyActor, SystemActor, UserActor } from '../policyRequest'
 import type { EvidenceBundle } from '../../../types/evidence'
 import type { Proposal } from '../../../types/proposal'
 
