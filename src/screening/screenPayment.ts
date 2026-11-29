@@ -1,15 +1,14 @@
-import {
-  EXACT_MATCH_SCORE,
-  MAX_COMPARED_NAME_LENGTH,
-  MatchBasis,
-  PartyRole,
-  SANCTIONS_MATCH_THRESHOLD,
-} from './constants'
-import { jaroWinkler } from './jaro-winkler'
-import { normalizeName, sortTokens } from './normalize'
-import { SAMPLE_SANCTIONS_LIST } from './sample-list'
+import { EXACT_MATCH_SCORE, jaroWinkler } from './jaroWinkler'
+import { normalizeName, sortTokens } from './normalizeName'
+import { SAMPLE_SANCTIONS_LIST } from './sampleSanctionsList'
+import { SANCTIONS_MATCH_THRESHOLD } from './sanctionsMatchThreshold'
+import { MatchBasis, PartyRole } from './screeningResult'
 import type { Party } from '../types/evidence'
-import type { SanctionsEntry, ScreeningClear, ScreeningMatch, ScreeningResult } from './types'
+import type { SanctionsEntry } from './sanctionsEntry'
+import type { ScreeningClear, ScreeningMatch, ScreeningResult } from './screeningResult'
+
+/** Longest normalized name compared, in characters. Bounds the quadratic cost of a match on hostile input. */
+export const MAX_COMPARED_NAME_LENGTH = 200
 
 /** The two parties of a payment. */
 export interface ScreenedPayment {

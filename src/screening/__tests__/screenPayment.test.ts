@@ -1,9 +1,10 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { MAX_COMPARED_NAME_LENGTH, MatchBasis, PartyRole, SANCTIONS_MATCH_THRESHOLD } from '../constants'
-import { SAMPLE_SANCTIONS_LIST } from '../sample-list'
-import { nameSimilarity, screenPayment } from '../screen'
+import { SAMPLE_SANCTIONS_LIST } from '../sampleSanctionsList'
+import { SANCTIONS_MATCH_THRESHOLD } from '../sanctionsMatchThreshold'
+import { MAX_COMPARED_NAME_LENGTH, nameSimilarity, screenPayment } from '../screenPayment'
+import { MatchBasis, PartyRole } from '../screeningResult'
 import type { Party } from '../../types/evidence'
 
 const IBAN = 'DE89370400440532013000'

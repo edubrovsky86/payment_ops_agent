@@ -1,14 +1,18 @@
-import type { MatchBasis, PartyRole, SanctionsEntryKind } from './constants'
+import type { SanctionsEntry } from './sanctionsEntry'
 
-/** One entry of a sanctions or risk list: a listed name, its aliases and any known wallet addresses. */
-export interface SanctionsEntry {
-  readonly id: string
-  readonly name: string
-  readonly aliases: readonly string[]
-  readonly kind: SanctionsEntryKind
-  readonly program: string
-  readonly walletAddresses: readonly string[]
-}
+/** Which side of the payment a screened party is. */
+export const PartyRole = {
+  Debtor: 'debtor',
+  Creditor: 'creditor',
+} as const
+export type PartyRole = (typeof PartyRole)[keyof typeof PartyRole]
+
+/** What a party was matched on. */
+export const MatchBasis = {
+  Name: 'name',
+  WalletAddress: 'walletAddress',
+} as const
+export type MatchBasis = (typeof MatchBasis)[keyof typeof MatchBasis]
 
 /** A party of the payment matched a list entry. `matchedOn` is the listed name, alias or address that matched. */
 export interface ScreeningMatch {

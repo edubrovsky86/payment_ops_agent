@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { normalizeName, sortTokens } from '../normalize'
+import { normalizeName, sortTokens } from '../normalizeName'
 
 describe('normalizeName', () => {
   describe.each([

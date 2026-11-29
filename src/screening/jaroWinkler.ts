@@ -1,4 +1,14 @@
-import { EXACT_MATCH_SCORE, WINKLER_BOOST_THRESHOLD, WINKLER_MAX_PREFIX, WINKLER_PREFIX_SCALE } from './constants'
+/** Jaro similarity below which the Winkler prefix bonus is not applied (the usual Winkler cut-off). */
+const WINKLER_BOOST_THRESHOLD = 0.7
+
+/** Weight of each shared prefix character in the Winkler bonus (standard value, must stay at or below 0.25). */
+const WINKLER_PREFIX_SCALE = 0.1
+
+/** Longest common prefix that earns a Winkler bonus (standard value). */
+const WINKLER_MAX_PREFIX = 4
+
+/** Similarity of two identical strings, and the score of an exact wallet address match. */
+export const EXACT_MATCH_SCORE = 1
 
 /** Jaro-Winkler similarity of two strings, from 0 (nothing in common) to 1 (identical). Symmetric. */
 export function jaroWinkler(a: string, b: string): number {

@@ -1,5 +1,5 @@
-import { SanctionsEntryKind } from './constants'
-import type { SanctionsEntry } from './types'
+import { SanctionsEntryKind } from './sanctionsEntry'
+import type { SanctionsEntry } from './sanctionsEntry'
 
 /**
  * SAMPLE DATA, NOT A REAL SANCTIONS LIST. A small, fictional list in the shape of the public OFAC SDN list
