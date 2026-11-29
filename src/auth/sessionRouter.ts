@@ -2,12 +2,11 @@ import express from 'express'
 
 import { ValidationError } from '../errors'
 import { loginRequestSchema } from '../types'
-import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS } from './constants'
-import { requireSession } from './middleware'
-import { signSession } from './session-cookie'
+import { requireSession } from './authMiddleware'
+import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS, signSession } from './sessionCookie'
 
 import type { Router } from 'express'
-import type { AuthConfig } from './config'
+import type { AuthConfig } from './authConfig'
 
 /**
  * Routes mounted at `/api/session`. `POST` (mock login) and `DELETE` (logout) are public, `GET` needs a session.

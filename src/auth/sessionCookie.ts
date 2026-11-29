@@ -1,9 +1,17 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import { sessionSchema } from '../types'
-import { COOKIE_PART_SEPARATOR } from './constants'
 
 import type { Session } from '../types'
+
+/** Name of the cookie that carries the signed session. */
+export const SESSION_COOKIE_NAME = 'session'
+
+/** Separates the payload from the signature inside the cookie value. */
+const COOKIE_PART_SEPARATOR = '.'
+
+/** A demo session lasts a working day. */
+export const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000
 
 const ENCODING = 'base64url'
 const HMAC_ALGORITHM = 'sha256'

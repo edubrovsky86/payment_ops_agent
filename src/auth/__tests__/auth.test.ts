@@ -4,9 +4,9 @@ import express from 'express'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 
-import { createApp } from '../../server/app'
-import { errorHandler } from '../../server/middleware/error-handler'
-import { requestContext } from '../../server/middleware/request-context'
+import { createApp } from '../../server/createApp'
+import { errorHandler } from '../../server/middleware/errorHandler'
+import { requestContext } from '../../server/middleware/requestContext'
 import { createLogger } from '../../logger'
 import { requireRole, sessionMiddleware, SESSION_COOKIE_NAME, signSession, verifySession } from '..'
 

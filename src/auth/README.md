@@ -10,4 +10,6 @@ The session is `{ role, displayName }` in an httpOnly, SameSite=Lax cookie (`ses
 - `/api` is deny-by-default: after `/health` and `/session`, `createApiRouter` applies `requireSession()`, so every other route needs a session and adds `requireRole`. Routing is case-sensitive.
 - Public: `/api/health`, `POST`/`DELETE /api/session`, the `/login` page. Everything else needs a session.
 
+Files: `authMiddleware.ts`, `sessionRouter.ts`, `sessionCookie.ts` (signing and the cookie constants), `authPaths.ts` (path constants), `authConfig.ts`.
+
 Depends on: express, errors, types. Config comes in as `AuthConfig` (no `process.env`).

@@ -1,6 +1,6 @@
 import { ForbiddenError, UnauthorizedError } from '../errors'
-import { API_PATH_PREFIX, LOGIN_PATH, NEXT_ASSET_PREFIX, PUBLIC_STATIC_PATHS, SESSION_COOKIE_NAME } from './constants'
-import { verifySession } from './session-cookie'
+import { API_PATH_PREFIX, LOGIN_PATH, NEXT_ASSET_PREFIX, PUBLIC_STATIC_PATHS } from './authPaths'
+import { SESSION_COOKIE_NAME, verifySession } from './sessionCookie'
 
 import type { RequestHandler } from 'express'
 import type { Role, Session } from '../types'
