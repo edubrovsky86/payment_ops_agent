@@ -1,0 +1,127 @@
+import Anthropic from '@anthropic-ai/sdk'
+import type {
+  ContentBlock,
+  ContentBlockParam,
+  Message,
+  MessageCreateParamsNonStreaming,
+  MessageParam,
+  StopReason,
+  Tool,
+} from '@anthropic-ai/sdk/resources/messages'
+
+import { LlmStopReason } from '../types'
+import type {
+  LlmClient,
+  LlmContentBlock,
+  LlmMessage,
+  LlmRequest,
+  LlmResponse,
+  LlmStopReason as StopReasonValue,
+  LlmToolDefinition,
+} from '../types'
+import { MAX_OUTPUT_TOKENS, SDK_MAX_RETRIES } from './constants'
+import { LlmResponseError } from './errors'
+
+/** The one SDK call this client makes, so tests can pass a mock. */
+export interface MessagesApi {
+  create(body: MessageCreateParamsNonStreaming, options: { readonly signal: AbortSignal }): Promise<Message>
+}
+
+/** What the Anthropic client needs to know. */
+export interface AnthropicLlmClientConfig {
+  readonly apiKey: string
+  readonly model: string
+}
+
+/** `LlmClient` backed by the Anthropic Messages API. The request's abort signal bounds the whole call. */
+export class AnthropicLlmClient implements LlmClient {
+  constructor(messages: MessagesApi, model: string) {
+    this._messages = messages
+    this._model = model
+  }
+
+  public async complete(request: LlmRequest): Promise<LlmResponse> {
+    const message = await this._messages.create(
+      {
+        model: this._model,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        system: request.system,
+        messages: request.messages.map(toMessageParam),
+        tools: request.tools.map(toTool),
+      },
+      { signal: request.signal },
+    )
+    return toResponse(message)
+  }
+
+  private readonly _messages: MessagesApi
+  private readonly _model: string
+}
+
+/**
+ * Builds the client for the real API.
+ * @param config - API key and model, read from `src/config/env.ts` by the caller
+ * @returns an `LlmClient` that calls Anthropic
+ */
+export function createAnthropicLlmClient(config: AnthropicLlmClientConfig): LlmClient {
+  const sdk = new Anthropic({ apiKey: config.apiKey, maxRetries: SDK_MAX_RETRIES })
+  return new AnthropicLlmClient({ create: (body, options) => sdk.messages.create(body, options) }, config.model)
+}
+
+function toMessageParam(message: LlmMessage): MessageParam {
+  return { role: message.role, content: message.content.map(toContentBlockParam) }
+}
+
+function toContentBlockParam(block: LlmContentBlock): ContentBlockParam {
+  switch (block.type) {
+    case 'llmText':
+      return { type: 'text', text: block.text }
+    case 'llmToolUse':
+      return { type: 'tool_use', id: block.id, name: block.name, input: block.input }
+    case 'llmToolResult':
+      return { type: 'tool_result', tool_use_id: block.toolUseId, content: block.content, is_error: block.isError }
+    default:
+      return assertNever(block)
+  }
+}
+
+function toTool(tool: LlmToolDefinition): Tool {
+  return {
+    name: tool.name,
+    description: tool.description,
+    input_schema: { type: 'object', ...tool.inputSchema },
+  }
+}
+
+function toResponse(message: Message): LlmResponse {
+  return {
+    content: message.content.flatMap(toContentBlock),
+    stopReason: toStopReason(message.stop_reason),
+    model: message.model,
+    usage: { inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens },
+  }
+}
+
+/** Thinking and server-side tool blocks are not used by the agent and are dropped. */
+function toContentBlock(block: ContentBlock): readonly LlmContentBlock[] {
+  if (block.type === 'text') return [{ type: 'llmText', text: block.text }]
+  if (block.type === 'tool_use') return [{ type: 'llmToolUse', id: block.id, name: block.name, input: block.input }]
+  return []
+}
+
+const STOP_REASONS: Readonly<Partial<Record<StopReason, StopReasonValue>>> = {
+  end_turn: LlmStopReason.EndTurn,
+  stop_sequence: LlmStopReason.EndTurn,
+  tool_use: LlmStopReason.ToolUse,
+  max_tokens: LlmStopReason.MaxTokens,
+}
+
+function toStopReason(reason: StopReason | null): StopReasonValue {
+  const mapped = reason === null ? undefined : STOP_REASONS[reason]
+  if (mapped === undefined) throw new LlmResponseError(`Unusable stop reason: ${String(reason)}`)
+  return mapped
+}
+
+function assertNever(value: never): never {
+  throw new Error(`Unhandled content block ${JSON.stringify(value)}`)
+}

@@ -1,0 +1,53 @@
+import type { EvidenceBundle, Party } from '../types'
+
+import { TokenKind } from './constants'
+import { accountKind } from './token-map'
+import type { TokenMap } from './token-map'
+
+/**
+ * Builds the evidence the prompt and the agent tools may see: structured fields become field tokens
+ * (`[IBAN:creditor]`) and free text is scanned for personal data (`[IBAN:message#1]`). Amounts, ids, dates and
+ * reason codes stay as they are.
+ * @param bundle - the case evidence with real values
+ * @param tokens - the token map built from the same bundle
+ * @returns a bundle of the same shape without personal data
+ */
+export function tokenizeEvidence(bundle: EvidenceBundle, tokens: TokenMap): EvidenceBundle {
+  const payment = (p: EvidenceBundle['payment']): EvidenceBundle['payment'] => ({
+    id: p.id,
+    rail: p.rail,
+    status: p.status,
+    amount: p.amount,
+    currency: p.currency,
+    debtor: tokenizeParty(p.debtor, tokens),
+    creditor: tokenizeParty(p.creditor, tokens),
+    remittanceText: tokens.tokenizeText(p.remittanceText),
+    ...(p.resendsPaymentId === undefined ? {} : { resendsPaymentId: p.resendsPaymentId }),
+    createdAt: p.createdAt,
+  })
+  return {
+    caseId: bundle.caseId,
+    route: bundle.route,
+    payment: payment(bundle.payment),
+    events: bundle.events,
+    debtorAccount: {
+      accountId: bundle.debtorAccount.accountId,
+      holderName: tokens.tokenFor(TokenKind.Name, bundle.debtorAccount.holderName),
+      currency: bundle.debtorAccount.currency,
+    },
+    priorPayments: bundle.priorPayments.map(payment),
+    customerMessages: bundle.customerMessages.map((m) => ({
+      receivedAt: m.receivedAt,
+      text: tokens.tokenizeText(m.text),
+    })),
+    caseHistory: bundle.caseHistory.map((h) => ({ at: h.at, description: tokens.tokenizeText(h.description) })),
+  }
+}
+
+function tokenizeParty(party: Party, tokens: TokenMap): Party {
+  return {
+    name: tokens.tokenFor(TokenKind.Name, party.name),
+    account: tokens.tokenFor(accountKind(party.account), party.account),
+    ...(party.network === undefined ? {} : { network: party.network }),
+  }
+}

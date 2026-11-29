@@ -1,0 +1,177 @@
+import type { EvidenceBundle, Party } from '../types'
+
+import { FREE_TEXT_LABEL, REDACTED_LABEL, TokenKind } from './constants'
+import { detectSpans, isValidIban, isWalletAddress } from './detectors'
+import { UnknownTokenError } from './errors'
+import { canonicalValue, entryKey, formatToken, TOKEN_PATTERN } from './token'
+import type { DetectedSpan, KnownLiteral } from './detectors'
+
+/** One token and the real value it stands for. */
+export interface TokenEntry {
+  readonly token: string
+  readonly kind: TokenKind
+  readonly value: string
+}
+
+/**
+ * The tokens of one case. Built from the evidence bundle by `buildTokenMap`, never stored: the agent tools and
+ * the gateway rebuild it from the same bundle.
+ */
+export class TokenMap {
+  constructor(entries: readonly TokenEntry[]) {
+    this._entries = entries
+    for (const entry of entries) {
+      this._byToken.set(entry.token, entry)
+      this._byKey.set(entryKey(entry.kind, entry.value), entry)
+    }
+  }
+
+  /**
+   * Looks up the real value of a token, for agent tools that run on real values server-side.
+   * @param token - a token such as `[IBAN:creditor]`
+   * @returns the real value
+   * @throws UnknownTokenError when the token is not in the map
+   */
+  public resolve(token: string): string {
+    const entry = this._byToken.get(token)
+    if (!entry) throw new UnknownTokenError(token)
+    return entry.value
+  }
+
+  /**
+   * Replaces every token in a text with its real value.
+   * @param text - text that may hold tokens
+   * @returns the text with real values
+   * @throws UnknownTokenError when a token is not in the map
+   */
+  public detokenizeText(text: string): string {
+    return text.replace(TOKEN_PATTERN, (token) => this.resolve(token))
+  }
+
+  /**
+   * Replaces personal data in free text with tokens. Values the case does not know become `[KIND:redacted]`.
+   * @param text - free text or a tool result
+   * @returns the tokenized text
+   */
+  public tokenizeText(text: string): string {
+    let result = ''
+    let cursor = 0
+    for (const span of detectSpans(text, this._knownLiterals())) {
+      result += text.slice(cursor, span.start) + this._tokenForSpan(text, span)
+      cursor = span.end
+    }
+    return result + text.slice(cursor)
+  }
+
+  /**
+   * Returns the token of a value taken from a structured field.
+   * @param kind - what the value is
+   * @param value - the value as stored
+   * @returns its token, or `[KIND:redacted]` when the case does not know it
+   */
+  public tokenFor(kind: TokenKind, value: string): string {
+    return this._byKey.get(entryKey(kind, value))?.token ?? formatToken(kind, REDACTED_LABEL)
+  }
+
+  /**
+   * Lists the entries, for tests and debugging only. Never send the values anywhere.
+   * @returns every token with its value
+   */
+  public entries(): readonly TokenEntry[] {
+    return this._entries
+  }
+
+  private _tokenForSpan(text: string, span: DetectedSpan): string {
+    return this.tokenFor(span.kind, text.slice(span.start, span.end))
+  }
+
+  private _knownLiterals(): readonly KnownLiteral[] {
+    return this._entries.filter((e) => e.kind === TokenKind.Name || e.kind === TokenKind.Account)
+  }
+
+  private readonly _entries: readonly TokenEntry[]
+  private readonly _byToken = new Map<string, TokenEntry>()
+  private readonly _byKey = new Map<string, TokenEntry>()
+}
+
+/**
+ * Builds the token map of a case: field tokens for the structured fields, then numbered tokens for what the free
+ * text holds. A pure function of the bundle.
+ * @param bundle - the case evidence
+ * @returns the token map
+ */
+export function buildTokenMap(bundle: EvidenceBundle): TokenMap {
+  const entries = new Map<string, TokenEntry>()
+  for (const field of structuredFields(bundle)) addEntry(entries, field)
+  addFreeTextEntries(entries, freeTexts(bundle))
+  return new TokenMap([...entries.values()])
+}
+
+/**
+ * Classifies an account string.
+ * @param account - an IBAN or wallet address
+ * @returns the token kind it gets
+ */
+export function accountKind(account: string): TokenKind {
+  if (isWalletAddress(account)) return TokenKind.Wallet
+  return isValidIban(account) ? TokenKind.Iban : TokenKind.Account
+}
+
+interface FieldValue {
+  readonly kind: TokenKind
+  readonly label: string
+  readonly value: string
+}
+
+function structuredFields(bundle: EvidenceBundle): readonly FieldValue[] {
+  return [
+    ...partyFields(bundle.payment.debtor, 'debtor'),
+    ...partyFields(bundle.payment.creditor, 'creditor'),
+    { kind: TokenKind.Name, label: 'holder', value: bundle.debtorAccount.holderName },
+    ...bundle.priorPayments.flatMap((payment, i) => [
+      ...partyFields(payment.debtor, `prior#${i + 1}-debtor`),
+      ...partyFields(payment.creditor, `prior#${i + 1}-creditor`),
+    ]),
+  ]
+}
+
+function partyFields(party: Party, label: string): readonly FieldValue[] {
+  return [
+    { kind: TokenKind.Name, label, value: party.name },
+    { kind: accountKind(party.account), label, value: party.account },
+  ]
+}
+
+function freeTexts(bundle: EvidenceBundle): readonly string[] {
+  return [
+    bundle.payment.remittanceText,
+    ...bundle.priorPayments.map((payment) => payment.remittanceText),
+    ...bundle.customerMessages.map((message) => message.text),
+    ...bundle.caseHistory.map((entry) => entry.description),
+  ]
+}
+
+function addEntry(entries: Map<string, TokenEntry>, field: FieldValue): void {
+  const key = entryKey(field.kind, field.value)
+  if (entries.has(key)) return
+  entries.set(key, { token: formatToken(field.kind, field.label), kind: field.kind, value: field.value })
+}
+
+function addFreeTextEntries(entries: Map<string, TokenEntry>, texts: readonly string[]): void {
+  const counts = new Map<TokenKind, number>()
+  for (const text of texts) {
+    const known = [...entries.values()].filter((e) => e.kind === TokenKind.Name || e.kind === TokenKind.Account)
+    for (const span of detectSpans(text, known)) {
+      const written = text.slice(span.start, span.end)
+      if (entries.has(entryKey(span.kind, written))) continue
+      const count = (counts.get(span.kind) ?? 0) + 1
+      counts.set(span.kind, count)
+      const value = canonicalValue(span.kind, written)
+      entries.set(entryKey(span.kind, written), {
+        token: formatToken(span.kind, `${FREE_TEXT_LABEL}#${count}`),
+        kind: span.kind,
+        value,
+      })
+    }
+  }
+}
