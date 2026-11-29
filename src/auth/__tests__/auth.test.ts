@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto'
+
 import express from 'express'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
@@ -56,11 +58,15 @@ describe('session cookie', () => {
       expect(verifySession(value, secret)).toBeUndefined()
     })
 
-    it('rejects a validly signed payload that is not a session', () => {
-      const payload = Buffer.from('not json').toString('base64url')
-      const signed = signSession(ada, secret).replace(/^[^.]+/, payload)
+    it.each([
+      ['non-JSON payload', 'not json'],
+      ['unknown role', JSON.stringify({ role: 'admin', displayName: 'Ada' })],
+      ['missing displayName', JSON.stringify({ role: 'ops' })],
+    ])('rejects a validly signed %s', (_name, json) => {
+      const payload = Buffer.from(json).toString('base64url')
+      const signature = createHmac('sha256', secret).update(payload).digest('base64url')
 
-      expect(verifySession(signed, secret)).toBeUndefined()
+      expect(verifySession(`${payload}.${signature}`, secret)).toBeUndefined()
     })
   })
 })
@@ -87,6 +93,38 @@ describe('auth middleware', () => {
       const res = await (cookie === undefined ? req : req.set('cookie', cookie))
 
       expect({ status: res.status, location: res.headers.location }).toStrictEqual({ status: 302, location: '/login' })
+    })
+  })
+
+  describe('path handling', () => {
+    it('sets req.session on /api paths that look like files', async () => {
+      const app = express()
+      app.use(sessionMiddleware(secret))
+      app.get('/api/x.json', (req, res) => {
+        res.json(req.session)
+      })
+
+      const res = await request(app).get('/api/x.json').set('cookie', validCookie)
+
+      expect(res.body).toStrictEqual(ada)
+    })
+
+    it('redirects dynamic page routes that look like files', async () => {
+      const res = await request(buildApp()).get('/cases/x.css')
+
+      expect({ status: res.status, location: res.headers.location }).toStrictEqual({ status: 302, location: '/login' })
+    })
+
+    it('answers unknown /api routes with 401 without a cookie and 404 with one', async () => {
+      const app = buildApp()
+
+      const anonymous = await request(app).get('/api/nope')
+      const signedIn = await request(app).get('/api/nope').set('cookie', validCookie)
+
+      expect({ anonymous: anonymous.status, signedIn: signedIn.status }).toStrictEqual({
+        anonymous: 401,
+        signedIn: 404,
+      })
     })
   })
 

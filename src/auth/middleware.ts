@@ -1,7 +1,5 @@
-import path from 'node:path'
-
 import { ForbiddenError, UnauthorizedError } from '../errors'
-import { API_PATH_PREFIX, LOGIN_PATH, NEXT_ASSET_PREFIX, SESSION_COOKIE_NAME } from './constants'
+import { API_PATH_PREFIX, LOGIN_PATH, NEXT_ASSET_PREFIX, PUBLIC_STATIC_PATHS, SESSION_COOKIE_NAME } from './constants'
 import { verifySession } from './session-cookie'
 
 import type { RequestHandler } from 'express'
@@ -14,10 +12,10 @@ declare module 'express-serve-static-core' {
   }
 }
 
-/** Verifies the signed cookie and sets `req.session`. Skips `/_next/` and static files. */
+/** Verifies the signed cookie and sets `req.session`. Always runs for `/api`; skips `/_next/` and public static files. */
 export function sessionMiddleware(secret: string): RequestHandler {
   return (req, _res, next) => {
-    if (!isStaticPath(req.path)) {
+    if (isApiPath(req.path) || !isStaticPath(req.path)) {
       const cookie = readCookie(req.header('cookie'), SESSION_COOKIE_NAME)
       const session = cookie === undefined ? undefined : verifySession(cookie, secret)
       if (session !== undefined) req.session = session
@@ -60,7 +58,7 @@ function isApiPath(requestPath: string): boolean {
 }
 
 function isStaticPath(requestPath: string): boolean {
-  return requestPath.startsWith(NEXT_ASSET_PREFIX) || path.extname(requestPath) !== ''
+  return requestPath.startsWith(NEXT_ASSET_PREFIX) || PUBLIC_STATIC_PATHS.includes(requestPath)
 }
 
 function readCookie(header: string | undefined, name: string): string | undefined {

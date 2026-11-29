@@ -31,7 +31,7 @@ describe('createApp', () => {
     })
 
     it('returns a JSON 404 for unknown /api routes, not a page', async () => {
-      const res = await request(createApp(services, nextHandler)).get('/api/nope')
+      const res = await request(createApp(services, nextHandler)).get('/api/nope').set('cookie', signedIn)
 
       expect({ status: res.status, code: res.body.error.code }).toStrictEqual({ status: 404, code: 'not_found' })
     })

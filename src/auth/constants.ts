@@ -15,3 +15,6 @@ export const COOKIE_PART_SEPARATOR = '.'
 
 /** A demo session lasts a working day. */
 export const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000
+
+/** Static files Next serves from the site root that need no session. */
+export const PUBLIC_STATIC_PATHS: readonly string[] = ['/favicon.ico']

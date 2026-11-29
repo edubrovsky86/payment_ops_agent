@@ -1,6 +1,6 @@
 import express from 'express'
 
-import { createSessionRouter, pageGuard, sessionMiddleware } from '../auth'
+import { createSessionRouter, pageGuard, requireSession, sessionMiddleware } from '../auth'
 import { NotFoundError } from '../errors'
 import { errorHandler } from './middleware/error-handler'
 import { requestContext } from './middleware/request-context'
@@ -23,6 +23,7 @@ export interface AppServices {
 export function createApp(services: AppServices, nextHandler: RequestHandler): Express {
   const app = express()
   app.disable('x-powered-by')
+  app.set('case sensitive routing', true)
   app.use(requestContext(services.logger))
   app.use(sessionMiddleware(services.auth.sessionSecret))
   app.use(pageGuard())
@@ -35,10 +36,11 @@ export function createApp(services: AppServices, nextHandler: RequestHandler): E
 function createApiRouter(auth: AuthConfig): Router {
   const router = express.Router()
   router.use(express.json())
-  router.use('/session', createSessionRouter(auth))
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok' })
   })
+  router.use('/session', createSessionRouter(auth))
+  router.use(requireSession())
   router.use((req) => {
     throw new NotFoundError(`No route for ${req.method} ${req.originalUrl}`)
   })
