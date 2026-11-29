@@ -1,22 +1,25 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { PaymentStatus } from '../types/constants'
 import { nextStatus } from './lifecycle'
-import { openCaseWithTimeout } from './openCaseWithTimeout'
+import { openCaseForPayment } from './openCaseForPayment'
 import { PostingStep } from './postings'
 import { opensCase, railEventEffect } from './rail-events'
+import { isPermanentEventFailure } from './railEventFailure'
 import { retryWithBackoff } from './retryWithBackoff'
 
-import type { Logger } from '../logger'
 import type { CaseOpener } from '../cases/types'
+import type { Logger } from '../logger'
 import type { Rail, RailEvent } from '../rails/types'
-import type { PaymentPoster } from './payment-poster'
-import type { RailEventEffect } from './rail-events'
 import type { PaymentId } from '../types/ids'
+import type { PaymentPoster } from './payment-poster'
 import type { PaymentRecord, PaymentStore, PaymentTransaction } from './paymentStore'
 
 /**
- * A rail event can arrive while the service is still marking the payment `submitted`, so a failed event is
- * tried again: up to 6 attempts, waiting 100 ms and doubling (about 3 s in all), longer than that step takes.
+ * The fast path: a failed event is tried again right away, up to 6 attempts, waiting 100 ms and doubling (about
+ * 3 s in all). It covers short gaps, such as a settlement that arrives just before the service marks the payment
+ * `submitted`. It is not a guarantee: the event is already in the inbox, and `PaymentRecovery` replays it from
+ * there once the payment can take it.
  */
 const EVENT_MAX_ATTEMPTS = 6
 const EVENT_RETRY_BASE_DELAY_MS = 100
@@ -35,8 +38,9 @@ export interface RailEventHandlerDependencies {
 }
 
 /**
- * Applies rail events to payments. Every event is recorded under its stable id, so a replayed event changes
- * nothing and posts nothing. A failure or return leaves money in suspense and opens one case.
+ * Applies rail events to payments. Every event is first stored in the inbox, because the rail does not send it
+ * again, and marked applied in the transaction that posts its entries, so a replayed event changes nothing and
+ * posts nothing. A failure or return leaves money in suspense and opens one case.
  */
 export class RailEventHandler {
   constructor(private readonly _deps: RailEventHandlerDependencies) {}
@@ -53,21 +57,26 @@ export class RailEventHandler {
   }
 
   /**
-   * Applies one rail event: records it, moves the payment on, and posts its entries, all in one transaction.
-   * Then opens the case of a failed or returned payment. The case is opened again when the event is a replay,
-   * which repairs a crash between the commit and the case, because opening is idempotent. One attempt only:
-   * the subscription retries, and `PaymentRecovery` covers what is still left.
+   * Applies one rail event: stores it in the inbox, then in one transaction records it, moves the payment on,
+   * posts its entries and marks it applied. Then opens the case of a failed or returned payment that has none
+   * yet, unless the payment is already `resolved`. An event that can never be applied (unknown payment, or a
+   * lifecycle step that cannot follow) is discarded and logged once, without an error. One attempt only: the
+   * subscription retries, and `PaymentRecovery` replays what is left.
    * @param event - the rail event
-   * @throws NotFoundError when the payment does not exist
-   * @throws InvalidPaymentTransitionError when the lifecycle does not allow the event
    * @throws PaymentTimeoutError when the case opener does not answer in time
+   * @throws Error when the database fails or an earlier event of the payment is still missing
    */
   public async handle(event: RailEvent): Promise<void> {
-    const effect = railEventEffect(event)
     await this._deps.poster.load()
-    await this._deps.store.transaction((tx) => this._apply(tx, event, effect))
-    if (opensCase(effect)) {
-      await openCaseWithTimeout(this._deps.caseOpener, event.paymentId, this._deps.caseOpenTimeoutMs)
+    await this._deps.store.saveInboundEvent(event)
+    const payment = await this._applyOrDiscard(event)
+    if (payment && needsCase(event, payment)) {
+      await openCaseForPayment({
+        opener: this._deps.caseOpener,
+        store: this._deps.store,
+        paymentId: payment.id,
+        ...(this._deps.caseOpenTimeoutMs === undefined ? {} : { timeoutMs: this._deps.caseOpenTimeoutMs }),
+      })
     }
   }
 
@@ -95,12 +104,25 @@ export class RailEventHandler {
         onFailure: (err, attempt) => this._deps.logger.warn({ err, attempt, ...context }, 'Rail event attempt failed'),
       })
     } catch (err) {
-      this._deps.logger.error({ err, ...context }, 'Rail event given up, PaymentRecovery will pick it up')
+      this._deps.logger.error({ err, ...context }, 'Rail event kept in the inbox, PaymentRecovery will replay it')
     }
   }
 
-  private async _apply(tx: PaymentTransaction, event: RailEvent, effect: RailEventEffect): Promise<void> {
+  private async _applyOrDiscard(event: RailEvent): Promise<PaymentRecord | undefined> {
+    try {
+      return await this._deps.store.transaction((tx) => this._apply(tx, event))
+    } catch (err) {
+      if (!isPermanentEventFailure(err)) throw err
+      await this._deps.store.discardInboundEvent(event.id, err instanceof Error ? err.message : 'Not applicable')
+      this._deps.logger.warn({ err, railEventId: event.id, paymentId: event.paymentId }, 'Rail event discarded')
+      return undefined
+    }
+  }
+
+  private async _apply(tx: PaymentTransaction, event: RailEvent): Promise<PaymentRecord> {
     const payment = await tx.lockPayment(event.paymentId)
+    if (!(await tx.claimInboundEvent(event.id))) return payment
+    const effect = railEventEffect(event)
     const isNew = await tx.recordEvent({
       id: event.id,
       paymentId: event.paymentId,
@@ -108,21 +130,30 @@ export class RailEventHandler {
       ...(effect.reasonCode === undefined ? {} : { reasonCode: effect.reasonCode }),
       occurredAt: event.occurredAt,
     })
-    if (isNew) await this._transition(tx, payment, event)
+    const result = isNew ? await this._transition(tx, payment, event) : payment
+    await tx.markInboundEventApplied(event.id)
+    return result
   }
 
-  private async _transition(tx: PaymentTransaction, payment: PaymentRecord, event: RailEvent): Promise<void> {
-    const transition = railEventEffect(event).transition
-    if (!transition) return
-    const status = nextStatus(payment.status, transition.trigger, payment.rail)
-    await this._deps.poster.post(tx.ledger, payment, transition.posting)
+  private async _transition(tx: PaymentTransaction, payment: PaymentRecord, event: RailEvent): Promise<PaymentRecord> {
+    const effect = railEventEffect(event)
+    if (!effect.transition) return payment
+    const status = nextStatus(payment.status, effect.transition.trigger, payment.rail)
+    await this._deps.poster.post(tx.ledger, payment, effect.transition.posting)
     await tx.updateStatus({
       paymentId: payment.id,
       status,
-      ...(transition.posting === PostingStep.Settle ? { settledAt: event.occurredAt } : {}),
+      ...(effect.transition.posting === PostingStep.Settle ? { settledAt: event.occurredAt } : {}),
     })
+    return { ...payment, status }
   }
 
   /** Events of one payment run one after another, so a return never overtakes its settlement. */
   private readonly _queues = new Map<PaymentId, Promise<void>>()
+}
+
+/** A failure or return opens a case, once, and never for a payment whose case is already closed. */
+function needsCase(event: RailEvent, payment: PaymentRecord): boolean {
+  const inSuspense = payment.status === PaymentStatus.Failed || payment.status === PaymentStatus.Returned
+  return opensCase(railEventEffect(event)) && inSuspense && payment.caseOpenedAt === undefined
 }

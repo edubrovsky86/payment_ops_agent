@@ -6,7 +6,7 @@ import { PaymentEventType } from '../../types/evidence'
 import { RefusalReason } from '../../rails/types'
 import { SepaReasonCode } from '../../rails/reason-codes'
 import { createLogger } from '../../logger'
-import { accountIdSchema } from '../../types/ids'
+import { accountIdSchema, paymentIdSchema } from '../../types/ids'
 import { Currency, toMinorUnits } from '../../types/money'
 import { PaymentPoster } from '../payment-poster'
 import { PaymentService } from '../payment-service'
@@ -120,25 +120,19 @@ describe('PaymentService', () => {
     })
 
     describe('when the rail does not answer in time', () => {
-      it('leaves the payment in created', async () => {
+      it('gives up at the timeout and leaves the payment in created', async () => {
         const harness = await buildHarness()
-        const slowRail = new PaymentService({
+        harness.rail.submit = (): ReturnType<typeof harness.rail.submit> => new Promise(() => undefined)
+        const service = new PaymentService({
           store: harness.store,
           poster: new PaymentPoster(harness.ledger),
           accounts: harness.ledger,
-          rails: [
-            {
-              ...harness.rail,
-              name: RailName.Sepa,
-              submit: () => new Promise(() => undefined),
-              subscribe: () => () => undefined,
-            },
-          ],
+          rails: [harness.rail],
           clock: harness.clock,
           logger: createLogger('silent'),
           railSubmitTimeoutMs: 5,
         })
-        const payment = await slowRail.createPayment(sepaRequest('k1'))
+        const payment = await service.createPayment(sepaRequest('k1'))
         expect(payment.status).toBe(PaymentStatus.Created)
       })
     })
@@ -148,6 +142,8 @@ describe('PaymentService', () => {
         ['a zero amount', { amount: toMinorUnits(0n) }],
         ['a negative amount', { amount: toMinorUnits(-5n) }],
         ['an unknown account', { debitAccountId: accountIdSchema.parse('nobody') }],
+        ['an amount beyond a bigint column', { amount: toMinorUnits(2n ** 63n) }],
+        ['a payment to resend that does not exist', { resendsPaymentId: paymentIdSchema.parse('nope') }],
         ['a system account', { debitAccountId: accountIdSchema.parse('holds_sepa') }],
       ])('rejects %s before anything is stored', async (_label, change) => {
         const { service, store, ledger } = await buildHarness()

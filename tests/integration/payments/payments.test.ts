@@ -75,7 +75,7 @@ async function setup(): Promise<Setup> {
   const service = new PaymentService({ store, poster, accounts: ledger, rails, clock, logger: createLogger('silent') })
   const logger = createLogger('silent')
   const handler = new RailEventHandler({ store, poster, caseOpener, rails, logger, delay: () => Promise.resolve() })
-  const recovery = new PaymentRecovery({ store, submitter: service, caseOpener, clock, logger })
+  const recovery = new PaymentRecovery({ store, submitter: service, replayer: handler, caseOpener, clock, logger })
   await fund(ledger, FUNDING, CUSTOMER, Currency.Eur)
   await fund(ledger, FUNDING_USDC, CUSTOMER_USDC, Currency.Usdc)
   const events: RailEvent[] = []
@@ -353,7 +353,7 @@ describe('payments under load and failure', () => {
     expect(payment.status).toBe(PaymentStatus.Created)
     expect(await balance(env.ledger, 'holds_sepa')).toBe(AMOUNT)
     env.clock.advance(STUCK_CREATED_AFTER_MS * 2)
-    expect(await env.recovery.recoverStuckPayments()).toStrictEqual({ resubmitted: 1, casesConfirmed: 0 })
+    expect(await env.recovery.recoverStuckPayments()).toMatchObject({ resubmitted: 1, casesConfirmed: 0 })
     expect(await statusOf(env.db, payment.id)).toBe(PaymentStatus.Submitted)
   })
 
@@ -369,8 +369,47 @@ describe('payments under load and failure', () => {
     for (const event of env.events.splice(0)) await env.handler.handle(event).catch(() => undefined)
     expect(await statusOf(env.db, payment.id)).toBe(PaymentStatus.Failed)
     failing = false
-    expect(await env.recovery.recoverStuckPayments()).toStrictEqual({ resubmitted: 0, casesConfirmed: 1 })
+    expect(await env.recovery.recoverStuckPayments()).toMatchObject({ resubmitted: 0, casesConfirmed: 1 })
     expect(await env.caseOpener.openCase(payment.id)).toMatchObject({ created: false })
+    expect(await env.recovery.recoverStuckPayments()).toMatchObject({ casesConfirmed: 0 })
+  })
+
+  it('replays an event the handler gave up on, and moves the money exactly once', async () => {
+    const env = await setup()
+    env.handler.start()
+    const submit = env.sepa.submit.bind(env.sepa)
+    let first = true
+    env.sepa.submit = async (instruction): ReturnType<typeof submit> => {
+      const result = await submit(instruction)
+      if (!first) return result
+      first = false
+      env.clock.advance(ADVANCE_PAST_ALL_MS)
+      await env.sepa.deliverDue()
+      await env.handler.drain()
+      throw new Error('rail did not answer in time')
+    }
+    const payment = await env.service.createPayment(request('k1'))
+    expect(payment.status).toBe(PaymentStatus.Created)
+    const pending = await env.db.selectFrom('rail_event_inbox').select('id').where('applied_at', 'is', null).execute()
+    expect(pending).toStrictEqual([{ id: `${payment.id}:settled` }])
+    env.clock.advance(ADVANCE_PAST_ALL_MS)
+    expect(await env.recovery.recoverStuckPayments()).toMatchObject({ resubmitted: 1, eventsReplayed: 1 })
+    expect(await statusOf(env.db, payment.id)).toBe(PaymentStatus.Settled)
+    await env.recovery.recoverStuckPayments()
+    expect(await balance(env.ledger, 'rail_settlement_sepa')).toBe(AMOUNT)
+    expect(await balance(env.ledger, 'holds_sepa')).toBe(0n)
+  })
+
+  it('discards an event for a payment that does not exist', async () => {
+    const env = await setup()
+    await env.handler.handle({
+      type: 'railSettled',
+      id: railEventIdSchema.parse('ghost:settled'),
+      paymentId: paymentIdSchema.parse('ghost'),
+      occurredAt: new Date(0),
+    })
+    const row = await env.db.selectFrom('rail_event_inbox').select(['discard_reason']).executeTakeFirstOrThrow()
+    expect(row.discard_reason).toMatch(/Payment not found/)
   })
 
   it('rejects a zero amount in the database when the application check is bypassed', async () => {

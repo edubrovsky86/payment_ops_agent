@@ -70,6 +70,7 @@ export class PaymentService {
   public async createPayment(request: CreatePaymentRequest): Promise<PaymentRecord> {
     assertPayableRequest(request, await this._accounts.getAccount(request.debitAccountId))
     this._rail(request.rail)
+    await this._assertResentPaymentExists(request)
     await this._poster.load()
     const payment = await this._store.transaction((tx) => this._createOrFind(tx, request))
     return payment.status === PaymentStatus.Created ? this.submitCreated(payment) : payment
@@ -90,6 +91,12 @@ export class PaymentService {
       if (current.status !== PaymentStatus.Created) return current
       return result.type === 'railSubmitted' ? this._markSubmitted(tx, current) : this._markRejected(tx, current)
     })
+  }
+
+  private async _assertResentPaymentExists(request: CreatePaymentRequest): Promise<void> {
+    if (request.resendsPaymentId && !(await this._store.findPayment(request.resendsPaymentId))) {
+      throw new ValidationError(`The payment to resend does not exist: ${request.resendsPaymentId}`)
+    }
   }
 
   private async _createOrFind(tx: PaymentTransaction, request: CreatePaymentRequest): Promise<PaymentRecord> {

@@ -10,6 +10,7 @@ import { PaymentEventType } from '../../types/evidence'
 import { paymentIdSchema, railEventIdSchema } from '../../types/ids'
 import { FUNDED_MINOR_UNITS, balances, buildHarness, sepaRequest } from './harness'
 
+import type { RailEvent } from '../../rails/types'
 import type { MockRailOutcome } from '../../testing/mocks/mock-rail'
 
 const AMOUNT = 10_000n
@@ -160,8 +161,8 @@ describe('RailEventHandler', () => {
     })
   })
 
-  describe('when an event keeps failing', () => {
-    it('gives up after the attempts and leaves the ledger untouched', async () => {
+  describe('when an event cannot be applied yet', () => {
+    it('tries again, gives up after the attempts and keeps the event in the inbox', async () => {
       const harness = await buildHarness()
       const delays: number[] = []
       const handler = new RailEventHandler({
@@ -176,15 +177,72 @@ describe('RailEventHandler', () => {
         },
       })
       handler.start()
-      await harness.service.createPayment(sepaRequest('k1', AMOUNT))
-      harness.rail.subscribe(() => undefined)
-      await harness.store.transaction((tx) =>
-        tx.updateStatus({ paymentId: paymentIdSchema.parse('payment-1'), status: PaymentStatus.Resolved }),
-      )
-      await harness.rail.flush()
-      await handler.drain()
+      const submit = harness.rail.submit.bind(harness.rail)
+      harness.rail.submit = async (instruction): ReturnType<typeof submit> => {
+        await submit(instruction)
+        await harness.rail.flush()
+        await handler.drain()
+        throw new Error('rail did not answer')
+      }
+      const payment = await harness.service.createPayment(sepaRequest('k1', AMOUNT))
+      expect(payment.status).toBe(PaymentStatus.Created)
       expect(delays).toStrictEqual([100, 200, 400, 800, 1_600])
+      expect(harness.store.inboxStates()).toStrictEqual({
+        'payment-1:accepted': 'applied',
+        'payment-1:settled': 'pending',
+      })
       expect((await balances(harness.ledger))['rail_settlement_sepa']).toBe(0n)
+    })
+  })
+
+  describe('when an event can never be applied', () => {
+    it('discards an event for an unknown payment without retrying', async () => {
+      const harness = await buildHarness()
+      const event: RailEvent = {
+        type: 'railSettled',
+        id: railEventIdSchema.parse('ghost:settled'),
+        paymentId: paymentIdSchema.parse('ghost'),
+        occurredAt: new Date(0),
+      }
+      await expect(harness.handler.handle(event)).resolves.toBeUndefined()
+      expect(harness.store.inboxStates()).toStrictEqual({ 'ghost:settled': 'discarded' })
+    })
+
+    it('discards an event that cannot follow the payment status and posts nothing', async () => {
+      const { handler, store, ledger } = await runPayment({
+        type: 'mockReject',
+        reasonCode: SepaReasonCode.ClosedAccount,
+      })
+      await handler.handle({
+        type: 'railSettled',
+        id: railEventIdSchema.parse('stale-settle'),
+        paymentId: store.payments()[0]!.id,
+        occurredAt: new Date(0),
+      })
+      expect(store.inboxStates()['stale-settle']).toBe('discarded')
+      expect((await balances(ledger))['rail_settlement_sepa']).toBe(0n)
+    })
+  })
+
+  describe('when the payment is already resolved', () => {
+    it('does not open a case', async () => {
+      const harness = await buildHarness(() => ({ type: 'mockReject', reasonCode: SepaReasonCode.ClosedAccount }))
+      let calls = 0
+      harness.caseOpener.openCase = (): ReturnType<typeof harness.caseOpener.openCase> => {
+        calls += 1
+        return Promise.reject(new Error('case store down'))
+      }
+      const payment = await harness.service.createPayment(sepaRequest('k1', AMOUNT))
+      const events: RailEvent[] = []
+      harness.rail.subscribe((event) => events.push(event))
+      await harness.rail.flush()
+      const rejected = events.find((event) => event.type === 'railRejected')!
+      await expect(harness.handler.handle(rejected)).rejects.toThrow('case store down')
+      await harness.store.transaction((tx) =>
+        tx.updateStatus({ paymentId: payment.id, status: PaymentStatus.Resolved }),
+      )
+      await harness.handler.handle(rejected)
+      expect(calls).toBe(1)
     })
   })
 
@@ -216,7 +274,7 @@ describe('RailEventHandler', () => {
       await harness.rail.flush()
       await harness.handler.drain()
       hang = false
-      expect(await harness.recovery.recoverStuckPayments()).toStrictEqual({ resubmitted: 0, casesConfirmed: 1 })
+      expect(await harness.recovery.recoverStuckPayments()).toMatchObject({ resubmitted: 0, casesConfirmed: 1 })
       expect(await harness.caseOpener.openCase(payment.id)).toMatchObject({ created: false })
     })
   })

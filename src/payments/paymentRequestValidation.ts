@@ -5,8 +5,11 @@ import { RAIL_CURRENCY } from './railCurrency'
 import type { LedgerAccount } from '../ledger/types'
 import type { CreatePaymentRequest } from './paymentStore'
 
+/** The largest amount a Postgres `bigint` column holds. */
+const MAX_AMOUNT_MINOR_UNITS = 2n ** 63n - 1n
+
 /**
- * Checks a create request before anything is written: the amount is above zero, the currency is the rail's, and
+ * Checks a create request before anything is written: the amount is above zero and fits a `bigint` column, the currency is the rail's, and
  * the paying account is a customer account in that currency.
  * @param request - the payment instruction
  * @param debitAccount - the account named by `request.debitAccountId`
@@ -14,6 +17,7 @@ import type { CreatePaymentRequest } from './paymentStore'
  */
 export function assertPayableRequest(request: CreatePaymentRequest, debitAccount: LedgerAccount): void {
   if (request.amount <= 0n) throw new ValidationError('A payment amount must be above zero')
+  if (request.amount > MAX_AMOUNT_MINOR_UNITS) throw new ValidationError('A payment amount is too large')
   if (request.currency !== RAIL_CURRENCY[request.rail]) {
     throw new ValidationError(`${request.rail} payments are in ${RAIL_CURRENCY[request.rail]}`)
   }

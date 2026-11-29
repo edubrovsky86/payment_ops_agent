@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { sql } from 'kysely'
 import { z } from 'zod'
 
 import { NotFoundError } from '../errors'
@@ -7,12 +8,14 @@ import { PaymentStatus, RailName } from '../types/constants'
 import { partySchema } from '../types/evidence'
 import { accountIdSchema, paymentIdSchema } from '../types/ids'
 import { currencySchema, toMinorUnits } from '../types/money'
+import { parseRailEvent, serializeRailEvent } from './railEventPayload'
 
 import type { Selectable, Transaction } from 'kysely'
 import type { DB, Payments } from '../db/schema'
 import type { Database } from '../db'
 import type { LedgerWriter } from '../ledger/types'
-import type { AccountId, PaymentId } from '../types/ids'
+import type { RailEvent } from '../rails/types'
+import type { AccountId, PaymentId, RailEventId } from '../types/ids'
 import type { MinorUnits } from '../types/money'
 import type {
   CreatePaymentRequest,
@@ -33,25 +36,72 @@ export class PaymentRepository implements PaymentStore {
     private readonly _ledger: LedgerWriter,
   ) {}
 
-  public async listCreatedBefore(cutoff: Date): Promise<readonly PaymentRecord[]> {
+  public async findPayment(paymentId: PaymentId): Promise<PaymentRecord | undefined> {
+    const row = await this._db.selectFrom('payments').selectAll().where('id', '=', paymentId).executeTakeFirst()
+    return row ? toRecord(row) : undefined
+  }
+
+  public async listCreatedBefore(cutoff: Date, limit: number): Promise<readonly PaymentRecord[]> {
     const rows = await this._db
       .selectFrom('payments')
       .selectAll()
       .where('status', '=', PaymentStatus.Created)
       .where('created_at', '<', cutoff)
       .orderBy('created_at')
+      .limit(limit)
       .execute()
     return rows.map(toRecord)
   }
 
-  public async listAwaitingCase(): Promise<readonly PaymentRecord[]> {
+  public async listAwaitingCase(limit: number): Promise<readonly PaymentRecord[]> {
     const rows = await this._db
       .selectFrom('payments')
       .selectAll()
       .where('status', 'in', [PaymentStatus.Failed, PaymentStatus.Returned])
+      .where('case_opened_at', 'is', null)
       .orderBy('created_at')
+      .limit(limit)
       .execute()
     return rows.map(toRecord)
+  }
+
+  public async markCaseOpened(paymentId: PaymentId): Promise<void> {
+    await this._db
+      .updateTable('payments')
+      .set({ case_opened_at: sql`now()` })
+      .where('id', '=', paymentId)
+      .where('case_opened_at', 'is', null)
+      .execute()
+  }
+
+  public async saveInboundEvent(event: RailEvent): Promise<void> {
+    await this._db
+      .insertInto('rail_event_inbox')
+      .values({ id: event.id, payment_id: event.paymentId, payload: serializeRailEvent(event) })
+      .onConflict((oc) => oc.column('id').doNothing())
+      .execute()
+  }
+
+  public async listUnappliedEvents(receivedBefore: Date, limit: number): Promise<readonly RailEvent[]> {
+    const rows = await this._db
+      .selectFrom('rail_event_inbox')
+      .select('payload')
+      .where('applied_at', 'is', null)
+      .where('discarded_at', 'is', null)
+      .where('received_at', '<', receivedBefore)
+      .orderBy('seq')
+      .limit(limit)
+      .execute()
+    return rows.map((row) => parseRailEvent(row.payload))
+  }
+
+  public async discardInboundEvent(eventId: RailEventId, reason: string): Promise<void> {
+    await this._db
+      .updateTable('rail_event_inbox')
+      .set({ discarded_at: sql`now()`, discard_reason: reason })
+      .where('id', '=', eventId)
+      .where('applied_at', 'is', null)
+      .execute()
   }
 
   public transaction<T>(work: (tx: PaymentTransaction) => Promise<T>): Promise<T> {
@@ -120,6 +170,24 @@ class PostgresPaymentTransaction implements PaymentTransaction {
     return toMinorUnits(BigInt(row.total ?? 0n))
   }
 
+  public async claimInboundEvent(eventId: RailEventId): Promise<boolean> {
+    const row = await this._trx
+      .selectFrom('rail_event_inbox')
+      .select(['applied_at', 'discarded_at'])
+      .where('id', '=', eventId)
+      .forUpdate()
+      .executeTakeFirst()
+    return row !== undefined && row.applied_at === null && row.discarded_at === null
+  }
+
+  public async markInboundEventApplied(eventId: RailEventId): Promise<void> {
+    await this._trx
+      .updateTable('rail_event_inbox')
+      .set({ applied_at: sql`now()` })
+      .where('id', '=', eventId)
+      .execute()
+  }
+
   public async updateStatus(change: StatusChange): Promise<void> {
     await this._trx
       .updateTable('payments')
@@ -160,5 +228,6 @@ function toRecord(row: Selectable<Payments>): PaymentRecord {
     ...(row.resends_payment_id === null ? {} : { resendsPaymentId: paymentIdSchema.parse(row.resends_payment_id) }),
     createdAt: row.created_at.toISOString(),
     ...(row.settled_at === null ? {} : { settledAt: row.settled_at.toISOString() }),
+    ...(row.case_opened_at === null ? {} : { caseOpenedAt: row.case_opened_at.toISOString() }),
   }
 }

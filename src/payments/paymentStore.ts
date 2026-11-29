@@ -1,8 +1,9 @@
+import type { RailEvent } from '../rails/types'
 import type { LedgerWriter } from '../ledger/types'
 import type { ReasonCode } from '../rails/reason-codes'
 import type { Party, Payment, PaymentEventType } from '../types/evidence'
 import type { PaymentStatus, RailName } from '../types/constants'
-import type { AccountId, PaymentId } from '../types/ids'
+import type { AccountId, PaymentId, RailEventId } from '../types/ids'
 import type { Currency, MinorUnits } from '../types/money'
 
 /** A request to create a payment. The `idempotencyKey` makes a retried request return the original payment. */
@@ -24,6 +25,8 @@ export interface CreatePaymentRequest {
 export interface PaymentRecord extends Payment {
   readonly idempotencyKey: string
   readonly debitAccountId: AccountId
+  /** When the case of a failed or returned payment was opened. Absent until then. */
+  readonly caseOpenedAt?: string
 }
 
 /** A state change or rail message to record. Recording the same `id` twice stores it once. */
@@ -45,18 +48,55 @@ export interface StatusChange {
 /** Storage of payments. Every write goes through `transaction`, so postings and status commit together. */
 export interface PaymentStore {
   /**
+   * Looks a payment up.
+   * @param paymentId - the payment
+   * @returns the payment, or undefined
+   */
+  findPayment(paymentId: PaymentId): Promise<PaymentRecord | undefined>
+
+  /**
    * Lists payments still in `created` since before `cutoff`: the rail never took them, or the process stopped
    * between the hold and the submit.
    * @param cutoff - only payments created before this time
+   * @param limit - the most payments to return
    * @returns the payments, oldest first
    */
-  listCreatedBefore(cutoff: Date): Promise<readonly PaymentRecord[]>
+  listCreatedBefore(cutoff: Date, limit: number): Promise<readonly PaymentRecord[]>
 
   /**
-   * Lists payments whose money is in suspense and whose case may need opening: `failed` and `returned`.
+   * Lists payments with money in suspense (`failed` or `returned`) whose case is not known to be open.
+   * @param limit - the most payments to return
    * @returns the payments, oldest first
    */
-  listAwaitingCase(): Promise<readonly PaymentRecord[]>
+  listAwaitingCase(limit: number): Promise<readonly PaymentRecord[]>
+
+  /**
+   * Notes that a payment's case exists.
+   * @param paymentId - the payment
+   */
+  markCaseOpened(paymentId: PaymentId): Promise<void>
+
+  /**
+   * Stores a rail event in the inbox before it is applied, in its own short transaction. Storing the same event
+   * id again changes nothing.
+   * @param event - the rail event
+   */
+  saveInboundEvent(event: RailEvent): Promise<void>
+
+  /**
+   * Lists inbox events that are neither applied nor discarded and were received before `receivedBefore`.
+   * @param receivedBefore - only events received before this time
+   * @param limit - the most events to return
+   * @returns the events, in the order they arrived
+   */
+  listUnappliedEvents(receivedBefore: Date, limit: number): Promise<readonly RailEvent[]>
+
+  /**
+   * Marks an inbox event as one that can never be applied. An applied event stays applied.
+   * @param eventId - the rail event id
+   * @param reason - why, for the operator
+   */
+  discardInboundEvent(eventId: RailEventId, reason: string): Promise<void>
 
   /**
    * Runs `work` in one database transaction: it commits when `work` resolves and rolls back when it throws.
@@ -99,6 +139,19 @@ export interface PaymentTransaction {
    * @returns the balance in minor units of the account's currency
    */
   lockedBalance(accountId: AccountId): Promise<MinorUnits>
+
+  /**
+   * Locks an inbox event, to apply it at most once.
+   * @param eventId - the rail event id
+   * @returns true when the event is stored and neither applied nor discarded
+   */
+  claimInboundEvent(eventId: RailEventId): Promise<boolean>
+
+  /**
+   * Marks an inbox event as applied. Call it in the transaction that posts the event's entries.
+   * @param eventId - the rail event id
+   */
+  markInboundEventApplied(eventId: RailEventId): Promise<void>
 
   /**
    * Changes a payment's status.

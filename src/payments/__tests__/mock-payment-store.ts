@@ -4,7 +4,8 @@ import { paymentIdSchema } from '../../types/ids'
 import { toMinorUnits } from '../../types/money'
 
 import type { LedgerReader, LedgerWriter } from '../../ledger/types'
-import type { AccountId, PaymentId } from '../../types/ids'
+import type { RailEvent } from '../../rails/types'
+import type { AccountId, PaymentId, RailEventId } from '../../types/ids'
 import type { MinorUnits } from '../../types/money'
 import type {
   CreatePaymentRequest,
@@ -14,6 +15,14 @@ import type {
   PaymentTransaction,
   StatusChange,
 } from '../paymentStore'
+
+type InboxState = 'pending' | 'applied' | 'discarded'
+
+interface InboxEntry {
+  readonly event: RailEvent
+  readonly receivedAt: Date
+  state: InboxState
+}
 
 /** In-memory payment store. A transaction that throws restores the payments and events it changed. */
 export class MockPaymentStore implements PaymentStore {
@@ -25,29 +34,70 @@ export class MockPaymentStore implements PaymentStore {
   public async transaction<T>(work: (tx: PaymentTransaction) => Promise<T>): Promise<T> {
     const payments = new Map(this._payments)
     const events = new Map(this._events)
+    const inbox = new Map([...this._inbox].map(([id, entry]) => [id, { ...entry }]))
     try {
       return await work(this._tx())
     } catch (err) {
       this._payments = payments
       this._events = events
+      this._inbox = inbox
       throw err
     }
   }
 
-  public listCreatedBefore(cutoff: Date): Promise<readonly PaymentRecord[]> {
+  public findPayment(paymentId: PaymentId): Promise<PaymentRecord | undefined> {
+    return Promise.resolve(this._payments.get(paymentId))
+  }
+
+  public listCreatedBefore(cutoff: Date, limit: number): Promise<readonly PaymentRecord[]> {
     return Promise.resolve(
-      this.payments().filter(
-        (payment) => payment.status === PaymentStatus.Created && new Date(payment.createdAt) < cutoff,
-      ),
+      this.payments()
+        .filter((payment) => payment.status === PaymentStatus.Created && new Date(payment.createdAt) < cutoff)
+        .slice(0, limit),
     )
   }
 
-  public listAwaitingCase(): Promise<readonly PaymentRecord[]> {
+  public listAwaitingCase(limit: number): Promise<readonly PaymentRecord[]> {
     return Promise.resolve(
-      this.payments().filter(
-        (payment) => payment.status === PaymentStatus.Failed || payment.status === PaymentStatus.Returned,
-      ),
+      this.payments()
+        .filter(
+          (payment) =>
+            (payment.status === PaymentStatus.Failed || payment.status === PaymentStatus.Returned) &&
+            payment.caseOpenedAt === undefined,
+        )
+        .slice(0, limit),
     )
+  }
+
+  public markCaseOpened(paymentId: PaymentId): Promise<void> {
+    const payment = this._get(paymentId)
+    this._payments.set(paymentId, { ...payment, caseOpenedAt: this._clock().toISOString() })
+    return Promise.resolve()
+  }
+
+  public saveInboundEvent(event: RailEvent): Promise<void> {
+    if (!this._inbox.has(event.id)) this._inbox.set(event.id, { event, receivedAt: this._clock(), state: 'pending' })
+    return Promise.resolve()
+  }
+
+  public listUnappliedEvents(receivedBefore: Date, limit: number): Promise<readonly RailEvent[]> {
+    return Promise.resolve(
+      [...this._inbox.values()]
+        .filter((entry) => entry.state === 'pending' && entry.receivedAt < receivedBefore)
+        .map((entry) => entry.event)
+        .slice(0, limit),
+    )
+  }
+
+  public discardInboundEvent(eventId: RailEventId): Promise<void> {
+    const entry = this._inbox.get(eventId)
+    if (entry && entry.state === 'pending') entry.state = 'discarded'
+    return Promise.resolve()
+  }
+
+  /** The state of every inbox event, by event id. */
+  public inboxStates(): Record<string, string> {
+    return Object.fromEntries([...this._inbox].map(([id, entry]) => [id, entry.state]))
   }
 
   /** Every payment, in creation order. */
@@ -69,6 +119,8 @@ export class MockPaymentStore implements PaymentStore {
       lockedBalance: (accountId) => this._balance(accountId),
       updateStatus: (change) => Promise.resolve(this._update(change)),
       recordEvent: (event) => Promise.resolve(this._record(event)),
+      claimInboundEvent: (eventId) => Promise.resolve(this._inbox.get(eventId)?.state === 'pending'),
+      markInboundEventApplied: (eventId) => Promise.resolve(this._setState(eventId, 'applied')),
     }
   }
 
@@ -112,6 +164,11 @@ export class MockPaymentStore implements PaymentStore {
     })
   }
 
+  private _setState(eventId: RailEventId, state: InboxState): void {
+    const entry = this._inbox.get(eventId)
+    if (entry) entry.state = state
+  }
+
   private _record(event: NewPaymentEvent): boolean {
     if (this._events.has(event.id)) return false
     this._events.set(event.id, event)
@@ -120,4 +177,5 @@ export class MockPaymentStore implements PaymentStore {
 
   private _payments = new Map<PaymentId, PaymentRecord>()
   private _events = new Map<string, NewPaymentEvent>()
+  private _inbox = new Map<string, InboxEntry>()
 }

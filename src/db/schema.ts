@@ -64,6 +64,7 @@ export interface PaymentEvents {
 
 export interface Payments {
   amount: Int8;
+  case_opened_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   creditor: Json;
   currency: string;
@@ -78,6 +79,17 @@ export interface Payments {
   status: string;
 }
 
+export interface RailEventInbox {
+  applied_at: Timestamp | null;
+  discard_reason: string | null;
+  discarded_at: Timestamp | null;
+  id: string;
+  payload: Json;
+  payment_id: string;
+  received_at: Generated<Timestamp>;
+  seq: Generated<Int8>;
+}
+
 export interface SchemaMigrations {
   applied_at: Generated<Timestamp>;
   name: string;
@@ -89,5 +101,6 @@ export interface DB {
   ledger_transactions: LedgerTransactions;
   payment_events: PaymentEvents;
   payments: Payments;
+  rail_event_inbox: RailEventInbox;
   schema_migrations: SchemaMigrations;
 }

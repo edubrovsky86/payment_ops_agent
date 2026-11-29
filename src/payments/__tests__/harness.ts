@@ -60,6 +60,7 @@ export async function buildHarness(outcome?: MockRailOptions['outcome'], caseOpe
   const recovery = new PaymentRecovery({
     store,
     submitter: service,
+    replayer: handler,
     caseOpener,
     clock,
     logger,
