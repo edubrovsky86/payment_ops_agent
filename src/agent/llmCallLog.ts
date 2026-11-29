@@ -1,0 +1,40 @@
+import { FallbackCause } from './llm'
+import type { CaseId } from '../types'
+import type { LlmContentBlock, LlmMessage, LlmStopReason } from './llmClient'
+
+/** Records every model call for audit and cost tracking (docs/plan.md, `llm_calls`). */
+export interface LlmCallLog {
+  /**
+   * Adds one entry. Entries hold tokens, never real identifiers.
+   * @param entry - the call
+   */
+  record(entry: LlmCallEntry): Promise<void>
+}
+
+/** What the loop did with a model call. Stored, so values never change. */
+export const LlmCallOutcome = {
+  ToolUse: 'tool_use',
+  Proposal: 'proposal',
+  /** The model asked for another tool call after the last step the run allows. */
+  StepLimit: 'step_limit',
+  ...FallbackCause,
+} as const
+export type LlmCallOutcome = (typeof LlmCallOutcome)[keyof typeof LlmCallOutcome]
+
+/** One model call with its scrubbed input and output. */
+export interface LlmCallEntry {
+  readonly caseId: CaseId
+  readonly promptVersion: string
+  readonly model: string
+  readonly latencyMs: number
+  /** Zero when the call got no response. */
+  readonly inputTokens: number
+  readonly outputTokens: number
+  /** Absent when the call got no response. */
+  readonly stopReason?: LlmStopReason
+  readonly outcome: LlmCallOutcome
+  /** The conversation sent to the model. */
+  readonly scrubbedInput: readonly LlmMessage[]
+  /** The model's reply. Absent when the call got no response. */
+  readonly scrubbedOutput?: readonly LlmContentBlock[]
+}

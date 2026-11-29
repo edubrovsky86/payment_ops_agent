@@ -1,0 +1,115 @@
+import { randomUUID } from 'node:crypto'
+
+import { afterAll, describe, expect, it } from 'vitest'
+
+import { LlmCallRepository } from '../../../src/agent/llmCallRepository'
+import { LlmCallOutcome } from '../../../src/agent/llmCallLog'
+import { LlmStopReason } from '../../../src/agent/llmClient'
+import { caseIdSchema } from '../../../src/types/entityIds'
+import { TestDatabases } from '../ledger/testDatabase'
+
+import type { Database } from '../../../src/db'
+import type { LlmCallEntry } from '../../../src/agent/llmCallLog'
+import type { CaseId } from '../../../src/types/entityIds'
+
+const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
+const AMOUNT = 10_000n
+const TOKEN_MESSAGE = 'Resend to [IBAN:message#1]'
+
+const databases = new TestDatabases(databaseUrl)
+afterAll(() => databases.dropAll())
+
+async function insertCase(db: Database): Promise<CaseId> {
+  const id = randomUUID()
+  await db
+    .insertInto('payments')
+    .values({
+      id,
+      idempotency_key: id,
+      rail: 'sepa',
+      status: 'failed',
+      amount: AMOUNT,
+      currency: 'EUR',
+      debit_account_id: 'acme_gmbh_eur',
+      debtor: { name: 'Acme GmbH', account: 'DE00000000000000000099' },
+      creditor: { name: 'Hans Becker', account: 'FR1420041010050500013M02606' },
+      remittance_text: 'Invoice 42',
+    })
+    .execute()
+  await db
+    .insertInto('cases')
+    .values({ id: `case-${id}`, payment_id: id, status: 'processing', route: 'agent', evidence: {} })
+    .execute()
+  return caseIdSchema.parse(`case-${id}`)
+}
+
+function entry(caseId: CaseId, overrides: Partial<LlmCallEntry>): LlmCallEntry {
+  return {
+    caseId,
+    promptVersion: 'case-agent-test',
+    model: 'mock-model',
+    latencyMs: 12,
+    inputTokens: 100,
+    outputTokens: 20,
+    stopReason: LlmStopReason.EndTurn,
+    outcome: LlmCallOutcome.Proposal,
+    scrubbedInput: [{ role: 'user', content: [{ type: 'llmText', text: TOKEN_MESSAGE }] }],
+    scrubbedOutput: [{ type: 'llmText', text: '{}' }],
+    ...overrides,
+  }
+}
+
+describe('LlmCallRepository', () => {
+  describe('record', () => {
+    it('stores each call with its prompt version, model, latency, tokens and scrubbed conversation', async () => {
+      const { db } = await databases.create()
+      const caseId = await insertCase(db)
+      const repository = new LlmCallRepository(db)
+
+      await repository.record(entry(caseId, { outcome: LlmCallOutcome.ToolUse, stopReason: LlmStopReason.ToolUse }))
+      await repository.record(entry(caseId, {}))
+
+      const calls = await repository.listForCase(caseId)
+      expect(calls).toHaveLength(2)
+      expect(calls[1]).toStrictEqual({
+        model: 'mock-model',
+        promptVersion: 'case-agent-test',
+        latencyMs: 12,
+        inputTokens: 100,
+        outputTokens: 20,
+        stopReason: 'end_turn',
+        outcome: 'proposal',
+        scrubbedInput: [{ role: 'user', content: [{ type: 'llmText', text: TOKEN_MESSAGE }] }],
+        scrubbedOutput: [{ type: 'llmText', text: '{}' }],
+      })
+    })
+
+    it('stores a call that got no response without stop reason or output', async () => {
+      const { db } = await databases.create()
+      const caseId = await insertCase(db)
+      const repository = new LlmCallRepository(db)
+      const failed: LlmCallEntry = {
+        caseId,
+        promptVersion: 'case-agent-test',
+        model: 'mock-model',
+        latencyMs: 12,
+        inputTokens: 0,
+        outputTokens: 0,
+        outcome: LlmCallOutcome.Timeout,
+        scrubbedInput: [],
+      }
+
+      await repository.record(failed)
+
+      expect(await repository.listForCase(caseId)).toMatchObject([
+        { outcome: 'timeout', stopReason: null, scrubbedOutput: null, inputTokens: 0 },
+      ])
+    })
+
+    it('rejects a call for a case that does not exist', async () => {
+      const { db } = await databases.create()
+
+      await expect(new LlmCallRepository(db).record(entry(caseIdSchema.parse('missing'), {}))).rejects.toThrow()
+    })
+  })
+})

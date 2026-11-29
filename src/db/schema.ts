@@ -89,6 +89,21 @@ export interface LedgerTransactions {
   seq: Generated<Int8>;
 }
 
+export interface LlmCalls {
+  case_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  input_tokens: number;
+  latency_ms: number;
+  model: string;
+  outcome: string;
+  output_tokens: number;
+  prompt_version: string;
+  scrubbed_input: Json;
+  scrubbed_output: Json | null;
+  stop_reason: string | null;
+}
+
 export interface PaymentEvents {
   id: string;
   occurred_at: Timestamp;
@@ -156,6 +171,7 @@ export interface DB {
   cases: Cases;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
+  llm_calls: LlmCalls;
   payment_events: PaymentEvents;
   payments: Payments;
   proposals: Proposals;
