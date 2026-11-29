@@ -45,6 +45,16 @@ export class TokenMap {
   }
 
   /**
+   * Tells what kind of value a token stands for.
+   * @param token - a token such as `[IBAN:creditor]`
+   * @returns its kind
+   * @throws UnknownTokenError when the token is not in the map
+   */
+  public kindOf(token: string): TokenKind {
+    return this._entryOf(token).kind
+  }
+
+  /**
    * Replaces every token in a text with its real value.
    * @param text - text that may hold tokens
    * @param allowed - the kinds of token the text may hold (default: all)

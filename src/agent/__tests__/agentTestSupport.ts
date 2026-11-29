@@ -1,0 +1,75 @@
+import { loadEvalFixtures } from '../../evals/fixtures'
+import { LlmStopReason } from '../llmClient'
+import { buildTokenMap, tokenizeEvidence } from '../../pseudonym'
+import { createLogger } from '../../logger'
+import { MockChainReader } from '../../testing/mocks/mockChainReader'
+import { MockLlmCallLog } from '../../testing/mocks/mockLlmCallLog'
+import { MockLlmClient } from '../../testing/mocks/mockLlmClient'
+import { AgentLoop } from '../agentLoop'
+import { CaseAgent } from '../caseAgent'
+import { buildEvidenceMessage } from '../prompts/evidencePrompt'
+import { PROMPT_VERSION, SYSTEM_PROMPT } from '../prompts/systemPrompt'
+import { AgentToolbox } from '../tools/agentToolbox'
+import { createCaseTools } from '../tools/caseTools'
+import type { Logger } from '../../logger'
+import type { EvidenceBundle } from '../../types'
+import type { AgentRun } from '../agentLoop'
+import type { LlmResponse } from '../llmClient'
+import type { ChainReader } from '../tools/chainReader'
+
+export const TEST_MODEL = 'mock-model'
+
+/** A silent logger for tests. */
+export const SILENT_LOGGER: Logger = createLogger('silent')
+
+/** The evidence of the eval fixture whose id starts with `prefix`, such as `m01`. */
+export function fixtureEvidence(prefix: string): EvidenceBundle {
+  const fixture = loadEvalFixtures().find((candidate) => candidate.id.startsWith(`${prefix}-`))
+  if (!fixture) throw new Error(`No fixture ${prefix}`)
+  return fixture.evidence
+}
+
+/** A model reply that calls one tool. */
+export function toolUseResponse(name: string, input: unknown, id = `use-${name}`): LlmResponse {
+  return {
+    content: [{ type: 'llmToolUse', id, name, input }],
+    stopReason: LlmStopReason.ToolUse,
+    model: TEST_MODEL,
+    usage: { inputTokens: 100, outputTokens: 20 },
+  }
+}
+
+/** A final model reply holding the proposal as bare JSON. */
+export function proposalText(proposal: unknown): string {
+  return JSON.stringify(proposal)
+}
+
+/** Everything a test needs to run the agent against a scripted model. */
+export interface AgentHarness {
+  readonly agent: CaseAgent
+  readonly loop: AgentLoop
+  readonly client: MockLlmClient
+  readonly log: MockLlmCallLog
+  readonly chain: MockChainReader
+}
+
+/** Builds a `CaseAgent` over a scripted model, a mock call log and a mock chain reader. */
+export function buildHarness(responses: readonly LlmResponse[], chain = new MockChainReader()): AgentHarness {
+  const client = new MockLlmClient(responses)
+  const log = new MockLlmCallLog()
+  const loop = new AgentLoop(client, log, TEST_MODEL)
+  return { agent: new CaseAgent(loop, chain, SILENT_LOGGER), loop, client, log, chain }
+}
+
+/** An agent run for the evidence, for tests that drive the loop directly. */
+export function buildRun(evidence: EvidenceBundle, chain: ChainReader = new MockChainReader()): AgentRun {
+  const tokens = buildTokenMap(evidence)
+  const tokenized = tokenizeEvidence(evidence, tokens)
+  return {
+    caseId: evidence.caseId,
+    promptVersion: PROMPT_VERSION,
+    system: SYSTEM_PROMPT,
+    firstMessage: buildEvidenceMessage(tokenized),
+    toolbox: new AgentToolbox(createCaseTools({ real: evidence, tokenized, tokens }, chain)),
+  }
+}
