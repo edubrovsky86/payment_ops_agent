@@ -2,12 +2,32 @@
 
 The finance rules the code follows: accounts, the payment lifecycle, what each rail failure means, which entries each step posts, and the policy values. [plan.md](plan.md) says how it is built. To change a value, change it here first, then in code.
 
-## Concepts
+## Glossary
 
-- **Hold.** When a customer creates a payment, the amount moves from their account to a holds account, so it cannot be spent twice while the payment is in flight.
-- **Suspense.** When a payment fails after leaving the hold, its money moves to a suspense account until someone decides where it goes. Every open case has money in suspense. Suspense is zero when every case is closed.
-- **Settlement.** The rail confirms the payment. For SEPA that is the settlement message. For a stablecoin it is a fixed number of block confirmations (finality). After finality a stablecoin transfer cannot be recalled.
-- **Return.** SEPA only: a payment that already settled can come back later from the beneficiary bank (for example, the account was closed).
+Terms are in the order a payment meets them.
+
+| Term | Meaning |
+|---|---|
+| Rail | A payment network the product sends money over. There are two: SEPA (EUR) and stablecoin (USDC). Each has a mock rail simulator in `src/rails/` |
+| Minor units, scale | Every amount is a `bigint` count of the currency's smallest unit. The scale is the number of decimals: EUR 2, USDC 6. See Currencies |
+| Idempotency key | A unique text sent with every money-moving write. A retry with the same key and the same content returns the first result and posts nothing twice. The same key with different content is an error |
+| Hold | When a customer creates a payment, the amount moves from their account to the rail's holds account, so it cannot be spent twice while the payment is in flight |
+| Settlement | The rail confirms the payment. For SEPA it is the settlement message. For a stablecoin it is finality. The money moves from `holds` to `rail_settlement` |
+| Finality | The point after which a transfer cannot be undone by the network. SEPA Instant: the beneficiary bank has credited the account. Stablecoin: `STABLECOIN_CONFIRMATIONS` blocks. See Finality |
+| Rejection | The rail refuses a payment before settlement (ISO 20022 `pacs.002` status report). With a case, the payment is `failed`. Before the rail (own validation), the payment is `rejected` and has no case |
+| Return | SEPA only: a payment that already settled comes back from the beneficiary bank (ISO 20022 `pacs.004`). The payment becomes `returned` |
+| Suspense | Money that left the hold but has no final destination yet sits in the rail's suspense account until a case decides where it goes. Every open case has money in suspense, and suspense is zero when every case is closed |
+| Case | The work item opened for a `failed` or `returned` payment. It has a status and a route. One case per payment |
+| Evidence bundle | The facts stored on a case: the payment, its rail events, account details and any customer message. The agent sees it only as tokens |
+| Route | Who handles a case: `rules` (a fixed rule matches the reason code), `agent` (the LLM investigates and proposes) or `compliance` (a sanctions near-match or a regulatory reason, handled by a `compliance` reviewer only) |
+| Proposal | A fix suggested for a case (`return_to_sender`, `resend_corrected`, `request_info` or `escalate`), by `rules`, the `agent` or a `human`. A proposal moves no money by itself |
+| Escalation | The case goes to a human with no proposal to approve: the sanctions screen matched, the agent proposed `escalate`, the agent failed or timed out, attempts ran out, or a reviewer rejected a proposal. The reviewer then picks an allowed action |
+| Approval | A reviewer's decision on a proposal. Every fix needs at least one. Two are needed at or above `DUAL_APPROVAL_AMOUNT` and for a new beneficiary |
+| Gateway | The one component that turns an approved proposal into ledger entries, after the policy checks |
+| Case lease | A case processor claims a case by setting `locked_by` and `lock_expires_at` (now + `CASE_LEASE_MS`). If the processor dies, the lease expires and another one can claim the case |
+| Pseudonymization token | A stable placeholder (`[IBAN:creditor]`) that replaces an identifier in LLM prompts. Tools and the gateway map it back to the real value on the server |
+| Reversal | A new transaction with the opposite entries and `reverses_id` pointing to the original. It undoes a posting that was a mistake, and the original stays in the ledger. No `UPDATE` or `DELETE` ever |
+| Fix | A new forward posting that resolves a case (`return_to_sender`, `resend_corrected`). It is not a reversal: the original postings were right. A payment that failed on the rail was correctly moved to suspense, and the fix moves it onward |
 
 ## Currencies
 
@@ -16,6 +36,7 @@ The finance rules the code follows: accounts, the payment lifecycle, what each r
 | `EUR` | 2 | 0.01 EUR (1 cent) | ISO 4217 |
 | `USDC` | 6 | 0.000001 USDC | Not an ISO code. The scale is the token contract's decimals |
 
+- The table matches `CURRENCY_SCALE` in `src/types/money.ts` (EUR 2, USDC 6). That constant is the one place that holds the scales, and `formatMoney` and the amount parsers read it. Change a scale here and there together, and never in one place only.
 - Amounts are `bigint` minor units of their currency (`MinorUnits`). 1 cent of USDC is 10,000 units.
 - Every account has one currency. Every ledger transaction has one currency, equal to its accounts' currency. There is no foreign exchange, so no posting and no fix can change the currency.
 - One formatting function turns minor units into display text using the scale.
@@ -77,19 +98,28 @@ A balance check runs before the hold is posted, so a customer without enough fun
 
 Screening runs first on every case: a sanctions near-match on any party sends the case to route `compliance`, whatever the reason code. Rules and the agent never see those cases.
 
-### SEPA (ISO 20022 external status reason codes)
+### SEPA (ISO 20022 external code sets)
 
-| Code | Meaning | Route and fix |
-|---|---|---|
-| `AC01` | Incorrect account number | agent: look for a corrected IBAN in the customer message, then `resend_corrected`, otherwise `request_info` |
-| `AC04` | Closed account | rule: `return_to_sender` |
-| `AM04` | Insufficient funds on the clearing side (in the simulator: the rail rejected for liquidity) | rule: `return_to_sender`, and the customer can pay again |
-| `AB05` | Timeout at the creditor agent (SEPA Instant deadline passed) | rule: `return_to_sender` |
-| `BE01` | Name does not match the account holder | agent: `compare_names`, then `resend_corrected` with the corrected name or `request_info` |
-| `DUPL` | Duplicate payment | rule: `return_to_sender` when an earlier payment with the same debtor, creditor, amount, currency and remittance text settled within `DUPLICATE_WINDOW_DAYS`. Otherwise agent (ambiguous duplicate) |
-| `MS03` | Reason not specified | agent |
-| `NARR` | Reason given as free text | agent |
-| `RR04` | Regulatory reason | `compliance` |
+The codes come from two ISO 20022 external code sets: `ExternalStatusReason1Code` (used in a `pacs.002` status report, a rejection) and `ExternalReturnReason1Code` (used in a `pacs.004` return). The meanings below were checked against both sets. Official names come from the ISO list; the definitions are paraphrased.
+
+| Code | Official name | Official meaning | `pacs.002` | `pacs.004` | Our use | Route and fix |
+|---|---|---|---|---|---|---|
+| `AC01` | IncorrectAccountNumber | Account number is invalid or missing (return set: its format is not correct) | yes | yes | Wrong or malformed IBAN | agent: look for a corrected IBAN in the customer message, then `resend_corrected`, otherwise `request_info` |
+| `AC04` | ClosedAccountNumber | Account number has been closed on the bank of account's books | yes | yes | Beneficiary account closed | rule: `return_to_sender` |
+| `AM04` | InsufficientFunds | Funds available to cover the amount are insufficient | yes | yes | Simulator interpretation: the paying side had too little liquidity, so the rail rejected | rule: `return_to_sender`, and the customer can pay again |
+| `AB05` | TimeoutCreditorAgent | Transaction stopped due to timeout at the creditor agent | yes | no | SEPA Instant deadline passed. Only appears as a rejection, never as a return | rule: `return_to_sender` |
+| `BE01` | InconsistentWithEndCustomer | Identification of the end customer is not consistent with the account number, organisation ID or private ID | yes | yes | Name does not match the account holder | agent: `compare_names`, then `resend_corrected` with the corrected name or `request_info` |
+| `DUPL` | DuplicatePayment | Payment is a duplicate of another payment | yes | yes | Same payment sent twice | rule: `return_to_sender` when an earlier payment with the same debtor, creditor, amount, currency and remittance text settled within `DUPLICATE_WINDOW_DAYS`. Otherwise agent (ambiguous duplicate) |
+| `MS03` | NotSpecifiedReasonAgentGenerated | Reason has not been specified by the agent | yes | yes | Bank gave no reason | agent |
+| `NARR` | Narrative | Reason is given as free text in the additional reason information | yes | yes | The reason is only in the text, so the agent reads it | agent |
+| `RR04` | RegulatoryReason | Regulatory reason | yes | yes | A regulatory block | `compliance` |
+
+- **AM04 is about the paying side.** The official name and definition say funds available to cover the amount are insufficient, which in a real flow usually points to the debtor's account or the debtor's bank. Our customer-side balance check already runs before the hold, so the simulator uses AM04 for a rail-side liquidity rejection instead. The code and the fix are the same either way: the money goes back and the customer can pay again.
+- **AB05 is rejection only.** It is not in the return set, so the simulator emits it only on the `submitted` → `failed` path, never on `settled` → `returned`. All other SEPA codes in the table can appear on both paths.
+- **AC04 in real SEPA flows.** EPC guidance says some countries do not allow AC04 for data-protection reasons and use MS03 instead. The simulator ignores that restriction.
+- **`DUPL` and `AM05`.** The return set also has `AM05` (Duplication). We use `DUPL` for both paths.
+- **`RR04` is generic.** The sanctions screen runs before any reason code, so a sanctions case never depends on RR04.
+- The codes above are a subset. The simulator does not emit the many other codes in these sets.
 
 ### Stablecoin (the simulator's own codes, not a standard)
 
@@ -102,6 +132,19 @@ Defined in `src/rails/reasonCodes.ts`. An invalid address is caught before broad
 | `SC_ADDRESS_FLAGGED` | Beneficiary address is on the risk list | `compliance` |
 
 After finality there is no failure event and no recall, so a stablecoin payment never becomes `returned`.
+
+## Finality: SEPA Instant versus stablecoin
+
+| | SEPA Instant (SCT Inst) | Stablecoin |
+|---|---|---|
+| Time limit | The scheme's maximum execution time is 10 seconds (`SEPA_INSTANT_DEADLINE_MS`). Banks may agree a shorter target | None. Waits for `STABLECOIN_CONFIRMATIONS` blocks |
+| If the limit is missed | The payment is timed out and rejected (`AB05`). The payer's money is not taken | A transaction dropped before finality never settles (`SC_UNCONFIRMED`). No money moved on chain |
+| Availability | 24/7, every day, so there is no business-day cut-off | 24/7 |
+| Cut-off | Standard SEPA credit transfers have a daily cut-off. In this product the only cut-off is the Instant deadline above. A payment that cannot start in time is `rejected` before the rail with no case | None |
+| Undo after finality | There is no automatic undo. The scheme has a recall request (`camt.056`), which asks the beneficiary bank to return the money. If it agrees, the money comes back as a `pacs.004` return, and the payment becomes `returned`. If not, it stays settled | None. A transfer cannot be recalled, and no failure event follows. A mistaken stablecoin payment is fixed only by a new payment, if the receiver cooperates |
+| Failure after settlement | Possible: `returned` | Not possible: a stablecoin payment never becomes `returned` |
+
+Both rails therefore differ in where risk sits. For SEPA, the risk is in the minutes and days after settlement, so cases come from rejections and returns. For stablecoin, all the risk is before finality and in the choice of address and network, which is why a wrong network is caught by the agent from chain data and a bad address is rejected before broadcast.
 
 ## Policy values
 
