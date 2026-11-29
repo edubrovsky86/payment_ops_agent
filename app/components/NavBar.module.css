@@ -1,0 +1,11 @@
+.list {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & a[aria-current='page'] {
+    font-weight: 700;
+  }
+}

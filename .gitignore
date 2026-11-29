@@ -9,7 +9,7 @@ node_modules
 .next
 dist
 coverage
-*.module.css.d.ts
+*.css.d.ts
 next-env.d.ts
 test-results
 playwright-report

@@ -1,0 +1,24 @@
+.controls {
+  composes: panel from '../../styles/shared.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.field {
+  composes: field from '../../styles/shared.module.css';
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.approve {
+  composes: buttonPrimary from '../../styles/shared.module.css';
+}
+
+.reject {
+  composes: buttonDanger from '../../styles/shared.module.css';
+}

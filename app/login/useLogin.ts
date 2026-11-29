@@ -1,0 +1,44 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useCallback, useReducer, useState } from 'react'
+
+import type { LoginRequest } from '../../src/types'
+import { describeError } from '../api-client/ApiError'
+import { createBrowserApiClient } from '../api-client/browserApiClient'
+import { IDLE_LOGIN, loginReducer, type LoginState } from './loginState'
+
+/** State and action of the login form. */
+export interface LoginForm {
+  readonly state: LoginState
+  readonly signIn: (request: LoginRequest) => void
+}
+
+const AFTER_LOGIN_PATH = '/cases'
+
+/**
+ * Signs in with `POST /api/session` (a mock login) and moves on to the case queue.
+ * This is the one call that goes to the real API in every mode.
+ * @returns the form state and the sign-in action
+ */
+export function useLogin(): LoginForm {
+  const router = useRouter()
+  const [client] = useState(createBrowserApiClient)
+  const [state, dispatch] = useReducer(loginReducer, IDLE_LOGIN)
+
+  const signIn = useCallback(
+    (request: LoginRequest): void => {
+      dispatch({ type: 'submitted' })
+      client
+        .login(request)
+        .then((session) => {
+          dispatch({ type: 'succeeded', session })
+          router.push(AFTER_LOGIN_PATH)
+        })
+        .catch((error: unknown) => dispatch({ type: 'failed', message: describeError(error) }))
+    },
+    [client, router],
+  )
+
+  return { state, signIn }
+}

@@ -1,0 +1,64 @@
+'use client'
+
+import { useState } from 'react'
+
+import type { CaseId, ProposalView } from '../../../src/types'
+import { CASE_STATUS_LABEL } from '../../components/labels'
+import { useReviewDecision } from '../useReviewDecision'
+import { ApprovalProgress } from './ApprovalProgress'
+import styles from './ApprovalControls.module.css'
+
+/** Props of `ApprovalControls`. `approveBlockedReason` is set when the gateway policy blocks approving. */
+interface ApprovalControlsProps {
+  readonly caseId: CaseId
+  readonly proposal: ProposalView
+  readonly approveBlockedReason: string | null
+}
+
+/** Approve and reject. Rejecting needs a note. Both are real buttons, reachable and operable by keyboard. */
+export function ApprovalControls({ caseId, proposal, approveBlockedReason }: ApprovalControlsProps) {
+  const { state, approve, reject } = useReviewDecision(caseId)
+  const [note, setNote] = useState('')
+  const busy = state.type === 'submitting' || state.type === 'decided'
+
+  return (
+    <form
+      className={styles.controls}
+      aria-label="Review decision"
+      onSubmit={(event) => {
+        event.preventDefault()
+        approve()
+      }}
+    >
+      <ApprovalProgress view={proposal} />
+      <label className={styles.field}>
+        Rejection note (required to reject)
+        <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} disabled={busy} />
+      </label>
+      {approveBlockedReason ? <p id="approve-blocked">Approve is disabled: {approveBlockedReason}</p> : null}
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.reject}
+          disabled={busy || note.trim() === ''}
+          onClick={() => reject(note.trim())}
+        >
+          Reject
+        </button>
+        <button
+          type="submit"
+          className={styles.approve}
+          disabled={busy || approveBlockedReason !== null}
+          aria-describedby={approveBlockedReason ? 'approve-blocked' : undefined}
+        >
+          Approve
+        </button>
+      </div>
+      <p role="status">{state.type === 'submitting' ? 'Sending decision…' : null}</p>
+      {state.type === 'decided' ? (
+        <p role="status">Decision recorded. Case is now {CASE_STATUS_LABEL[state.detail.summary.status]}.</p>
+      ) : null}
+      {state.type === 'failed' ? <p role="alert">{state.message}</p> : null}
+    </form>
+  )
+}

@@ -1,0 +1,8 @@
+import type { Confidence } from '../../../src/types'
+import { CONFIDENCE_LABEL } from '../../components/labels'
+import styles from './ConfidenceBadge.module.css'
+
+/** How sure the proposal's author is, as text. */
+export function ConfidenceBadge({ confidence }: { confidence: Confidence }) {
+  return <span className={styles.confidence}>{CONFIDENCE_LABEL[confidence]}</span>
+}
