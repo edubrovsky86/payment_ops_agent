@@ -1,14 +1,15 @@
 import { railEventIdSchema } from '../../types/ids'
-import type { PaymentId } from '../../types/ids'
-import type { Clock } from '../../types/clock'
 import { RailName } from '../../types/constants'
-import type { DeliversDue, RailEvent, RailEventListener, RailInstruction, RailSubmitResult, Rail } from '../types'
 import { RefusalReason } from '../types'
 import { EventKind, NETWORK_DECIMALS, REJECTION_AFTER_CONFIRMATIONS, STABLECOIN_CONFIRMATIONS } from './constants'
-import type { StablecoinNetwork } from './constants'
 import { planOutcome } from './outcome'
-import type { StablecoinOutcome } from './outcome'
 import { toRawAmount } from './raw-amount'
+
+import type { PaymentId } from '../../types/ids'
+import type { Clock } from '../../types/clock'
+import type { DeliversDue, Rail, RailEvent, RailEventListener, RailInstruction, RailSubmitResult } from '../types'
+import type { StablecoinNetwork } from './constants'
+import type { StablecoinOutcome } from './outcome'
 import type { StablecoinScenario } from './scenario'
 
 /** Options of `StablecoinSim`. */
@@ -52,8 +53,10 @@ export class StablecoinSim implements Rail, DeliversDue {
   }
 
   /**
-   * Delivers every scheduled event whose time has come, in order. An event leaves the schedule only after every
-   * listener has seen it, so a throwing listener makes the next call deliver it again.
+   * Delivers every scheduled event whose time has come, oldest first across all payments. An event leaves the
+   * schedule only after every listener has seen it. When a listener throws, the event stays queued (the next call
+   * delivers it again, and the later events of the same payment wait behind it), the other payments carry on, and
+   * an `AggregateError` with every listener error is thrown at the end.
    */
   public deliverDue(): Promise<void> {
     return new Promise((resolve) => {
@@ -128,19 +131,36 @@ export class StablecoinSim implements Rail, DeliversDue {
   }
 
   private _deliverDue(): void {
-    const now = this._clock.now().getTime()
-    for (const transfer of this._transfers.values()) {
-      let next = transfer.events[0]
-      while (next && next.occurredAt.getTime() <= now) {
-        this._deliver(next)
-        transfer.events.shift()
-        next = transfer.events[0]
-      }
+    const errors: unknown[] = []
+    const blocked = new Set<Transfer>()
+    for (const { transfer, event } of this._dueEvents()) {
+      if (blocked.has(transfer)) continue
+      const failures = this._deliver(event)
+      if (failures.length > 0) blocked.add(transfer)
+      else transfer.events.shift()
+      errors.push(...failures)
     }
+    if (errors.length > 0) throw new AggregateError(errors, 'Listeners failed while delivering rail events')
   }
 
-  private _deliver(event: RailEvent): void {
-    for (const listener of this._listeners) listener(event)
+  private _dueEvents(): DueEvent[] {
+    const now = this._clock.now().getTime()
+    return [...this._transfers.values()]
+      .flatMap((transfer) => transfer.events.map((event) => ({ transfer, event })))
+      .filter(({ event }) => event.occurredAt.getTime() <= now)
+      .sort((a, b) => a.event.occurredAt.getTime() - b.event.occurredAt.getTime())
+  }
+
+  private _deliver(event: RailEvent): unknown[] {
+    const failures: unknown[] = []
+    for (const listener of this._listeners) {
+      try {
+        listener(event)
+      } catch (error) {
+        failures.push(error)
+      }
+    }
+    return failures
   }
 
   public readonly name = RailName.Stablecoin
@@ -159,4 +179,9 @@ interface Transfer {
   readonly maxConfirmations: number
   /** Events not yet delivered, in time order. */
   readonly events: RailEvent[]
+}
+
+interface DueEvent {
+  readonly transfer: Transfer
+  readonly event: RailEvent
 }

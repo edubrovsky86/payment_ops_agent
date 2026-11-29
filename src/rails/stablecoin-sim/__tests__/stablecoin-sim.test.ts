@@ -1,18 +1,22 @@
+import { fileURLToPath } from 'node:url'
+
 import { describe, expect, it } from 'vitest'
 
 import { MockClock } from '../../../testing/mocks'
 import { describeRailContract } from '../../../testing/mocks/contracts'
-import type { RailContractFixture } from '../../../testing/mocks/contracts'
 import { RailName } from '../../../types/constants'
 import { paymentIdSchema } from '../../../types/ids'
 import { Currency, toMinorUnits } from '../../../types/money'
 import { StablecoinReasonCode } from '../../reason-codes'
-import type { RailEvent, RailInstruction } from '../../types'
 import { RefusalReason } from '../../types'
 import { DEFAULT_CONFIRMATION_INTERVAL_MS, STABLECOIN_CONFIRMATIONS, StablecoinNetwork } from '../constants'
+import { parseStablecoinScenario, loadStablecoinScenario } from '../scenario'
 import { StablecoinSim } from '../stablecoin-sim'
-import { parseStablecoinScenario } from '../scenario'
 
+import type { RailContractFixture } from '../../../testing/mocks/contracts'
+import type { RailEvent, RailInstruction } from '../../types'
+
+const DEFAULT_SCENARIO_PATH = fileURLToPath(new URL('../../../../scenarios/stablecoin/default.json', import.meta.url))
 const ADDRESS = '0x2222222222222222222222222222222222222222'
 const FLAGGED = '0x3333333333333333333333333333333333333333'
 const BASE_ONLY = '0x4444444444444444444444444444444444444444'
@@ -104,22 +108,38 @@ describe('StablecoinSim', () => {
     })
   })
 
-  describe('listeners', () => {
-    it('redelivers an event on the next call when a listener throws', async () => {
+  describe('delivery', () => {
+    it('keeps delivering other payments when a listener throws, and redelivers the failed one in order', async () => {
       const { sim, clock } = createSim()
-      const events = collect(sim)
-      let fail = true
-      sim.subscribe(() => {
-        if (fail) throw new Error('listener down')
+      const seen: string[] = []
+      let failOn: string | undefined = 'p1:accepted'
+      sim.subscribe((event) => {
+        if (event.id === failOn) throw new Error('listener down')
+        seen.push(event.id)
       })
       await sim.submit(instruction('p1'))
-      clock.advance(1)
+      await sim.submit(instruction('p2'))
+      clock.advance(DEFAULT_CONFIRMATION_INTERVAL_MS * STABLECOIN_CONFIRMATIONS)
 
-      await expect(sim.deliverDue()).rejects.toThrow('listener down')
-      fail = false
+      const failed = await sim.deliverDue().catch((error: unknown) => error)
+      failOn = undefined
       await sim.deliverDue()
 
-      expect(events.map((event) => event.id)).toStrictEqual(['p1:accepted', 'p1:accepted'])
+      expect(failed).toBeInstanceOf(AggregateError)
+      expect(seen).toStrictEqual(['p2:accepted', 'p2:settled', 'p1:accepted', 'p1:settled'])
+    })
+
+    it('delivers events of different payments oldest first', async () => {
+      const { sim, clock } = createSim()
+      const ids: string[] = []
+      sim.subscribe((event) => ids.push(event.id))
+      await sim.submit(instruction('early'))
+      clock.advance(DEFAULT_CONFIRMATION_INTERVAL_MS)
+      await sim.submit(instruction('late'))
+
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
+
+      expect(ids).toStrictEqual(['early:accepted', 'late:accepted', 'early:settled', 'late:settled'])
     })
   })
 
@@ -186,6 +206,16 @@ describe('StablecoinSim', () => {
   })
 
   describe('on-chain amounts', () => {
+    it('settles a payment on the 18-decimal network', async () => {
+      const { sim, clock } = createSim()
+      const events = collect(sim)
+
+      await sim.submit(instruction('bnb', { account: ADDRESS, network: StablecoinNetwork.Bnb }))
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
+
+      expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railSettled'])
+    })
+
     it('keeps the raw amount in the token decimals of the network', async () => {
       const { sim } = createSim()
 
@@ -197,7 +227,40 @@ describe('StablecoinSim', () => {
     })
   })
 
+  describe('default scenario', () => {
+    it.each([
+      [
+        'a flagged address',
+        { account: '0xBAD0000000000000000000000000000000000bad', network: StablecoinNetwork.Base },
+        StablecoinReasonCode.AddressFlagged,
+      ],
+      [
+        'an address pinned to Base used on Ethereum',
+        { account: '0x1111111111111111111111111111111111111111', network: StablecoinNetwork.Ethereum },
+        StablecoinReasonCode.WrongNetwork,
+      ],
+    ])('rejects %s', async (_label, creditor, reasonCode) => {
+      const clock = new MockClock()
+      const sim = new StablecoinSim({ clock, scenario: await loadStablecoinScenario(DEFAULT_SCENARIO_PATH) })
+      const events = collect(sim)
+
+      await sim.submit(instruction('p1', creditor))
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
+
+      expect(events[1]).toMatchObject({ type: 'railRejected', reasonCode })
+    })
+  })
+
   describe('idempotency', () => {
+    it('returns the first result when the same payment is submitted with a different instruction', async () => {
+      const { sim } = createSim()
+
+      await sim.submit(instruction('p1'))
+      const again = await sim.submit(instruction('p1', { account: 'not-an-address' }))
+
+      expect(again).toStrictEqual({ type: 'railSubmitted' })
+    })
+
     it('gives stable event ids and emits once for a payment submitted twice', async () => {
       const { sim, clock } = createSim()
       const events = collect(sim)
