@@ -2,10 +2,15 @@ import { UnreachableError } from '../errors'
 import { screenPayment } from '../screening'
 import { SepaReasonCode, StablecoinReasonCode } from '../rails/reason-codes'
 import { CaseRoute, Confidence, FixAction, PaymentEventType, PaymentStatus, ProposalSource } from '../types'
-import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY, RouteReason } from './constants'
+import { RouteReason } from './rulesOutcome'
 import type { ReasonCode } from '../rails/reason-codes'
 import type { EvidenceBundle, Payment, PaymentEvent } from '../types'
-import type { RulesOutcome } from './types'
+import type { RulesOutcome } from './rulesOutcome'
+
+/** A retry by the customer usually comes the same day or the next, so two days covers it without hiding real repeat payments. */
+export const DUPLICATE_WINDOW_DAYS = 2
+
+export const MS_PER_DAY = 86_400_000
 
 /** Why each reason code is returned to the sender when its rule applies. */
 const RETURN_REASONING = {

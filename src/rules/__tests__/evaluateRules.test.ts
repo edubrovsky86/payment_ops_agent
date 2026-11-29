@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest'
 import { SAMPLE_SANCTIONS_LIST } from '../../screening'
 import { REASON_CODES_BY_RAIL, reasonCodeSchema } from '../../rails/reason-codes'
 import { CaseRoute, evidenceBundleSchema, proposalSchema } from '../../types'
-import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY, RouteReason } from '../constants'
-import { decideRoute, evaluateRules } from '../evaluate'
+import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY, decideRoute, evaluateRules } from '../evaluateRules'
+import { RouteReason } from '../rulesOutcome'
 import type { ReasonCode } from '../../rails/reason-codes'
 import type { EvidenceBundle } from '../../types'
-import type { RulesOutcome } from '../types'
+import type { RulesOutcome } from '../rulesOutcome'
 
 const NOW = Date.parse('2026-03-10T12:00:00.000Z')
 const DAY_MS = MS_PER_DAY
