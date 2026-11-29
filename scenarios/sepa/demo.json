@@ -1,0 +1,107 @@
+{
+  "name": "demo",
+  "default": {
+    "type": "settle"
+  },
+  "rules": [
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000001"
+      },
+      "outcome": {
+        "type": "reject",
+        "reasonCode": "AC01"
+      }
+    },
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000004"
+      },
+      "outcome": {
+        "type": "reject",
+        "reasonCode": "AC04"
+      }
+    },
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000005"
+      },
+      "outcome": {
+        "type": "reject",
+        "reasonCode": "AM04"
+      }
+    },
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000006"
+      },
+      "outcome": {
+        "type": "reject",
+        "reasonCode": "AB05"
+      }
+    },
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000007"
+      },
+      "outcome": {
+        "type": "reject",
+        "reasonCode": "BE01"
+      }
+    },
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000008"
+      },
+      "outcome": {
+        "type": "reject",
+        "reasonCode": "DUPL"
+      }
+    },
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000009"
+      },
+      "outcome": {
+        "type": "reject",
+        "reasonCode": "MS03"
+      }
+    },
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000010"
+      },
+      "outcome": {
+        "type": "reject",
+        "reasonCode": "NARR"
+      }
+    },
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000011"
+      },
+      "outcome": {
+        "type": "reject",
+        "reasonCode": "RR04"
+      }
+    },
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000012"
+      },
+      "outcome": {
+        "type": "refuse",
+        "reason": "cutoff_missed"
+      }
+    },
+    {
+      "match": {
+        "creditorAccount": "DE00000000000000000013"
+      },
+      "outcome": {
+        "type": "settleThenReturn",
+        "reasonCode": "AC04"
+      }
+    }
+  ]
+}

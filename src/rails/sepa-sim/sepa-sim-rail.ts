@@ -1,0 +1,116 @@
+import { RailName } from '../../types/constants'
+import type { Clock } from '../../types/clock'
+import { railEventIdSchema } from '../../types/ids'
+import type { PaymentId } from '../../types/ids'
+import type { ReasonCode } from '../reason-codes'
+import type { Rail, RailEvent, RailEventListener, RailInstruction, RailSubmitResult } from '../types'
+import { SepaEventKind, SepaOutcomeType } from './constants'
+import { outcomeFor } from './scenario'
+import type { SepaOutcome, SepaScenario } from './scenario'
+
+/** Options of `SepaSimRail`. */
+export interface SepaSimRailOptions {
+  readonly clock: Clock
+  readonly scenario: SepaScenario
+}
+
+/** An event waiting for its time. */
+interface ScheduledEvent {
+  readonly dueAt: number
+  readonly event: RailEvent
+}
+
+/**
+ * Deterministic SEPA simulator. A scenario decides each payment's outcome, and the injected clock decides when
+ * events happen. Events are delivered by `deliverDue`, which the caller runs (a poller in the server, or a test
+ * after moving the mock clock). The simulator starts no timers.
+ */
+export class SepaSimRail implements Rail {
+  constructor(options: SepaSimRailOptions) {
+    this._clock = options.clock
+    this._scenario = options.scenario
+  }
+
+  public submit(instruction: RailInstruction): Promise<RailSubmitResult> {
+    const outcome = outcomeFor(this._scenario, instruction)
+    if (outcome.type === SepaOutcomeType.Refuse) {
+      return Promise.resolve({ type: 'railRefused', reason: outcome.reason })
+    }
+    if (!this._submitted.has(instruction.paymentId)) {
+      this._submitted.add(instruction.paymentId)
+      this._schedule(instruction.paymentId, outcome)
+    }
+    return Promise.resolve({ type: 'railSubmitted' })
+  }
+
+  public subscribe(listener: RailEventListener): () => void {
+    this._listeners.add(listener)
+    return () => {
+      this._listeners.delete(listener)
+    }
+  }
+
+  /**
+   * Delivers every event whose time has come, oldest first.
+   * @returns when all listeners have been called
+   */
+  public deliverDue(): Promise<void> {
+    const now = this._clock.now().getTime()
+    const due = this._scheduled.filter((scheduled) => scheduled.dueAt <= now)
+    this._scheduled = this._scheduled.filter((scheduled) => scheduled.dueAt > now)
+    due.sort((a, b) => a.dueAt - b.dueAt)
+    for (const { event } of due) {
+      for (const listener of this._listeners) listener(event)
+    }
+    return Promise.resolve()
+  }
+
+  private _schedule(paymentId: PaymentId, outcome: Exclude<SepaOutcome, { type: 'refuse' }>): void {
+    const submittedAt = this._clock.now().getTime()
+    this._add(submittedAt, { type: 'railAccepted', ...this._base(paymentId, SepaEventKind.Accepted, submittedAt) })
+    const settledAt = submittedAt + outcome.delayMs
+    switch (outcome.type) {
+      case SepaOutcomeType.Settle:
+        this._add(settledAt, { type: 'railSettled', ...this._base(paymentId, SepaEventKind.Settled, settledAt) })
+        break
+      case SepaOutcomeType.Reject:
+        this._add(settledAt, this._rejected(paymentId, outcome.reasonCode, settledAt))
+        break
+      case SepaOutcomeType.SettleThenReturn: {
+        const returnedAt = settledAt + outcome.returnDelayMs
+        this._add(settledAt, { type: 'railSettled', ...this._base(paymentId, SepaEventKind.Settled, settledAt) })
+        this._add(returnedAt, {
+          type: 'railReturned',
+          reasonCode: outcome.reasonCode,
+          ...this._base(paymentId, SepaEventKind.Returned, returnedAt),
+        })
+        break
+      }
+      default:
+        outcome satisfies never
+    }
+  }
+
+  private _rejected(paymentId: PaymentId, reasonCode: ReasonCode, at: number): RailEvent {
+    return { type: 'railRejected', reasonCode, ...this._base(paymentId, SepaEventKind.Rejected, at) }
+  }
+
+  private _add(dueAt: number, event: RailEvent): void {
+    this._scheduled.push({ dueAt, event })
+  }
+
+  private _base(
+    paymentId: PaymentId,
+    kind: SepaEventKind,
+    at: number,
+  ): Pick<RailEvent, 'id' | 'paymentId' | 'occurredAt'> {
+    return { id: railEventIdSchema.parse(`${paymentId}:${kind}`), paymentId, occurredAt: new Date(at) }
+  }
+
+  public readonly name = RailName.Sepa
+  private readonly _clock: Clock
+  private readonly _scenario: SepaScenario
+  private readonly _submitted = new Set<PaymentId>()
+  private readonly _listeners = new Set<RailEventListener>()
+  private _scheduled: ScheduledEvent[] = []
+}

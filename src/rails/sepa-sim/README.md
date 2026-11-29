@@ -1,0 +1,10 @@
+# rails/sepa-sim
+Deterministic SEPA simulator that implements `Rail`. A scenario file says what happens to each payment, and the injected `Clock` says when. The simulator starts no timers.
+
+- `SepaSimRail({ clock, scenario })`: `submit`, `subscribe`, and `deliverDue()`, which delivers every event whose time has come. The caller runs `deliverDue` (a poller, or a test after moving the clock).
+- Events: `railAccepted` at submit time, then `railSettled` or `railRejected` after `delayMs`, and for `settleThenReturn` a `railReturned` after `returnDelayMs`. Event ids are `<paymentId>:<kind>`, so the same payment gives the same ids on a fresh rail. Submitting a `paymentId` again emits nothing new.
+- Scenario (`scenario.ts`, Zod-validated): `{ name, default, rules }`. The first rule whose `match` (`paymentId`, `creditorAccount`, `debtorAccount`; all given fields must match) decides. Outcomes: `settle`, `reject` (one of the 9 SEPA reason codes), `refuse` (`cutoff_missed` or `invalid_address`, returned by `submit` as `railRefused`), `settleThenReturn`.
+- `parseScenario(data)`, `loadScenarioFile(path)`, `outcomeFor(scenario, instruction)`.
+- Scenario files live in `scenarios/sepa/`: `demo.json` (every reason code, a cut-off refusal and a return, keyed by creditor account) and `all-settle.json`.
+
+Depends on: `rails/types`, `rails/reason-codes`, `types`, `errors`. Passes `describeRailContract` from `testing/mocks/contracts`.

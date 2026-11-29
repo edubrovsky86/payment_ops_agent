@@ -1,0 +1,7 @@
+{
+  "name": "all-settle",
+  "default": {
+    "type": "settle"
+  },
+  "rules": []
+}
