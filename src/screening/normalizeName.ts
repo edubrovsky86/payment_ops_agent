@@ -3,7 +3,7 @@ const NON_ALPHANUMERIC = /[^\p{L}\p{N}]+/gu
 const TOKEN_SEPARATOR = ' '
 
 /** Legal-form words that say nothing about who a company is. Compared after lowercasing and accent removal. */
-const LEGAL_SUFFIXES: ReadonlySet<string> = new Set([
+export const LEGAL_SUFFIXES: ReadonlySet<string> = new Set([
   'ltd',
   'limited',
   'llc',
