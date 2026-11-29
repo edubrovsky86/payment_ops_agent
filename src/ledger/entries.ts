@@ -1,0 +1,67 @@
+import { ValidationError } from '../errors'
+import { toMinorUnits } from '../types/money'
+
+import type { AccountId } from '../types/ids'
+import type { LedgerAccount, LedgerEntry, LedgerTransaction, PostTransactionRequest } from './types'
+
+const MIN_ENTRIES = 2
+
+/**
+ * Checks the double-entry rules before anything is written: at least two entries, one currency equal to
+ * every account's currency, and a sum of zero. The database enforces the same rules at commit.
+ * @param entries - the entries of one transaction
+ * @param accounts - the accounts the entries refer to
+ * @throws ValidationError when a rule is broken
+ */
+export function assertValidEntries(
+  entries: readonly LedgerEntry[],
+  accounts: ReadonlyMap<AccountId, LedgerAccount>,
+): void {
+  if (entries.length < MIN_ENTRIES) throw new ValidationError('A transaction needs at least two entries')
+  if (new Set(entries.map((entry) => entry.currency)).size > 1)
+    throw new ValidationError('A transaction has one currency')
+  for (const entry of entries) {
+    if (accounts.get(entry.accountId)?.currency !== entry.currency) {
+      throw new ValidationError('An entry must be in its account currency')
+    }
+  }
+  if (entries.reduce((total, entry) => total + entry.amount, 0n) !== 0n) {
+    throw new ValidationError('Entries must sum to zero')
+  }
+}
+
+/**
+ * Builds the opposite entries of a transaction, in the same order.
+ * @param entries - the entries to undo
+ * @returns the entries with every amount negated
+ */
+export function negateEntries(entries: readonly LedgerEntry[]): LedgerEntry[] {
+  return entries.map((entry) => ({
+    accountId: entry.accountId,
+    amount: toMinorUnits(0n - entry.amount),
+    currency: entry.currency,
+  }))
+}
+
+/**
+ * Tells whether a stored transaction is the one a repeated request asks for.
+ * @param existing - the transaction stored under the idempotency key
+ * @param request - the repeated request
+ * @returns true when reason, link to the reversed transaction and entries are equal
+ */
+export function isSameRequest(existing: LedgerTransaction, request: PostTransactionRequest): boolean {
+  return (
+    existing.reason === request.reason &&
+    existing.entries.length === request.entries.length &&
+    existing.entries.every((entry, index) => sameEntry(entry, request.entries[index]))
+  )
+}
+
+function sameEntry(left: LedgerEntry, right: LedgerEntry | undefined): boolean {
+  return (
+    right !== undefined &&
+    left.accountId === right.accountId &&
+    left.amount === right.amount &&
+    left.currency === right.currency
+  )
+}
