@@ -1,0 +1,109 @@
+import eslint from '@eslint/js'
+import { defineConfig, globalIgnores } from 'eslint/config'
+import tseslint from 'typescript-eslint'
+import tsdoc from 'eslint-plugin-tsdoc'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+import prettier from 'eslint-config-prettier'
+
+const testFiles = ['**/__tests__/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}']
+
+export default defineConfig([
+  globalIgnores(['node_modules/**', 'dist/**', '.next/**', 'coverage/**', 'next-env.d.ts']),
+
+  eslint.configs.recommended,
+  tseslint.configs.recommendedTypeChecked,
+  nextVitals,
+
+  // Type-aware linting uses the root tsconfig.json (must include src, app and tests).
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+
+  // Plain JS/MJS files (config files) have no type information.
+  {
+    files: ['**/*.js', '**/*.mjs'],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+
+  // Project rules. Each one backs a rule in AGENTS.md.
+  {
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}', 'db/**/*.ts'],
+    plugins: { tsdoc },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      // A forgotten await on a payment call is a real bug.
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      // Every payment state and event type must be handled.
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/naming-convention': [
+        'error',
+        { selector: 'memberLike', modifiers: ['private'], format: null, leadingUnderscore: 'require' },
+        { selector: 'memberLike', modifiers: ['public'], format: null, leadingUnderscore: 'forbid' },
+      ],
+      'tsdoc/syntax': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
+      // Blocks `{ ... } as Foo`, which hides missing fields. `as const` is still allowed.
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'as', objectLiteralType: 'never' }],
+      '@typescript-eslint/prefer-readonly': 'error',
+      eqeqeq: ['error', 'always'],
+      // Use the injected structured logger.
+      'no-console': 'error',
+      // Max 3 positional arguments. Use a cohesive options object for more.
+      'max-params': ['error', 3],
+      // Soft limits: look for a split, not an automatic rewrite.
+      'max-depth': ['warn', 4],
+      // Read environment variables only through src/config/env.ts.
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'process',
+          property: 'env',
+          message: 'Import the validated config from src/config/env.ts instead of reading process.env.',
+        },
+      ],
+    },
+  },
+
+  // Explicit return types for plain TypeScript modules and scripts. React components are left to inference.
+  {
+    files: ['src/**/*.ts', 'db/**/*.ts'],
+    rules: {
+      '@typescript-eslint/explicit-function-return-type': 'error',
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
+    },
+  },
+
+  // The one place allowed to read process.env.
+  {
+    files: ['src/config/env.ts'],
+    rules: { 'no-restricted-properties': 'off' },
+  },
+
+  // Tests: mocks and fixtures are loosely typed.
+  {
+    files: testFiles,
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/explicit-function-return-type': 'off',
+      '@typescript-eslint/explicit-module-boundary-types': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/unbound-method': 'off',
+      '@typescript-eslint/consistent-type-assertions': 'off',
+      'max-params': 'off',
+      'max-depth': 'off',
+    },
+  },
+
+  // Must be last: turns off rules that conflict with Prettier.
+  prettier,
+])
