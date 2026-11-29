@@ -9,6 +9,9 @@ import type { DB } from './schema'
 
 const PG_TYPE_INT8 = 20
 const PG_TYPE_NUMERIC = 1700
+const MIGRATION_LOCK_KEY = 7_420_001
+const CREATE_MIGRATIONS_TABLE =
+  'CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())'
 const POOL_MAX = 10
 const STATEMENT_TIMEOUT_MS = 10_000
 const CONNECTION_TIMEOUT_MS = 5_000
@@ -16,7 +19,7 @@ const CONNECTION_TIMEOUT_MS = 5_000
 /** Typed database client. */
 export type Database = Kysely<DB>
 
-/** Parses `int8` and `numeric` columns to `bigint`, so money sums never pass through a JS number. */
+/** Parses `int8` and `numeric` columns to `bigint` (a fractional `numeric` value, such as an AVG, throws), so money sums never pass through a JS number. */
 const bigintTypes: pg.CustomTypesConfig = {
   getTypeParser: (oid: number): ((value: string) => unknown) =>
     oid === PG_TYPE_INT8 || oid === PG_TYPE_NUMERIC ? parseBigInt : defaultParser(oid),
@@ -57,9 +60,6 @@ export async function withTransaction<T>(db: Database, work: (trx: Transaction<D
  * @returns the names of the migrations applied by this call
  */
 export async function runMigrations(pool: pg.Pool, directory: string): Promise<string[]> {
-  await pool.query(
-    'CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())',
-  )
   const files = (await readdir(directory)).filter((name) => name.endsWith('.sql')).sort()
   const applied: string[] = []
   for (const name of files) {
@@ -71,7 +71,9 @@ export async function runMigrations(pool: pg.Pool, directory: string): Promise<s
 async function applyMigration(pool: pg.Pool, directory: string, name: string): Promise<boolean> {
   const client = await pool.connect()
   try {
-    await client.query('SELECT pg_advisory_lock(7_420_001)')
+    await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_KEY])
+    await client.query('SET statement_timeout = 0')
+    await client.query(CREATE_MIGRATIONS_TABLE)
     const done = await client.query('SELECT 1 FROM schema_migrations WHERE name = $1', [name])
     if (done.rowCount) return false
     const sql = await readFile(path.join(directory, name), 'utf8')
@@ -86,7 +88,7 @@ async function applyMigration(pool: pg.Pool, directory: string, name: string): P
     }
     return true
   } finally {
-    await client.query('SELECT pg_advisory_unlock(7_420_001)').catch(() => undefined)
+    await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK_KEY]).catch(() => undefined)
     client.release()
   }
 }

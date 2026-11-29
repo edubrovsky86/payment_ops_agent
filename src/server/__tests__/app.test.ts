@@ -49,6 +49,23 @@ describe('createApp', () => {
     })
   })
 
+  describe('error handler body parsing', () => {
+    it('returns 400 for malformed JSON', async () => {
+      const res = await request(createApp({ logger }, nextHandler))
+        .post('/api/health')
+        .set('content-type', 'application/json')
+        .send('{bad')
+
+      expect({ status: res.status, code: res.body.error.code }).toStrictEqual({ status: 400, code: 'validation_error' })
+    })
+
+    it('replaces an invalid request id', async () => {
+      const res = await request(createApp({ logger }, nextHandler)).get('/api/health').set('x-request-id', 'a b!')
+
+      expect(res.headers['x-request-id']).not.toBe('a b!')
+    })
+  })
+
   describe('error handler', () => {
     it('maps unknown errors to 500 without leaking the message', async () => {
       const boom: RequestHandler = () => {

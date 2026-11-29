@@ -14,6 +14,14 @@ const SHUTDOWN_TIMEOUT_MS = 10_000
 async function main(): Promise<void> {
   const env = loadEnv()
   const logger = createLogger(env.LOG_LEVEL)
+  process.on('unhandledRejection', (err) => {
+    logger.fatal({ err }, 'Unhandled rejection')
+    process.exit(1)
+  })
+  process.on('uncaughtException', (err) => {
+    logger.fatal({ err }, 'Uncaught exception')
+    process.exit(1)
+  })
   const pool = createPool(env.DATABASE_URL)
   const db = createDatabase(pool)
 
@@ -42,14 +50,9 @@ async function main(): Promise<void> {
   }
   process.on('SIGTERM', () => shutdown('SIGTERM'))
   process.on('SIGINT', () => shutdown('SIGINT'))
-  process.on('unhandledRejection', (err) => {
-    logger.fatal({ err }, 'Unhandled rejection')
-    process.exit(1)
-  })
-  process.on('uncaughtException', (err) => {
-    logger.fatal({ err }, 'Uncaught exception')
-    process.exit(1)
-  })
 }
 
-await main()
+main().catch((err: unknown) => {
+  process.stderr.write(`Startup failed: ${String(err)}\n`)
+  process.exit(1)
+})
