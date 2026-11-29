@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { CaseOpener, CaseRouter } from '../../../cases/types'
-import { caseIdSchema, paymentIdSchema } from '../../../types/ids'
+import type { CaseOpener, CaseRouteOutcome, CaseRouter, ClaimedCase } from '../../../cases/types'
+import { paymentIdSchema } from '../../../types/ids'
 
 /**
  * Registers the contract every `CaseOpener` must pass.
@@ -23,24 +23,63 @@ export function describeCaseOpenerContract(name: string, createOpener: () => Pro
   })
 }
 
+/** A claimed case and the kind of outcome routing it must give. */
+export interface CaseRouterContractCase {
+  readonly claimed: ClaimedCase
+  readonly expected: CaseRouteOutcome['type']
+}
+
+/** A router and the cases to route, covering every outcome the router can give. */
+export interface CaseRouterContractFixture {
+  readonly router: CaseRouter
+  readonly cases: readonly CaseRouterContractCase[]
+}
+
 /**
  * Registers the contract every `CaseRouter` must pass.
  * @param name - name of the implementation under test
- * @param createRouter - builds a router, and a claimed case it can route
+ * @param createFixture - builds a router and cases with their expected outcomes
  */
-export function describeCaseRouterContract(name: string, createRouter: () => Promise<CaseRouter>): void {
+export function describeCaseRouterContract(
+  name: string,
+  createFixture: () => Promise<CaseRouterContractFixture>,
+): void {
   describe(`${name} case router contract`, () => {
-    it('answers a claimed case with one of the known outcomes', async () => {
-      const router = await createRouter()
+    it('gives each claimed case the outcome it requires, with the fields of that outcome', async () => {
+      const f = await createFixture()
 
-      const outcome = await router.routeCase({
-        caseId: caseIdSchema.parse('c1'),
-        lockedBy: 'worker-1',
-        attempts: 1,
-        leaseExpiresAt: new Date('2026-01-01T00:03:00.000Z'),
-      })
+      for (const { claimed, expected } of f.cases) {
+        const outcome = await f.router.routeCase(claimed)
 
-      expect(['caseProposed', 'caseEscalated', 'caseLeaseLost']).toContain(outcome.type)
+        expect(outcome.type).toBe(expected)
+        expect(outcome).toStrictEqual(outcomeShape(outcome))
+      }
+    })
+
+    it('covers every outcome type in its fixture', async () => {
+      const f = await createFixture()
+
+      expect(new Set(f.cases.map((c) => c.expected))).toStrictEqual(
+        new Set<CaseRouteOutcome['type']>(['caseProposed', 'caseEscalated', 'caseLeaseLost']),
+      )
     })
   })
+}
+
+function outcomeShape(outcome: CaseRouteOutcome): CaseRouteOutcome {
+  switch (outcome.type) {
+    case 'caseProposed':
+      return { type: outcome.type, proposalId: expectNonEmpty(outcome.proposalId) }
+    case 'caseEscalated':
+      return { type: outcome.type, reason: expectNonEmpty(outcome.reason) }
+    case 'caseLeaseLost':
+      return { type: outcome.type }
+    default:
+      return outcome satisfies never
+  }
+}
+
+function expectNonEmpty<T extends string>(value: T): T {
+  expect(value).not.toBe('')
+  return value
 }

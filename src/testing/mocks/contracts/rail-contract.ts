@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Rail, RailEvent, RailInstruction } from '../../../rails/types'
+import { reasonCodeSchema } from '../../../rails/reason-codes'
+import type { Rail, RailEvent, RailInstruction, RailRejected } from '../../../rails/types'
 import { paymentIdSchema } from '../../../types/ids'
 
 /** A rail plus a way to let its pending events happen (`flush` for the mock, advancing the clock for a simulator). */
@@ -10,6 +11,12 @@ export interface RailContractFixture {
   readonly settleAll: () => Promise<void>
   /** A valid instruction for this rail, with the given payment id. A payment that settles. */
   readonly instruction: (paymentId: string) => RailInstruction
+  /** An instruction the rail accepts and then rejects with a reason code. */
+  readonly rejectedInstruction: (paymentId: string) => RailInstruction
+  /** An instruction the rail refuses before it leaves (invalid address, missed cut-off). */
+  readonly refusedInstruction: (paymentId: string) => RailInstruction
+  /** SEPA only: an instruction that settles and is then returned. Leave out on rails without returns. */
+  readonly returnedInstruction?: (paymentId: string) => RailInstruction
 }
 
 /**
@@ -30,6 +37,55 @@ export function describeRailContract(name: string, createFixture: () => Promise<
       expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railSettled'])
       expect(events.every((event) => event.paymentId === paymentIdSchema.parse('p1'))).toBe(true)
       expect(new Set(events.map((event) => event.id)).size).toBe(events.length)
+    })
+
+    it('gives railRejected a valid reason code after railAccepted', async () => {
+      const f = await createFixture()
+      const events = collect(f.rail)
+
+      await f.rail.submit(f.rejectedInstruction('p1'))
+      await f.settleAll()
+
+      expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railRejected'])
+      expect(reasonCodeSchema.safeParse((events[1] as RailRejected).reasonCode).success).toBe(true)
+    })
+
+    it('refuses a payment that cannot leave, emits nothing, and refuses again on resubmit', async () => {
+      const f = await createFixture()
+      const events = collect(f.rail)
+
+      const first = await f.rail.submit(f.refusedInstruction('p1'))
+      const again = await f.rail.submit(f.refusedInstruction('p1'))
+      await f.settleAll()
+
+      expect(first.type).toBe('railRefused')
+      expect(again).toStrictEqual(first)
+      expect(events).toStrictEqual([])
+    })
+
+    it('gives the same event ids when the same payment is sent to a fresh rail', async () => {
+      const first = await createFixture()
+      const second = await createFixture()
+      const firstEvents = collect(first.rail)
+      const secondEvents = collect(second.rail)
+
+      for (const f of [first, second]) {
+        await f.rail.submit(f.rejectedInstruction('p1'))
+        await f.settleAll()
+      }
+
+      expect(firstEvents.map((event) => event.id)).toStrictEqual(secondEvents.map((event) => event.id))
+    })
+
+    it('returns a settled payment when the rail supports returns', async () => {
+      const f = await createFixture()
+      if (!f.returnedInstruction) return
+      const events = collect(f.rail)
+
+      await f.rail.submit(f.returnedInstruction('p1'))
+      await f.settleAll()
+
+      expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railSettled', 'railReturned'])
     })
 
     it('ignores a second submit of the same payment', async () => {

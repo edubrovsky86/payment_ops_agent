@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import type { LedgerEntry, LedgerReader, LedgerWriter } from '../../../ledger/types'
-import { LedgerReason } from '../../../ledger/types'
+import { LedgerReason } from '../../../types/constants'
+import { caseIdSchema } from '../../../types/ids'
 import type { AccountId } from '../../../types/ids'
 import { transactionIdSchema } from '../../../types/ids'
+import { ConflictError } from '../../../errors'
 import { Currency, toMinorUnits } from '../../../types/money'
 
 const HUNDRED_EUR = 10_000n
@@ -85,7 +87,68 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
       })
     })
 
+    describe('references and conflicts', () => {
+      it('keeps the payment and case reference, and an empty one when none is given', async () => {
+        const f = await createFixture()
+        const reference = { caseId: caseIdSchema.parse('c1') }
+        const withReference = await f.writer.post({
+          entries: transfer(f, 1n),
+          idempotencyKey: 'k1',
+          reason: LedgerReason.PaymentHold,
+          reference,
+        })
+        const without = await f.writer.post({
+          entries: transfer(f, 1n),
+          idempotencyKey: 'k2',
+          reason: LedgerReason.PaymentHold,
+        })
+
+        expect(withReference.reference).toStrictEqual(reference)
+        expect(without.reference).toStrictEqual({})
+      })
+
+      it('throws a conflict when an idempotency key repeats with a different request', async () => {
+        const f = await createFixture()
+        await f.writer.post({ entries: transfer(f, 1n), idempotencyKey: 'k1', reason: LedgerReason.PaymentHold })
+
+        await expect(
+          f.writer.post({ entries: transfer(f, 2n), idempotencyKey: 'k1', reason: LedgerReason.PaymentHold }),
+        ).rejects.toBeInstanceOf(ConflictError)
+        expect((await f.reader.getBalance(f.eurTarget)).amount).toBe(1n)
+      })
+    })
+
     describe('reverse', () => {
+      it('returns the original reversal when the same reverse repeats', async () => {
+        const f = await createFixture()
+        const original = await f.writer.post({
+          entries: transfer(f, 5n),
+          idempotencyKey: 'k1',
+          reason: LedgerReason.PaymentHold,
+        })
+        const first = await f.writer.reverse({ transactionId: original.id, idempotencyKey: 'r1' })
+        const again = await f.writer.reverse({ transactionId: original.id, idempotencyKey: 'r1' })
+
+        expect(again.id).toBe(first.id)
+      })
+
+      it('throws a conflict when a transaction is reversed twice, or a reversal is reversed', async () => {
+        const f = await createFixture()
+        const original = await f.writer.post({
+          entries: transfer(f, 5n),
+          idempotencyKey: 'k1',
+          reason: LedgerReason.PaymentHold,
+        })
+        const reversal = await f.writer.reverse({ transactionId: original.id, idempotencyKey: 'r1' })
+
+        await expect(f.writer.reverse({ transactionId: original.id, idempotencyKey: 'r2' })).rejects.toBeInstanceOf(
+          ConflictError,
+        )
+        await expect(f.writer.reverse({ transactionId: reversal.id, idempotencyKey: 'r3' })).rejects.toBeInstanceOf(
+          ConflictError,
+        )
+      })
+
       it('posts the opposite entries linked to the original and restores the balances', async () => {
         const f = await createFixture()
         const original = await f.writer.post({

@@ -1,8 +1,11 @@
-import { NotFoundError, ValidationError } from '../../errors'
+import { ConflictError, NotFoundError, ValidationError } from '../../errors'
 import type { LedgerAccount, LedgerEntry, LedgerReader, LedgerTransaction, LedgerWriter } from '../../ledger/types'
-import { LedgerReason } from '../../ledger/types'
 import type { ListTransactionsOptions, PostTransactionRequest, ReverseTransactionRequest } from '../../ledger/types'
+import type { Transaction } from 'kysely'
+
+import type { DB } from '../../db/schema'
 import type { Clock } from '../../types/clock'
+import { LedgerReason } from '../../types/constants'
 import type { AccountId, TransactionId } from '../../types/ids'
 import { transactionIdSchema } from '../../types/ids'
 import type { Money } from '../../types/money'
@@ -23,6 +26,10 @@ export class MockLedger implements LedgerWriter, LedgerReader {
     this._accounts.set(account.id, account)
   }
 
+  public withTransaction(_trx: Transaction<DB>): LedgerWriter {
+    return this
+  }
+
   public post(request: PostTransactionRequest): Promise<LedgerTransaction> {
     return attempt(() => this._post(request, null))
   }
@@ -30,14 +37,14 @@ export class MockLedger implements LedgerWriter, LedgerReader {
   public reverse(request: ReverseTransactionRequest): Promise<LedgerTransaction> {
     return attempt(() => {
       const original = this._findTransaction(request.transactionId)
-      return this._post(
-        {
-          entries: original.entries.map((entry) => ({ ...entry, amount: toMinorUnits(0n - entry.amount) })),
-          idempotencyKey: request.idempotencyKey,
-          reason: LedgerReason.Reversal,
-        },
-        original.id,
-      )
+      const reversal: PostTransactionRequest = {
+        entries: original.entries.map((entry) => ({ ...entry, amount: toMinorUnits(0n - entry.amount) })),
+        idempotencyKey: request.idempotencyKey,
+        reason: LedgerReason.Reversal,
+        reference: original.reference,
+      }
+      if (!this._byKey.has(request.idempotencyKey)) this._assertReversible(original)
+      return this._post(reversal, original.id)
     })
   }
 
@@ -78,19 +85,41 @@ export class MockLedger implements LedgerWriter, LedgerReader {
 
   private _post(request: PostTransactionRequest, reversesId: TransactionId | null): LedgerTransaction {
     const existing = this._byKey.get(request.idempotencyKey)
-    if (existing) return existing
+    if (existing) return this._replay(existing, request, reversesId)
     this._validate(request.entries)
     const transaction: LedgerTransaction = {
       id: transactionIdSchema.parse(`tx-${this._transactions.length + 1}`),
       idempotencyKey: request.idempotencyKey,
       reason: request.reason,
       reversesId,
+      reference: { ...request.reference },
       createdAt: this._clock.now(),
-      entries: request.entries,
+      entries: request.entries.map((entry) => ({ ...entry })),
     }
     this._transactions.push(transaction)
     this._byKey.set(transaction.idempotencyKey, transaction)
     return transaction
+  }
+
+  private _replay(
+    existing: LedgerTransaction,
+    request: PostTransactionRequest,
+    reversesId: TransactionId | null,
+  ): LedgerTransaction {
+    const same =
+      existing.reason === request.reason &&
+      existing.reversesId === reversesId &&
+      existing.entries.length === request.entries.length &&
+      existing.entries.every((entry, index) => sameEntry(entry, request.entries[index]))
+    if (!same) throw new ConflictError(`Idempotency key reused with a different request: ${request.idempotencyKey}`)
+    return existing
+  }
+
+  private _assertReversible(original: LedgerTransaction): void {
+    if (original.reversesId !== null) throw new ConflictError('A reversal cannot be reversed')
+    if (this._transactions.some((transaction) => transaction.reversesId === original.id)) {
+      throw new ConflictError('Transaction is already reversed')
+    }
   }
 
   private _validate(entries: readonly LedgerEntry[]): void {
@@ -122,4 +151,13 @@ export class MockLedger implements LedgerWriter, LedgerReader {
   private readonly _accounts = new Map<AccountId, LedgerAccount>()
   private readonly _transactions: LedgerTransaction[] = []
   private readonly _byKey = new Map<string, LedgerTransaction>()
+}
+
+function sameEntry(left: LedgerEntry, right: LedgerEntry | undefined): boolean {
+  return (
+    right !== undefined &&
+    left.accountId === right.accountId &&
+    left.amount === right.amount &&
+    left.currency === right.currency
+  )
 }

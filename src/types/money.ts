@@ -15,8 +15,11 @@ export const CURRENCY_SCALE = {
   [Currency.Usdc]: 6,
 } as const satisfies Record<Currency, number>
 
-/** Matches an integer as it travels in JSON: optional minus sign, digits, no leading plus. */
-const WIRE_INTEGER = /^-?\d+$/
+/** Canonical decimal integer: no plus sign, no leading zeros, no `-0`. One text per value. */
+const WIRE_INTEGER = /^(0|-?[1-9]\d*)$/
+/** Amounts must fit a Postgres `bigint` column. */
+const INT64_MIN = -(2n ** 63n)
+const INT64_MAX = 2n ** 63n - 1n
 /** Matches a human-entered decimal amount: optional minus sign, digits, optional fraction. */
 const DECIMAL_AMOUNT = /^(-?)(\d+)(?:\.(\d+))?$/
 const DIGITS_PER_GROUP = 3
@@ -28,10 +31,14 @@ const minorUnitsBigint = z.bigint().brand<'MinorUnits'>()
 export type MinorUnits = z.infer<typeof minorUnitsBigint>
 
 /** JSON form of `MinorUnits`: a decimal string decoded to a branded `bigint` (and encoded back with `z.encode`). */
-export const minorUnitsSchema = z.codec(z.string().regex(WIRE_INTEGER), minorUnitsBigint, {
-  decode: (text) => minorUnitsBigint.parse(BigInt(text)),
-  encode: (amount) => amount.toString(),
-})
+export const minorUnitsSchema = z.codec(
+  z.string().regex(WIRE_INTEGER).refine(isInt64, 'Amount is outside the signed 64-bit range'),
+  minorUnitsBigint,
+  {
+    decode: (text) => minorUnitsBigint.parse(BigInt(text)),
+    encode: (amount) => amount.toString(),
+  },
+)
 
 /** Like `minorUnitsSchema`, but only accepts amounts above zero (payment and instruction amounts). */
 export const positiveMinorUnitsSchema = minorUnitsSchema.refine((amount) => amount > 0n, 'Amount must be above zero')
@@ -101,4 +108,10 @@ function groupThousands(digits: string): string {
     groups.unshift(digits.slice(Math.max(0, end - DIGITS_PER_GROUP), end))
   }
   return groups.join(',')
+}
+
+function isInt64(text: string): boolean {
+  if (!WIRE_INTEGER.test(text)) return true
+  const value = BigInt(text)
+  return value >= INT64_MIN && value <= INT64_MAX
 }

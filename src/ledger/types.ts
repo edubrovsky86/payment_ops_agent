@@ -1,9 +1,20 @@
-import type { AccountKind } from '../types/constants'
-import type { AccountId, PaymentId, ProposalId, TransactionId } from '../types/ids'
+import type { Transaction } from 'kysely'
+
+import type { DB } from '../db/schema'
+import type { AccountKind, LedgerReason } from '../types/constants'
+import type { AccountId, CaseId, PaymentId, ProposalId, TransactionId } from '../types/ids'
 import type { Currency, MinorUnits, Money } from '../types/money'
 
 /** Posts balanced transactions. The only way money moves. */
 export interface LedgerWriter {
+  /**
+   * Binds the writer to an open database transaction, so the entries commit or roll back together with the
+   * caller's other writes (case status, approval, audit entry). The mock returns itself.
+   * @param trx - the open transaction
+   * @returns a writer whose `post` and `reverse` run inside `trx`
+   */
+  withTransaction(trx: Transaction<DB>): LedgerWriter
+
   /**
    * Posts one transaction atomically. Repeating an `idempotencyKey` returns the original transaction.
    * @param request - entries (summing to zero, in one currency), reason and idempotency key
@@ -65,6 +76,7 @@ export interface PostTransactionRequest {
   readonly entries: readonly LedgerEntry[]
   readonly idempotencyKey: string
   readonly reason: LedgerReason
+  readonly reference?: LedgerReference
 }
 
 /** Input of `LedgerWriter.reverse`. */
@@ -84,8 +96,15 @@ export interface LedgerTransaction {
   readonly idempotencyKey: string
   readonly reason: LedgerReason
   readonly reversesId: TransactionId | null
+  readonly reference: LedgerReference
   readonly createdAt: Date
   readonly entries: readonly LedgerEntry[]
+}
+
+/** The payment and case a transaction belongs to, so a case can link to its ledger transactions. */
+export interface LedgerReference {
+  readonly paymentId?: PaymentId
+  readonly caseId?: CaseId
 }
 
 /** A signed amount on one account. Negative leaves the account, positive enters it. */
@@ -103,18 +122,7 @@ export interface LedgerAccount {
   readonly currency: Currency
 }
 
-/** Why a transaction was posted: one value per posting in docs/domain.md. Stored values never change. */
-export const LedgerReason = {
-  PaymentHold: 'payment_hold',
-  PaymentRelease: 'payment_release',
-  PaymentSettle: 'payment_settle',
-  PaymentFail: 'payment_fail',
-  PaymentReturn: 'payment_return',
-  FixReturnToSender: 'fix_return_to_sender',
-  FixResendCorrected: 'fix_resend_corrected',
-  Reversal: 'reversal',
-} as const
-export type LedgerReason = (typeof LedgerReason)[keyof typeof LedgerReason]
+export { LedgerReason } from '../types/constants'
 
 /** Builds the idempotency keys of docs/domain.md, so every module derives them the same way. */
 export const LedgerKey = {

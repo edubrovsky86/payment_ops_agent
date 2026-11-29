@@ -155,3 +155,13 @@ describe('createSystemClock', () => {
     expect(createSystemClock().now().getTime()).toBeGreaterThanOrEqual(before)
   })
 })
+
+describe('customer reply and proposal request schemas', () => {
+  it('requires an idempotency key and non-blank reply text', async () => {
+    const { customerReplyRequestSchema } = await import('../api')
+
+    expect(customerReplyRequestSchema.safeParse({ idempotencyKey: 'k', text: 'My new IBAN is ...' }).success).toBe(true)
+    expect(customerReplyRequestSchema.safeParse({ idempotencyKey: 'k', text: '  ' }).success).toBe(false)
+    expect(customerReplyRequestSchema.safeParse({ text: 'hi' }).success).toBe(false)
+  })
+})

@@ -8,6 +8,7 @@ import {
   CaseRoute,
   CaseStatus,
   FixAction,
+  LedgerReason,
   ProposalSource,
   ProposalStatus,
   RailName,
@@ -162,6 +163,21 @@ export const submitProposalRequestSchema = z.object({
 })
 export type SubmitProposalRequest = z.infer<typeof submitProposalRequestSchema>
 
+/** Body of `POST /api/cases/:id/reply`: the customer's answer to a `request_info` (`awaiting_info` to `new`). */
+export const customerReplyRequestSchema = z.object({
+  idempotencyKey: idempotencyKeySchema,
+  text: z.string().trim().min(1),
+})
+export type CustomerReplyRequest = z.infer<typeof customerReplyRequestSchema>
+
+/** Response of the reply: the case, back in `new`. */
+export const customerReplyResponseSchema = caseDetailSchema
+export type CustomerReplyResponse = CaseDetail
+
+/** Response of `POST /api/cases/:id/proposals`: the case with the new `human` proposal, `needs_review`. */
+export const submitProposalResponseSchema = caseDetailSchema
+export type SubmitProposalResponse = CaseDetail
+
 /** One account in the ledger explorer. */
 export const accountViewSchema = z.object({
   id: accountIdSchema,
@@ -179,7 +195,7 @@ export type AccountsResponse = z.infer<typeof accountsResponseSchema>
 /** One ledger transaction with its entries. */
 export const transactionViewSchema = z.object({
   id: transactionIdSchema,
-  reason: z.string().min(1),
+  reason: z.enum(LedgerReason),
   reversesId: transactionIdSchema.nullable(),
   caseId: caseIdSchema.nullable(),
   createdAt: isoDateSchema,

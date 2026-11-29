@@ -1,2 +1,4 @@
 # types
 Shared vocabulary of the whole system: branded ids (`AccountId`, `PaymentId`, `CaseId`, ...), `MinorUnits` and `Currency` with its scales (`formatMoney`, `parseMoney`, `minorUnitsSchema`), `as const` constants (case, payment and proposal statuses, routes, fix actions, rails), `Clock`, and the Zod schemas for `Proposal`, `EvidenceBundle` and the `/api` bodies the UI uses (amounts travel as decimal strings of minor units and decode to `bigint`; `z.encode` goes back). Entry point: `index.ts`. Depends on: zod, errors, and `rails/reason-codes` (for the `ReasonCode` schema; that file only imports `types/constants`).
+
+`escalate` is a `FixAction` only the agent proposes, and it needs no approval. The schema cannot say who is allowed to submit it, so the gateway policy (T2.4) refuses a `human` or `rules` proposal with that action. `MinorUnits` on the wire is a canonical decimal string (no `-0`, no leading zeros) inside the signed 64-bit range.

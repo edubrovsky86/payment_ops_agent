@@ -95,3 +95,22 @@ describe('moneySchema', () => {
     expect(z.encode(moneySchema, money)).toStrictEqual({ amount: '120050', currency: 'EUR' })
   })
 })
+
+describe('minorUnitsSchema canonical form', () => {
+  it('rejects -0, leading zeros and a plus sign', () => {
+    for (const text of ['-0', '007', '-007', '+5', '00', '']) {
+      expect(minorUnitsSchema.safeParse(text).success, text).toBe(false)
+    }
+    expect(minorUnitsSchema.safeParse('0').success).toBe(true)
+  })
+
+  it('accepts exactly the signed 64-bit range and round-trips its edges', () => {
+    const max = '9223372036854775807'
+    const min = '-9223372036854775808'
+
+    expect(z.encode(minorUnitsSchema, minorUnitsSchema.parse(max))).toBe(max)
+    expect(z.encode(minorUnitsSchema, minorUnitsSchema.parse(min))).toBe(min)
+    expect(minorUnitsSchema.safeParse('9223372036854775808').success).toBe(false)
+    expect(minorUnitsSchema.safeParse('-9223372036854775809').success).toBe(false)
+  })
+})

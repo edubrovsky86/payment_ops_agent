@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
+import type { CaseRouteOutcome, ClaimedCase } from '../../../cases/types'
 import { LlmStopReason } from '../../../agent/types'
 import { SepaReasonCode } from '../../../rails/reason-codes'
 import type { RailEvent, RailInstruction } from '../../../rails/types'
 import { RefusalReason } from '../../../rails/types'
 import { createSystemClock } from '../../../types/clock'
-import { AccountKind, RailName } from '../../../types/constants'
-import { accountIdSchema, caseIdSchema, paymentIdSchema } from '../../../types/ids'
+import { AccountKind, LedgerReason, RailName } from '../../../types/constants'
+import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../types/ids'
 import { Currency, toMinorUnits } from '../../../types/money'
 import { describeCaseOpenerContract, describeCaseRouterContract } from '../contracts/case-contract'
+import type { CaseRouterContractFixture } from '../contracts/case-contract'
 import { describeClockContract } from '../contracts/clock-contract'
 import { describeLedgerContract } from '../contracts/ledger-contract'
 import type { LedgerContractFixture } from '../contracts/ledger-contract'
@@ -39,9 +41,27 @@ function createLedgerFixture(): Promise<LedgerContractFixture> {
   })
 }
 
-function createRailFixture(outcome: MockRailOutcome = { type: 'mockSettle' }): Promise<RailContractFixture> {
-  const rail = new MockRail({ name: RailName.Sepa, clock: new MockClock(), outcome: () => outcome })
-  return Promise.resolve({ rail, settleAll: () => rail.flush(), instruction: instructionFor })
+function createRailFixture(forced?: MockRailOutcome): Promise<RailContractFixture> {
+  const rail = new MockRail({
+    name: RailName.Sepa,
+    clock: new MockClock(),
+    outcome: (instruction) => forced ?? outcomeByPrefix(instruction.paymentId),
+  })
+  return Promise.resolve({
+    rail,
+    settleAll: () => rail.flush(),
+    instruction: instructionFor,
+    rejectedInstruction: (id) => instructionFor(`reject-${id}`),
+    refusedInstruction: (id) => instructionFor(`refuse-${id}`),
+    returnedInstruction: (id) => instructionFor(`return-${id}`),
+  })
+}
+
+function outcomeByPrefix(paymentId: string): MockRailOutcome {
+  if (paymentId.startsWith('reject-')) return { type: 'mockReject', reasonCode: SepaReasonCode.ClosedAccount }
+  if (paymentId.startsWith('refuse-')) return { type: 'mockRefuse', reason: RefusalReason.CutoffMissed }
+  if (paymentId.startsWith('return-')) return { type: 'mockSettleThenReturn', reasonCode: SepaReasonCode.ClosedAccount }
+  return { type: 'mockSettle' }
 }
 
 function instructionFor(paymentId: string): RailInstruction {
@@ -55,15 +75,38 @@ function instructionFor(paymentId: string): RailInstruction {
   }
 }
 
+function claimedCase(caseId: string): ClaimedCase {
+  return {
+    caseId: caseIdSchema.parse(caseId),
+    lockedBy: 'worker-1',
+    attempts: 1,
+    leaseExpiresAt: new Date('2026-01-01T00:03:00.000Z'),
+  }
+}
+
+function createRouterFixture(): CaseRouterContractFixture {
+  const router = new MockCaseRouter((claimed): CaseRouteOutcome => {
+    if (claimed.caseId === 'proposed') return { type: 'caseProposed', proposalId: proposalIdSchema.parse('q1') }
+    if (claimed.caseId === 'escalated') return { type: 'caseEscalated', reason: 'sanctions near-match' }
+    return { type: 'caseLeaseLost' }
+  })
+  return {
+    router,
+    cases: [
+      { claimed: claimedCase('proposed'), expected: 'caseProposed' },
+      { claimed: claimedCase('escalated'), expected: 'caseEscalated' },
+      { claimed: claimedCase('lost'), expected: 'caseLeaseLost' },
+    ],
+  }
+}
+
 describeLedgerContract('MockLedger', createLedgerFixture)
 describeRailContract('MockRail', () => createRailFixture())
 describeLlmClientContract('MockLlmClient', () => Promise.resolve(new MockLlmClient([mockTextResponse('hello')])))
 describeClockContract('MockClock', () => new MockClock())
 describeClockContract('system clock', createSystemClock)
 describeCaseOpenerContract('MockCaseOpener', () => Promise.resolve(new MockCaseOpener()))
-describeCaseRouterContract('MockCaseRouter', () =>
-  Promise.resolve(new MockCaseRouter(() => ({ type: 'caseEscalated', reason: 'test' }))),
-)
+describeCaseRouterContract('MockCaseRouter', () => Promise.resolve(createRouterFixture()))
 
 describe('MockRail', () => {
   describe('when the outcome is a rejection', () => {
@@ -103,6 +146,7 @@ describe('MockRail', () => {
       await f.settleAll()
 
       expect(result).toStrictEqual({ type: 'railRefused', reason: RefusalReason.CutoffMissed })
+      expect(await f.rail.submit(f.instruction('p1'))).toStrictEqual(result)
       expect(events).toStrictEqual([])
     })
   })
@@ -142,15 +186,40 @@ describe('MockClock', () => {
 describe('MockCaseRouter', () => {
   it('records the cases it routed', async () => {
     const router = new MockCaseRouter(() => ({ type: 'caseLeaseLost' }))
-    const claimed = {
-      caseId: caseIdSchema.parse('c1'),
-      lockedBy: 'w1',
-      attempts: 1,
-      leaseExpiresAt: new Date('2026-01-01T00:03:00.000Z'),
-    }
+    const claimed = claimedCase('c1')
 
     await router.routeCase(claimed)
 
     expect(router.routed).toStrictEqual([claimed])
+  })
+})
+
+describe('MockLedger', () => {
+  describe('withTransaction', () => {
+    it('returns itself', () => {
+      const ledger = new MockLedger(new MockClock())
+
+      expect(ledger.withTransaction({} as never)).toBe(ledger)
+    })
+  })
+
+  describe('post', () => {
+    it('copies the entries, so later changes to the request do not alter the ledger', async () => {
+      const ledger = new MockLedger(new MockClock())
+      const a = accountIdSchema.parse('a1')
+      const b = accountIdSchema.parse('a2')
+      ledger.addAccount({ id: a, name: 'a', kind: AccountKind.Customer, currency: Currency.Eur })
+      ledger.addAccount({ id: b, name: 'b', kind: AccountKind.Customer, currency: Currency.Eur })
+      const entries = [
+        { accountId: a, amount: toMinorUnits(-5n), currency: Currency.Eur },
+        { accountId: b, amount: toMinorUnits(5n), currency: Currency.Eur },
+      ]
+
+      const posted = await ledger.post({ entries, idempotencyKey: 'k1', reason: LedgerReason.PaymentHold })
+      entries.pop()
+
+      expect(posted.entries).toHaveLength(2)
+      expect(posted.entries).not.toBe(entries)
+    })
   })
 })
