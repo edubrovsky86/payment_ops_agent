@@ -91,3 +91,11 @@ export interface RailEventBase {
   readonly paymentId: PaymentId
   readonly occurredAt: Date
 }
+
+/**
+ * Implemented by the simulators. A ticker calls it on a schedule to deliver the events whose time has come,
+ * because a simulated rail has no clock of its own.
+ */
+export interface DeliversDue {
+  deliverDue(): Promise<void>
+}
