@@ -40,6 +40,29 @@ describe('withRealValues', () => {
     })
   })
 
+  describe('when the agent names a network', () => {
+    it('accepts a known network', () => {
+      const result = withRealValues(resend({ network: 'base' }), ProposalSource.Agent, evidenceFixture())
+
+      expect(result.type).toBe('proposalWithRealValues')
+    })
+
+    it.each(['solana', '0xdeadbeef', 'Base'])('blocks %s as an unknown network', (network) => {
+      const result = withRealValues(resend({ network }), ProposalSource.Agent, evidenceFixture())
+
+      expect(result).toStrictEqual({
+        type: 'detokenizeFailure',
+        reason: 'Agent parameter network is not a known network',
+      })
+    })
+
+    it('lets a reviewer write any network', () => {
+      const result = withRealValues(resend({ network: 'solana' }), ProposalSource.Human, evidenceFixture())
+
+      expect(result.type).toBe('proposalWithRealValues')
+    })
+  })
+
   describe('when rules or a reviewer wrote the proposal', () => {
     it('passes it through untouched', () => {
       const proposal = resend({ creditorName: '[NAME:creditor]' })

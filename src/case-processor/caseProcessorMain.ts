@@ -7,18 +7,8 @@ import { createLogger } from '../logger'
 import { CaseProcessor } from './caseProcessor'
 import { runCaseProcessorLoop } from './caseProcessorLoop'
 import { installShutdown } from './caseProcessorShutdown'
+import { createCaseRouter } from './caseProcessorWiring'
 import { PostgresCaseQueue } from './caseQueue'
-import { EscalatingCaseRouter } from './escalatingCaseRouter'
-
-import type { CaseRouter } from '../cases/caseRouter'
-import type { Logger } from '../logger'
-import type { CaseEscalator } from './caseQueue'
-
-/** Builds the router. The placeholder escalates every case until the real router replaces it. */
-function createCaseRouter(escalator: CaseEscalator, logger: Logger, production: boolean): CaseRouter {
-  logger.warn('No case router is configured: every case is escalated')
-  return new EscalatingCaseRouter(escalator, logger, production)
-}
 
 function main(): void {
   const env = loadEnv()
@@ -29,7 +19,7 @@ function main(): void {
   const workerLogger = logger.child({ workerId })
   const processor = new CaseProcessor(
     queue,
-    createCaseRouter(queue, workerLogger, env.NODE_ENV === 'production'),
+    createCaseRouter({ db, escalator: queue, logger: workerLogger, llm: env }),
     workerLogger,
   )
   const stop = new AbortController()
