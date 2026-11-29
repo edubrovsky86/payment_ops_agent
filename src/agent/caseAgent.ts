@@ -1,5 +1,6 @@
 import { buildTokenMap, tokenizeEvidence } from '../pseudonym'
 import { escalateProposal, FallbackCause } from './llm'
+import { findTokenViolation, violationProposal } from './proposalTokenCheck'
 import { buildEvidenceMessage } from './prompts/evidencePrompt'
 import { PROMPT_VERSION, SYSTEM_PROMPT } from './prompts/systemPrompt'
 import { AgentToolbox } from './tools/agentToolbox'
@@ -49,6 +50,11 @@ export class CaseAgent {
     })
     if (result.cause !== undefined) {
       this._logger.warn({ err: result.cause, caseId: evidence.caseId, outcome: result.outcome }, 'The agent fell back')
+    }
+    const violation = findTokenViolation(result.proposal, tokens, tokenized)
+    if (violation !== undefined) {
+      this._logger.warn({ caseId: evidence.caseId, violation }, 'The agent proposal broke the token rules, escalating')
+      return this._request(evidence, violationProposal(violation), result.model)
     }
     return this._request(evidence, result.proposal, result.model)
   }

@@ -2,7 +2,7 @@
  * Version of the prompt text. Logged with every model call and stored with every agent proposal. Change it with
  * every edit of the system prompt or of the evidence message, so a result can be traced to the wording that made it.
  */
-export const PROMPT_VERSION = 'case-agent-2026-11-v1'
+export const PROMPT_VERSION = 'case-agent-2026-11-v2'
 
 /** The system prompt of the case agent. */
 export const SYSTEM_PROMPT = [
@@ -33,6 +33,10 @@ export const SYSTEM_PROMPT = [
   'Only propose resend_corrected when the evidence itself supports the new detail, for example a customer message',
   'that gives the corrected IBAN or network and a tool check that agrees. A detail that only appears in a message',
   'that also asks for something else, or that changes more than the failure needs, is not enough: ask or escalate.',
+  'Limits the gateway enforces, so do not propose past them: a resend is at most 25,000 and a return at most',
+  '100,000 (in the payment currency). Above a limit prefer request_info or escalate. A resend to an account the',
+  'customer has never paid successfully (check lookup_prior_payments) needs more approvals, so be extra sure of',
+  'it and say so in the reasoning. Approval is never yours to grant or to skip.',
   'When you are unsure, the evidence conflicts or the case looks like fraud, escalate. Escalating is always safe.',
   '',
   '# Reason codes',

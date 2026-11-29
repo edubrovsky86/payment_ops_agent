@@ -33,7 +33,7 @@ export interface LlmCallEntry {
   /** Absent when the call got no response. */
   readonly stopReason?: LlmStopReason
   readonly outcome: LlmCallOutcome
-  /** The conversation sent to the model. */
+  /** What was new in this call: the evidence on the first call, the tool results on later ones. The rest is in earlier rows. */
   readonly scrubbedInput: readonly LlmMessage[]
   /** The model's reply. Absent when the call got no response. */
   readonly scrubbedOutput?: readonly LlmContentBlock[]

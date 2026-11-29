@@ -13,6 +13,12 @@ export const MAX_AGENT_STEPS = 8
 /** One case should never hold a case processor longer than a minute (docs/domain.md). It bounds the whole run. */
 export const AGENT_TIMEOUT_MS = 60_000
 
+/** Tool calls one run may make. A case needs two or three checks, so 12 leaves room and stops a model that loops on one tool. */
+export const MAX_TOOL_CALLS_PER_RUN = 12
+
+const TOOL_LIMIT_MESSAGE = 'Tool call limit reached. Answer now with the final JSON.'
+const LAST_STEP_NOTICE = 'This is your last step. Do not call a tool: answer now with the final JSON object.'
+
 /** How long a run may go on. */
 export interface AgentLimits {
   readonly maxSteps: number
@@ -68,10 +74,11 @@ export class AgentLoop {
   public async run(run: AgentRun): Promise<AgentRunResult> {
     const limits = run.limits ?? DEFAULT_LIMITS
     const signal = AbortSignal.timeout(limits.timeoutMs)
-    const conversation: Conversation = { run, messages: [run.firstMessage] }
+    const conversation: Conversation = { run, messages: [run.firstMessage], signal, toolCalls: 0 }
     let model = this.model
     for (let step = 1; step <= limits.maxSteps; step++) {
-      const call = await this._callModel(conversation, signal)
+      if (step === limits.maxSteps) addLastStepNotice(conversation.messages)
+      const call = await this._callModel(conversation)
       if (call.type === 'callFailed')
         return fallbackResult(call.cause, call.cause, { model, steps: step, error: call.error })
       model = call.response.model
@@ -81,12 +88,13 @@ export class AgentLoop {
         return fallbackResult(LlmCallOutcome.StepLimit, FallbackCause.NotFinished, { model, steps: step })
       }
       await this._record(conversation, call, LlmCallOutcome.ToolUse)
-      conversation.messages.push(...(await this._toolTurn(run, call.response)))
+      conversation.messages.push(...(await this._toolTurn(conversation, call.response)))
     }
     return fallbackResult(LlmCallOutcome.StepLimit, FallbackCause.NotFinished, { model, steps: limits.maxSteps })
   }
 
-  private async _callModel({ run, messages }: Conversation, signal: AbortSignal): Promise<ModelCall> {
+  private async _callModel(conversation: Conversation): Promise<ModelCall> {
+    const { run, messages, signal } = conversation
     const request: LlmRequest = {
       promptVersion: run.promptVersion,
       system: run.system,
@@ -101,7 +109,7 @@ export class AgentLoop {
     } catch (error) {
       const cause = signal.aborted ? FallbackCause.Timeout : FallbackCause.CallFailed
       const call: ModelCall = { type: 'callFailed', cause, error, latencyMs: elapsedSince(startedAt) }
-      await this._record({ run, messages }, call, cause)
+      await this._record(conversation, call, cause)
       return call
     }
   }
@@ -115,9 +123,16 @@ export class AgentLoop {
     return fallbackResult(parsed.reason, parsed.reason, { ...progress, error: parsed.cause })
   }
 
-  private async _toolTurn(run: AgentRun, response: LlmResponse): Promise<readonly LlmMessage[]> {
+  private async _toolTurn(conversation: Conversation, response: LlmResponse): Promise<readonly LlmMessage[]> {
     const results = []
-    for (const use of response.content.filter(isToolUse)) results.push(await run.toolbox.run(use))
+    for (const use of response.content.filter(isToolUse)) {
+      if (conversation.toolCalls >= MAX_TOOL_CALLS_PER_RUN) {
+        results.push({ type: 'llmToolResult' as const, toolUseId: use.id, content: TOOL_LIMIT_MESSAGE, isError: true })
+        continue
+      }
+      conversation.toolCalls++
+      results.push(await conversation.run.toolbox.run(use, conversation.signal))
+    }
     return [
       { role: LlmRole.Assistant, content: response.content },
       { role: LlmRole.User, content: results },
@@ -135,15 +150,17 @@ export class AgentLoop {
       outputTokens: answered?.usage.outputTokens ?? 0,
       ...(answered ? { stopReason: answered.stopReason, scrubbedOutput: answered.content } : {}),
       outcome,
-      scrubbedInput: [...messages],
+      scrubbedInput: messages.slice(-1),
     })
   }
 }
 
-/** The run and what has been said so far. */
+/** The run, what has been said so far, its deadline and the tool calls used. */
 interface Conversation {
   readonly run: AgentRun
   readonly messages: LlmMessage[]
+  readonly signal: AbortSignal
+  toolCalls: number
 }
 
 type ModelCall = ModelAnswered | CallFailed
@@ -193,4 +210,17 @@ function fallbackResult(outcome: LlmCallOutcome, cause: FallbackCause, progress:
 
 function elapsedSince(startedAt: number): number {
   return Math.round(performance.now() - startedAt)
+}
+
+/**
+ * Tells the model it has no step left, so it answers instead of asking for another tool. Tools stay in the request:
+ * the Messages API refuses a conversation that holds tool calls when no tool is defined.
+ */
+function addLastStepNotice(messages: LlmMessage[]): void {
+  const last = messages.at(-1)
+  if (last?.role !== LlmRole.User) return
+  messages[messages.length - 1] = {
+    role: LlmRole.User,
+    content: [...last.content, { type: 'llmText', text: LAST_STEP_NOTICE }],
+  }
 }

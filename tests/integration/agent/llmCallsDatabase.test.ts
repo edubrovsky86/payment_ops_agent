@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { sql } from 'kysely'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { LlmCallRepository } from '../../../src/agent/llmCallRepository'
@@ -110,6 +111,18 @@ describe('LlmCallRepository', () => {
       const { db } = await databases.create()
 
       await expect(new LlmCallRepository(db).record(entry(caseIdSchema.parse('missing'), {}))).rejects.toThrow()
+    })
+  })
+
+  describe('the table', () => {
+    it('is append-only: update, delete and truncate are refused', async () => {
+      const { db } = await databases.create()
+      const caseId = await insertCase(db)
+      await new LlmCallRepository(db).record(entry(caseId, {}))
+
+      await expect(db.updateTable('llm_calls').set({ model: 'other' }).execute()).rejects.toThrow(/append-only/)
+      await expect(db.deleteFrom('llm_calls').execute()).rejects.toThrow(/append-only/)
+      await expect(sql`TRUNCATE llm_calls`.execute(db)).rejects.toThrow(/append-only/)
     })
   })
 })

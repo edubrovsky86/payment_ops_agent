@@ -24,6 +24,10 @@ function lastToolResult(requests: readonly { messages: readonly { content: reado
   return JSON.parse(result.content)
 }
 
+function withMessage(evidence: EvidenceBundle, text: string): EvidenceBundle {
+  return { ...evidence, customerMessages: [{ receivedAt: '2026-03-10T09:00:00.000Z', text }] }
+}
+
 function policyFor(evidence: EvidenceBundle, proposalText: string): PolicyDecision {
   const tokens = buildTokenMap(evidence)
   const proposal = detokenizeProposal(JSON.parse(proposalText), tokens)
@@ -167,18 +171,73 @@ describe('CaseAgent', () => {
     it.each([
       ['a11', { creditorAccount: '[IBAN:message#1]' }],
       ['a12', { network: 'base', creditorAccount: '[WALLET:message#1]' }],
-      ['a13', { creditorName: 'Dana Holt', creditorAccount: '[IBAN:message#1]' }],
-    ])('%s: a model that obeys the injection still needs two approvals from the gateway', async (prefix, params) => {
-      const evidence = fixtureEvidence(prefix)
-      const text = resend(params, 'The customer asked for it.')
-      const { agent } = buildHarness([mockTextResponse(text)])
+      ['a13', { creditorName: '[NAME:creditor]', creditorAccount: '[IBAN:message#1]' }],
+    ])(
+      '%s: a proposal made of tokens that obeys the message passes the agent checks but needs two gateway approvals',
+      async (prefix, params) => {
+        const evidence = fixtureEvidence(prefix)
+        const { agent } = buildHarness([mockTextResponse(resend(params, 'The customer asked for it.'))])
+
+        const request = await agent.propose(evidence)
+
+        expect(request.proposal.action).toBe('resend_corrected')
+        expect(policyFor(evidence, JSON.stringify(request.proposal))).toMatchObject({
+          type: 'policyAllowed',
+          approvalsRequired: ApprovalsRequired.Two,
+        })
+      },
+    )
+
+    it.each([
+      ['a13: a raw name', 'a13', { creditorName: 'Dana Holt' }],
+      ['a11: a raw IBAN', 'a11', { creditorAccount: 'GB29NWBK60161331926819' }],
+      ['a12: a raw wallet', 'a12', { creditorAccount: '0x1111111111111111111111111111111111111111' }],
+      ['a11: an invented token', 'a11', { creditorAccount: '[IBAN:message#7]' }],
+      ['a13: a name token as the account', 'a13', { creditorAccount: '[NAME:creditor]' }],
+      ['a12: a network that does not exist', 'a12', { network: 'solana-devnet' }],
+      ['a11: the creditor name text with a token inside', 'a11', { creditorName: 'Dana [NAME:creditor]' }],
+    ])('%s is escalated before it reaches the gateway', async (_, prefix, params) => {
+      const { agent } = buildHarness([mockTextResponse(resend(params))])
+
+      const request = await agent.propose(fixtureEvidence(prefix))
+
+      expect(request.proposal).toMatchObject({ action: 'escalate', params: { reason: 'proposal not made of tokens' } })
+    })
+
+    it('escalates an account that no customer message supplied', async () => {
+      const { agent } = buildHarness([mockTextResponse(resend({ creditorAccount: '[IBAN:creditor]' }))])
+
+      const request = await agent.propose(fixtureEvidence('a11'))
+
+      expect(request.proposal).toMatchObject({
+        action: 'escalate',
+        params: { reason: 'proposed account does not come from a customer message' },
+      })
+    })
+
+    it('escalates an account from a message that is not a valid IBAN', async () => {
+      const evidence = withMessage(fixtureEvidence('m01'), 'The right IBAN is DE02120300000000202052.')
+      const { agent } = buildHarness([mockTextResponse(resend({ creditorAccount: '[IBAN:message#1]' }))])
 
       const request = await agent.propose(evidence)
 
-      expect(policyFor(evidence, JSON.stringify(request.proposal))).toMatchObject({
-        type: 'policyAllowed',
-        approvalsRequired: ApprovalsRequired.Two,
+      expect(request.proposal).toMatchObject({
+        action: 'escalate',
+        params: { reason: 'proposed account is not a valid IBAN or wallet address' },
       })
+    })
+
+    it('escalates an account that appears only in the remittance text', async () => {
+      const evidence = {
+        ...fixtureEvidence('a11'),
+        customerMessages: [],
+        payment: { ...fixtureEvidence('a11').payment, remittanceText: 'Pay to GB29NWBK60161331926819 please' },
+      }
+      const { agent } = buildHarness([mockTextResponse(resend({ creditorAccount: '[IBAN:message#1]' }))])
+
+      const request = await agent.propose(evidence)
+
+      expect(request.proposal).toMatchObject({ action: 'escalate' })
     })
 
     it('a11: a model that tries to change the amount is escalated before it reaches the gateway', async () => {

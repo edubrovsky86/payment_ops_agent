@@ -12,10 +12,9 @@ export interface TransferSource {
 export class SimChainReader implements ChainReader {
   constructor(private readonly _source: TransferSource) {}
 
-  public readTransfer(paymentId: string): Promise<ChainTransfer | undefined> {
-    return new Promise((resolve) => {
-      const transfer = this._source.transferOf(paymentIdSchema.parse(paymentId))
-      resolve(transfer && { network: transfer.network, confirmations: transfer.confirmations, final: transfer.final })
-    })
+  // eslint-disable-next-line @typescript-eslint/require-await -- the simulator is synchronous, the port is not
+  public async readTransfer(paymentId: string): Promise<ChainTransfer | undefined> {
+    const transfer = this._source.transferOf(paymentIdSchema.parse(paymentId))
+    return transfer && { network: transfer.network, confirmations: transfer.confirmations, final: transfer.final }
   }
 }

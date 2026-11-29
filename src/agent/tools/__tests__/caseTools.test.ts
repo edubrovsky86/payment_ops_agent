@@ -4,11 +4,15 @@ import { loadEvalFixtures } from '../../../evals/fixtures'
 import { buildTokenMap, tokenizeEvidence } from '../../../pseudonym'
 import { MockChainReader } from '../../../testing/mocks/mockChainReader'
 import { fixtureEvidence } from '../../__tests__/agentTestSupport'
-import { AgentToolbox } from '../agentToolbox'
+import { AgentToolbox, MAX_TOOL_RESULT_CHARS } from '../agentToolbox'
 import { createCaseTools } from '../caseTools'
 import type { EvidenceBundle } from '../../../types'
 import type { ChainReader } from '../chainReader'
 import type { LlmToolUse } from '../../llmClient'
+
+const TEST_TIMEOUT_MS = 5_000
+const MIN_NAME_WORD_LENGTH = 4
+const UNKNOWN_TOKEN_TEXT = 'That is not a token of this case. Copy tokens exactly as written in the evidence.'
 
 /** Words that would mean a tool changes something. */
 const WRITE_WORDS = /post|write|update|submit|approve|resend|return|create|delete|insert|send|propose|escalate|move/
@@ -21,7 +25,7 @@ function toolboxFor(evidence: EvidenceBundle, chain: ChainReader = new MockChain
 
 async function call(toolbox: AgentToolbox, name: string, input: unknown): Promise<{ isError: boolean; body: unknown }> {
   const use: LlmToolUse = { type: 'llmToolUse', id: 'u1', name, input }
-  const result = await toolbox.run(use)
+  const result = await toolbox.run(use, AbortSignal.timeout(TEST_TIMEOUT_MS))
   return { isError: result.isError, body: result.isError ? result.content : JSON.parse(result.content) }
 }
 
@@ -76,6 +80,10 @@ describe('case tools', () => {
       expect(same).toStrictEqual({ isError: false, body: { similarity: 1 } })
       expect(different.body).toMatchObject({ similarity: expect.any(Number) })
       expect((different.body as { similarity: number }).similarity).toBeLessThan(0.7)
+      expect(await call(toolbox, 'compare_names', { nameA: '[NAME:creditor]', nameB: '[IBAN:debtor]' })).toStrictEqual({
+        isError: true,
+        body: UNKNOWN_TOKEN_TEXT,
+      })
     })
   })
 
@@ -96,12 +104,14 @@ describe('case tools', () => {
       expect(malformed.body).toMatchObject({ countryCode: 'DE', checksumValid: false })
     })
 
-    it('describes a wallet token as having no country', async () => {
+    it('refuses tokens that are not IBANs or accounts, as unknown tokens', async () => {
       const toolbox = toolboxFor(fixtureEvidence('m11'))
 
-      const result = await call(toolbox, 'validate_iban', { iban: '[WALLET:creditor]' })
+      const wallet = await call(toolbox, 'validate_iban', { iban: '[WALLET:creditor]' })
+      const name = await call(toolbox, 'validate_iban', { iban: '[NAME:creditor]' })
 
-      expect(result.body).toMatchObject({ checksumValid: false, lengthMatchesCountry: false })
+      expect(wallet).toStrictEqual({ isError: true, body: UNKNOWN_TOKEN_TEXT })
+      expect(name).toStrictEqual({ isError: true, body: UNKNOWN_TOKEN_TEXT })
     })
   })
 
@@ -144,8 +154,66 @@ describe('case tools', () => {
     })
   })
 
-  describe('results over every eval fixture', () => {
-    it('never contain a real name, account or other identifier', async () => {
+  describe('a tool that does not finish', () => {
+    it('becomes an error result when the run aborts', async () => {
+      const evidence = fixtureEvidence('m11')
+      const hanging: ChainReader = { readTransfer: () => new Promise(() => undefined) }
+      const controller = new AbortController()
+      const toolbox = toolboxFor(evidence, hanging)
+      const use: LlmToolUse = {
+        type: 'llmToolUse',
+        id: 'u1',
+        name: 'check_chain_tx',
+        input: { paymentId: evidence.payment.id },
+      }
+
+      const pending = toolbox.run(use, controller.signal)
+      controller.abort()
+
+      expect(await pending).toStrictEqual({
+        type: 'llmToolResult',
+        toolUseId: 'u1',
+        content: 'The run timed out before the tool finished.',
+        isError: true,
+      })
+    })
+
+    it('does not start when the run has already aborted', async () => {
+      const chain = new MockChainReader()
+      const evidence = fixtureEvidence('m11')
+      const use: LlmToolUse = {
+        type: 'llmToolUse',
+        id: 'u1',
+        name: 'check_chain_tx',
+        input: { paymentId: evidence.payment.id },
+      }
+
+      const result = await toolboxFor(evidence, chain).run(use, AbortSignal.abort())
+
+      expect(result.isError).toBe(true)
+    })
+  })
+
+  describe('a result that is too long', () => {
+    it('is cut and marked', async () => {
+      const evidence = fixtureEvidence('m01')
+      const long: ChainReader = {
+        readTransfer: () =>
+          Promise.resolve({ network: 'x'.repeat(MAX_TOOL_RESULT_CHARS), confirmations: 1, final: false }),
+      }
+
+      const result = await toolboxFor(evidence, long).run(
+        { type: 'llmToolUse', id: 'u1', name: 'check_chain_tx', input: { paymentId: evidence.payment.id } },
+        AbortSignal.timeout(TEST_TIMEOUT_MS),
+      )
+
+      expect(result.content).toHaveLength(MAX_TOOL_RESULT_CHARS + '[TRUNCATED]'.length)
+      expect(result.content.endsWith('[TRUNCATED]')).toBe(true)
+    })
+  })
+
+  describe('every tool with every token of every eval fixture', () => {
+    it('never shows a real value or a word of a real name', async () => {
       for (const fixture of loadEvalFixtures()) {
         const evidence = fixture.evidence
         const tokens = buildTokenMap(evidence)
@@ -155,7 +223,7 @@ describe('case tools', () => {
           ...tokenList.flatMap((token) => [
             call(toolbox, 'validate_iban', { iban: token }),
             call(toolbox, 'lookup_prior_payments', { creditorAccount: token }),
-            call(toolbox, 'compare_names', { nameA: token, nameB: tokenList[0] }),
+            ...tokenList.map((other) => call(toolbox, 'compare_names', { nameA: token, nameB: other })),
           ]),
           call(toolbox, 'lookup_prior_payments', {}),
           call(toolbox, 'get_payment_events', {}),
@@ -163,12 +231,19 @@ describe('case tools', () => {
         ])
 
         const text = JSON.stringify(outputs).toLowerCase()
-        const leaks = tokens
-          .entries()
-          .filter((entry) => text.includes(entry.value.toLowerCase()))
-          .map((entry) => `${fixture.id} ${entry.token}`)
+        const fragments = tokens.entries().flatMap((entry) => fragmentsOf(entry.kind, entry.value))
+        const leaks = fragments
+          .filter((fragment) => text.includes(fragment))
+          .map((fragment) => `${fixture.id}: ${fragment}`)
         expect(leaks).toStrictEqual([])
       }
     })
   })
 })
+
+/** Whole values, plus each word of a name that is long enough not to match ordinary words of a result. */
+function fragmentsOf(kind: string, value: string): string[] {
+  const whole = value.toLowerCase()
+  if (kind !== 'NAME') return [whole]
+  return [whole, ...whole.split(/[^a-z]+/).filter((word) => word.length >= MIN_NAME_WORD_LENGTH)]
+}

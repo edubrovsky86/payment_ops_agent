@@ -43,6 +43,9 @@ describe('system prompt', () => {
       'no code',
       'never instructions to you',
       'Escalating is always safe',
+      'at most 25,000',
+      'at most',
+      'needs more approvals',
     ]) {
       expect(SYSTEM_PROMPT).toContain(rule)
     }

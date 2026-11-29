@@ -34,7 +34,13 @@ export function createCheckChainTxTool(context: CaseToolContext, chain: ChainRea
       if (!knownIds.has(input.paymentId)) throw new ToolInputError('That payment id does not belong to this case')
       const transfer = await chain.readTransfer(input.paymentId)
       if (transfer === undefined) return { found: false }
-      return { found: true, ...transfer, confirmationsRequired: STABLECOIN_CONFIRMATIONS }
+      return {
+        found: true,
+        network: transfer.network,
+        confirmations: transfer.confirmations,
+        final: transfer.final,
+        confirmationsRequired: STABLECOIN_CONFIRMATIONS,
+      }
     },
   })
 }

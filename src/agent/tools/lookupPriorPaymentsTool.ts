@@ -1,12 +1,15 @@
 import { z } from 'zod'
 
+import { TokenKind } from '../../pseudonym'
 import { paymentSchema } from '../../types'
 import { defineTool } from './agentTool'
 import type { AgentTool } from './agentTool'
+import { resolveToken } from './caseToolContext'
 import type { CaseToolContext } from './caseToolContext'
 
 export const LOOKUP_PRIOR_PAYMENTS_TOOL = 'lookup_prior_payments'
 
+const ACCOUNT_KINDS = [TokenKind.Iban, TokenKind.Wallet, TokenKind.Account]
 const NOT_ALPHANUMERIC = /[^a-z0-9]/g
 
 const inputSchema = z.strictObject({
@@ -31,7 +34,9 @@ export function createLookupPriorPaymentsTool(context: CaseToolContext): AgentTo
     inputSchema,
     run: (input) => {
       const wanted =
-        input.creditorAccount === undefined ? undefined : compact(context.tokens.resolve(input.creditorAccount))
+        input.creditorAccount === undefined
+          ? undefined
+          : compact(resolveToken(context, input.creditorAccount, ACCOUNT_KINDS))
       const payments = context.tokenized.priorPayments.filter(
         (_, i) => wanted === undefined || compact(context.real.priorPayments[i]?.creditor.account ?? '') === wanted,
       )

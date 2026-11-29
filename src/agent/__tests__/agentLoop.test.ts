@@ -4,7 +4,7 @@ import { LlmResponseError } from '../llm'
 import { FallbackCause } from '../llm'
 import { LlmStopReason } from '../llmClient'
 import { LlmCallOutcome } from '../llmCallLog'
-import { AgentLoop, MAX_AGENT_STEPS } from '../agentLoop'
+import { AgentLoop, MAX_AGENT_STEPS, MAX_TOOL_CALLS_PER_RUN } from '../agentLoop'
 import { MockLlmCallLog } from '../../testing/mocks/mockLlmCallLog'
 import { MockLlmClient, mockTextResponse } from '../../testing/mocks/mockLlmClient'
 import { escalateProposal } from '../llm'
@@ -50,7 +50,7 @@ describe('AgentLoop', () => {
         stopReason: LlmStopReason.ToolUse,
       })
       expect(log.entries[0]?.scrubbedInput).toHaveLength(1)
-      expect(log.entries[1]?.scrubbedInput).toHaveLength(3)
+      expect(log.entries[1]?.scrubbedInput).toMatchObject([{ role: 'user', content: [{ type: 'llmToolResult' }] }])
     })
   })
 
@@ -64,6 +64,45 @@ describe('AgentLoop', () => {
       expect(result).toMatchObject({ proposal: escalateProposal(FallbackCause.NotFinished), outcome: 'step_limit' })
       expect(client.requests).toHaveLength(MAX_AGENT_STEPS)
       expect(log.entries.at(-1)?.outcome).toBe(LlmCallOutcome.StepLimit)
+    })
+
+    it('tells the model on the last step to answer, and accepts its answer', async () => {
+      const responses = [
+        ...Array.from({ length: MAX_AGENT_STEPS - 1 }, () => toolUseResponse('get_payment_events', {})),
+        mockTextResponse(proposalText(RESEND)),
+      ]
+      const { loop, client } = loopWith(responses)
+
+      const result = await loop.run(buildRun(evidence))
+
+      expect(result.outcome).toBe(LlmCallOutcome.Proposal)
+      const lastMessage = client.requests.at(-1)?.messages.at(-1)
+      expect(lastMessage?.content.at(-1)).toMatchObject({ type: 'llmText', text: expect.stringContaining('last step') })
+      expect(client.requests[0]?.messages.at(-1)?.content.at(-1)).not.toMatchObject({
+        type: 'llmText',
+        text: expect.stringContaining('last step'),
+      })
+    })
+
+    it('answers tool calls past the per-run cap with an error and does not run them', async () => {
+      const many = {
+        ...toolUseResponse('get_payment_events', {}),
+        content: Array.from({ length: MAX_TOOL_CALLS_PER_RUN + 1 }, (_, i) => ({
+          type: 'llmToolUse' as const,
+          id: `use-${i}`,
+          name: 'get_payment_events',
+          input: {},
+        })),
+      }
+      const { loop, client } = loopWith([many, mockTextResponse(proposalText(RESEND))])
+
+      await loop.run(buildRun(evidence))
+
+      const results = client.requests[1]?.messages.at(-1)?.content ?? []
+      expect(results.map((r) => r.type === 'llmToolResult' && r.isError)).toStrictEqual([
+        ...Array(MAX_TOOL_CALLS_PER_RUN).fill(false),
+        true,
+      ])
     })
 
     it('escalates at once when no step is allowed', async () => {
@@ -99,6 +138,23 @@ describe('AgentLoop', () => {
       })
       expect(log.entries).toMatchObject([{ outcome: FallbackCause.Timeout, inputTokens: 0, model: TEST_MODEL }])
       expect(log.entries[0]).not.toHaveProperty('stopReason')
+    })
+  })
+
+  describe('when a tool hangs', () => {
+    it('gives up at the deadline and escalates with a timeout', async () => {
+      const hanging = { readTransfer: () => new Promise<never>(() => undefined) }
+      const { loop } = loopWith([
+        toolUseResponse('check_chain_tx', { paymentId: evidence.payment.id }),
+        mockTextResponse(proposalText(RESEND)),
+      ])
+
+      const result = await loop.run({
+        ...buildRun(evidence, hanging),
+        limits: { maxSteps: MAX_AGENT_STEPS, timeoutMs: SHORT_TIMEOUT_MS },
+      })
+
+      expect(result.outcome).toBe(FallbackCause.Timeout)
     })
   })
 

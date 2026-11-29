@@ -12,9 +12,25 @@ CREATE TABLE llm_calls (
   stop_reason text,
   -- What the loop did with the call: tool_use, proposal, or the reason it fell back to an escalation.
   outcome text NOT NULL,
+  -- Only what was new in this call (the evidence, or the tool results); earlier messages are in earlier rows.
   scrubbed_input jsonb NOT NULL,
   scrubbed_output jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE INDEX llm_calls_case_id_idx ON llm_calls (case_id, created_at);
+
+-- Rows are only added: an audit trail that can be edited is no audit trail.
+CREATE FUNCTION reject_llm_calls_change() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'llm_calls is append-only: % on % is not allowed', TG_OP, TG_TABLE_NAME
+    USING ERRCODE = 'integrity_constraint_violation';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER llm_calls_append_only
+  BEFORE UPDATE OR DELETE ON llm_calls
+  FOR EACH ROW EXECUTE FUNCTION reject_llm_calls_change();
+CREATE TRIGGER llm_calls_no_truncate
+  BEFORE TRUNCATE ON llm_calls
+  FOR EACH STATEMENT EXECUTE FUNCTION reject_llm_calls_change();
