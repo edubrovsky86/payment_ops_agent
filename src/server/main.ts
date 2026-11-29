@@ -29,7 +29,10 @@ async function main(): Promise<void> {
   await nextApp.prepare()
   const handleNext = nextApp.getRequestHandler()
   const nextHandler: RequestHandler = (req, res) => handleNext(req, res)
-  const app = createApp({ logger }, nextHandler)
+  const app = createApp(
+    { logger, auth: { sessionSecret: env.SESSION_SECRET, secureCookie: env.NODE_ENV === 'production' } },
+    nextHandler,
+  )
 
   const server = http.createServer(app)
   server.listen(env.PORT, () => logger.info({ port: env.PORT }, 'Server listening'))

@@ -1,0 +1,46 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
+import { sessionSchema } from '../types'
+import { COOKIE_PART_SEPARATOR } from './constants'
+
+import type { Session } from '../types'
+
+const ENCODING = 'base64url'
+const HMAC_ALGORITHM = 'sha256'
+
+/** Serializes a session as `payload.signature`, both base64url, signed with HMAC-SHA256. */
+export function signSession(session: Session, secret: string): string {
+  const payload = Buffer.from(JSON.stringify(session)).toString(ENCODING)
+  return `${payload}${COOKIE_PART_SEPARATOR}${sign(payload, secret)}`
+}
+
+/**
+ * Checks the signature in constant time and parses the payload.
+ * @returns the session, or `undefined` when the value is malformed, tampered with or signed with another secret
+ */
+export function verifySession(value: string, secret: string): Session | undefined {
+  const parts = value.split(COOKIE_PART_SEPARATOR)
+  const [payload, signature] = parts
+  if (parts.length !== 2 || payload === undefined || signature === undefined) return undefined
+  if (!signaturesMatch(signature, sign(payload, secret))) return undefined
+  return parsePayload(payload)
+}
+
+function sign(payload: string, secret: string): string {
+  return createHmac(HMAC_ALGORITHM, secret).update(payload).digest(ENCODING)
+}
+
+function signaturesMatch(received: string, expected: string): boolean {
+  const receivedBytes = Buffer.from(received)
+  const expectedBytes = Buffer.from(expected)
+  return receivedBytes.length === expectedBytes.length && timingSafeEqual(receivedBytes, expectedBytes)
+}
+
+function parsePayload(payload: string): Session | undefined {
+  try {
+    const parsed = sessionSchema.safeParse(JSON.parse(Buffer.from(payload, ENCODING).toString('utf8')))
+    return parsed.success ? parsed.data : undefined
+  } catch {
+    return undefined
+  }
+}
