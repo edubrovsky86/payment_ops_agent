@@ -1,0 +1,37 @@
+-- Payments and their events. Money moves only through the ledger; a payment row holds the instruction and its status.
+CREATE TABLE payments (
+  id text PRIMARY KEY,
+  idempotency_key text NOT NULL UNIQUE,
+  rail text NOT NULL CHECK (rail IN ('sepa', 'stablecoin')),
+  status text NOT NULL CHECK (
+    status IN ('created', 'rejected', 'submitted', 'settled', 'failed', 'returned', 'resolved')
+  ),
+  amount bigint NOT NULL CHECK (amount > 0),
+  currency text NOT NULL CHECK (currency IN ('EUR', 'USDC')),
+  -- The customer ledger account that pays: debited by the hold, credited by a release or a return to sender.
+  debit_account_id text NOT NULL REFERENCES accounts (id),
+  debtor jsonb NOT NULL,
+  creditor jsonb NOT NULL,
+  remittance_text text NOT NULL,
+  -- Set when the payment is a resend_corrected fix of an earlier payment.
+  resends_payment_id text REFERENCES payments (id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  settled_at timestamptz
+);
+
+CREATE INDEX payments_resends_payment_id_idx ON payments (resends_payment_id) WHERE resends_payment_id IS NOT NULL;
+
+-- Every state change and every rail message. The id is stable: a rail message keeps the rail's event id when it
+-- is delivered again, so recording it twice is a no-op.
+CREATE TABLE payment_events (
+  id text PRIMARY KEY,
+  seq bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
+  payment_id text NOT NULL REFERENCES payments (id),
+  type text NOT NULL CHECK (
+    type IN ('created', 'submitted', 'accepted', 'settled', 'rejected', 'failed', 'returned', 'resolved')
+  ),
+  reason_code text,
+  occurred_at timestamptz NOT NULL
+);
+
+CREATE INDEX payment_events_payment_id_idx ON payment_events (payment_id, seq);
