@@ -34,7 +34,13 @@ function major(amount: bigint, currency: Currency): bigint {
 }
 
 function payment(
-  overrides: { amount?: bigint | undefined; currency?: Currency | undefined; status?: string; account?: string } = {},
+  overrides: {
+    amount?: bigint | undefined
+    currency?: Currency | undefined
+    status?: string
+    account?: string
+    debtor?: string
+  } = {},
 ): unknown {
   return {
     id: 'p1',
@@ -42,7 +48,7 @@ function payment(
     status: overrides.status ?? PaymentStatus.Failed,
     amount: String(overrides.amount ?? 1_000n),
     currency: overrides.currency ?? Currency.Eur,
-    debtor: { name: 'Ada Lovelace', account: OTHER_IBAN },
+    debtor: { name: 'Ada Lovelace', account: overrides.debtor ?? OTHER_IBAN },
     creditor: { name: 'Bob Smith', account: overrides.account ?? IBAN },
     remittanceText: 'Invoice 42',
     createdAt: AT,
@@ -83,7 +89,7 @@ function settledTo(account: string, currency: Currency = Currency.Eur): unknown 
   return payment({ status: PaymentStatus.Settled, account, currency })
 }
 
-function decide(p: Proposal, e: EvidenceBundle, proposer: PolicyActor = RULES): ReturnType<typeof evaluateProposal> {
+function decide(p: Proposal, e: EvidenceBundle, proposer: PolicyActor = ANA_OPS): ReturnType<typeof evaluateProposal> {
   return evaluateProposal({ proposal: p, evidence: e, proposer })
 }
 
@@ -149,9 +155,19 @@ describe('evaluateProposal', () => {
       const p = proposal(FixAction.ReturnToSender)
       const e = evidence({ route: CaseRoute.Compliance })
       expect(decide(p, e, CY_COMPLIANCE).type).toBe('policyAllowed')
-      for (const proposer of [ANA_OPS, RULES, AGENT]) {
-        expect(decide(p, e, proposer)).toMatchObject({ type: 'policyBlocked', code: BlockCode.RoleNotPermitted })
+      expect(decide(p, e, ANA_OPS)).toMatchObject({ type: 'policyBlocked', code: BlockCode.RoleNotPermitted })
+      for (const proposer of [RULES, AGENT]) {
+        expect(decide(p, e, proposer)).toMatchObject({ type: 'policyBlocked', code: BlockCode.ProposerNotForRoute })
       }
+    })
+
+    it('lets rules work route rules only and the agent route agent only', () => {
+      const p = proposal(FixAction.RequestInfo, { message: 'hi' })
+      const blockedForRoute = { type: 'policyBlocked', code: BlockCode.ProposerNotForRoute }
+      expect(decide(p, evidence({ route: CaseRoute.Rules }), RULES).type).toBe('policyAllowed')
+      expect(decide(p, evidence({ route: CaseRoute.Agent }), AGENT).type).toBe('policyAllowed')
+      expect(decide(p, evidence({ route: CaseRoute.Agent }), RULES)).toMatchObject(blockedForRoute)
+      expect(decide(p, evidence({ route: CaseRoute.Rules }), AGENT)).toMatchObject(blockedForRoute)
     })
 
     it('lets ops and compliance users propose on other routes', () => {
@@ -252,6 +268,13 @@ describe('evaluateProposal', () => {
         })
       })
 
+      it('ignores settled payments by another debtor to the same account', () => {
+        const otherDebtor = payment({ status: PaymentStatus.Settled, debtor: 'GB29NWBK60161331926819' })
+        expect(resend({ creditorName: 'Bob' }, [otherDebtor])).toMatchObject({
+          approvalsRequired: ApprovalsRequired.Two,
+        })
+      })
+
       it('needs one approval when the account settled before', () => {
         expect(resend({ creditorName: 'Bob' }, [settledTo(IBAN)])).toMatchObject({
           approvalsRequired: ApprovalsRequired.One,
@@ -275,6 +298,14 @@ describe('evaluateProposal', () => {
         expect(resend({ network: 'base' }, [settledTo(IBAN)])).toMatchObject({
           approvalsRequired: ApprovalsRequired.Two,
         })
+      })
+    })
+
+    it('needs two approvals for a human resend of a large amount', () => {
+      const e = evidence({ amount: major(DUAL_APPROVAL_AMOUNT, Currency.Eur), prior: [settledTo(IBAN)] })
+      expect(decide(proposal(FixAction.ResendCorrected, { creditorName: 'Bob' }), e, ANA_OPS)).toMatchObject({
+        type: 'policyAllowed',
+        approvalsRequired: ApprovalsRequired.Two,
       })
     })
 
@@ -325,6 +356,25 @@ describe('evaluateApproval', () => {
       code: BlockCode.RoleNotPermitted,
     })
     expect(evaluateApproval({ ...compliance, approver: { ...CY_COMPLIANCE, name: 'Dee' } })).toStrictEqual({
+      type: 'approvalAllowed',
+    })
+  })
+
+  it('matches author names ignoring whitespace and case', () => {
+    for (const approverName of ['Ana ', 'ana', ' ANA']) {
+      expect(
+        evaluateApproval({ ...base, proposer: ANA_OPS, approver: { ...ANA_OPS, name: approverName } }),
+      ).toMatchObject({
+        type: 'approvalBlocked',
+        code: BlockCode.AuthorCannotApprove,
+      })
+    }
+  })
+
+  it('applies the compliance role rule to request_info', () => {
+    const request = { ...base, action: FixAction.RequestInfo, route: CaseRoute.Compliance, proposer: CY_COMPLIANCE }
+    expect(evaluateApproval({ ...request, approver: BEN_OPS })).toMatchObject({ code: BlockCode.RoleNotPermitted })
+    expect(evaluateApproval({ ...request, approver: { ...CY_COMPLIANCE, name: 'Dee' } })).toStrictEqual({
       type: 'approvalAllowed',
     })
   })

@@ -43,7 +43,7 @@ export function evaluateApproval(request: ApprovalRequest): ApprovalCheck {
   if (route === CaseRoute.Compliance && approver.role !== Role.Compliance) {
     return approvalBlocked(BlockCode.RoleNotPermitted, 'Compliance cases are approved by the compliance role only')
   }
-  if (proposer.type === 'userActor' && proposer.name === approver.name) {
+  if (proposer.type === 'userActor' && normalizeName(proposer.name) === normalizeName(approver.name)) {
     return approvalBlocked(BlockCode.AuthorCannotApprove, 'The author of a proposal cannot approve it')
   }
   return { type: 'approvalAllowed' }
@@ -81,10 +81,28 @@ function checkProposer(action: FixAction, route: CaseRoute, proposer: PolicyActo
   if (action === FixAction.Escalate && !isAgent(proposer)) {
     return blocked(BlockCode.EscalateAgentOnly, 'Only the agent can escalate')
   }
+  if (!isProposerForRoute(proposer, route)) {
+    return blocked(BlockCode.ProposerNotForRoute, `${describeActor(proposer)} cannot propose on route ${route}`)
+  }
   if (route === CaseRoute.Compliance && !(proposer.type === 'userActor' && proposer.role === Role.Compliance)) {
     return blocked(BlockCode.RoleNotPermitted, 'Compliance cases are handled by the compliance role only')
   }
   return undefined
+}
+
+/** Rules only work route `rules` and the agent only route `agent`. Users may propose on any route. */
+function isProposerForRoute(proposer: PolicyActor, route: CaseRoute): boolean {
+  if (proposer.type === 'userActor') return true
+  return proposer.source === route
+}
+
+function describeActor(actor: PolicyActor): string {
+  return actor.type === 'userActor' ? `User ${actor.name}` : `The ${actor.source} actor`
+}
+
+/** Reviewer names match ignoring surrounding whitespace, case and Unicode compatibility forms. */
+function normalizeName(name: string): string {
+  return name.normalize('NFKC').trim().toLowerCase()
 }
 
 function checkResendImmutable(proposal: Proposal): PolicyBlocked | undefined {
@@ -121,15 +139,16 @@ function isAtOrAboveDualApproval(evidence: EvidenceBundle): boolean {
   return amount >= majorToMinor(DUAL_APPROVAL_AMOUNT, currency)
 }
 
-/** True when no earlier payment settled to the account (and network) the resend would pay. */
+/** True when the same debtor has no settled payment to the account (and network) the resend would pay. */
 function isNewBeneficiary(proposal: ResendProposal, evidence: EvidenceBundle): boolean {
-  const { creditor, currency } = evidence.payment
+  const { creditor, debtor, currency } = evidence.payment
   const account = proposal.params.creditorAccount ?? creditor.account
   const network = proposal.params.network ?? creditor.network
   return !evidence.priorPayments.some(
     (prior) =>
       prior.status === PaymentStatus.Settled &&
       prior.currency === currency &&
+      prior.debtor.account === debtor.account &&
       prior.creditor.account === account &&
       prior.creditor.network === network,
   )

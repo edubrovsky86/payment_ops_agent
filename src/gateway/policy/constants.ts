@@ -36,5 +36,6 @@ export const BlockCode = {
   AmountAboveLimit: 'amount_above_limit',
   AuthorCannotApprove: 'author_cannot_approve',
   NoApprovalNeeded: 'no_approval_needed',
+  ProposerNotForRoute: 'proposer_not_for_route',
 } as const
 export type BlockCode = (typeof BlockCode)[keyof typeof BlockCode]
