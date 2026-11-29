@@ -1,5 +1,6 @@
-import { buildTokenMap, detokenizeProposal, UnknownTokenError } from '../pseudonym'
-import { TokenNotAllowedError } from '../pseudonym/pseudonymErrors'
+import { buildTokenMap, detokenizeProposal, TokenNotAllowedError, UnknownTokenError } from '../pseudonym'
+import { TOKEN_PATTERN } from '../pseudonym/tokenFormat'
+import { FixAction } from '../types/fixAction'
 import { ProposalSource } from '../types/proposalSource'
 
 import type { EvidenceBundle } from '../types/evidenceBundle'
@@ -30,6 +31,8 @@ export interface DetokenizeFailure {
  */
 export function withRealValues(proposal: Proposal, source: ProposalSource, evidence: EvidenceBundle): RealValues {
   if (source !== ProposalSource.Agent) return { type: 'proposalWithRealValues', proposal }
+  const raw = rawIdentityParam(proposal)
+  if (raw !== undefined) return { type: 'detokenizeFailure', reason: `Agent parameter ${raw} must be a token` }
   try {
     return { type: 'proposalWithRealValues', proposal: detokenizeProposal(proposal, buildTokenMap(evidence)) }
   } catch (err) {
@@ -38,4 +41,19 @@ export function withRealValues(proposal: Proposal, source: ProposalSource, evide
     }
     throw err
   }
+}
+
+/** A whole token and nothing else, such as `[IBAN:message#1]`. */
+const WHOLE_TOKEN = new RegExp(`^${TOKEN_PATTERN.source}$`)
+
+/** Resend parameters that name a party. The agent only sees tokens, so it can only write tokens here. */
+const IDENTITY_PARAMS: readonly string[] = ['creditorName', 'creditorAccount']
+
+/** The first identity parameter of an agent resend that is not exactly one token. */
+function rawIdentityParam(proposal: Proposal): string | undefined {
+  if (proposal.action !== FixAction.ResendCorrected) return undefined
+  const entry = Object.entries(proposal.params).find(
+    ([key, value]) => IDENTITY_PARAMS.includes(key) && value !== undefined && !WHOLE_TOKEN.test(value),
+  )
+  return entry?.[0]
 }

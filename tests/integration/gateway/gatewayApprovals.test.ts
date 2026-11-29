@@ -22,6 +22,7 @@ import {
   balanceOf,
   createHarness,
   databases,
+  previewEntries,
   escalateCase,
   humanAuthor,
   openClaimedCase,
@@ -60,7 +61,7 @@ describe('GatewayService.approve', () => {
       const h = await createHarness()
       const { caseId, paymentId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
       const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
-      const preview = await h.gateway.preview(proposalId)
+      const previewed = await previewEntries(h, proposalId)
 
       const result = await h.gateway.approve({ proposalId, approver: ANA })
 
@@ -71,7 +72,7 @@ describe('GatewayService.approve', () => {
         caseStatus: CaseStatus.Closed,
         transactionId: posted?.id,
       })
-      expect(posted?.entries).toStrictEqual(preview.entries)
+      expect(posted?.entries).toStrictEqual(previewed)
       expect(posted?.idempotencyKey).toBe(`proposal:${proposalId}:post`)
       expect(posted?.reference).toStrictEqual({ paymentId, caseId })
       expect(await caseStatus(h, caseId)).toBe(CaseStatus.Closed)
@@ -194,7 +195,7 @@ describe('GatewayService.approve', () => {
         .find((entry) => entry.value === CORRECTED_IBAN)?.token
       const resend = proposal({ action: 'resend_corrected', params: { creditorAccount: token } })
       const proposalId = await submitStored(h, { caseId, proposal: resend, author: AGENT_AUTHOR })
-      const preview = await h.gateway.preview(proposalId)
+      const previewed = await previewEntries(h, proposalId)
 
       const first = await h.gateway.approve({ proposalId, approver: ANA })
       const second = await h.gateway.approve({ proposalId, approver: BEN })
@@ -208,7 +209,7 @@ describe('GatewayService.approve', () => {
         transactionId: posted?.id,
         resentPaymentId: posted?.reference.paymentId,
       })
-      expect(posted?.entries).toStrictEqual(preview.entries)
+      expect(posted?.entries).toStrictEqual(previewed)
       const created = await h.db
         .selectFrom('payments')
         .select(['id', 'status', 'resends_payment_id', 'creditor', 'amount'])
@@ -230,7 +231,7 @@ describe('GatewayService.approve', () => {
     it('rolls everything back when creating the payment fails, so the reviewer can try again', async () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
-      const resend = proposal({ action: 'resend_corrected', params: { creditorName: 'Hans Becker-Meyer' } })
+      const resend = proposal({ action: 'resend_corrected', params: { creditorName: '[NAME:creditor]' } })
       const proposalId = await submitStored(h, { caseId, proposal: resend, author: AGENT_AUTHOR })
       await h.gateway.approve({ proposalId, approver: ANA })
       h.resendPayments.failWith = new Error('payments down')
@@ -330,7 +331,7 @@ describe('the ledger after the fixes', () => {
       await closeReturn({})
       await closeReturn({ amountMajor: DUAL_APPROVAL_MAJOR })
       const resendCase = await openClaimedCase(h)
-      const resend = proposal({ action: 'resend_corrected', params: { creditorName: 'Hans Becker-Meyer' } })
+      const resend = proposal({ action: 'resend_corrected', params: { creditorName: '[NAME:creditor]' } })
       const resendId = await submitStored(h, { caseId: resendCase.caseId, proposal: resend, author: AGENT_AUTHOR })
       await h.gateway.approve({ proposalId: resendId, approver: ANA })
       await h.gateway.approve({ proposalId: resendId, approver: BEN })

@@ -1,10 +1,7 @@
 import { CaseRepository } from '../cases/caseRepository'
 import { AuditLogRepository } from '../cases/auditLogRepository'
-import { NotFoundError, ValidationError } from '../errors'
 import { withTransaction } from '../db/withTransaction'
-import { planFixPosting } from './fixPosting'
 import { PaymentResolutionRepository } from './paymentResolutionRepository'
-import { withRealValues } from './proposalDetokenization'
 import { ProposalDecisions } from './proposalDecisions'
 import { ProposalRepository } from './proposalRepository'
 import { ProposalSubmission } from './proposalSubmission'
@@ -20,6 +17,7 @@ import type {
   ApprovalOutcome,
   ApproveProposalRequest,
   FixPreview,
+  ProposalInvalidated,
   ProposalReviewer,
   RejectionOutcome,
   RejectProposalRequest,
@@ -61,15 +59,9 @@ export class GatewayService implements ProposalSubmitter, ProposalReviewer {
     return withTransaction(this._deps.db, (trx) => this._decisions(trx).reject(request))
   }
 
-  public async preview(proposalId: ProposalId): Promise<FixPreview> {
+  public async preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
     await this._railAccounts.load()
-    const stored = await new ProposalRepository(this._deps.db).find(proposalId)
-    const record = stored && (await new CaseRepository(this._deps.db).findCase(stored.caseId))
-    if (!stored || !record) throw new NotFoundError(`Proposal not found: ${proposalId}`)
-    const real = withRealValues(stored.proposal, stored.author.source, record.evidence)
-    if (real.type === 'detokenizeFailure') throw new ValidationError(real.reason)
-    const railAccounts = this._railAccounts.forRail(record.evidence.payment.rail)
-    return { entries: planFixPosting(real.proposal.action, record.evidence, railAccounts)?.entries ?? [] }
+    return withTransaction(this._deps.db, (trx) => this._decisions(trx).preview(proposalId))
   }
 
   private _decisions(trx: Transaction<DB>): ProposalDecisions {

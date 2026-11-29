@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
+import { sql } from 'kysely'
 import { z } from 'zod'
 
 import { ApprovalDecision } from '../types/approvalDecision'
+import { CaseStatus } from '../types/caseStatus'
 import { caseIdSchema, proposalIdSchema } from '../types/entityIds'
 import { ProposalSource } from '../types/proposalSource'
 import { ProposalStatus } from '../types/proposalStatus'
@@ -44,6 +46,19 @@ export class ProposalRepository {
   /** Locks the case row until the transaction ends, so decisions on one case run one at a time. */
   public async lockCase(caseId: CaseId): Promise<void> {
     await this._db.selectFrom('cases').select('id').where('id', '=', caseId).forUpdate().execute()
+  }
+
+  /** Whether the case is `processing`, held by `lockedBy`, and the lease has not expired by the database clock. */
+  public async holdsLease(caseId: CaseId, lockedBy: string): Promise<boolean> {
+    const row = await this._db
+      .selectFrom('cases')
+      .select('id')
+      .where('id', '=', caseId)
+      .where('status', '=', CaseStatus.Processing)
+      .where('locked_by', '=', lockedBy)
+      .where('lock_expires_at', '>', sql<Date>`now()`)
+      .executeTakeFirst()
+    return row !== undefined
   }
 
   /** Stores a new open proposal. The case must not have another open one. */

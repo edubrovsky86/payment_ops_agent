@@ -1,3 +1,5 @@
+import { RAIL_ACCOUNT_SUFFIX } from '../payments'
+
 import type { LedgerReader } from '../ledger/ledgerReader'
 import type { AccountId } from '../types/entityIds'
 import type { RailName } from '../types/railName'
@@ -6,12 +8,6 @@ import type { RailName } from '../types/railName'
 export interface RailAccounts {
   readonly suspense: AccountId
   readonly holds: AccountId
-}
-
-/** The suffix of each rail's system accounts, as seeded (`suspense_sepa`, `suspense_stable`). */
-const RAIL_ACCOUNT_SUFFIX: Readonly<Record<RailName, string>> = {
-  sepa: 'sepa',
-  stablecoin: 'stable',
 }
 
 /**

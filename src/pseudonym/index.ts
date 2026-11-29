@@ -1,5 +1,5 @@
 export { TokenKind } from './pseudonymConstants'
-export { UnknownTokenError } from './pseudonymErrors'
+export { TokenNotAllowedError, UnknownTokenError } from './pseudonymErrors'
 export { buildTokenMap, TokenMap } from './tokenMap'
 export type { TokenEntry } from './tokenMap'
 export { tokenizeEvidence } from './tokenizeEvidence'

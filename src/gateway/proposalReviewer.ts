@@ -29,10 +29,11 @@ export interface ProposalReviewer {
   /**
    * Shows the ledger entries an open proposal would post, without posting. Equal to what approval posts.
    * @param proposalId - the proposal
-   * @returns the entries, empty for a fix that moves no money
-   * @throws NotFoundError when the proposal or its case does not exist
+   * @returns the entries (empty for a fix that moves no money), or the invalidation when the proposal's tokens no longer resolve
+   * @throws NotFoundError when the proposal does not exist
+   * @throws ConflictError when the proposal is no longer open
    */
-  preview(proposalId: ProposalId): Promise<FixPreview>
+  preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated>
 }
 
 /** An approval to record. The reviewer comes from the session. */
@@ -50,7 +51,7 @@ export interface RejectProposalRequest {
 }
 
 /** What the gateway did with an approval. */
-export type ApprovalOutcome = ApprovalRecorded | ProposalExecuted | ApprovalRefused
+export type ApprovalOutcome = ApprovalRecorded | ProposalExecuted | ApprovalRefused | ProposalInvalidated
 
 /** The approval is stored, and the proposal needs more ("1 of 2"). */
 export interface ApprovalRecorded {
@@ -79,7 +80,16 @@ export interface ApprovalRefused {
 }
 
 /** What the gateway did with a rejection. */
-export type RejectionOutcome = ProposalRejected | ApprovalRefused
+export type RejectionOutcome = ProposalRejected | ApprovalRefused | ProposalInvalidated
+
+/**
+ * The stored proposal could no longer be given real values (for example an unknown token). The gateway rejected
+ * the proposal, escalated the case and audited a `blocked` entry. Nothing was posted.
+ */
+export interface ProposalInvalidated {
+  readonly type: 'proposalInvalidated'
+  readonly reason: string
+}
 
 /** The proposal is rejected and the case is `escalated`. */
 export interface ProposalRejected {
@@ -88,5 +98,6 @@ export interface ProposalRejected {
 
 /** The dry run of a proposal. */
 export interface FixPreview {
+  readonly type: 'fixPreview'
   readonly entries: readonly LedgerEntry[]
 }

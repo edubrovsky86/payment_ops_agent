@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError } from '../errors'
+import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { AuditDecision } from '../types/auditDecision'
 import { CaseStatus } from '../types/caseStatus'
 import { FixAction } from '../types/fixAction'
@@ -41,6 +41,7 @@ export class ProposalSubmission {
     const { caseId, proposal, author } = request
     await this._proposals.lockCase(caseId)
     const record = await this._loadCase(request)
+    await this._assertLease(request)
     const real = withRealValues(proposal, sourceOf(author), record.evidence)
     if (real.type === 'detokenizeFailure') return this._block(record, request, real.reason)
     const decision = evaluateProposal({
@@ -65,6 +66,15 @@ export class ProposalSubmission {
     return record
   }
 
+  /** Rules and the agent write only while their lease is current: a stale case processor must change nothing. */
+  private async _assertLease(request: SubmitProposalRequest): Promise<void> {
+    if (request.author.type === 'humanAuthor') return
+    if (request.lockedBy === undefined) throw new ValidationError('A rules or agent proposal needs lockedBy')
+    if (!(await this._proposals.holdsLease(request.caseId, request.lockedBy))) {
+      throw new ConflictError('The case processor no longer holds the lease on this case')
+    }
+  }
+
   private async _block(record: CaseRecord, request: SubmitProposalRequest, reason: string): Promise<ProposalBlocked> {
     await this._audit.record({
       caseId: record.id,
@@ -74,7 +84,7 @@ export class ProposalSubmission {
       decision: AuditDecision.Blocked,
       reason,
     })
-    if (request.author.type !== 'humanAuthor') await this._moveCase(record, CaseStatus.Escalated)
+    if (request.author.type !== 'humanAuthor') await this._moveCase(record, CaseStatus.Escalated, request.lockedBy)
     return { type: 'proposalBlocked', reason }
   }
 
@@ -92,7 +102,7 @@ export class ProposalSubmission {
       decision: AuditDecision.Allowed,
       reason,
     })
-    await this._moveCase(record, CaseStatus.Escalated)
+    await this._moveCase(record, CaseStatus.Escalated, request.lockedBy)
     return { type: 'caseEscalatedByProposal', reason }
   }
 
@@ -103,7 +113,7 @@ export class ProposalSubmission {
   ): Promise<SubmittedProposal> {
     await this._proposals.supersedeOpen(record.id)
     const proposalId = await this._proposals.insertOpen(record.id, request.proposal, request.author)
-    await this._moveCase(record, CaseStatus.NeedsReview)
+    await this._moveCase(record, CaseStatus.NeedsReview, request.lockedBy)
     await this._audit.record({
       caseId: record.id,
       proposalId,
@@ -116,12 +126,12 @@ export class ProposalSubmission {
     return { type: 'proposalStored', proposalId }
   }
 
-  private async _moveCase(record: CaseRecord, to: OpenCaseStatus): Promise<void> {
+  private async _moveCase(record: CaseRecord, to: OpenCaseStatus, lockedBy: string | undefined): Promise<void> {
     const change: CaseStatusChange = {
       caseId: record.id,
       from: record.status,
       to,
-      ...(record.lockedBy === undefined ? {} : { lockedBy: record.lockedBy }),
+      ...(record.status === CaseStatus.Processing && lockedBy !== undefined ? { lockedBy } : {}),
     }
     if (!(await this._cases.transition(change)))
       throw new ConflictError('The case moved on while the proposal was checked')

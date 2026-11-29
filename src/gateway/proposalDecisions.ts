@@ -29,6 +29,8 @@ import type {
   ApprovalRecorded,
   ApprovalRefused,
   ApproveProposalRequest,
+  FixPreview,
+  ProposalInvalidated,
   ProposalExecuted,
   RejectionOutcome,
   RejectProposalRequest,
@@ -58,8 +60,12 @@ export interface ProposalDecisionDependencies {
   readonly railAccounts: RailAccountDirectory
 }
 
+/** Who the audit log names when the gateway acts on its own. */
+const INVALIDATION_ACTOR = 'gateway'
+
 /** An open proposal, its case, and the proposal with real values. */
 interface OpenProposal {
+  readonly type: 'openProposal'
   readonly stored: StoredProposal
   readonly record: CaseRecord
   readonly real: Proposal
@@ -80,6 +86,7 @@ export class ProposalDecisions {
   /** See `ProposalReviewer.approve`. */
   public async approve(request: ApproveProposalRequest): Promise<ApprovalOutcome> {
     const open = await this._loadOpen(request.proposalId)
+    if (open.type === 'proposalInvalidated') return open
     const refusal = await this._refuse(open, request.approver, ApprovalCheckKind.Approve)
     if (refusal) return refusal
     const recorded = await this._deps.proposals.recordApproval({
@@ -95,10 +102,20 @@ export class ProposalDecisions {
     return this._execute(open, request.approver)
   }
 
+  /** See `ProposalReviewer.preview`. */
+  public async preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
+    const open = await this._loadOpen(proposalId)
+    if (open.type === 'proposalInvalidated') return open
+    const { evidence } = open.record
+    const posting = planFixPosting(open.real.action, evidence, this._deps.railAccounts.forRail(evidence.payment.rail))
+    return { type: 'fixPreview', entries: posting?.entries ?? [] }
+  }
+
   /** See `ProposalReviewer.reject`. */
   public async reject(request: RejectProposalRequest): Promise<RejectionOutcome> {
     if (request.note.trim() === '') throw new ValidationError('A rejection needs a note')
     const open = await this._loadOpen(request.proposalId)
+    if (open.type === 'proposalInvalidated') return open
     const refusal = await this._refuse(open, request.reviewer, ApprovalCheckKind.Reject)
     if (refusal) return refusal
     const recorded = await this._deps.proposals.recordApproval({
@@ -121,7 +138,8 @@ export class ProposalDecisions {
     return { type: 'proposalRejected' }
   }
 
-  private async _loadOpen(proposalId: ProposalId): Promise<OpenProposal> {
+  private async _loadOpen(proposalId: ProposalId): Promise<OpenProposal | ProposalInvalidated> {
+    // The first read finds the case id to lock. The second, under the lock, sees what a concurrent decision wrote. Do not merge them.
     const first = await this._deps.proposals.find(proposalId)
     if (first === undefined) throw new NotFoundError(`Proposal not found: ${proposalId}`)
     await this._deps.proposals.lockCase(first.caseId)
@@ -131,8 +149,26 @@ export class ProposalDecisions {
     if (stored.status !== ProposalStatus.Open) throw new ConflictError(`The proposal is ${stored.status}`)
     if (record.status !== CaseStatus.NeedsReview) throw new ConflictError(`The case is ${record.status}`)
     const real = withRealValues(stored.proposal, stored.author.source, record.evidence)
-    if (real.type === 'detokenizeFailure') throw new ValidationError(real.reason)
-    return { stored, record, real: real.proposal }
+    if (real.type === 'detokenizeFailure') return this._invalidate({ stored, record }, real.reason)
+    return { type: 'openProposal', stored, record, real: real.proposal }
+  }
+
+  /** Rejects a proposal that cannot be trusted any more, escalates the case and audits it. */
+  private async _invalidate(
+    open: Pick<OpenProposal, 'stored' | 'record'>,
+    reason: string,
+  ): Promise<ProposalInvalidated> {
+    await this._finish(open, ProposalStatus.Rejected, CaseStatus.Escalated)
+    await this._deps.audit.record({
+      caseId: open.record.id,
+      proposalId: open.stored.id,
+      actor: INVALIDATION_ACTOR,
+      event: GatewayEvent.ProposalBlocked,
+      action: open.stored.proposal.action,
+      decision: AuditDecision.Blocked,
+      reason,
+    })
+    return { type: 'proposalInvalidated', reason }
   }
 
   /** Audits and returns the refusal when policy does not let the reviewer decide. */
@@ -250,7 +286,11 @@ export class ProposalDecisions {
     return { caseStatus: CaseStatus.Closed, transactionId: transaction.id }
   }
 
-  private async _finish(open: OpenProposal, status: ProposalStatus, caseStatus: DecidedCaseStatus): Promise<void> {
+  private async _finish(
+    open: Pick<OpenProposal, 'stored' | 'record'>,
+    status: ProposalStatus,
+    caseStatus: DecidedCaseStatus,
+  ): Promise<void> {
     if (!(await this._deps.proposals.setStatus(open.stored.id, ProposalStatus.Open, status))) {
       throw new ConflictError('The proposal was decided meanwhile')
     }

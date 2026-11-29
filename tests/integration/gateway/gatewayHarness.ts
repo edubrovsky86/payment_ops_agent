@@ -26,8 +26,9 @@ import type { Database } from '../../../src/db'
 import type { LedgerEntry } from '../../../src/ledger/ledgerTypes'
 import type { LedgerTransaction } from '../../../src/ledger/ledgerTypes'
 import type { CaseId, PaymentId, ProposalId } from '../../../src/types/entityIds'
+import type { EvidenceBundle } from '../../../src/types/evidenceBundle'
 import type { Proposal } from '../../../src/types/proposal'
-import type { ProposalAuthor } from '../../../src/gateway'
+import type { ProposalAuthor, SubmitProposalRequest, SubmittedProposal } from '../../../src/gateway'
 import type { UserActor } from '../../../src/gateway/policy'
 
 export const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
@@ -35,7 +36,7 @@ export const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@lo
 const CUSTOMER_EUR = 'acme_gmbh_eur'
 const CUSTOMER_USDC = 'acme_gmbh_usdc'
 const LEASE_MS = 60_000
-const WORKER = 'worker-1'
+export const WORKER = 'worker-1'
 const OPENED_AT = new Date('2026-03-10T12:00:00.000Z')
 const DEBTOR_IBAN = 'DE00000000000000000099'
 const CREDITOR_IBAN = 'FR1420041010050500013M02606'
@@ -183,17 +184,25 @@ async function postHoldAndFailure(
   })
 }
 
-/** Adds a customer message to the case evidence, as the customer-reply flow will. */
+/** Replaces the customer messages of the case evidence, as the customer-reply flow will. */
 export async function addCustomerMessage(harness: Harness, caseId: CaseId, text: string): Promise<void> {
+  await changeEvidence(harness, caseId, (evidence) => ({
+    ...evidence,
+    customerMessages: [{ receivedAt: OPENED_AT.toISOString(), text }],
+  }))
+}
+
+/** Rewrites the stored evidence of a case. */
+export async function changeEvidence(
+  harness: Harness,
+  caseId: CaseId,
+  change: (evidence: EvidenceBundle) => EvidenceBundle,
+): Promise<void> {
   const record = await harness.cases.findCase(caseId)
   if (record === undefined) throw new Error('case missing')
-  const evidence = {
-    ...record.evidence,
-    customerMessages: [{ receivedAt: OPENED_AT.toISOString(), text }],
-  }
   await harness.db
     .updateTable('cases')
-    .set({ evidence: z.encode(evidenceBundleSchema, evidence) })
+    .set({ evidence: z.encode(evidenceBundleSchema, change(record.evidence)) })
     .where('id', '=', caseId)
     .execute()
 }
@@ -221,7 +230,7 @@ export async function submitStored(
   harness: Harness,
   request: { readonly caseId: CaseId; readonly proposal: Proposal; readonly author: ProposalAuthor },
 ): Promise<ProposalId> {
-  const result = await harness.gateway.submit(request)
+  const result = await submit(harness, request)
   if (result.type !== 'proposalStored') throw new Error(`Expected a stored proposal, got ${JSON.stringify(result)}`)
   return result.proposalId
 }
@@ -235,5 +244,17 @@ export async function transactionsOf(harness: Harness, reason: LedgerReason): Pr
 /** The agent escalates the case, so a reviewer can propose a fix for it. */
 export async function escalateCase(harness: Harness, caseId: CaseId): Promise<void> {
   const escalate = proposal({ action: 'escalate', params: { reason: 'Needs a reviewer' } })
-  await harness.gateway.submit({ caseId, proposal: escalate, author: AGENT_AUTHOR })
+  await submit(harness, { caseId, proposal: escalate, author: AGENT_AUTHOR })
+}
+
+/** Submits like the router does: with the lease holder of the claimed case. */
+export function submit(harness: Harness, request: SubmitProposalRequest): Promise<SubmittedProposal> {
+  return harness.gateway.submit({ lockedBy: WORKER, ...request })
+}
+
+/** The dry-run entries of an open proposal. */
+export async function previewEntries(harness: Harness, proposalId: ProposalId): Promise<readonly LedgerEntry[]> {
+  const preview = await harness.gateway.preview(proposalId)
+  if (preview.type === 'proposalInvalidated') throw new Error(preview.reason)
+  return preview.entries
 }

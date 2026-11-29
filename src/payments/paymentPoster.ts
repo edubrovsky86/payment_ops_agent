@@ -10,7 +10,7 @@ import type { PaymentRecord } from './paymentStore'
 import type { PostingStep } from './paymentPostings'
 
 /** The suffix of each rail's system accounts, as seeded (`holds_sepa`, `holds_stable`). */
-const RAIL_ACCOUNT_SUFFIX = {
+export const RAIL_ACCOUNT_SUFFIX = {
   sepa: 'sepa',
   stablecoin: 'stable',
 } as const satisfies Record<RailName, string>

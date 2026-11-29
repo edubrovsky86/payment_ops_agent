@@ -30,6 +30,12 @@ export interface SubmitProposalRequest {
   readonly caseId: CaseId
   readonly proposal: Proposal
   readonly author: ProposalAuthor
+  /**
+   * The case processor that holds the lease. Required for rules and agent authors: the case must be `processing`
+   * with this holder and an unexpired lease, otherwise the call throws `ConflictError` and writes nothing.
+   * Reviewers do not need it.
+   */
+  readonly lockedBy?: string
 }
 
 /** What the gateway did with a proposal. */
