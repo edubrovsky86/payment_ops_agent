@@ -1,0 +1,125 @@
+import { NotFoundError, ValidationError } from '../../errors'
+import type { LedgerAccount, LedgerEntry, LedgerReader, LedgerTransaction, LedgerWriter } from '../../ledger/types'
+import { LedgerReason } from '../../ledger/types'
+import type { ListTransactionsOptions, PostTransactionRequest, ReverseTransactionRequest } from '../../ledger/types'
+import type { Clock } from '../../types/clock'
+import type { AccountId, TransactionId } from '../../types/ids'
+import { transactionIdSchema } from '../../types/ids'
+import type { Money } from '../../types/money'
+import { toMinorUnits } from '../../types/money'
+import { attempt } from './attempt'
+
+const MIN_ENTRIES = 2
+
+/** In-memory ledger that enforces the same rules as the database: balanced, one currency, idempotent keys. */
+export class MockLedger implements LedgerWriter, LedgerReader {
+  constructor(private readonly _clock: Clock) {}
+
+  /**
+   * Adds an account, as the seed does for the real ledger.
+   * @param account - the account to add
+   */
+  public addAccount(account: LedgerAccount): void {
+    this._accounts.set(account.id, account)
+  }
+
+  public post(request: PostTransactionRequest): Promise<LedgerTransaction> {
+    return attempt(() => this._post(request, null))
+  }
+
+  public reverse(request: ReverseTransactionRequest): Promise<LedgerTransaction> {
+    return attempt(() => {
+      const original = this._findTransaction(request.transactionId)
+      return this._post(
+        {
+          entries: original.entries.map((entry) => ({ ...entry, amount: toMinorUnits(0n - entry.amount) })),
+          idempotencyKey: request.idempotencyKey,
+          reason: LedgerReason.Reversal,
+        },
+        original.id,
+      )
+    })
+  }
+
+  public getBalance(accountId: AccountId): Promise<Money> {
+    return attempt(() => {
+      const account = this._findAccount(accountId)
+      const sum = this._transactions
+        .flatMap((transaction) => transaction.entries)
+        .filter((entry) => entry.accountId === accountId)
+        .reduce((total, entry) => total + entry.amount, 0n)
+      return { amount: toMinorUnits(sum), currency: account.currency }
+    })
+  }
+
+  public getAccount(accountId: AccountId): Promise<LedgerAccount> {
+    return attempt(() => this._findAccount(accountId))
+  }
+
+  public getAccountByName(name: string): Promise<LedgerAccount> {
+    return attempt(() => {
+      const account = [...this._accounts.values()].find((candidate) => candidate.name === name)
+      if (!account) throw new NotFoundError(`Account not found: ${name}`)
+      return account
+    })
+  }
+
+  public listAccounts(): Promise<readonly LedgerAccount[]> {
+    return attempt(() => [...this._accounts.values()])
+  }
+
+  public getTransaction(transactionId: TransactionId): Promise<LedgerTransaction> {
+    return attempt(() => this._findTransaction(transactionId))
+  }
+
+  public listTransactions(options: ListTransactionsOptions): Promise<readonly LedgerTransaction[]> {
+    return attempt(() => [...this._transactions].reverse().slice(0, options.limit))
+  }
+
+  private _post(request: PostTransactionRequest, reversesId: TransactionId | null): LedgerTransaction {
+    const existing = this._byKey.get(request.idempotencyKey)
+    if (existing) return existing
+    this._validate(request.entries)
+    const transaction: LedgerTransaction = {
+      id: transactionIdSchema.parse(`tx-${this._transactions.length + 1}`),
+      idempotencyKey: request.idempotencyKey,
+      reason: request.reason,
+      reversesId,
+      createdAt: this._clock.now(),
+      entries: request.entries,
+    }
+    this._transactions.push(transaction)
+    this._byKey.set(transaction.idempotencyKey, transaction)
+    return transaction
+  }
+
+  private _validate(entries: readonly LedgerEntry[]): void {
+    if (entries.length < MIN_ENTRIES) throw new ValidationError('A transaction needs at least two entries')
+    const currencies = new Set(entries.map((entry) => entry.currency))
+    if (currencies.size > 1) throw new ValidationError('A transaction has one currency')
+    for (const entry of entries) {
+      if (this._findAccount(entry.accountId).currency !== entry.currency) {
+        throw new ValidationError('An entry must be in its account currency')
+      }
+    }
+    if (entries.reduce((total, entry) => total + entry.amount, 0n) !== 0n) {
+      throw new ValidationError('Entries must sum to zero')
+    }
+  }
+
+  private _findAccount(accountId: AccountId): LedgerAccount {
+    const account = this._accounts.get(accountId)
+    if (!account) throw new NotFoundError(`Account not found: ${accountId}`)
+    return account
+  }
+
+  private _findTransaction(transactionId: TransactionId): LedgerTransaction {
+    const transaction = this._transactions.find((candidate) => candidate.id === transactionId)
+    if (!transaction) throw new NotFoundError(`Transaction not found: ${transactionId}`)
+    return transaction
+  }
+
+  private readonly _accounts = new Map<AccountId, LedgerAccount>()
+  private readonly _transactions: LedgerTransaction[] = []
+  private readonly _byKey = new Map<string, LedgerTransaction>()
+}

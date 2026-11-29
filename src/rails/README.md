@@ -1,0 +1,2 @@
+# rails
+Contracts of the payment rails: the `Rail` interface (`submit`, `subscribe`), `RailInstruction`, the `RailEvent` union (`railAccepted`, `railSettled`, `railRejected`, `railReturned`) and `reason-codes.ts` (`SepaReasonCode`, `StablecoinReasonCode`, `reasonCodeSchema`). The simulators (`sepa-sim/`, `stablecoin-sim/`) come with T1.2 and T1.3 and must pass the shared contract in `testing/mocks/contracts/rail-contract.ts`. Depends on: types.

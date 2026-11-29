@@ -1,0 +1,2 @@
+# testing/mocks
+In-memory mocks of the contracts, for unit tests: `MockLedger` (balanced, one currency, idempotent), `MockRail` (events queued by `submit`, delivered by `flush`), `MockLlmClient` (scripted responses), `MockClock`, `MockCaseOpener`, `MockCaseRouter`. `contracts/` has one shared contract suite per interface (`describeLedgerContract`, `describeRailContract`, ...). The mock and the real implementation both run the same suite, so tests built on a mock stay honest. Depends on: types, ledger, rails, agent, cases, errors.
