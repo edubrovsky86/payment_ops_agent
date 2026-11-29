@@ -92,7 +92,7 @@ Rules:
 - **Errors are thrown, not sent.** Express 5 passes rejected promises from async handlers to the error handler. Routes throw domain errors and never build error responses themselves.
 - **Graceful shutdown** lives in `serverMain.ts`: on `SIGTERM` or `SIGINT`, stop accepting connections, let in-flight requests finish, close Next and the database pool, then exit.
 - **Testable without Next.** `createApp` takes its dependencies as arguments, so route tests build it with mocks and a dummy Next handler and call it with supertest.
-- **Commands.** `npm run dev` runs `tsx watch src/server/serverMain.ts` with Next in dev mode (pages hot-reload). In production: `npm run build` (`next build`), then `npm start` (`tsx src/server/main.ts` with `NODE_ENV=production`).
+- **Commands.** `npm run dev` runs `tsx watch src/server/serverMain.ts` with Next in dev mode (pages hot-reload). In production: `npm run build` (`next build`), then `npm start` (`tsx src/server/serverMain.ts` with `NODE_ENV=production`).
 
 # Data model
 
