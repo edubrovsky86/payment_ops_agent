@@ -1,9 +1,10 @@
-import { LedgerKey, LedgerReason } from '../ledger/types'
+import { LedgerKey } from '../ledger/ledgerKey'
+import { LedgerReason } from '../types/ledgerReason'
 import { toMinorUnits } from '../types/money'
 import { AccountRole } from './accountRole'
 
-import type { LedgerEntry } from '../ledger/types'
-import type { AccountId, PaymentId } from '../types/ids'
+import type { LedgerEntry } from '../ledger/ledgerTypes'
+import type { AccountId, PaymentId } from '../types/entityIds'
 import type { Money } from '../types/money'
 
 /** The postings of a payment's lifecycle (docs/domain.md, Postings). */

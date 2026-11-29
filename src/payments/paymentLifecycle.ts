@@ -1,4 +1,5 @@
-import { PaymentStatus, RailName } from '../types/constants'
+import { PaymentStatus } from '../types/paymentStatus'
+import { RailName } from '../types/railName'
 import { InvalidPaymentTransitionError } from './paymentErrors'
 
 /** What can happen to a payment. */

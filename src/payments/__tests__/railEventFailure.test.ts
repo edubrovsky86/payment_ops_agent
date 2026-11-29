@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { NotFoundError } from '../../errors'
-import { SepaReasonCode } from '../../rails/reason-codes'
-import { PaymentStatus } from '../../types/constants'
-import { paymentIdSchema, railEventIdSchema } from '../../types/ids'
+import { SepaReasonCode } from '../../rails/reasonCodes'
+import { PaymentStatus } from '../../types/paymentStatus'
+import { paymentIdSchema, railEventIdSchema } from '../../types/entityIds'
 import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../paymentErrors'
 import { parseRailEvent, serializeRailEvent } from '../railEventPayload'
 import { isPermanentEventFailure } from '../railEventFailure'
 import { runWithConcurrency } from '../runWithConcurrency'
 
-import type { RailEvent } from '../../rails/types'
+import type { RailEvent } from '../../rails/railEvent'
 
 describe('isPermanentEventFailure', () => {
   it.each([

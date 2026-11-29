@@ -1,4 +1,4 @@
-import { PaymentStatus } from '../types/constants'
+import { PaymentStatus } from '../types/paymentStatus'
 import { InvalidPaymentTransitionError, PaymentNotFoundError } from './paymentErrors'
 
 /**

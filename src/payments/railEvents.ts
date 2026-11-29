@@ -1,9 +1,9 @@
-import { PaymentEventType } from '../types/evidence'
-import { PaymentTrigger } from './lifecycle'
-import { PostingStep } from './postings'
+import { PaymentEventType } from '../types/payment'
+import { PaymentTrigger } from './paymentLifecycle'
+import { PostingStep } from './paymentPostings'
 
-import type { ReasonCode } from '../rails/reason-codes'
-import type { RailEvent } from '../rails/types'
+import type { ReasonCode } from '../rails/reasonCodes'
+import type { RailEvent } from '../rails/railEvent'
 
 /** What a rail event does to a payment. */
 export interface RailEventEffect {

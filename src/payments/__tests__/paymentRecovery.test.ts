@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest'
 
 import { createLogger } from '../../logger'
-import { RefusalReason } from '../../rails/types'
-import { railEventIdSchema } from '../../types/ids'
-import { PaymentPoster } from '../payment-poster'
-import { RailEventHandler } from '../rail-event-handler'
-import { SepaReasonCode } from '../../rails/reason-codes'
-import { PaymentStatus } from '../../types/constants'
-import type { RailEvent } from '../../rails/types'
+import { RefusalReason } from '../../rails/rail'
+import { railEventIdSchema } from '../../types/entityIds'
+import { PaymentPoster } from '../paymentPoster'
+import { RailEventHandler } from '../railEventHandler'
+import { SepaReasonCode } from '../../rails/reasonCodes'
+import { PaymentStatus } from '../../types/paymentStatus'
+import type { RailEvent } from '../../rails/railEvent'
 import {
   RECOVERY_BATCH_SIZE,
   MAX_PENDING_AGE_MS,
   MAX_REPLAY_ATTEMPTS,
   STUCK_CREATED_AFTER_MS,
 } from '../paymentRecovery'
-import { balances, buildHarness, sepaRequest } from './harness'
+import { balances, buildHarness, sepaRequest } from './paymentTestHarness'
 
-import type { Harness } from './harness'
+import type { Harness } from './paymentTestHarness'
 
 async function recoveryBalances(harness: Harness): Promise<{ holds: bigint; settlement: bigint }> {
   const all = await balances(harness.ledger)

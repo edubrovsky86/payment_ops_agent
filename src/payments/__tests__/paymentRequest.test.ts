@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { PaymentStatus, RailName } from '../../types/constants'
-import { accountIdSchema, paymentIdSchema } from '../../types/ids'
+import { PaymentStatus } from '../../types/paymentStatus'
+import { RailName } from '../../types/railName'
+import { accountIdSchema, paymentIdSchema } from '../../types/entityIds'
 import { Currency, toMinorUnits } from '../../types/money'
-import { isSameRequest } from '../request'
+import { isSameRequest } from '../paymentRequest'
 
 import type { CreatePaymentRequest, PaymentRecord } from '../paymentStore'
 

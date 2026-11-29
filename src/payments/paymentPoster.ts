@@ -1,11 +1,13 @@
 import { AccountRole } from './accountRole'
-import { POSTING_PLANS, transferEntries } from './postings'
+import { POSTING_PLANS, transferEntries } from './paymentPostings'
 
-import type { LedgerReader, LedgerTransaction, LedgerWriter } from '../ledger/types'
-import type { RailName } from '../types/constants'
-import type { AccountId } from '../types/ids'
+import type { LedgerReader } from '../ledger/ledgerReader'
+import type { LedgerTransaction } from '../ledger/ledgerTypes'
+import type { LedgerWriter } from '../ledger/ledgerWriter'
+import type { RailName } from '../types/railName'
+import type { AccountId } from '../types/entityIds'
 import type { PaymentRecord } from './paymentStore'
-import type { PostingStep } from './postings'
+import type { PostingStep } from './paymentPostings'
 
 /** The suffix of each rail's system accounts, as seeded (`holds_sepa`, `holds_stable`). */
 const RAIL_ACCOUNT_SUFFIX = {

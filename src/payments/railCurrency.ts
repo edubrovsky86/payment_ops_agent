@@ -1,4 +1,4 @@
-import { RailName } from '../types/constants'
+import { RailName } from '../types/railName'
 import { Currency } from '../types/money'
 
 /** The currency each rail moves. There is no foreign exchange, so a payment's currency is its rail's. */

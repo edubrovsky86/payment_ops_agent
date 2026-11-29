@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { SepaReasonCode } from '../../rails/reason-codes'
-import { PaymentEventType } from '../../types/evidence'
-import { paymentIdSchema, railEventIdSchema } from '../../types/ids'
-import { PaymentTrigger } from '../lifecycle'
-import { PostingStep } from '../postings'
-import { opensCase, railEventEffect } from '../rail-events'
+import { SepaReasonCode } from '../../rails/reasonCodes'
+import { PaymentEventType } from '../../types/payment'
+import { paymentIdSchema, railEventIdSchema } from '../../types/entityIds'
+import { PaymentTrigger } from '../paymentLifecycle'
+import { PostingStep } from '../paymentPostings'
+import { opensCase, railEventEffect } from '../railEvents'
 
-import type { RailEvent } from '../../rails/types'
+import type { RailEvent } from '../../rails/railEvent'
 
 const base = { id: railEventIdSchema.parse('e1'), paymentId: paymentIdSchema.parse('p1'), occurredAt: new Date(0) }
 

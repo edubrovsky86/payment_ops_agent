@@ -1,4 +1,4 @@
-import type { Party } from '../types/evidence'
+import type { Party } from '../types/payment'
 import type { CreatePaymentRequest, PaymentRecord } from './paymentStore'
 
 /**

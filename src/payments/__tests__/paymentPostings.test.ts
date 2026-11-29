@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { LedgerReason } from '../../ledger/types'
-import { accountIdSchema, paymentIdSchema } from '../../types/ids'
+import { LedgerReason } from '../../types/ledgerReason'
+import { accountIdSchema, paymentIdSchema } from '../../types/entityIds'
 import { Currency, toMinorUnits } from '../../types/money'
 import { AccountRole } from '../accountRole'
-import { POSTING_PLANS, PostingStep, transferEntries } from '../postings'
+import { POSTING_PLANS, PostingStep, transferEntries } from '../paymentPostings'
 
 describe('transferEntries', () => {
   it('moves the amount out of the first account and into the second', () => {

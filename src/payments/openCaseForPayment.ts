@@ -1,7 +1,7 @@
 import { withTimeout } from './withTimeout'
 
-import type { CaseOpener } from '../cases/types'
-import type { PaymentId } from '../types/ids'
+import type { CaseOpener } from '../cases/caseOpener'
+import type { PaymentId } from '../types/entityIds'
 import type { PaymentStore } from './paymentStore'
 
 /** One hung call to the case opener must not stall the events queued behind it. */

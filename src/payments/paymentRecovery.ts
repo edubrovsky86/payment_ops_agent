@@ -1,12 +1,12 @@
 import { openCaseForPayment } from './openCaseForPayment'
 import { runWithConcurrency } from './runWithConcurrency'
 
-import type { CaseOpener } from '../cases/types'
+import type { CaseOpener } from '../cases/caseOpener'
 import type { Logger } from '../logger'
 import type { Clock } from '../types/clock'
-import type { PaymentId } from '../types/ids'
+import type { PaymentId } from '../types/entityIds'
 import type { MalformedInboundEvent, PaymentRecord, PaymentStore, PendingInboundEvent } from './paymentStore'
-import type { RailEvent } from '../rails/types'
+import type { RailEvent } from '../rails/railEvent'
 
 /**
  * A payment that has been `created` this long was not sent, because the call to the rail is made right after

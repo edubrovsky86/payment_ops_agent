@@ -1,18 +1,19 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { PaymentStatus } from '../types/constants'
-import { nextStatus } from './lifecycle'
+import { PaymentStatus } from '../types/paymentStatus'
+import { nextStatus } from './paymentLifecycle'
 import { openCaseForPayment } from './openCaseForPayment'
-import { PostingStep } from './postings'
-import { opensCase, railEventEffect } from './rail-events'
+import { PostingStep } from './paymentPostings'
+import { opensCase, railEventEffect } from './railEvents'
 import { isPermanentEventFailure } from './railEventFailure'
 import { retryWithBackoff } from './retryWithBackoff'
 
-import type { CaseOpener } from '../cases/types'
+import type { CaseOpener } from '../cases/caseOpener'
 import type { Logger } from '../logger'
-import type { Rail, RailEvent } from '../rails/types'
-import type { PaymentId } from '../types/ids'
-import type { PaymentPoster } from './payment-poster'
+import type { Rail } from '../rails/rail'
+import type { RailEvent } from '../rails/railEvent'
+import type { PaymentId } from '../types/entityIds'
+import type { PaymentPoster } from './paymentPoster'
 import type { PaymentRecord, PaymentStore, PaymentTransaction } from './paymentStore'
 
 /**

@@ -1,9 +1,10 @@
-import type { RailEvent } from '../rails/types'
-import type { LedgerWriter } from '../ledger/types'
-import type { ReasonCode } from '../rails/reason-codes'
-import type { Party, Payment, PaymentEventType } from '../types/evidence'
-import type { PaymentStatus, RailName } from '../types/constants'
-import type { AccountId, PaymentId, RailEventId } from '../types/ids'
+import type { RailEvent } from '../rails/railEvent'
+import type { LedgerWriter } from '../ledger/ledgerWriter'
+import type { ReasonCode } from '../rails/reasonCodes'
+import type { Party, Payment, PaymentEventType } from '../types/payment'
+import type { PaymentStatus } from '../types/paymentStatus'
+import type { RailName } from '../types/railName'
+import type { AccountId, PaymentId, RailEventId } from '../types/entityIds'
 import type { Currency, MinorUnits } from '../types/money'
 
 /** A request to create a payment. The `idempotencyKey` makes a retried request return the original payment. */
