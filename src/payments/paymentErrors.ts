@@ -11,3 +11,11 @@ export class InvalidPaymentTransitionError extends ConflictError {
     super(`Payment cannot ${trigger} from status ${from}`, options)
   }
 }
+
+/** An outside call (the rail, the case opener) did not answer in time. */
+export class PaymentTimeoutError extends Error {
+  constructor(name: string, timeoutMs: number) {
+    super(`${name} did not answer within ${timeoutMs} ms`)
+    this.name = 'PaymentTimeoutError'
+  }
+}

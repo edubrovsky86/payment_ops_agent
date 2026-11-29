@@ -35,3 +35,8 @@ CREATE TABLE payment_events (
 );
 
 CREATE INDEX payment_events_payment_id_idx ON payment_events (payment_id, seq);
+
+-- A ledger transaction that names a payment must name a real one. The hold is posted in the transaction that
+-- inserts the payment, so the reference is valid by the time it is checked.
+ALTER TABLE ledger_transactions
+  ADD CONSTRAINT ledger_transactions_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES payments (id);

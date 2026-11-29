@@ -45,6 +45,20 @@ export interface StatusChange {
 /** Storage of payments. Every write goes through `transaction`, so postings and status commit together. */
 export interface PaymentStore {
   /**
+   * Lists payments still in `created` since before `cutoff`: the rail never took them, or the process stopped
+   * between the hold and the submit.
+   * @param cutoff - only payments created before this time
+   * @returns the payments, oldest first
+   */
+  listCreatedBefore(cutoff: Date): Promise<readonly PaymentRecord[]>
+
+  /**
+   * Lists payments whose money is in suspense and whose case may need opening: `failed` and `returned`.
+   * @returns the payments, oldest first
+   */
+  listAwaitingCase(): Promise<readonly PaymentRecord[]>
+
+  /**
    * Runs `work` in one database transaction: it commits when `work` resolves and rolls back when it throws.
    * @param work - the reads and writes of one operation
    * @returns what `work` returns

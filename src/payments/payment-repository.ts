@@ -21,7 +21,7 @@ import type {
   PaymentStore,
   PaymentTransaction,
   StatusChange,
-} from './types'
+} from './paymentStore'
 
 const paymentStatusSchema = z.enum(PaymentStatus)
 const railNameSchema = z.enum(RailName)
@@ -32,6 +32,27 @@ export class PaymentRepository implements PaymentStore {
     private readonly _db: Database,
     private readonly _ledger: LedgerWriter,
   ) {}
+
+  public async listCreatedBefore(cutoff: Date): Promise<readonly PaymentRecord[]> {
+    const rows = await this._db
+      .selectFrom('payments')
+      .selectAll()
+      .where('status', '=', PaymentStatus.Created)
+      .where('created_at', '<', cutoff)
+      .orderBy('created_at')
+      .execute()
+    return rows.map(toRecord)
+  }
+
+  public async listAwaitingCase(): Promise<readonly PaymentRecord[]> {
+    const rows = await this._db
+      .selectFrom('payments')
+      .selectAll()
+      .where('status', 'in', [PaymentStatus.Failed, PaymentStatus.Returned])
+      .orderBy('created_at')
+      .execute()
+    return rows.map(toRecord)
+  }
 
   public transaction<T>(work: (tx: PaymentTransaction) => Promise<T>): Promise<T> {
     return this._db

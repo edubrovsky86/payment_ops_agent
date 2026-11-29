@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { LedgerReason } from '../../ledger/types'
 import { accountIdSchema, paymentIdSchema } from '../../types/ids'
 import { Currency, toMinorUnits } from '../../types/money'
-import { AccountRole } from '../constants'
+import { AccountRole } from '../accountRole'
 import { POSTING_PLANS, PostingStep, transferEntries } from '../postings'
 
 describe('transferEntries', () => {

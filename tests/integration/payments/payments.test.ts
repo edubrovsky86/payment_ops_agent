@@ -1,13 +1,16 @@
+import { setTimeout as sleep } from 'node:timers/promises'
+
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { createLogger } from '../../../src/logger'
 import { LedgerRepository } from '../../../src/ledger/ledger-repository'
 import { LedgerReason } from '../../../src/ledger/types'
 import { PaymentPoster } from '../../../src/payments/payment-poster'
+import { PaymentRecovery, STUCK_CREATED_AFTER_MS } from '../../../src/payments/paymentRecovery'
 import { PaymentRepository } from '../../../src/payments/payment-repository'
 import { PaymentService } from '../../../src/payments/payment-service'
 import { RailEventHandler } from '../../../src/payments/rail-event-handler'
-import { InsufficientFundsError } from '../../../src/payments/errors'
+import { InsufficientFundsError } from '../../../src/payments/paymentErrors'
 import { SepaReasonCode } from '../../../src/rails/reason-codes'
 import { RefusalReason } from '../../../src/rails/types'
 import { parseScenario } from '../../../src/rails/sepa-sim/scenario'
@@ -16,12 +19,12 @@ import { MockCaseOpener } from '../../../src/testing/mocks/mock-case-opener'
 import { MockClock } from '../../../src/testing/mocks/mock-clock'
 import { MockRail } from '../../../src/testing/mocks/mock-rail'
 import { PaymentStatus, RailName } from '../../../src/types/constants'
-import { accountIdSchema, railEventIdSchema } from '../../../src/types/ids'
+import { accountIdSchema, paymentIdSchema, railEventIdSchema } from '../../../src/types/ids'
 import { Currency, toMinorUnits } from '../../../src/types/money'
 import { TestDatabases } from '../ledger/test-database'
 
 import type { Database } from '../../../src/db'
-import type { CreatePaymentRequest } from '../../../src/payments/types'
+import type { CreatePaymentRequest } from '../../../src/payments/paymentStore'
 import type { RailEvent } from '../../../src/rails/types'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
@@ -31,6 +34,9 @@ const FUNDING = accountIdSchema.parse('cobalt_bv_eur')
 const FUNDING_USDC = accountIdSchema.parse('delta_labs_usdc')
 const FUNDED = 100_000n
 const AMOUNT = 10_000n
+/** More than the pool's 10 connections. */
+const PARALLEL_PAYMENTS = 30
+const RETRY_WAIT_MS = 20
 const ADVANCE_PAST_ALL_MS = 1_000_000
 const CLOSED_ACCOUNT = 'DE-CLOSED'
 const RETURN_ACCOUNT = 'DE-RETURN'
@@ -59,20 +65,22 @@ afterAll(() => databases.dropAll())
 async function setup(): Promise<Setup> {
   const { db } = await databases.create()
   const ledger = new LedgerRepository(db)
-  const clock = new MockClock()
+  const clock = new MockClock(new Date())
   const sepa = new SepaSimRail({ clock, scenario })
   const stablecoin = new MockRail({ name: RailName.Stablecoin, clock })
   const store = new PaymentRepository(db, ledger)
   const poster = new PaymentPoster(ledger)
   const caseOpener = new MockCaseOpener()
   const rails = [sepa, stablecoin]
-  const service = new PaymentService({ store, poster, accounts: ledger, rails, clock })
-  const handler = new RailEventHandler({ store, poster, caseOpener, rails, logger: createLogger('silent') })
+  const service = new PaymentService({ store, poster, accounts: ledger, rails, clock, logger: createLogger('silent') })
+  const logger = createLogger('silent')
+  const handler = new RailEventHandler({ store, poster, caseOpener, rails, logger, delay: () => Promise.resolve() })
+  const recovery = new PaymentRecovery({ store, submitter: service, caseOpener, clock, logger })
   await fund(ledger, FUNDING, CUSTOMER, Currency.Eur)
   await fund(ledger, FUNDING_USDC, CUSTOMER_USDC, Currency.Usdc)
   const events: RailEvent[] = []
   for (const rail of rails) rail.subscribe((event) => events.push(event))
-  return { db, ledger, clock, sepa, stablecoin, service, handler, caseOpener, events }
+  return { db, ledger, clock, sepa, stablecoin, service, handler, recovery, caseOpener, events }
 }
 
 async function fund(
@@ -137,6 +145,7 @@ interface Setup {
   readonly stablecoin: MockRail
   readonly service: PaymentService
   readonly handler: RailEventHandler
+  readonly recovery: PaymentRecovery
   readonly caseOpener: MockCaseOpener
   readonly events: RailEvent[]
 }
@@ -288,5 +297,101 @@ describe('payments', () => {
       await deliverAndHandle(env)
       expect(await ledgerSum(env.db)).toBe(0n)
     })
+  })
+})
+
+describe('payments under load and failure', () => {
+  it('completes more parallel payments than the pool has connections', async () => {
+    const env = await setup()
+    const keys = Array.from({ length: PARALLEL_PAYMENTS }, (_unused, index) => `load-${index}`)
+    const payments = await Promise.all(keys.map((key) => env.service.createPayment(request(key, OK_ACCOUNT, 1_000n))))
+    expect(payments.map((payment) => payment.status)).toStrictEqual(keys.map(() => PaymentStatus.Submitted))
+    expect(await balance(env.ledger, 'holds_sepa')).toBe(BigInt(PARALLEL_PAYMENTS) * 1_000n)
+  })
+
+  it('applies a settlement that arrives before the payment is marked submitted', async () => {
+    const env = await setup()
+    let signalFailed: () => void = () => undefined
+    const failedOnce = new Promise<void>((resolve) => {
+      signalFailed = resolve
+    })
+    const handler = new RailEventHandler({
+      store: new PaymentRepository(env.db, env.ledger),
+      poster: new PaymentPoster(env.ledger),
+      caseOpener: env.caseOpener,
+      rails: [env.sepa],
+      logger: createLogger('silent'),
+      delay: async () => {
+        signalFailed()
+        await sleep(RETRY_WAIT_MS)
+      },
+    })
+    handler.start()
+    const submit = env.sepa.submit.bind(env.sepa)
+    env.sepa.submit = async (instruction): ReturnType<typeof submit> => {
+      const result = await submit(instruction)
+      env.clock.advance(ADVANCE_PAST_ALL_MS)
+      await env.sepa.deliverDue()
+      await failedOnce
+      return result
+    }
+    const payment = await env.service.createPayment(request('k1'))
+    await handler.drain()
+    expect(await statusOf(env.db, payment.id)).toBe(PaymentStatus.Settled)
+    expect(await balance(env.ledger, 'rail_settlement_sepa')).toBe(AMOUNT)
+  })
+
+  it('leaves a payment in created when the rail throws, and recovery sends it', async () => {
+    const env = await setup()
+    const submit = env.sepa.submit.bind(env.sepa)
+    let calls = 0
+    env.sepa.submit = (instruction): ReturnType<typeof submit> => {
+      calls += 1
+      return calls === 1 ? Promise.reject(new Error('rail down')) : submit(instruction)
+    }
+    const payment = await env.service.createPayment(request('k1'))
+    expect(payment.status).toBe(PaymentStatus.Created)
+    expect(await balance(env.ledger, 'holds_sepa')).toBe(AMOUNT)
+    env.clock.advance(STUCK_CREATED_AFTER_MS * 2)
+    expect(await env.recovery.recoverStuckPayments()).toStrictEqual({ resubmitted: 1, casesConfirmed: 0 })
+    expect(await statusOf(env.db, payment.id)).toBe(PaymentStatus.Submitted)
+  })
+
+  it('recovers a case the opener failed to open', async () => {
+    const env = await setup()
+    const open = env.caseOpener.openCase.bind(env.caseOpener)
+    let failing = true
+    env.caseOpener.openCase = (paymentId): ReturnType<typeof open> =>
+      failing ? Promise.reject(new Error('case store down')) : open(paymentId)
+    const payment = await env.service.createPayment(request('k1', CLOSED_ACCOUNT))
+    env.clock.advance(ADVANCE_PAST_ALL_MS)
+    await env.sepa.deliverDue()
+    for (const event of env.events.splice(0)) await env.handler.handle(event).catch(() => undefined)
+    expect(await statusOf(env.db, payment.id)).toBe(PaymentStatus.Failed)
+    failing = false
+    expect(await env.recovery.recoverStuckPayments()).toStrictEqual({ resubmitted: 0, casesConfirmed: 1 })
+    expect(await env.caseOpener.openCase(payment.id)).toMatchObject({ created: false })
+  })
+
+  it('rejects a zero amount in the database when the application check is bypassed', async () => {
+    const env = await setup()
+    const store = new PaymentRepository(env.db, env.ledger)
+    const zero = { ...request('k1'), amount: toMinorUnits(0n) }
+    await expect(store.transaction((tx) => tx.insertPayment(zero))).rejects.toThrow(/payments_amount_check/)
+  })
+
+  it('rejects a ledger transaction that names a payment that does not exist', async () => {
+    const env = await setup()
+    await expect(
+      env.ledger.post({
+        entries: [
+          { accountId: FUNDING, amount: toMinorUnits(-1n), currency: Currency.Eur },
+          { accountId: CUSTOMER, amount: toMinorUnits(1n), currency: Currency.Eur },
+        ],
+        idempotencyKey: 'orphan',
+        reason: LedgerReason.PaymentRelease,
+        reference: { paymentId: paymentIdSchema.parse('no-such-payment') },
+      }),
+    ).rejects.toThrow(/ledger_transactions_payment_id_fkey/)
   })
 })

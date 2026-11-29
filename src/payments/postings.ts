@@ -1,6 +1,6 @@
 import { LedgerKey, LedgerReason } from '../ledger/types'
 import { toMinorUnits } from '../types/money'
-import { AccountRole } from './constants'
+import { AccountRole } from './accountRole'
 
 import type { LedgerEntry } from '../ledger/types'
 import type { AccountId, PaymentId } from '../types/ids'

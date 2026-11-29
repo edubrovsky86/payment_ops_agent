@@ -13,7 +13,7 @@ import type {
   PaymentStore,
   PaymentTransaction,
   StatusChange,
-} from '../types'
+} from '../paymentStore'
 
 /** In-memory payment store. A transaction that throws restores the payments and events it changed. */
 export class MockPaymentStore implements PaymentStore {
@@ -32,6 +32,22 @@ export class MockPaymentStore implements PaymentStore {
       this._events = events
       throw err
     }
+  }
+
+  public listCreatedBefore(cutoff: Date): Promise<readonly PaymentRecord[]> {
+    return Promise.resolve(
+      this.payments().filter(
+        (payment) => payment.status === PaymentStatus.Created && new Date(payment.createdAt) < cutoff,
+      ),
+    )
+  }
+
+  public listAwaitingCase(): Promise<readonly PaymentRecord[]> {
+    return Promise.resolve(
+      this.payments().filter(
+        (payment) => payment.status === PaymentStatus.Failed || payment.status === PaymentStatus.Returned,
+      ),
+    )
   }
 
   /** Every payment, in creation order. */

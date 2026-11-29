@@ -5,7 +5,7 @@ import { accountIdSchema, paymentIdSchema } from '../../types/ids'
 import { Currency, toMinorUnits } from '../../types/money'
 import { isSameRequest } from '../request'
 
-import type { CreatePaymentRequest, PaymentRecord } from '../types'
+import type { CreatePaymentRequest, PaymentRecord } from '../paymentStore'
 
 const request: CreatePaymentRequest = {
   idempotencyKey: 'k1',

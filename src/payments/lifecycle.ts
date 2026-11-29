@@ -1,5 +1,5 @@
 import { PaymentStatus, RailName } from '../types/constants'
-import { InvalidPaymentTransitionError } from './errors'
+import { InvalidPaymentTransitionError } from './paymentErrors'
 
 /** What can happen to a payment. */
 export const PaymentTrigger = {

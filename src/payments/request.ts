@@ -1,5 +1,5 @@
 import type { Party } from '../types/evidence'
-import type { CreatePaymentRequest, PaymentRecord } from './types'
+import type { CreatePaymentRequest, PaymentRecord } from './paymentStore'
 
 /**
  * Tells whether a stored payment is the one a repeated create request asks for.

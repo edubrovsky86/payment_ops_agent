@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { PaymentStatus, RailName } from '../../types/constants'
-import { InvalidPaymentTransitionError } from '../errors'
+import { InvalidPaymentTransitionError } from '../paymentErrors'
 import { PaymentTrigger, nextStatus } from '../lifecycle'
 
 describe('nextStatus', () => {
