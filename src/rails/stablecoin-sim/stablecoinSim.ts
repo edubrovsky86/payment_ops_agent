@@ -1,16 +1,47 @@
 import { railEventIdSchema } from '../../types/ids'
 import { RailName } from '../../types/constants'
 import { RefusalReason } from '../types'
-import { EventKind, NETWORK_DECIMALS, REJECTION_AFTER_CONFIRMATIONS, STABLECOIN_CONFIRMATIONS } from './constants'
-import { planOutcome } from './outcome'
-import { toRawAmount } from './raw-amount'
+import { StablecoinReasonCode } from '../reason-codes'
+import { toRawAmount } from './rawAmount'
+import { StablecoinNetwork } from './stablecoinNetwork'
+import { planOutcome } from './stablecoinOutcome'
 
 import type { PaymentId } from '../../types/ids'
 import type { Clock } from '../../types/clock'
 import type { DeliversDue, Rail, RailEvent, RailEventListener, RailInstruction, RailSubmitResult } from '../types'
-import type { StablecoinNetwork } from './constants'
-import type { StablecoinOutcome } from './outcome'
-import type { StablecoinScenario } from './scenario'
+import type { StablecoinOutcome } from './stablecoinOutcome'
+import type { StablecoinScenario } from './stablecoinScenario'
+
+/** Block confirmations before a transfer is final. Simulated: small, so the demo shows the wait without being slow. */
+export const STABLECOIN_CONFIRMATIONS = 3
+
+/**
+ * Decimals of the USDC token contract on each network. The Binance-Peg version on BNB Chain has 18, which is
+ * why on-chain raw amounts are converted instead of used as ledger units.
+ */
+export const NETWORK_DECIMALS = {
+  [StablecoinNetwork.Ethereum]: 6,
+  [StablecoinNetwork.Base]: 6,
+  [StablecoinNetwork.Bnb]: 18,
+} as const satisfies Record<StablecoinNetwork, number>
+
+/** Event kinds in ids: `<paymentId>:<kind>`. */
+export const EventKind = {
+  Accepted: 'accepted',
+  Settled: 'settled',
+  Rejected: 'rejected',
+} as const
+export type EventKind = (typeof EventKind)[keyof typeof EventKind]
+
+/**
+ * Confirmations a transaction has when the chain rejects it. Always below `STABLECOIN_CONFIRMATIONS`: after
+ * finality there is no failure event and no recall.
+ */
+export const REJECTION_AFTER_CONFIRMATIONS = {
+  [StablecoinReasonCode.Unconfirmed]: STABLECOIN_CONFIRMATIONS - 1,
+  [StablecoinReasonCode.WrongNetwork]: 1,
+  [StablecoinReasonCode.AddressFlagged]: 1,
+} as const satisfies Record<StablecoinReasonCode, number>
 
 /** Options of `StablecoinSim`. */
 export interface StablecoinSimOptions {

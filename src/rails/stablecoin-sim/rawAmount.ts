@@ -1,6 +1,6 @@
 import { ValidationError } from '../../errors'
 import { CURRENCY_SCALE, toMinorUnits } from '../../types/money'
-import { STABLECOIN_CURRENCY } from './constants'
+import { STABLECOIN_CURRENCY } from './stablecoinNetwork'
 
 import type { MinorUnits } from '../../types/money'
 

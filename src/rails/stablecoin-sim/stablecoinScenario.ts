@@ -3,7 +3,10 @@ import { readFile } from 'node:fs/promises'
 import { z } from 'zod'
 
 import { paymentIdSchema } from '../../types/ids'
-import { DEFAULT_CONFIRMATION_INTERVAL_MS, StablecoinNetwork } from './constants'
+import { StablecoinNetwork } from './stablecoinNetwork'
+
+/** Time between two simulated confirmations. Fast enough for a live demo, slow enough to see the count move. */
+export const DEFAULT_CONFIRMATION_INTERVAL_MS = 2_000
 
 /** What the simulated chain does, so runs are deterministic. Addresses are compared without case. */
 export const stablecoinScenarioSchema = z.strictObject({

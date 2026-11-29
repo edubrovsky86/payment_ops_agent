@@ -1,9 +1,9 @@
 import { ValidationError } from '../../errors'
 import { StablecoinReasonCode } from '../reason-codes'
-import { EVM_ADDRESS_PATTERN, STABLECOIN_CURRENCY, StablecoinNetwork } from './constants'
+import { EVM_ADDRESS_PATTERN, STABLECOIN_CURRENCY, StablecoinNetwork } from './stablecoinNetwork'
 
 import type { RailInstruction } from '../types'
-import type { StablecoinScenario } from './scenario'
+import type { StablecoinScenario } from './stablecoinScenario'
 
 /** What the chain does with a payment. */
 export type StablecoinOutcome = Unbroadcastable | Settles | Rejected

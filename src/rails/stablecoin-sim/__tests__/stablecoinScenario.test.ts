@@ -3,8 +3,11 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_CONFIRMATION_INTERVAL_MS } from '../constants'
-import { loadStablecoinScenario, parseStablecoinScenario } from '../scenario'
+import {
+  DEFAULT_CONFIRMATION_INTERVAL_MS,
+  loadStablecoinScenario,
+  parseStablecoinScenario,
+} from '../stablecoinScenario'
 
 const SCENARIO_DIR = fileURLToPath(new URL('../../../../scenarios/stablecoin/', import.meta.url))
 

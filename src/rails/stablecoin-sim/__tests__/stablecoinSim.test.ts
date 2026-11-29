@@ -9,9 +9,13 @@ import { paymentIdSchema } from '../../../types/ids'
 import { Currency, toMinorUnits } from '../../../types/money'
 import { StablecoinReasonCode } from '../../reason-codes'
 import { RefusalReason } from '../../types'
-import { DEFAULT_CONFIRMATION_INTERVAL_MS, STABLECOIN_CONFIRMATIONS, StablecoinNetwork } from '../constants'
-import { parseStablecoinScenario, loadStablecoinScenario } from '../scenario'
-import { StablecoinSim } from '../stablecoin-sim'
+import { StablecoinNetwork } from '../stablecoinNetwork'
+import {
+  DEFAULT_CONFIRMATION_INTERVAL_MS,
+  parseStablecoinScenario,
+  loadStablecoinScenario,
+} from '../stablecoinScenario'
+import { STABLECOIN_CONFIRMATIONS, StablecoinSim } from '../stablecoinSim'
 
 import type { RailContractFixture } from '../../../testing/mocks/contracts'
 import type { RailEvent, RailInstruction } from '../../types'

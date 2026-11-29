@@ -6,7 +6,20 @@ import { ValidationError } from '../../errors'
 import { SepaReasonCode } from '../reason-codes'
 import { RefusalReason } from '../types'
 import type { RailInstruction } from '../types'
-import { DEFAULT_RETURN_DELAY_MS, DEFAULT_SETTLE_DELAY_MS, SepaOutcomeType } from './constants'
+/** Kinds of outcome a scenario can give a payment. Stored in scenario files: values never change. */
+export const SepaOutcomeType = {
+  Settle: 'settle',
+  Reject: 'reject',
+  Refuse: 'refuse',
+  SettleThenReturn: 'settleThenReturn',
+} as const
+export type SepaOutcomeType = (typeof SepaOutcomeType)[keyof typeof SepaOutcomeType]
+
+/** Time from submit to settlement or rejection when a scenario gives no delay. A SEPA Credit Transfer is not instant. */
+export const DEFAULT_SETTLE_DELAY_MS = 5_000
+
+/** Time from settlement to the return when a scenario gives no delay. Returns come days later in real life. */
+export const DEFAULT_RETURN_DELAY_MS = 60_000
 
 const sepaReasonCodeSchema = z.enum(SepaReasonCode)
 const delaySchema = z.number().int().nonnegative()

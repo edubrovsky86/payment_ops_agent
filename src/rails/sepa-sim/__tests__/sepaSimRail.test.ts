@@ -10,10 +10,15 @@ import type { RailContractFixture } from '../../../testing/mocks/contracts/rail-
 import { SepaReasonCode } from '../../reason-codes'
 import { RefusalReason } from '../../types'
 import type { RailEvent, RailInstruction } from '../../types'
-import { DEFAULT_RETURN_DELAY_MS, DEFAULT_SETTLE_DELAY_MS, SepaOutcomeType } from '../constants'
-import { loadScenarioFile, parseScenario } from '../scenario'
-import type { SepaScenario } from '../scenario'
-import { SepaSimRail } from '../sepa-sim-rail'
+import {
+  DEFAULT_RETURN_DELAY_MS,
+  DEFAULT_SETTLE_DELAY_MS,
+  loadScenarioFile,
+  parseScenario,
+  SepaOutcomeType,
+} from '../sepaScenario'
+import type { SepaScenario } from '../sepaScenario'
+import { SepaSimRail } from '../sepaSimRail'
 
 const SCENARIO_DIR = resolve(process.cwd(), 'scenarios/sepa')
 const ADVANCE_PAST_ALL_MS = 1_000_000
