@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { LlmClient, LlmRequest } from '../../../agent/types'
-import { LlmStopReason } from '../../../agent/types'
+import type { LlmClient, LlmRequest } from '../../../agent/llmClient'
+import { LlmStopReason } from '../../../agent/llmClient'
 
 const TEST_TIMEOUT_MS = 5_000
 

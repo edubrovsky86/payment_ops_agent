@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import type { LedgerEntry, LedgerReader, LedgerWriter } from '../../../ledger/types'
-import { LedgerReason } from '../../../types/constants'
-import { caseIdSchema } from '../../../types/ids'
-import type { AccountId } from '../../../types/ids'
-import { transactionIdSchema } from '../../../types/ids'
+import type { LedgerReader } from '../../../ledger/ledgerReader'
+import type { LedgerEntry } from '../../../ledger/ledgerTypes'
+import type { LedgerWriter } from '../../../ledger/ledgerWriter'
+import { LedgerReason } from '../../../types/ledgerReason'
+import { caseIdSchema } from '../../../types/entityIds'
+import type { AccountId } from '../../../types/entityIds'
+import { transactionIdSchema } from '../../../types/entityIds'
 import { ConflictError } from '../../../errors'
 import { Currency, toMinorUnits } from '../../../types/money'
 

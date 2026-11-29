@@ -1,5 +1,5 @@
-import type { LlmClient, LlmRequest, LlmResponse } from '../../agent/types'
-import { LlmStopReason } from '../../agent/types'
+import type { LlmClient, LlmRequest, LlmResponse } from '../../agent/llmClient'
+import { LlmStopReason } from '../../agent/llmClient'
 
 const MOCK_MODEL = 'mock-model'
 

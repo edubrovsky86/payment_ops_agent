@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { reasonCodeSchema } from '../../../rails/reason-codes'
-import type { Rail, RailEvent, RailInstruction, RailRejected } from '../../../rails/types'
-import { paymentIdSchema } from '../../../types/ids'
+import { reasonCodeSchema } from '../../../rails/reasonCodes'
+import type { Rail, RailInstruction } from '../../../rails/rail'
+import type { RailEvent, RailRejected } from '../../../rails/railEvent'
+import { paymentIdSchema } from '../../../types/entityIds'
 
 /** A rail plus a way to let its pending events happen (`flush` for the mock, advancing the clock for a simulator). */
 export interface RailContractFixture {
