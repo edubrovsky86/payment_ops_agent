@@ -11,6 +11,18 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
 
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
+export type Json = JsonValue;
+
+export type JsonArray = JsonValue[];
+
+export type JsonObject = {
+  [x: string]: JsonValue | undefined;
+};
+
+export type JsonPrimitive = boolean | number | string | null;
+
+export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface Accounts {
@@ -41,6 +53,45 @@ export interface LedgerTransactions {
   seq: Generated<Int8>;
 }
 
+export interface PaymentEvents {
+  id: string;
+  occurred_at: Timestamp;
+  payment_id: string;
+  reason_code: string | null;
+  seq: Generated<Int8>;
+  type: string;
+}
+
+export interface Payments {
+  amount: Int8;
+  case_opened_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  creditor: Json;
+  currency: string;
+  debit_account_id: string;
+  debtor: Json;
+  id: string;
+  idempotency_key: string;
+  rail: string;
+  remittance_text: string;
+  resends_payment_id: string | null;
+  settled_at: Timestamp | null;
+  status: string;
+}
+
+export interface RailEventInbox {
+  applied_at: Timestamp | null;
+  attempts: Generated<number>;
+  discard_reason: string | null;
+  discarded_at: Timestamp | null;
+  id: string;
+  last_error: string | null;
+  payload: Json;
+  payment_id: string;
+  received_at: Generated<Timestamp>;
+  seq: Generated<Int8>;
+}
+
 export interface SchemaMigrations {
   applied_at: Generated<Timestamp>;
   name: string;
@@ -50,5 +101,8 @@ export interface DB {
   accounts: Accounts;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
+  payment_events: PaymentEvents;
+  payments: Payments;
+  rail_event_inbox: RailEventInbox;
   schema_migrations: SchemaMigrations;
 }

@@ -1,0 +1,186 @@
+import { ConflictError, ValidationError } from '../errors'
+import { PaymentStatus } from '../types/constants'
+import { PaymentEventType } from '../types/evidence'
+import { InsufficientFundsError } from './paymentErrors'
+import { PaymentTrigger, nextStatus } from './lifecycle'
+import { PostingStep } from './postings'
+import { assertPayableRequest } from './paymentRequestValidation'
+import { isSameRequest } from './request'
+import { withTimeout } from './withTimeout'
+
+import type { LedgerReader } from '../ledger/types'
+import type { Rail, RailInstruction, RailSubmitResult } from '../rails/types'
+import type { Logger } from '../logger'
+import type { Clock } from '../types/clock'
+import type { RailName } from '../types/constants'
+import type { PaymentPoster } from './payment-poster'
+import type { CreatePaymentRequest, PaymentRecord, PaymentStore, PaymentTransaction } from './paymentStore'
+
+/** Kinds of the payment events the service records itself. The rail's own events keep the rail's ids. */
+export const InternalEventKind = {
+  Created: 'created',
+  Submitted: 'submitted',
+  Refused: 'refused',
+} as const
+
+/** A rail that has not answered by now is treated as down: the payment stays `created` until recovery sends it again. SEPA Instant allows 10 s end to end. */
+const RAIL_SUBMIT_TIMEOUT_MS = 10_000
+
+/** What the payment service is built from. */
+export interface PaymentServiceDependencies {
+  readonly store: PaymentStore
+  readonly poster: PaymentPoster
+  readonly accounts: Pick<LedgerReader, 'getAccount'>
+  readonly rails: readonly Rail[]
+  readonly clock: Clock
+  readonly logger: Logger
+  /** Overrides `RAIL_SUBMIT_TIMEOUT_MS`. */
+  readonly railSubmitTimeoutMs?: number
+}
+
+/** A payment event the service records itself, with the kind that makes its id stable. */
+interface InternalEvent {
+  readonly type: PaymentEventType
+  readonly kind: string
+}
+
+/** Creates payments: checks the balance, holds the money, and sends the payment to its rail. */
+export class PaymentService {
+  constructor(deps: PaymentServiceDependencies) {
+    this._store = deps.store
+    this._poster = deps.poster
+    this._accounts = deps.accounts
+    this._rails = new Map(deps.rails.map((rail) => [rail.name, rail]))
+    this._clock = deps.clock
+    this._logger = deps.logger
+    this._railSubmitTimeoutMs = deps.railSubmitTimeoutMs ?? RAIL_SUBMIT_TIMEOUT_MS
+  }
+
+  /**
+   * Creates a payment, or returns the one the same `idempotencyKey` created before. The hold is posted with the
+   * payment, in one transaction. A repeated request whose payment never reached the rail is sent again.
+   * @param request - the payment instruction
+   * @returns the payment as it stands: `submitted`, `rejected` when the rail refused it before sending, or
+   *   `created` when the rail did not answer. A `created` payment has its hold and is sent again by the same key
+   *   or by `PaymentRecovery`, so the caller must not treat it as an error
+   * @throws ValidationError when the amount, currency or paying account is wrong
+   * @throws InsufficientFundsError when the account cannot cover the amount
+   * @throws ConflictError when the key was used for a different request
+   */
+  public async createPayment(request: CreatePaymentRequest): Promise<PaymentRecord> {
+    assertPayableRequest(request, await this._accounts.getAccount(request.debitAccountId))
+    this._rail(request.rail)
+    await this._assertResentPaymentExists(request)
+    await this._poster.load()
+    const payment = await this._store.transaction((tx) => this._createOrFind(tx, request))
+    return payment.status === PaymentStatus.Created ? this.submitCreated(payment) : payment
+  }
+
+  /**
+   * Sends a payment that is still `created` to its rail (the rail ignores a payment it already has). A rail that
+   * throws or does not answer in time is logged, and the payment stays `created`.
+   * @param payment - the payment
+   * @returns the payment as it stands afterwards
+   */
+  public async submitCreated(payment: PaymentRecord): Promise<PaymentRecord> {
+    await this._poster.load()
+    const result = await this._sendToRail(payment)
+    if (!result) return payment
+    return this._store.transaction(async (tx) => {
+      const current = await tx.lockPayment(payment.id)
+      if (current.status !== PaymentStatus.Created) return current
+      return result.type === 'railSubmitted' ? this._markSubmitted(tx, current) : this._markRejected(tx, current)
+    })
+  }
+
+  private async _assertResentPaymentExists(request: CreatePaymentRequest): Promise<void> {
+    if (request.resendsPaymentId && !(await this._store.findPayment(request.resendsPaymentId))) {
+      throw new ValidationError(`The payment to resend does not exist: ${request.resendsPaymentId}`)
+    }
+  }
+
+  private async _createOrFind(tx: PaymentTransaction, request: CreatePaymentRequest): Promise<PaymentRecord> {
+    const inserted = await tx.insertPayment(request)
+    if (!inserted) return this._findSame(tx, request)
+    await this._assertCanPay(tx, inserted)
+    await this._poster.post(tx.ledger, inserted, PostingStep.Hold)
+    await this._recordInternal(tx, inserted, { type: PaymentEventType.Created, kind: InternalEventKind.Created })
+    return inserted
+  }
+
+  private async _findSame(tx: PaymentTransaction, request: CreatePaymentRequest): Promise<PaymentRecord> {
+    const existing = await tx.findByIdempotencyKey(request.idempotencyKey)
+    if (!existing || !isSameRequest(existing, request)) {
+      throw new ConflictError(`Idempotency key reused with a different request: ${request.idempotencyKey}`)
+    }
+    return existing
+  }
+
+  private async _assertCanPay(tx: PaymentTransaction, payment: PaymentRecord): Promise<void> {
+    const balance = await tx.lockedBalance(payment.debitAccountId)
+    if (balance < payment.amount) {
+      throw new InsufficientFundsError(`Balance ${balance} cannot cover ${payment.amount}`)
+    }
+  }
+
+  private async _sendToRail(payment: PaymentRecord): Promise<RailSubmitResult | undefined> {
+    try {
+      return await withTimeout(this._rail(payment.rail).submit(toInstruction(payment)), {
+        timeoutMs: this._railSubmitTimeoutMs,
+        name: `${payment.rail} rail`,
+      })
+    } catch (err) {
+      this._logger.warn({ err, paymentId: payment.id }, 'Rail submit failed, payment stays created for recovery')
+      return undefined
+    }
+  }
+
+  private async _markSubmitted(tx: PaymentTransaction, payment: PaymentRecord): Promise<PaymentRecord> {
+    const status = nextStatus(payment.status, PaymentTrigger.Submit, payment.rail)
+    await tx.updateStatus({ paymentId: payment.id, status })
+    await this._recordInternal(tx, payment, { type: PaymentEventType.Submitted, kind: InternalEventKind.Submitted })
+    return { ...payment, status }
+  }
+
+  private async _markRejected(tx: PaymentTransaction, payment: PaymentRecord): Promise<PaymentRecord> {
+    const status = nextStatus(payment.status, PaymentTrigger.Refuse, payment.rail)
+    await this._poster.post(tx.ledger, payment, PostingStep.Release)
+    await tx.updateStatus({ paymentId: payment.id, status })
+    await this._recordInternal(tx, payment, { type: PaymentEventType.Rejected, kind: InternalEventKind.Refused })
+    return { ...payment, status }
+  }
+
+  private async _recordInternal(tx: PaymentTransaction, payment: PaymentRecord, event: InternalEvent): Promise<void> {
+    await tx.recordEvent({
+      id: `${payment.id}:${event.kind}`,
+      paymentId: payment.id,
+      type: event.type,
+      occurredAt: this._clock.now(),
+    })
+  }
+
+  private _rail(name: RailName): Rail {
+    const rail = this._rails.get(name)
+    if (!rail) throw new ValidationError(`No rail configured for ${name}`)
+    return rail
+  }
+
+  private readonly _store: PaymentStore
+  private readonly _poster: PaymentPoster
+  private readonly _accounts: Pick<LedgerReader, 'getAccount'>
+  private readonly _rails: ReadonlyMap<RailName, Rail>
+  private readonly _clock: Clock
+  private readonly _logger: Logger
+  private readonly _railSubmitTimeoutMs: number
+}
+
+function toInstruction(payment: PaymentRecord): RailInstruction {
+  return {
+    paymentId: payment.id,
+    amount: payment.amount,
+    currency: payment.currency,
+    debtor: payment.debtor,
+    creditor: payment.creditor,
+    remittanceText: payment.remittanceText,
+  }
+}
