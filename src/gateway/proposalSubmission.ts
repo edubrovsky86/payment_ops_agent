@@ -1,0 +1,129 @@
+import { ConflictError, NotFoundError } from '../errors'
+import { AuditDecision } from '../types/auditDecision'
+import { CaseStatus } from '../types/caseStatus'
+import { FixAction } from '../types/fixAction'
+import { evaluateProposal } from './policy'
+import { GatewayEvent } from './gatewayAuditEvents'
+import { authorNameOf, policyActorOf, sourceOf } from './proposalAuthors'
+import { withRealValues } from './proposalDetokenization'
+
+import type { AuditLogWriter } from '../cases/auditLogWriter'
+import type { CaseRecord } from '../cases/caseRecord'
+import type { CaseRepository, CaseStatusChange } from '../cases/caseRepository'
+import type { Proposal } from '../types/proposal'
+import type { PolicyAllowed } from './policy'
+import type { ProposalRepository } from './proposalRepository'
+import type { ProposalBlocked, SubmitProposalRequest, SubmittedProposal } from './proposalSubmitter'
+
+type OpenCaseStatus = typeof CaseStatus.NeedsReview | typeof CaseStatus.Escalated
+
+/** Case statuses a human proposal can start from. Rules and the agent work on a `processing` case. */
+const HUMAN_PROPOSAL_STATUSES: readonly CaseStatus[] = [CaseStatus.NeedsReview, CaseStatus.Escalated]
+
+/**
+ * One submission, inside the caller's database transaction: detokenize, policy, store, move the case, audit.
+ * Build it on a transaction, so a failure leaves nothing behind.
+ */
+export class ProposalSubmission {
+  constructor(
+    private readonly _cases: CaseRepository,
+    private readonly _proposals: ProposalRepository,
+    private readonly _audit: AuditLogWriter,
+  ) {}
+
+  /**
+   * @param request - the proposal, its case and its author
+   * @returns what the gateway did with the proposal
+   * @throws NotFoundError when the case does not exist
+   * @throws ConflictError when the case is not in a status the author can propose from, or moved on meanwhile
+   */
+  public async run(request: SubmitProposalRequest): Promise<SubmittedProposal> {
+    const { caseId, proposal, author } = request
+    await this._proposals.lockCase(caseId)
+    const record = await this._loadCase(request)
+    const real = withRealValues(proposal, sourceOf(author), record.evidence)
+    if (real.type === 'detokenizeFailure') return this._block(record, request, real.reason)
+    const decision = evaluateProposal({
+      proposal: real.proposal,
+      evidence: record.evidence,
+      proposer: policyActorOf(author),
+    })
+    if (decision.type === 'policyBlocked') return this._block(record, request, decision.reason)
+    if (real.proposal.action === FixAction.Escalate) return this._escalate(record, request, real.proposal)
+    return this._store(record, request, decision)
+  }
+
+  private async _loadCase(request: SubmitProposalRequest): Promise<CaseRecord> {
+    const record = await this._cases.findCase(request.caseId)
+    if (record === undefined) throw new NotFoundError(`Case not found: ${request.caseId}`)
+    const allowed =
+      request.author.type === 'humanAuthor'
+        ? HUMAN_PROPOSAL_STATUSES.includes(record.status)
+        : record.status === CaseStatus.Processing
+    if (!allowed)
+      throw new ConflictError(`A ${record.status} case does not take a proposal from ${authorNameOf(request.author)}`)
+    return record
+  }
+
+  private async _block(record: CaseRecord, request: SubmitProposalRequest, reason: string): Promise<ProposalBlocked> {
+    await this._audit.record({
+      caseId: record.id,
+      actor: authorNameOf(request.author),
+      event: GatewayEvent.ProposalBlocked,
+      action: request.proposal.action,
+      decision: AuditDecision.Blocked,
+      reason,
+    })
+    if (request.author.type !== 'humanAuthor') await this._moveCase(record, CaseStatus.Escalated)
+    return { type: 'proposalBlocked', reason }
+  }
+
+  private async _escalate(
+    record: CaseRecord,
+    request: SubmitProposalRequest,
+    proposal: Extract<Proposal, { action: typeof FixAction.Escalate }>,
+  ): Promise<SubmittedProposal> {
+    const reason = proposal.params.reason
+    await this._audit.record({
+      caseId: record.id,
+      actor: authorNameOf(request.author),
+      event: GatewayEvent.CaseEscalatedByProposal,
+      action: FixAction.Escalate,
+      decision: AuditDecision.Allowed,
+      reason,
+    })
+    await this._moveCase(record, CaseStatus.Escalated)
+    return { type: 'caseEscalatedByProposal', reason }
+  }
+
+  private async _store(
+    record: CaseRecord,
+    request: SubmitProposalRequest,
+    decision: PolicyAllowed,
+  ): Promise<SubmittedProposal> {
+    await this._proposals.supersedeOpen(record.id)
+    const proposalId = await this._proposals.insertOpen(record.id, request.proposal, request.author)
+    await this._moveCase(record, CaseStatus.NeedsReview)
+    await this._audit.record({
+      caseId: record.id,
+      proposalId,
+      actor: authorNameOf(request.author),
+      event: GatewayEvent.ProposalSubmitted,
+      action: request.proposal.action,
+      decision: AuditDecision.Allowed,
+      reason: `${decision.reason}. Approvals required: ${decision.approvalsRequired}`,
+    })
+    return { type: 'proposalStored', proposalId }
+  }
+
+  private async _moveCase(record: CaseRecord, to: OpenCaseStatus): Promise<void> {
+    const change: CaseStatusChange = {
+      caseId: record.id,
+      from: record.status,
+      to,
+      ...(record.lockedBy === undefined ? {} : { lockedBy: record.lockedBy }),
+    }
+    if (!(await this._cases.transition(change)))
+      throw new ConflictError('The case moved on while the proposal was checked')
+  }
+}

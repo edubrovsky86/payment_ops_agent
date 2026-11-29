@@ -1,4 +1,5 @@
 import type { CaseId, ProposalId } from '../types/entityIds'
+import type { Role } from '../types/role'
 import type { Proposal } from '../types/proposal'
 
 /** Where a proposal came from. The gateway stores it with the proposal. */
@@ -20,6 +21,8 @@ export interface AgentAuthor {
 export interface HumanAuthor {
   readonly type: 'humanAuthor'
   readonly displayName: string
+  /** The reviewer's role: policy lets only `compliance` users propose on a compliance case. */
+  readonly role: Role
 }
 
 /** A proposal to put in front of the gateway. Parameters of an agent proposal hold tokens, not real values. */

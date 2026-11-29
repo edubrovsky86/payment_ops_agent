@@ -1,0 +1,88 @@
+import { afterAll, describe, expect, it } from 'vitest'
+
+import { ConflictError } from '../../../src/errors'
+import { SepaReasonCode } from '../../../src/rails/reasonCodes'
+import { CaseStatus } from '../../../src/types/caseStatus'
+import { LedgerReason } from '../../../src/types/ledgerReason'
+import {
+  ANA,
+  BEN,
+  RULES_AUTHOR,
+  balanceOf,
+  createHarness,
+  databases,
+  openClaimedCase,
+  proposal,
+  reviewer,
+  submitStored,
+  transactionsOf,
+} from './gatewayHarness'
+
+afterAll(() => databases.dropAll())
+
+const RETURN = proposal({ action: 'return_to_sender' })
+const DUAL_APPROVAL_MAJOR = 10_000n
+const REVIEWERS = 6
+
+describe('GatewayService under concurrent decisions', () => {
+  describe('when two reviewers approve a one-approval proposal at once', () => {
+    it('posts once: one executes and the other gets a conflict', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+
+      const results = await Promise.allSettled([
+        h.gateway.approve({ proposalId, approver: ANA }),
+        h.gateway.approve({ proposalId, approver: BEN }),
+      ])
+
+      const executed = results.filter((r) => r.status === 'fulfilled' && r.value.type === 'proposalExecuted')
+      const conflicts = results.filter((r) => r.status === 'rejected' && r.reason instanceof ConflictError)
+      expect([executed.length, conflicts.length]).toStrictEqual([1, 1])
+      expect(await transactionsOf(h, LedgerReason.FixReturnToSender)).toHaveLength(1)
+      expect(await balanceOf(h, 'suspense_sepa')).toBe(0n)
+    })
+  })
+
+  describe('when many reviewers approve a two-approval proposal at once', () => {
+    it('records exactly two approvals, posts once and conflicts the rest', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, {
+        reasonCode: SepaReasonCode.ClosedAccount,
+        amountMajor: DUAL_APPROVAL_MAJOR,
+      })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+      const approvers = Array.from({ length: REVIEWERS }, (_, i) => reviewer(`Reviewer ${i}`))
+
+      const results = await Promise.allSettled(approvers.map((approver) => h.gateway.approve({ proposalId, approver })))
+
+      const types = results.map((r) => (r.status === 'fulfilled' ? r.value.type : 'conflict'))
+      expect(types.filter((type) => type === 'approvalRecorded')).toHaveLength(1)
+      expect(types.filter((type) => type === 'proposalExecuted')).toHaveLength(1)
+      expect(types.filter((type) => type === 'conflict')).toHaveLength(REVIEWERS - 2)
+      expect(await h.db.selectFrom('approvals').select('reviewer').execute()).toHaveLength(2)
+      expect(await transactionsOf(h, LedgerReason.FixReturnToSender)).toHaveLength(1)
+      expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.Closed)
+    })
+  })
+
+  describe('when one reviewer approves while another rejects', () => {
+    it('lets exactly one decision win and never posts after a rejection', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+
+      const results = await Promise.allSettled([
+        h.gateway.approve({ proposalId, approver: ANA }),
+        h.gateway.reject({ proposalId, reviewer: BEN, note: 'No' }),
+      ])
+
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+      const status = (await h.cases.findCase(caseId))?.status
+      const posted = await transactionsOf(h, LedgerReason.FixReturnToSender)
+      expect([status, posted.length]).toStrictEqual(
+        status === CaseStatus.Closed ? [CaseStatus.Closed, 1] : [CaseStatus.Escalated, 0],
+      )
+    })
+  })
+})

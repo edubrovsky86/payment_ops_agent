@@ -1,0 +1,353 @@
+import { afterAll, describe, expect, it } from 'vitest'
+
+import { ConflictError, ValidationError } from '../../../src/errors'
+import { buildTokenMap } from '../../../src/pseudonym'
+import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
+import { SepaReasonCode } from '../../../src/rails/reasonCodes'
+import { AuditDecision } from '../../../src/types/auditDecision'
+import { CaseStatus } from '../../../src/types/caseStatus'
+import { LedgerReason } from '../../../src/types/ledgerReason'
+import { PaymentStatus } from '../../../src/types/paymentStatus'
+import { ProposalStatus } from '../../../src/types/proposalStatus'
+import { Role } from '../../../src/types/role'
+import {
+  AGENT_AUTHOR,
+  ANA,
+  BEN,
+  COMPLIANCE,
+  CORRECTED_IBAN,
+  CY,
+  RULES_AUTHOR,
+  addCustomerMessage,
+  balanceOf,
+  createHarness,
+  databases,
+  escalateCase,
+  humanAuthor,
+  openClaimedCase,
+  proposal,
+  reviewer,
+  submitStored,
+  transactionsOf,
+} from './gatewayHarness'
+
+import type { CaseId } from '../../../src/types/entityIds'
+import type { Harness } from './gatewayHarness'
+
+afterAll(() => databases.dropAll())
+
+const RETURN = proposal({ action: 'return_to_sender' })
+const DUAL_APPROVAL_MAJOR = 10_000n
+const AMOUNT = 10_000n
+const NEGATIVE_AMOUNT = -10_000n
+
+async function caseStatus(harness: Harness, caseId: CaseId): Promise<string | undefined> {
+  return (await harness.cases.findCase(caseId))?.status
+}
+
+async function paymentStatus(harness: Harness, paymentId: string): Promise<string | undefined> {
+  const row = await harness.db.selectFrom('payments').select('status').where('id', '=', paymentId).executeTakeFirst()
+  return row?.status
+}
+
+async function ledgerTransactionCount(harness: Harness): Promise<number> {
+  return (await harness.ledger.listTransactions({ limit: 1_000 })).length
+}
+
+describe('GatewayService.approve', () => {
+  describe('when one approval is enough', () => {
+    it('posts exactly the previewed entries, resolves the payment and closes the case in one step', async () => {
+      const h = await createHarness()
+      const { caseId, paymentId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+      const preview = await h.gateway.preview(proposalId)
+
+      const result = await h.gateway.approve({ proposalId, approver: ANA })
+
+      const [posted] = await transactionsOf(h, LedgerReason.FixReturnToSender)
+      expect(result).toStrictEqual({
+        type: 'proposalExecuted',
+        action: 'return_to_sender',
+        caseStatus: CaseStatus.Closed,
+        transactionId: posted?.id,
+      })
+      expect(posted?.entries).toStrictEqual(preview.entries)
+      expect(posted?.idempotencyKey).toBe(`proposal:${proposalId}:post`)
+      expect(posted?.reference).toStrictEqual({ paymentId, caseId })
+      expect(await caseStatus(h, caseId)).toBe(CaseStatus.Closed)
+      expect(await paymentStatus(h, paymentId)).toBe(PaymentStatus.Resolved)
+      expect(await balanceOf(h, 'suspense_sepa')).toBe(0n)
+      expect(await balanceOf(h, 'acme_gmbh_eur')).toBe(0n)
+      const proposals = await h.db.selectFrom('proposals').select('status').execute()
+      expect(proposals).toStrictEqual([{ status: ProposalStatus.Approved }])
+      expect((await h.audit.listForCase(caseId)).at(-1)).toMatchObject({
+        actor: 'Ana',
+        event: 'proposal_executed',
+        decision: AuditDecision.Allowed,
+        reference: posted?.id,
+      })
+    })
+
+    it('refuses a second approval of the closed case and posts nothing more', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+      await h.gateway.approve({ proposalId, approver: ANA })
+      const before = await ledgerTransactionCount(h)
+
+      await expect(h.gateway.approve({ proposalId, approver: ANA })).rejects.toBeInstanceOf(ConflictError)
+      await expect(h.gateway.approve({ proposalId, approver: BEN })).rejects.toBeInstanceOf(ConflictError)
+
+      expect(await ledgerTransactionCount(h)).toBe(before)
+    })
+  })
+
+  describe('when two approvals are required', () => {
+    it('records the first, refuses the same reviewer again and executes on a second reviewer', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, {
+        reasonCode: SepaReasonCode.ClosedAccount,
+        amountMajor: DUAL_APPROVAL_MAJOR,
+      })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+
+      const first = await h.gateway.approve({ proposalId, approver: ANA })
+      await expect(h.gateway.approve({ proposalId, approver: ANA })).rejects.toBeInstanceOf(ConflictError)
+      const stateAfterFirst = [
+        await caseStatus(h, caseId),
+        (await transactionsOf(h, LedgerReason.FixReturnToSender)).length,
+      ]
+      const second = await h.gateway.approve({ proposalId, approver: BEN })
+
+      expect(first).toStrictEqual({ type: 'approvalRecorded', approvals: 1, approvalsRequired: 2 })
+      expect(stateAfterFirst).toStrictEqual([CaseStatus.NeedsReview, 0])
+      expect(second).toMatchObject({ type: 'proposalExecuted', caseStatus: CaseStatus.Closed })
+      expect(await balanceOf(h, 'suspense_sepa')).toBe(0n)
+    })
+  })
+
+  describe('when the reviewer wrote the proposal', () => {
+    it('refuses the author, audits the refusal and lets another reviewer approve', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h)
+      await escalateCase(h, caseId)
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: humanAuthor(ANA) })
+
+      const refused = await h.gateway.approve({ proposalId, approver: ANA })
+      const approved = await h.gateway.approve({ proposalId, approver: BEN })
+
+      expect(refused).toStrictEqual({
+        type: 'approvalRefused',
+        code: 'author_cannot_approve',
+        reason: 'The author of a proposal cannot approve it',
+      })
+      expect(approved).toMatchObject({ type: 'proposalExecuted' })
+      const blocked = (await h.audit.listForCase(caseId)).filter((entry) => entry.event === 'approval_blocked')
+      expect(blocked).toMatchObject([{ actor: 'Ana', decision: AuditDecision.Blocked }])
+    })
+  })
+
+  describe('when the case is on the compliance route', () => {
+    it('lets only a compliance reviewer approve', async () => {
+      const h = await createHarness()
+      const creditorName = SAMPLE_SANCTIONS_LIST[0]?.name ?? ''
+      const { caseId } = await openClaimedCase(h, { creditorName })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: humanAuthor(COMPLIANCE) })
+
+      const byOps = await h.gateway.approve({ proposalId, approver: ANA })
+      const byCompliance = await h.gateway.approve({ proposalId, approver: reviewer('Eve', Role.Compliance) })
+
+      expect(byOps).toMatchObject({ type: 'approvalRefused', code: 'role_not_permitted' })
+      expect(byCompliance).toMatchObject({ type: 'proposalExecuted' })
+    })
+  })
+
+  describe('when the fix is request_info', () => {
+    it('moves the case to awaiting_info and posts nothing', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h)
+      const info = proposal({ action: 'request_info', params: { message: 'Which invoice is this?' } })
+      const proposalId = await submitStored(h, { caseId, proposal: info, author: AGENT_AUTHOR })
+      const before = await ledgerTransactionCount(h)
+
+      const result = await h.gateway.approve({ proposalId, approver: ANA })
+
+      expect(result).toStrictEqual({
+        type: 'proposalExecuted',
+        action: 'request_info',
+        caseStatus: CaseStatus.AwaitingInfo,
+      })
+      expect(await ledgerTransactionCount(h)).toBe(before)
+      expect(await balanceOf(h, 'suspense_sepa')).toBe(AMOUNT)
+    })
+  })
+
+  describe('when the fix is resend_corrected', () => {
+    it('creates the payment with the real details, posts suspense to holds once and resolves the original', async () => {
+      const h = await createHarness()
+      const { caseId, paymentId } = await openClaimedCase(h)
+      await addCustomerMessage(h, caseId, `Please use ${CORRECTED_IBAN} instead`)
+      const evidence = (await h.cases.findCase(caseId))?.evidence
+      if (!evidence) throw new Error('missing evidence')
+      const token = buildTokenMap(evidence)
+        .entries()
+        .find((entry) => entry.value === CORRECTED_IBAN)?.token
+      const resend = proposal({ action: 'resend_corrected', params: { creditorAccount: token } })
+      const proposalId = await submitStored(h, { caseId, proposal: resend, author: AGENT_AUTHOR })
+      const preview = await h.gateway.preview(proposalId)
+
+      const first = await h.gateway.approve({ proposalId, approver: ANA })
+      const second = await h.gateway.approve({ proposalId, approver: BEN })
+
+      expect(first).toStrictEqual({ type: 'approvalRecorded', approvals: 1, approvalsRequired: 2 })
+      const [posted] = await transactionsOf(h, LedgerReason.FixResendCorrected)
+      expect(second).toStrictEqual({
+        type: 'proposalExecuted',
+        action: 'resend_corrected',
+        caseStatus: CaseStatus.Closed,
+        transactionId: posted?.id,
+        resentPaymentId: posted?.reference.paymentId,
+      })
+      expect(posted?.entries).toStrictEqual(preview.entries)
+      const created = await h.db
+        .selectFrom('payments')
+        .select(['id', 'status', 'resends_payment_id', 'creditor', 'amount'])
+        .where('id', '=', posted?.reference.paymentId ?? '')
+        .executeTakeFirst()
+      expect(created).toStrictEqual({
+        id: posted?.reference.paymentId,
+        status: PaymentStatus.Created,
+        resends_payment_id: paymentId,
+        creditor: { name: 'Hans Becker', account: CORRECTED_IBAN },
+        amount: AMOUNT,
+      })
+      expect(await paymentStatus(h, paymentId)).toBe(PaymentStatus.Resolved)
+      expect([await balanceOf(h, 'suspense_sepa'), await balanceOf(h, 'holds_sepa')]).toStrictEqual([0n, AMOUNT])
+      expect(h.resendPayments.requests).toHaveLength(1)
+      expect(posted?.entries.map((entry) => entry.amount)).toStrictEqual([NEGATIVE_AMOUNT, AMOUNT])
+    })
+
+    it('rolls everything back when creating the payment fails, so the reviewer can try again', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h)
+      const resend = proposal({ action: 'resend_corrected', params: { creditorName: 'Hans Becker-Meyer' } })
+      const proposalId = await submitStored(h, { caseId, proposal: resend, author: AGENT_AUTHOR })
+      await h.gateway.approve({ proposalId, approver: ANA })
+      h.resendPayments.failWith = new Error('payments down')
+
+      await expect(h.gateway.approve({ proposalId, approver: BEN })).rejects.toThrow('payments down')
+
+      expect(await caseStatus(h, caseId)).toBe(CaseStatus.NeedsReview)
+      expect(await transactionsOf(h, LedgerReason.FixResendCorrected)).toStrictEqual([])
+      expect(await h.db.selectFrom('payments').select('id').execute()).toHaveLength(1)
+      expect(await h.db.selectFrom('approvals').select('reviewer').execute()).toStrictEqual([{ reviewer: 'Ana' }])
+      h.resendPayments.failWith = undefined
+      const retry = await h.gateway.approve({ proposalId, approver: BEN })
+      expect(retry).toMatchObject({ type: 'proposalExecuted' })
+      expect(await transactionsOf(h, LedgerReason.FixResendCorrected)).toHaveLength(1)
+    })
+  })
+
+  describe('when the proposal does not exist', () => {
+    it('throws not found', async () => {
+      const h = await createHarness()
+
+      await expect(h.gateway.approve({ proposalId: 'missing' as never, approver: ANA })).rejects.toMatchObject({
+        status: 404,
+      })
+    })
+  })
+})
+
+describe('GatewayService.reject', () => {
+  describe('when a reviewer rejects with a note', () => {
+    it('escalates the case, then a new human proposal can be approved and the old one cannot', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+
+      const rejected = await h.gateway.reject({ proposalId, reviewer: ANA, note: 'Customer called, wrong account' })
+
+      expect(rejected).toStrictEqual({ type: 'proposalRejected' })
+      expect(await caseStatus(h, caseId)).toBe(CaseStatus.Escalated)
+      await expect(h.gateway.approve({ proposalId, approver: BEN })).rejects.toBeInstanceOf(ConflictError)
+      const rows = await h.db.selectFrom('approvals').select(['reviewer', 'decision', 'note']).execute()
+      expect(rows).toStrictEqual([{ reviewer: 'Ana', decision: 'reject', note: 'Customer called, wrong account' }])
+      expect((await h.audit.listForCase(caseId)).at(-1)).toMatchObject({
+        actor: 'Ana',
+        event: 'proposal_rejected',
+        reason: 'Customer called, wrong account',
+      })
+      const next = await submitStored(h, { caseId, proposal: RETURN, author: humanAuthor(CY) })
+      expect(await h.gateway.approve({ proposalId: next, approver: BEN })).toMatchObject({ type: 'proposalExecuted' })
+    })
+
+    it('lets the author reject their own proposal', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h)
+      await escalateCase(h, caseId)
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: humanAuthor(ANA) })
+
+      const result = await h.gateway.reject({ proposalId, reviewer: ANA, note: 'Changed my mind' })
+
+      expect(result).toStrictEqual({ type: 'proposalRejected' })
+    })
+  })
+
+  describe('when the note is empty or the role does not fit', () => {
+    it('throws a validation error for an empty note', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h)
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: AGENT_AUTHOR })
+
+      await expect(h.gateway.reject({ proposalId, reviewer: ANA, note: '  ' })).rejects.toBeInstanceOf(ValidationError)
+    })
+
+    it('refuses an ops reviewer on a compliance case', async () => {
+      const h = await createHarness()
+      const creditorName = SAMPLE_SANCTIONS_LIST[0]?.name ?? ''
+      const { caseId } = await openClaimedCase(h, { creditorName })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: humanAuthor(COMPLIANCE) })
+
+      const result = await h.gateway.reject({ proposalId, reviewer: ANA, note: 'No' })
+
+      expect(result).toMatchObject({ type: 'approvalRefused', code: 'role_not_permitted' })
+      expect(await caseStatus(h, caseId)).toBe(CaseStatus.NeedsReview)
+    })
+  })
+})
+
+describe('the ledger after the fixes', () => {
+  describe('when every case is closed', () => {
+    it('has zero in both suspense accounts and every transaction balanced', async () => {
+      const h = await createHarness()
+      const closeReturn = async (options: Parameters<typeof openClaimedCase>[1]): Promise<void> => {
+        const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount, ...options })
+        const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+        await h.gateway.approve({ proposalId, approver: ANA })
+        if (options?.amountMajor === DUAL_APPROVAL_MAJOR) await h.gateway.approve({ proposalId, approver: BEN })
+      }
+      await closeReturn({})
+      await closeReturn({ amountMajor: DUAL_APPROVAL_MAJOR })
+      const resendCase = await openClaimedCase(h)
+      const resend = proposal({ action: 'resend_corrected', params: { creditorName: 'Hans Becker-Meyer' } })
+      const resendId = await submitStored(h, { caseId: resendCase.caseId, proposal: resend, author: AGENT_AUTHOR })
+      await h.gateway.approve({ proposalId: resendId, approver: ANA })
+      await h.gateway.approve({ proposalId: resendId, approver: BEN })
+      const stable = await openClaimedCase(h, { stablecoin: true, amountMajor: 25n })
+      await escalateCase(h, stable.caseId)
+      const stableId = await submitStored(h, { caseId: stable.caseId, proposal: RETURN, author: humanAuthor(CY) })
+      await h.gateway.approve({ proposalId: stableId, approver: ANA })
+
+      expect(await balanceOf(h, 'suspense_sepa')).toBe(0n)
+      expect(await balanceOf(h, 'suspense_stable')).toBe(0n)
+      expect(await balanceOf(h, 'acme_gmbh_usdc')).toBe(0n)
+      const closed = await h.db.selectFrom('cases').select('status').execute()
+      expect(new Set(closed.map((row) => row.status))).toStrictEqual(new Set([CaseStatus.Closed]))
+      const transactions = await h.ledger.listTransactions({ limit: 1_000 })
+      for (const transaction of transactions) {
+        expect(transaction.entries.reduce((total, entry) => total + entry.amount, 0n)).toBe(0n)
+      }
+    })
+  })
+})
