@@ -1,0 +1,170 @@
+import { UnreachableError } from '../errors'
+import { screenPayment } from '../screening'
+import { SepaReasonCode, StablecoinReasonCode } from '../rails/reason-codes'
+import { CaseRoute, Confidence, FixAction, PaymentEventType, PaymentStatus, ProposalSource } from '../types'
+import { RouteReason } from './rulesOutcome'
+import type { ReasonCode } from '../rails/reason-codes'
+import type { EvidenceBundle, Payment, PaymentEvent } from '../types'
+import type { RulesOutcome } from './rulesOutcome'
+
+/** A retry by the customer usually comes the same day or the next, so two days covers it without hiding real repeat payments. */
+export const DUPLICATE_WINDOW_DAYS = 2
+
+export const MS_PER_DAY = 86_400_000
+
+/** Why each reason code is returned to the sender when its rule applies. */
+const RETURN_REASONING = {
+  [SepaReasonCode.ClosedAccount]: 'The creditor account is closed (AC04), so the money goes back to the sender.',
+  [SepaReasonCode.InsufficientFunds]:
+    'The rail rejected the payment for liquidity (AM04), so the money goes back and the customer can pay again.',
+  [SepaReasonCode.TimeoutAtCreditorAgent]:
+    'The creditor agent missed the SEPA Instant deadline (AB05), so the money goes back to the sender.',
+  [SepaReasonCode.DuplicatePayment]:
+    'An identical payment settled within the duplicate window (DUPL), so this one goes back to the sender.',
+  [StablecoinReasonCode.Unconfirmed]:
+    'The transaction was dropped before finality (SC_UNCONFIRMED) and no money moved on chain, so it goes back to the sender.',
+} as const
+
+/**
+ * Decides a case with the rules table of docs/domain.md. Pure and deterministic.
+ * A case that screening matches, or that is on the compliance route, never gets a rule proposal.
+ */
+export function evaluateRules(evidence: EvidenceBundle): RulesOutcome {
+  if (evidence.route === CaseRoute.Compliance) {
+    return { type: 'routeToCompliance', reason: RouteReason.AlreadyCompliance }
+  }
+  const screening = screenPayment({ debtor: evidence.payment.debtor, creditor: evidence.payment.creditor })
+  if (screening.type === 'screeningMatch') {
+    return { type: 'routeToCompliance', reason: RouteReason.ScreeningMatch }
+  }
+  const failure = findFailure(evidence)
+  if (failure === undefined) {
+    return { type: 'routeToAgent', reason: RouteReason.NoReasonCode }
+  }
+  return evaluateReasonCode(failure.code, failure.refs, evidence)
+}
+
+/** The route of a case: `compliance` when screening or the reason code says so, `rules` when a rule decides, else `agent`. */
+export function decideRoute(evidence: EvidenceBundle): CaseRoute {
+  const outcome = evaluateRules(evidence)
+  switch (outcome.type) {
+    case 'ruleProposal':
+      return CaseRoute.Rules
+    case 'routeToAgent':
+      return CaseRoute.Agent
+    case 'routeToCompliance':
+      return CaseRoute.Compliance
+    default:
+      return assertNever(outcome)
+  }
+}
+
+function evaluateReasonCode(code: ReasonCode, refs: readonly string[], evidence: EvidenceBundle): RulesOutcome {
+  switch (code) {
+    case SepaReasonCode.ClosedAccount:
+    case SepaReasonCode.InsufficientFunds:
+    case SepaReasonCode.TimeoutAtCreditorAgent:
+    case StablecoinReasonCode.Unconfirmed:
+      return returnToSender(code, refs)
+    case SepaReasonCode.DuplicatePayment: {
+      const original = findSettledDuplicate(evidence)
+      if (original === undefined) return { type: 'routeToAgent', reason: RouteReason.DuplicateNotConfirmed }
+      return returnToSender(code, [...refs, `payment:${original.id}`])
+    }
+    case SepaReasonCode.IncorrectAccountNumber:
+    case SepaReasonCode.NameMismatch:
+    case SepaReasonCode.ReasonNotSpecified:
+    case SepaReasonCode.NarrativeReason:
+    case StablecoinReasonCode.WrongNetwork:
+      return { type: 'routeToAgent', reason: RouteReason.NoRuleForReasonCode }
+    case SepaReasonCode.RegulatoryReason:
+    case StablecoinReasonCode.AddressFlagged:
+      return { type: 'routeToCompliance', reason: RouteReason.ComplianceReasonCode }
+    default:
+      return assertNever(code)
+  }
+}
+
+type ReturnReasonCode = keyof typeof RETURN_REASONING
+
+function returnToSender(code: ReturnReasonCode, evidenceRefs: readonly string[]): RulesOutcome {
+  return {
+    type: 'ruleProposal',
+    source: ProposalSource.Rules,
+    proposal: {
+      action: FixAction.ReturnToSender,
+      params: {},
+      confidence: Confidence.High,
+      reasoning: RETURN_REASONING[code],
+      evidenceRefs: [...evidenceRefs],
+    },
+  }
+}
+
+interface Failure {
+  readonly code: ReasonCode
+  /** Evidence references: the failing event when it is found, else the payment. */
+  readonly refs: readonly string[]
+}
+
+const FAILURE_EVENT_TYPES: readonly PaymentEventType[] = [
+  PaymentEventType.Failed,
+  PaymentEventType.Rejected,
+  PaymentEventType.Returned,
+]
+
+/**
+ * The failure reason: `failureReasonCode` when the bundle has it, else the code of the latest failure event.
+ * Events are ordered newest first, ties by id, so the result does not depend on the order of the array.
+ */
+function findFailure(evidence: EvidenceBundle): Failure | undefined {
+  const failures = evidence.events
+    .filter((event) => FAILURE_EVENT_TYPES.includes(event.type) && event.reasonCode !== undefined)
+    .sort(compareNewestFirst)
+  const code = evidence.failureReasonCode ?? failures[0]?.reasonCode
+  if (code === undefined) return undefined
+  const event = failures.find((candidate) => candidate.reasonCode === code)
+  return { code, refs: [event === undefined ? `payment:${evidence.payment.id}` : `event:${event.id}`] }
+}
+
+function compareNewestFirst(a: PaymentEvent, b: PaymentEvent): number {
+  return Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || a.id.localeCompare(b.id)
+}
+
+/**
+ * An earlier payment with the same parties, amount, currency and remittance text that settled inside the window,
+ * measured from its `settledAt` (its `createdAt` when absent) to the creation of this payment.
+ */
+function findSettledDuplicate(evidence: EvidenceBundle): Payment | undefined {
+  const { payment } = evidence
+  const windowMs = DUPLICATE_WINDOW_DAYS * MS_PER_DAY
+  return evidence.priorPayments.find(
+    (prior) =>
+      prior.id !== payment.id &&
+      prior.status === PaymentStatus.Settled &&
+      isWithinWindow(payment, prior, windowMs) &&
+      sameDetails(payment, prior),
+  )
+}
+
+function isWithinWindow(payment: Payment, prior: Payment, windowMs: number): boolean {
+  const elapsedMs = Date.parse(payment.createdAt) - Date.parse(prior.settledAt ?? prior.createdAt)
+  return elapsedMs >= 0 && elapsedMs <= windowMs
+}
+
+/** Network and rail are not compared: DUPL is a SEPA code, so duplicates are SEPA payments. */
+function sameDetails(a: Payment, b: Payment): boolean {
+  return (
+    a.amount === b.amount &&
+    a.currency === b.currency &&
+    a.remittanceText === b.remittanceText &&
+    a.debtor.name === b.debtor.name &&
+    a.debtor.account === b.debtor.account &&
+    a.creditor.name === b.creditor.name &&
+    a.creditor.account === b.creditor.account
+  )
+}
+
+function assertNever(value: never): never {
+  throw new UnreachableError(`Unhandled value: ${String(value)}`)
+}
