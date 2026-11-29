@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+
+import { loadEnv } from '../env'
+
+const valid = { DATABASE_URL: 'postgres://x', SESSION_SECRET: 's'.repeat(32) }
+
+describe('loadEnv', () => {
+  it('applies defaults', () => {
+    expect(loadEnv(valid)).toStrictEqual({
+      NODE_ENV: 'development',
+      PORT: 3000,
+      LOG_LEVEL: 'info',
+      DATABASE_URL: 'postgres://x',
+      LLM_AGENT_MODEL: 'claude-sonnet-5-5',
+      LLM_EVAL_MODEL: 'claude-haiku-5-5',
+      SESSION_SECRET: 's'.repeat(32),
+      DEMO_RESET_ALLOWED: false,
+    })
+  })
+
+  it('parses DEMO_RESET_ALLOWED and PORT', () => {
+    const env = loadEnv({ ...valid, DEMO_RESET_ALLOWED: 'true', PORT: '8080' })
+
+    expect({ reset: env.DEMO_RESET_ALLOWED, port: env.PORT }).toStrictEqual({ reset: true, port: 8080 })
+  })
+
+  it('fails fast on a missing database url', () => {
+    expect(() => loadEnv({ SESSION_SECRET: 's'.repeat(32) })).toThrow(/DATABASE_URL/)
+  })
+
+  it('rejects a short session secret', () => {
+    expect(() => loadEnv({ ...valid, SESSION_SECRET: 'short' })).toThrow(/SESSION_SECRET/)
+  })
+})

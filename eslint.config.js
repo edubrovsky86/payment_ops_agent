@@ -8,7 +8,7 @@ import prettier from 'eslint-config-prettier'
 const testFiles = ['**/__tests__/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}']
 
 export default defineConfig([
-  globalIgnores(['node_modules/**', 'dist/**', '.next/**', 'coverage/**', 'next-env.d.ts']),
+  globalIgnores(['node_modules/**', 'dist/**', '.next/**', 'coverage/**', 'next-env.d.ts', 'src/db/schema.ts']),
 
   eslint.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
@@ -50,7 +50,10 @@ export default defineConfig([
       'tsdoc/syntax': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       // Blocks `{ ... } as Foo`, which hides missing fields. `as const` is still allowed.
-      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'as', objectLiteralType: 'never' }],
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        { assertionStyle: 'as', objectLiteralTypeAssertions: 'never' },
+      ],
       '@typescript-eslint/prefer-readonly': 'error',
       eqeqeq: ['error', 'always'],
       // Use the injected structured logger.
