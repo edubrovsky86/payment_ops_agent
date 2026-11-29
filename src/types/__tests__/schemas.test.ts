@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { caseDetailSchema, caseListResponseSchema, overviewResponseSchema, submitProposalRequestSchema } from '../api'
+import { submitProposalRequestSchema } from '../caseActionApi'
+import { caseDetailSchema } from '../caseDetailApi'
+import { caseListResponseSchema } from '../caseListApi'
+import { overviewResponseSchema } from '../overviewApi'
 import { createSystemClock } from '../clock'
-import { CaseRoute, CaseStatus, Confidence, FixAction, PaymentStatus, RailName } from '../constants'
-import { evidenceBundleSchema } from '../evidence'
+import { CaseRoute } from '../caseRoute'
+import { CaseStatus } from '../caseStatus'
+import { Confidence } from '../confidence'
+import { FixAction } from '../fixAction'
+import { PaymentStatus } from '../paymentStatus'
+import { RailName } from '../railName'
+import { evidenceBundleSchema } from '../evidenceBundle'
 import { proposalSchema } from '../proposal'
 
 const AT = '2026-01-01T10:00:00.000Z'
@@ -158,7 +166,7 @@ describe('createSystemClock', () => {
 
 describe('customer reply and proposal request schemas', () => {
   it('requires an idempotency key and non-blank reply text', async () => {
-    const { customerReplyRequestSchema } = await import('../api')
+    const { customerReplyRequestSchema } = await import('../caseActionApi')
 
     expect(customerReplyRequestSchema.safeParse({ idempotencyKey: 'k', text: 'My new IBAN is ...' }).success).toBe(true)
     expect(customerReplyRequestSchema.safeParse({ idempotencyKey: 'k', text: '  ' }).success).toBe(false)
