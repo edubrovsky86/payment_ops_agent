@@ -33,6 +33,42 @@ export interface Accounts {
   name: string;
 }
 
+export interface Approvals {
+  created_at: Generated<Timestamp>;
+  decision: string;
+  id: string;
+  note: string | null;
+  proposal_id: string;
+  reviewer: string;
+}
+
+export interface AuditLog {
+  action: string | null;
+  actor: string;
+  case_id: string | null;
+  created_at: Generated<Timestamp>;
+  decision: string;
+  event: string;
+  id: string;
+  proposal_id: string | null;
+  reason: string;
+  reference: string | null;
+  seq: Generated<Int8>;
+}
+
+export interface Cases {
+  attempts: Generated<number>;
+  created_at: Generated<Timestamp>;
+  evidence: Json;
+  id: string;
+  lock_expires_at: Timestamp | null;
+  locked_by: string | null;
+  payment_id: string;
+  route: string;
+  status: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface LedgerEntries {
   account_id: string;
   amount: Int8;
@@ -79,6 +115,22 @@ export interface Payments {
   status: string;
 }
 
+export interface Proposals {
+  action: string;
+  author: string;
+  case_id: string;
+  confidence: string;
+  created_at: Generated<Timestamp>;
+  evidence_refs: Generated<Json>;
+  id: string;
+  model: string | null;
+  params: Json;
+  prompt_version: string | null;
+  reasoning: string;
+  source: string;
+  status: string;
+}
+
 export interface RailEventInbox {
   applied_at: Timestamp | null;
   attempts: Generated<number>;
@@ -99,10 +151,14 @@ export interface SchemaMigrations {
 
 export interface DB {
   accounts: Accounts;
+  approvals: Approvals;
+  audit_log: AuditLog;
+  cases: Cases;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
   payment_events: PaymentEvents;
   payments: Payments;
+  proposals: Proposals;
   rail_event_inbox: RailEventInbox;
   schema_migrations: SchemaMigrations;
 }

@@ -1,0 +1,28 @@
+import { InvalidCaseTransitionError } from './invalidCaseTransitionError'
+import { CaseStatus } from '../types/caseStatus'
+
+/**
+ * Every allowed status change (docs/plan.md, Case statuses and processing). `processing` to `processing` is a
+ * claim after the lease expired, `needs_review` to `needs_review` is a recorded approval or an edited proposal.
+ */
+const ALLOWED_TRANSITIONS: Readonly<Record<CaseStatus, readonly CaseStatus[]>> = {
+  [CaseStatus.New]: [CaseStatus.Processing],
+  [CaseStatus.Processing]: [CaseStatus.Processing, CaseStatus.NeedsReview, CaseStatus.Escalated],
+  [CaseStatus.NeedsReview]: [CaseStatus.NeedsReview, CaseStatus.Closed, CaseStatus.AwaitingInfo, CaseStatus.Escalated],
+  [CaseStatus.AwaitingInfo]: [CaseStatus.New],
+  [CaseStatus.Escalated]: [CaseStatus.NeedsReview],
+  [CaseStatus.Closed]: [],
+}
+
+/** Tells whether a case in `from` may move to `to`. Pure. */
+export function isAllowedTransition(from: CaseStatus, to: CaseStatus): boolean {
+  return ALLOWED_TRANSITIONS[from].includes(to)
+}
+
+/**
+ * Checks a status change against the transition table.
+ * @throws InvalidCaseTransitionError when the change is not in the table
+ */
+export function assertTransition(from: CaseStatus, to: CaseStatus): void {
+  if (!isAllowedTransition(from, to)) throw new InvalidCaseTransitionError(from, to)
+}
