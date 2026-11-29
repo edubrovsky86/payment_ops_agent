@@ -19,7 +19,7 @@ import type { CaseOpener, OpenedCase } from './caseOpener'
 const OPEN_ACTOR = 'system'
 const OPEN_EVENT = 'case_opened'
 /** A case that screening or the reason code sends to compliance is created `escalated`. */
-const ESCALATED_EVENT = 'case_escalated'
+export const ESCALATED_EVENT = 'case_escalated'
 const ESCALATED_REASON = 'Compliance route: no proposal is made, a compliance reviewer decides'
 
 /**

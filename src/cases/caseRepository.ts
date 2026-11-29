@@ -25,6 +25,12 @@ export interface CaseClaim {
   readonly leaseMs: number
 }
 
+/** The case a case processor holds the lease of. */
+export interface CaseLease {
+  readonly caseId: CaseId
+  readonly lockedBy: string
+}
+
 /** A conditional status change: it applies only while the case is still in `from` (and held by `lockedBy`). */
 export interface CaseStatusChange {
   readonly caseId: CaseId
@@ -108,6 +114,21 @@ export class CaseRepository {
       attempts: row.attempts,
       leaseExpiresAt: row.lock_expires_at,
     }
+  }
+
+  /**
+   * Ends the lease of a claimed case now, so the next `claimNext` can take it over. Status and `attempts` stay.
+   * @returns whether the case was still `processing` and held by `lease.lockedBy`
+   */
+  public async releaseCase(lease: CaseLease): Promise<boolean> {
+    const result = await this._db
+      .updateTable('cases')
+      .set({ lock_expires_at: sql<Date>`now()`, updated_at: sql<Date>`now()` })
+      .where('id', '=', lease.caseId)
+      .where('status', '=', CaseStatus.Processing)
+      .where('locked_by', '=', lease.lockedBy)
+      .executeTakeFirst()
+    return result.numUpdatedRows > 0n
   }
 
   /**

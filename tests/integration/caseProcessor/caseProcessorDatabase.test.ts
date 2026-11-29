@@ -12,6 +12,7 @@ import { CaseRepository } from '../../../src/cases/caseRepository'
 import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
 import { runCaseProcessorLoop } from '../../../src/case-processor/caseProcessorLoop'
 import { installShutdown } from '../../../src/case-processor/caseProcessorShutdown'
+import { EscalatingCaseRouter, NO_ROUTER_REASON } from '../../../src/case-processor/escalatingCaseRouter'
 import { PostgresCaseQueue } from '../../../src/case-processor/caseQueue'
 import { createDatabase, createPool } from '../../../src/db'
 import { createLogger } from '../../../src/logger'
@@ -96,6 +97,29 @@ async function insertFailedPayment(db: Database): Promise<ReturnType<typeof paym
   return paymentIdSchema.parse(id)
 }
 
+/** Holds the first case of each party until all parties hold one, so the processors provably contend. */
+class Barrier {
+  constructor(private readonly _parties: number) {}
+
+  public holdFirstCase(router: CaseRouter): CaseRouter {
+    let first = true
+    return {
+      routeCase: async (claimed) => {
+        if (first) {
+          first = false
+          if (++this._arrived === this._parties) this._open()
+          await this._opened
+        }
+        return router.routeCase(claimed)
+      },
+    }
+  }
+
+  private _arrived = 0
+  private _open: () => void = () => undefined
+  private readonly _opened = new Promise<void>((resolve) => (this._open = resolve))
+}
+
 /** Simulates a lease that ran out (a crashed case processor). */
 async function expireLease(db: Database, caseId: CaseId): Promise<void> {
   await sql`update cases set lock_expires_at = now() - interval '1 second' where id = ${caseId}`.execute(db)
@@ -106,13 +130,20 @@ describe('case processor against Postgres', () => {
     it('route every case exactly once, with no case shared', async () => {
       const { db, openCase, processorFor } = await setup()
       const opened = await Promise.all(Array.from({ length: CASE_COUNT }, openCase))
+      const barrier = new Barrier(2)
       const routerA = new MockCaseRouter(() => escalatedOutcome)
       const routerB = new MockCaseRouter(() => escalatedOutcome)
       const drain = async (processor: CaseProcessor): Promise<void> => {
         while (await processor.processNext()) continue
       }
 
-      await Promise.all([drain(processorFor('worker-a', routerA)), drain(processorFor('worker-b', routerB))])
+      await Promise.all([
+        drain(processorFor('worker-a', barrier.holdFirstCase(routerA))),
+        drain(processorFor('worker-b', barrier.holdFirstCase(routerB))),
+      ])
+
+      expect(routerA.routed.length).toBeGreaterThan(0)
+      expect(routerB.routed.length).toBeGreaterThan(0)
 
       const routed = [...routerA.routed, ...routerB.routed].map((claimed) => claimed.caseId)
       expect(routed.toSorted()).toStrictEqual(opened.toSorted())
@@ -188,22 +219,63 @@ describe('case processor against Postgres', () => {
   })
 
   describe('a router that throws', () => {
-    it('keeps the lease so the case is claimable again only after it expires', async () => {
+    it('releases the case at once, and attempts bound the retries by escalation', async () => {
       const { db, cases, openCase, processorFor } = await setup()
       const caseId = await openCase()
-      const router = new MockCaseRouter((claimed) => {
-        if (claimed.attempts === 1) throw new Error('router crashed')
-        return escalatedOutcome
+      const router = new MockCaseRouter(() => {
+        throw new Error('router crashed')
       })
       const processor = processorFor('worker', router)
 
       expect(await processor.processNext()).toBe(true)
-      expect(await cases.findCase(caseId)).toMatchObject({ status: CaseStatus.Processing, lockedBy: 'worker' })
-      expect(await processor.processNext()).toBe(false)
+      expect(await cases.findCase(caseId)).toMatchObject({ status: CaseStatus.Processing, attempts: 1 })
+      for (let retry = 2; retry <= MAX_ATTEMPTS; retry++) expect(await processor.processNext()).toBe(true)
+      expect(router.routed.map((claimed) => claimed.attempts)).toStrictEqual([1, 2, 3])
 
-      await expireLease(db, caseId)
       expect(await processor.processNext()).toBe(true)
-      expect(router.routed.map((claimed) => claimed.attempts)).toStrictEqual([1, 2])
+      expect(await processor.processNext()).toBe(false)
+      expect(router.routed).toHaveLength(MAX_ATTEMPTS)
+      expect(await cases.findCase(caseId)).toMatchObject({ status: CaseStatus.Escalated, attempts: MAX_ATTEMPTS + 1 })
+      expect((await new AuditLogRepository(db).listForCase(caseId)).at(-1)?.event).toBe('case_escalated')
+    })
+  })
+
+  describe('releaseCase', () => {
+    it('ends the lease of the holder only, keeping status and attempts', async () => {
+      const { db, cases, openCase } = await setup()
+      const caseId = await openCase()
+      const queue = new PostgresCaseQueue(db, { workerId: 'holder', leaseMs: CASE_LEASE_MS })
+      const claimed = await queue.claimNext()
+      if (claimed === undefined) throw new Error('nothing claimed')
+
+      expect(await cases.releaseCase({ caseId, lockedBy: 'someone-else' })).toBe(false)
+      expect(await queue.claimNext()).toBeUndefined()
+      expect(await cases.releaseCase(claimed)).toBe(true)
+
+      expect(await cases.findCase(caseId)).toMatchObject({ status: CaseStatus.Processing, attempts: 1 })
+      expect(await new PostgresCaseQueue(db, { workerId: 'next', leaseMs: CASE_LEASE_MS }).claimNext()).toMatchObject({
+        caseId,
+        lockedBy: 'next',
+        attempts: 2,
+      })
+    })
+  })
+
+  describe('the placeholder router', () => {
+    it('escalates the case for real with an audit entry', async () => {
+      const { db, cases, openCase } = await setup()
+      const caseId = await openCase()
+      const queue = new PostgresCaseQueue(db, { workerId: 'worker', leaseMs: CASE_LEASE_MS })
+      const processor = new CaseProcessor(queue, new EscalatingCaseRouter(queue, logger, false), logger)
+
+      expect(await processor.processNext()).toBe(true)
+
+      expect(await cases.findCase(caseId)).toMatchObject({ status: CaseStatus.Escalated })
+      expect((await new AuditLogRepository(db).listForCase(caseId)).at(-1)).toMatchObject({
+        actor: 'worker',
+        event: 'case_escalated',
+        reason: NO_ROUTER_REASON,
+      })
     })
   })
 
@@ -224,11 +296,17 @@ describe('case processor against Postgres', () => {
         },
       }
       const queue = new PostgresCaseQueue(createDatabase(pool), { workerId: 'w', leaseMs: CASE_LEASE_MS })
-      const loop = runCaseProcessorLoop(new CaseProcessor(queue, slowRouter, logger), stop.signal, logger)
+      const processor = new CaseProcessor(queue, slowRouter, logger)
+      const loop = runCaseProcessorLoop(processor, stop.signal, logger)
       const listeners = new Map<string, () => void>()
       const exits: number[] = []
       installShutdown(
-        { stop, loopDone: () => loop, closeDatabase: () => pool.end() },
+        {
+          stop,
+          loopDone: () => loop,
+          releaseInFlight: () => processor.releaseInFlight(),
+          closeDatabase: () => pool.end(),
+        },
         {
           on: (event, listener) => listeners.set(event, listener),
           exit: (code) => (exits.push(code), undefined as never),
@@ -252,7 +330,7 @@ describe('case processor against Postgres', () => {
   })
 
   describe('the real process', () => {
-    it('claims a case, and exits 0 with its pool closed on SIGTERM', async () => {
+    it('escalates a case with the placeholder router, then exits 0 on SIGTERM after closing its pool', async () => {
       const { url, db, openCase } = await setup()
       const caseId = await openCase()
       const child = spawn(
@@ -273,21 +351,27 @@ describe('case processor against Postgres', () => {
         child.once('exit', (code: number | null) => resolve(code))
       })
 
-      await vi.waitFor(
-        async () => {
-          const row = await db
-            .selectFrom('cases')
-            .select(['status', 'locked_by'])
-            .where('id', '=', caseId)
-            .executeTakeFirst()
-          expect(row?.status).toBe(CaseStatus.Processing)
-          expect(row?.locked_by).toMatch(/^case-processor-/)
-        },
-        { timeout: SHUTDOWN_WAIT_MS, interval: 200 },
-      )
-      child.kill('SIGTERM')
+      try {
+        await vi.waitFor(
+          async () => {
+            const row = await db
+              .selectFrom('cases')
+              .select(['status', 'locked_by'])
+              .where('id', '=', caseId)
+              .executeTakeFirst()
+            expect(row?.status).toBe(CaseStatus.Escalated)
+          },
+          { timeout: SHUTDOWN_WAIT_MS, interval: 200 },
+        )
+        child.kill('SIGTERM')
 
-      expect(await exit).toBe(0)
+        expect(await exit).toBe(0)
+        const audit = await new AuditLogRepository(db).listForCase(caseId)
+        expect(audit.at(-1)).toMatchObject({ event: 'case_escalated', reason: NO_ROUTER_REASON })
+        expect(audit.at(-1)?.actor).toMatch(/^case-processor-/)
+      } finally {
+        child.kill('SIGKILL')
+      }
     })
   })
 })

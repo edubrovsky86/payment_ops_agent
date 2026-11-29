@@ -18,6 +18,8 @@ export interface CaseProcessorShutdown {
   readonly stop: AbortController
   /** Resolves when the loop has finished its in-flight case. */
   readonly loopDone: () => Promise<void>
+  /** Ends the lease of the case still in flight, so another case processor takes it at once. */
+  readonly releaseInFlight: () => Promise<void>
   readonly closeDatabase: () => Promise<void>
 }
 
@@ -37,10 +39,7 @@ export function installShutdown(shutdown: CaseProcessorShutdown, proc: ShutdownP
     shuttingDown = true
     logger.info({ signal }, 'Shutting down')
     shutdown.stop.abort()
-    const timer = setTimeout(() => {
-      logger.warn('Shutdown timed out with a case in flight')
-      proc.exit(EXIT_FAILURE)
-    }, SHUTDOWN_TIMEOUT_MS)
+    const timer = setTimeout(() => void timeOut(), SHUTDOWN_TIMEOUT_MS)
     timer.unref()
     try {
       await shutdown.loopDone()
@@ -50,6 +49,16 @@ export function installShutdown(shutdown: CaseProcessorShutdown, proc: ShutdownP
       logger.error({ err }, 'Shutdown failed')
       proc.exit(EXIT_FAILURE)
     }
+  }
+
+  async function timeOut(): Promise<void> {
+    logger.warn('Shutdown timed out with a case in flight, releasing it')
+    try {
+      await shutdown.releaseInFlight()
+    } catch (err) {
+      logger.error({ err }, 'Releasing the in-flight case failed')
+    }
+    proc.exit(EXIT_FAILURE)
   }
 
   function crash(message: string, err: unknown): void {

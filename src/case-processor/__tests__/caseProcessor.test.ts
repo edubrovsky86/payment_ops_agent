@@ -6,7 +6,7 @@ import { MockCaseRouter } from '../../testing/mocks/mockCaseRouter'
 import { caseIdSchema, proposalIdSchema } from '../../types/entityIds'
 import { CaseProcessor } from '../caseProcessor'
 
-import type { ClaimedCase } from '../../cases/caseRouter'
+import type { CaseRouter, ClaimedCase } from '../../cases/caseRouter'
 import type { CaseQueue } from '../caseQueue'
 
 const logger = createLogger('silent')
@@ -15,14 +15,23 @@ function claimedCase(attempts: number): ClaimedCase {
   return { caseId: caseIdSchema.parse('case-1'), lockedBy: 'worker', attempts, leaseExpiresAt: new Date() }
 }
 
-function queueOf(claimed: ClaimedCase | undefined): CaseQueue & { escalated: ClaimedCase[] } {
-  const escalated: ClaimedCase[] = []
+function queueOf(
+  claimed: ClaimedCase | undefined,
+  escalationApplies = true,
+): CaseQueue & { escalated: { claimed: ClaimedCase; reason: string }[]; released: ClaimedCase[] } {
+  const escalated: { claimed: ClaimedCase; reason: string }[] = []
+  const released: ClaimedCase[] = []
   return {
     escalated,
+    released,
     claimNext: () => Promise.resolve(claimed),
-    escalateExhausted: (exhausted) => {
-      escalated.push(exhausted)
-      return Promise.resolve()
+    escalate: (escalatedCase, reason) => {
+      escalated.push({ claimed: escalatedCase, reason })
+      return Promise.resolve(escalationApplies)
+    },
+    release: (releasedCase) => {
+      released.push(releasedCase)
+      return Promise.resolve(true)
     },
   }
 }
@@ -57,8 +66,18 @@ describe('CaseProcessor', () => {
       const queue = queueOf(claimed)
 
       expect(await new CaseProcessor(queue, router, logger).processNext()).toBe(true)
-      expect(queue.escalated).toStrictEqual([claimed])
+      expect(queue.escalated.map((entry) => entry.claimed)).toStrictEqual([claimed])
       expect(router.routed).toStrictEqual([])
+    })
+
+    it('logs lease loss, not an escalation, when the escalation did not apply', async () => {
+      const spied = createLogger('silent')
+      const warn = vi.spyOn(spied, 'warn')
+      const queue = queueOf(claimedCase(MAX_ATTEMPTS + 1), false)
+
+      await new CaseProcessor(queue, new MockCaseRouter(() => ({ type: 'caseLeaseLost' })), spied).processNext()
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls[0]?.[1]).toBe('Case lease lost before the case could be escalated')
     })
 
     it('still routes a case on its last allowed attempt', async () => {
@@ -70,7 +89,7 @@ describe('CaseProcessor', () => {
       expect(queue.escalated).toStrictEqual([])
     })
 
-    it('logs once and returns true when the router throws', async () => {
+    it('logs once and releases the case when the router throws', async () => {
       const failing = createLogger('silent')
       const error = vi.spyOn(failing, 'error')
       const router = new MockCaseRouter(() => {
@@ -80,7 +99,35 @@ describe('CaseProcessor', () => {
 
       expect(await new CaseProcessor(queue, router, failing).processNext()).toBe(true)
       expect(error).toHaveBeenCalledTimes(1)
+      expect(queue.released).toHaveLength(1)
       expect(queue.escalated).toStrictEqual([])
+    })
+  })
+
+  describe('releaseInFlight', () => {
+    it('releases the case being routed', async () => {
+      const claimed = claimedCase(1)
+      const queue = queueOf(claimed)
+      let routing: () => void = () => undefined
+      const started = new Promise<void>((resolve) => (routing = resolve))
+      const router: CaseRouter = {
+        routeCase: () => {
+          routing()
+          return new Promise<never>(() => undefined)
+        },
+      }
+      const processor = new CaseProcessor(queue, router, logger)
+      void processor.processNext()
+      await started
+
+      await processor.releaseInFlight()
+      expect(queue.released).toStrictEqual([claimed])
+    })
+
+    it('does nothing when idle', async () => {
+      const queue = queueOf(undefined)
+      await new CaseProcessor(queue, new MockCaseRouter(() => ({ type: 'caseLeaseLost' })), logger).releaseInFlight()
+      expect(queue.released).toStrictEqual([])
     })
   })
 })

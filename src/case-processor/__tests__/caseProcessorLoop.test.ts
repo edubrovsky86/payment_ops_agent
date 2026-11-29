@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { createLogger } from '../../logger'
 import { runCaseProcessorLoop } from '../caseProcessorLoop'
 
-import type { CaseProcessor } from '../caseProcessor'
+import type { CaseWork } from '../caseProcessorLoop'
 
 const logger = createLogger('silent')
 
-function processorOf(results: readonly (boolean | Error)[], onEmpty: () => void): CaseProcessor {
+function processorOf(results: readonly (boolean | Error)[], onEmpty: () => void): CaseWork {
   let next = 0
   const processNext = (): Promise<boolean> => {
     const result = results[next++]
@@ -17,7 +17,7 @@ function processorOf(results: readonly (boolean | Error)[], onEmpty: () => void)
     }
     return result instanceof Error ? Promise.reject(result) : Promise.resolve(result)
   }
-  return { processNext } as unknown as CaseProcessor
+  return { processNext }
 }
 
 describe('runCaseProcessorLoop', () => {
@@ -25,13 +25,13 @@ describe('runCaseProcessorLoop', () => {
     it('polls again at once after each claimed case and stops while waiting on an empty queue', async () => {
       const stop = new AbortController()
       let polls = 0
-      const processor = {
+      const processor: CaseWork = {
         processNext: (): Promise<boolean> => {
           polls++
           if (polls > 3) stop.abort()
           return Promise.resolve(polls <= 3)
         },
-      } as unknown as CaseProcessor
+      }
 
       await runCaseProcessorLoop(processor, stop.signal, logger)
       expect(polls).toBe(4)

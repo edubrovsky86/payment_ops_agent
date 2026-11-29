@@ -3,15 +3,18 @@ import { UnreachableError } from '../errors'
 
 import type { Logger } from '../logger'
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../cases/caseRouter'
+import type { CaseWork } from './caseProcessorLoop'
 import type { CaseQueue } from './caseQueue'
 
+const ATTEMPTS_EXCEEDED_REASON = 'Attempts exceeded MAX_ATTEMPTS: the case was claimed again after every lease expired'
+
 /**
- * Claims one case at a time and routes it. A case whose router throws keeps its lease until it expires, so
- * another claim picks it up later (and `attempts` limits how often); the processor never marks it failed.
+ * Claims one case at a time and routes it. A case whose router throws is released, so the next claim takes it
+ * again at once (and `attempts` limits how often); the processor never marks it failed.
  * `CASE_LEASE_MS` (180 s) is longer than `AGENT_TIMEOUT_MS` (60 s), so a single routing never outlives its lease
  * and the lease needs no renewal.
  */
-export class CaseProcessor {
+export class CaseProcessor implements CaseWork {
   constructor(
     private readonly _queue: CaseQueue,
     private readonly _router: CaseRouter,
@@ -25,20 +28,50 @@ export class CaseProcessor {
   public async processNext(): Promise<boolean> {
     const claimed = await this._queue.claimNext()
     if (claimed === undefined) return false
-    if (claimed.attempts > MAX_ATTEMPTS) {
-      await this._queue.escalateExhausted(claimed)
-      this._logger.warn({ caseId: claimed.caseId, attempts: claimed.attempts }, 'Case escalated: too many attempts')
-      return true
+    this._inFlight = claimed
+    try {
+      await this._handle(claimed)
+    } finally {
+      this._inFlight = undefined
     }
-    await this._route(claimed)
     return true
+  }
+
+  /** Ends the lease of the case being handled, if any, so another case processor can take it at once. */
+  public async releaseInFlight(): Promise<void> {
+    const claimed = this._inFlight
+    if (claimed !== undefined) await this._release(claimed)
+  }
+
+  private async _handle(claimed: ClaimedCase): Promise<void> {
+    if (claimed.attempts > MAX_ATTEMPTS) await this._escalateExhausted(claimed)
+    else await this._route(claimed)
+  }
+
+  private async _escalateExhausted(claimed: ClaimedCase): Promise<void> {
+    const bindings = { caseId: claimed.caseId, attempts: claimed.attempts }
+    if (await this._queue.escalate(claimed, ATTEMPTS_EXCEEDED_REASON)) {
+      this._logger.warn(bindings, 'Case escalated: too many attempts')
+    } else {
+      this._logger.warn(bindings, 'Case lease lost before the case could be escalated')
+    }
   }
 
   private async _route(claimed: ClaimedCase): Promise<void> {
     try {
       this._logOutcome(claimed, await this._router.routeCase(claimed))
     } catch (err) {
-      this._logger.error({ err, caseId: claimed.caseId }, 'Routing failed, the case is claimable after its lease')
+      this._logger.error({ err, caseId: claimed.caseId }, 'Routing failed, releasing the case')
+      await this._release(claimed)
+    }
+  }
+
+  private async _release(claimed: ClaimedCase): Promise<void> {
+    try {
+      const released = await this._queue.release(claimed)
+      this._logger.info({ caseId: claimed.caseId, released }, 'Case released')
+    } catch (err) {
+      this._logger.warn({ err, caseId: claimed.caseId }, 'Releasing the case failed, it is claimable after its lease')
     }
   }
 
@@ -58,4 +91,6 @@ export class CaseProcessor {
         throw new UnreachableError(`Unhandled route outcome: ${JSON.stringify(outcome satisfies never)}`)
     }
   }
+
+  private _inFlight: ClaimedCase | undefined
 }

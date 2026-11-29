@@ -7,7 +7,10 @@ import type { ShutdownProcess } from '../caseProcessorShutdown'
 
 const logger = createLogger('silent')
 
-function setup(loopDone: () => Promise<void> = () => Promise.resolve()): {
+function setup(
+  loopDone: () => Promise<void> = () => Promise.resolve(),
+  releaseInFlight: () => Promise<void> = () => Promise.resolve(),
+): {
   emit: (event: string, arg?: unknown) => void
   exits: number[]
   events: string[]
@@ -30,6 +33,10 @@ function setup(loopDone: () => Promise<void> = () => Promise.resolve()): {
       loopDone: async () => {
         events.push('loopDone')
         await loopDone()
+      },
+      releaseInFlight: async () => {
+        events.push('releaseInFlight')
+        await releaseInFlight()
       },
       closeDatabase: () => {
         events.push('closeDatabase')
@@ -63,7 +70,7 @@ describe('installShutdown', () => {
         s.emit('SIGINT')
         await vi.advanceTimersByTimeAsync(SHUTDOWN_TIMEOUT_MS)
         expect(s.exits).toStrictEqual([1])
-        expect(s.events).toStrictEqual(['loopDone'])
+        expect(s.events).toStrictEqual(['loopDone', 'releaseInFlight'])
       } finally {
         vi.useRealTimers()
       }
