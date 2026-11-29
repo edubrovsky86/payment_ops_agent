@@ -11,28 +11,36 @@ import { DEFAULT_RETURN_DELAY_MS, DEFAULT_SETTLE_DELAY_MS, SepaOutcomeType } fro
 const sepaReasonCodeSchema = z.enum(SepaReasonCode)
 const delaySchema = z.number().int().nonnegative()
 
-const settleSchema = z.object({
-  type: z.literal(SepaOutcomeType.Settle),
-  delayMs: delaySchema.default(DEFAULT_SETTLE_DELAY_MS),
-})
+const settleSchema = z
+  .object({
+    type: z.literal(SepaOutcomeType.Settle),
+    delayMs: delaySchema.default(DEFAULT_SETTLE_DELAY_MS),
+  })
+  .strict()
 
-const rejectSchema = z.object({
-  type: z.literal(SepaOutcomeType.Reject),
-  reasonCode: sepaReasonCodeSchema,
-  delayMs: delaySchema.default(DEFAULT_SETTLE_DELAY_MS),
-})
+const rejectSchema = z
+  .object({
+    type: z.literal(SepaOutcomeType.Reject),
+    reasonCode: sepaReasonCodeSchema,
+    delayMs: delaySchema.default(DEFAULT_SETTLE_DELAY_MS),
+  })
+  .strict()
 
-const refuseSchema = z.object({
-  type: z.literal(SepaOutcomeType.Refuse),
-  reason: z.enum(RefusalReason),
-})
+const refuseSchema = z
+  .object({
+    type: z.literal(SepaOutcomeType.Refuse),
+    reason: z.enum(RefusalReason),
+  })
+  .strict()
 
-const settleThenReturnSchema = z.object({
-  type: z.literal(SepaOutcomeType.SettleThenReturn),
-  reasonCode: sepaReasonCodeSchema,
-  delayMs: delaySchema.default(DEFAULT_SETTLE_DELAY_MS),
-  returnDelayMs: delaySchema.default(DEFAULT_RETURN_DELAY_MS),
-})
+const settleThenReturnSchema = z
+  .object({
+    type: z.literal(SepaOutcomeType.SettleThenReturn),
+    reasonCode: sepaReasonCodeSchema,
+    delayMs: delaySchema.default(DEFAULT_SETTLE_DELAY_MS),
+    returnDelayMs: delaySchema.default(DEFAULT_RETURN_DELAY_MS),
+  })
+  .strict()
 
 /** What happens to a payment: it settles, is rejected, is refused up front, or settles and is returned. */
 export const sepaOutcomeSchema = z.discriminatedUnion('type', [
@@ -45,7 +53,7 @@ export type SepaOutcome = z.infer<typeof sepaOutcomeSchema>
 
 /** Which payments a rule applies to. At least one field is required, and all given fields must match. */
 export const sepaMatchSchema = z
-  .object({
+  .strictObject({
     paymentId: z.string().min(1).optional(),
     creditorAccount: z.string().min(1).optional(),
     debtorAccount: z.string().min(1).optional(),
@@ -58,18 +66,22 @@ export const sepaMatchSchema = z
 export type SepaMatch = z.infer<typeof sepaMatchSchema>
 
 /** One rule of a scenario: payments that match get the outcome. */
-export const sepaRuleSchema = z.object({
-  match: sepaMatchSchema,
-  outcome: sepaOutcomeSchema,
-})
+export const sepaRuleSchema = z
+  .object({
+    match: sepaMatchSchema,
+    outcome: sepaOutcomeSchema,
+  })
+  .strict()
 export type SepaRule = z.infer<typeof sepaRuleSchema>
 
 /** A scenario file: the first matching rule decides, otherwise `default`. */
-export const sepaScenarioSchema = z.object({
-  name: z.string().min(1),
-  default: sepaOutcomeSchema,
-  rules: z.array(sepaRuleSchema),
-})
+export const sepaScenarioSchema = z
+  .object({
+    name: z.string().min(1),
+    default: sepaOutcomeSchema,
+    rules: z.array(sepaRuleSchema),
+  })
+  .strict()
 export type SepaScenario = z.infer<typeof sepaScenarioSchema>
 
 /**
