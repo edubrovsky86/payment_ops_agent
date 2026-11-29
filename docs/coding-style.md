@@ -328,3 +328,8 @@ expect(entries[1].accountId).toBe('holds')
 ```
 
 **Rationale**: Full object assertions catch unexpected properties and ensure the complete shape is correct.
+
+
+## File organization
+
+The rules are in AGENTS.md section 10: unique descriptive camelCase file names (never `types.ts`, `constants.ts`, `errors.ts`, `utils.ts`), no grab-bag files, constants, interfaces and types declared at the top of the file that uses them and moved to their own named file only when several files reuse them, a Zod schema and its inferred type in one file, `index.ts` for re-exports only.
