@@ -73,7 +73,7 @@ Each module directory under `src/` has its own `README.md`: a short summary of w
 
 # Web server
 
-One Node process serves everything. `src/server/main.ts` builds the services (database pool, logger, ledger, gateway and the rest), prepares Next.js (`next({ dev })`) and calls `createApp(services, nextHandler)`, which returns the Express 5 app. Next.js runs inside Express as a custom server. There is no Next `proxy.ts` or `middleware.ts`.
+One Node process serves everything. `src/server/serverMain.ts` builds the services (database pool, logger, ledger, gateway and the rest), prepares Next.js (`next({ dev })`) and calls `createApp(services, nextHandler)`, which returns the Express 5 app. Next.js runs inside Express as a custom server. There is no Next `proxy.ts` or `middleware.ts`.
 
 Middleware, in order:
 
@@ -90,9 +90,9 @@ Rules:
 - **`/api` is the only API.** No Next route handlers (`app/**/route.ts`) and no Server Actions, so every read and write passes the same middleware.
 - **Pages get data from `/api`** through the typed client in `app/api-client/`, which parses responses with the Zod schemas from T0.2. Server Components call it on the server and forward the session cookie. Pages never import services: Next bundles `app/` separately from the server, so an import would create a second database pool and second copies of the services.
 - **Errors are thrown, not sent.** Express 5 passes rejected promises from async handlers to the error handler. Routes throw domain errors and never build error responses themselves.
-- **Graceful shutdown** lives in `main.ts`: on `SIGTERM` or `SIGINT`, stop accepting connections, let in-flight requests finish, close Next and the database pool, then exit.
+- **Graceful shutdown** lives in `serverMain.ts`: on `SIGTERM` or `SIGINT`, stop accepting connections, let in-flight requests finish, close Next and the database pool, then exit.
 - **Testable without Next.** `createApp` takes its dependencies as arguments, so route tests build it with mocks and a dummy Next handler and call it with supertest.
-- **Commands.** `npm run dev` runs `tsx watch src/server/main.ts` with Next in dev mode (pages hot-reload). In production: `npm run build` (`next build`), then `npm start` (`tsx src/server/main.ts` with `NODE_ENV=production`).
+- **Commands.** `npm run dev` runs `tsx watch src/server/serverMain.ts` with Next in dev mode (pages hot-reload). In production: `npm run build` (`next build`), then `npm start` (`tsx src/server/main.ts` with `NODE_ENV=production`).
 
 # Data model
 

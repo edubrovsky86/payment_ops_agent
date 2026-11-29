@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { createLogger } from '../../logger'
 import { signSession } from '../../auth'
 import { NotFoundError } from '../../errors'
-import { createApp } from '../app'
+import { createApp } from '../createApp'
 
 import type { RequestHandler } from 'express'
 

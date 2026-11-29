@@ -7,8 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=.env src/server/main.ts",
-    "start": "NODE_ENV=production tsx --env-file-if-exists=.env src/server/main.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/server/serverMain.ts",
+    "start": "NODE_ENV=production tsx --env-file-if-exists=.env src/server/serverMain.ts",
     "build": "next build",
     "test": "vitest run --project unit",
     "test:integ": "vitest run --project integration",

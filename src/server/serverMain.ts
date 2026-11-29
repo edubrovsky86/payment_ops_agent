@@ -5,7 +5,7 @@ import next from 'next'
 import { loadEnv } from '../config/env'
 import { createDatabase, createPool } from '../db'
 import { createLogger } from '../logger'
-import { createApp } from './app'
+import { createApp } from './createApp'
 
 import type { RequestHandler } from 'express'
 

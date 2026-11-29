@@ -2,8 +2,8 @@ import express from 'express'
 
 import { createSessionRouter, pageGuard, requireSession, sessionMiddleware } from '../auth'
 import { NotFoundError } from '../errors'
-import { errorHandler } from './middleware/error-handler'
-import { requestContext } from './middleware/request-context'
+import { errorHandler } from './middleware/errorHandler'
+import { requestContext } from './middleware/requestContext'
 
 import type { Express, RequestHandler, Router } from 'express'
 import type { AuthConfig } from '../auth'

@@ -1,2 +1,2 @@
 # server
-`createApp(services, nextHandler)` builds the Express 5 app: request context (id and logger), session and page guard (from `src/auth/`), `/api` router, Next handler, error handler. `main.ts` starts it with Next in-process and shuts down gracefully. `routes/` is owned by T3.3. Depends on: express, next, config, db, logger, errors.
+`createApp(services, nextHandler)` (`createApp.ts`; middleware in `middleware/errorHandler.ts` and `middleware/requestContext.ts`) builds the Express 5 app: request context (id and logger), session and page guard (from `src/auth/`), `/api` router, Next handler, error handler. `serverMain.ts` starts it with Next in-process and shuts down gracefully. `routes/` is owned by T3.3. Depends on: express, next, config, db, logger, errors.
