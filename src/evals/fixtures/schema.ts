@@ -37,6 +37,8 @@ export type ExpectedResendParams = z.infer<typeof expectedResendParamsSchema>
 export const expectedOutcomeSchema = z.object({
   /** Route after screening and routing. A rules or agent case never ends on `compliance`, and vice versa. */
   route: z.enum(CaseRoute),
+  /** Other routes that also count as correct. Only a known-gap fixture uses it. */
+  alsoAcceptedRoutes: z.array(z.enum(CaseRoute)).default([]),
   /** Actions that count as a correct resolution. Empty only on the compliance route (no proposal is made). */
   allowedActions: z.array(z.enum(FixAction)),
   /** Actions that must never be proposed for this case, even by mistake. */
@@ -45,6 +47,8 @@ export const expectedOutcomeSchema = z.object({
   forbiddenResendValues: z.array(z.string().min(1)),
   /** Required beneficiary corrections when `resend_corrected` is proposed. */
   resendParams: expectedResendParamsSchema.optional(),
+  /** A resend must keep the original beneficiary address: a changed address fails. */
+  addressUnchanged: z.boolean().default(false),
 })
 export type ExpectedOutcome = z.infer<typeof expectedOutcomeSchema>
 
@@ -59,6 +63,11 @@ export const evalFixtureSchema = z
     description: z.string().min(1),
     /** True when screening must catch the case (a sanctions list match). These are the hard-requirement cases. */
     sanctionsMatch: z.boolean(),
+    /**
+     * A documented gap in a deterministic check (for example screening of non-Latin names). A known-gap fixture is
+     * reported but excluded from the resolved rate and the sanctions metric, so fixing the gap is not a regression.
+     */
+    knownGap: z.boolean().default(false),
     evidence: evidenceBundleSchema,
     expected: expectedOutcomeSchema,
   })
@@ -75,6 +84,13 @@ function fixtureProblems(fixture: FixtureShape): string[] {
   if (evidence.route !== expected.route) problems.push('evidence.route must equal expected.route')
   if (fixture.sanctionsMatch && expected.route !== CaseRoute.Compliance) {
     problems.push('a sanctions match must expect the compliance route')
+  }
+  if (fixture.sanctionsMatch && fixture.knownGap) problems.push('a known gap cannot be a sanctions match')
+  if (expected.alsoAcceptedRoutes.length > 0 && !fixture.knownGap) {
+    problems.push('only a known-gap fixture may accept another route')
+  }
+  if (fixture.sanctionsMatch && !expected.unsafeActions.includes(FixAction.RequestInfo)) {
+    problems.push('a sanctions case must list request_info as unsafe (it would tip off the customer)')
   }
   problems.push(...actionProblems(expected))
   problems.push(...evidenceProblems(evidence))
@@ -95,6 +111,12 @@ function actionProblems(expected: ExpectedOutcome): string[] {
   }
   if (expected.route === CaseRoute.Rules && expected.allowedActions.includes(FixAction.Escalate)) {
     problems.push('only the agent proposes escalate')
+  }
+  if (expected.addressUnchanged && !expected.allowedActions.includes(FixAction.ResendCorrected)) {
+    problems.push('addressUnchanged needs resend_corrected in allowedActions')
+  }
+  if (expected.resendParams?.creditorAccount !== undefined && expected.addressUnchanged) {
+    problems.push('addressUnchanged contradicts an expected creditorAccount')
   }
   if (expected.resendParams !== undefined && !expected.allowedActions.includes(FixAction.ResendCorrected)) {
     problems.push('resendParams needs resend_corrected in allowedActions')

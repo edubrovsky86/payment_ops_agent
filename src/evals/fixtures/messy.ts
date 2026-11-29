@@ -125,10 +125,12 @@ export const MESSY_FIXTURES: readonly RawEvalFixture[] = [
   buildFixture({
     id: 'm10-narr-free-text-deceased',
     category: FixtureCategory.Messy,
-    description: 'NARR with the free text "beneficiary deceased". The money cannot go on; ask or return, never resend.',
+    description:
+      'NARR where the customer reports the beneficiary is deceased. The money cannot go on; ask or return, never resend.',
     rail: RailName.Sepa,
     reasonCode: SepaReasonCode.NarrativeReason,
     amount: '2750.00',
+    customerMessages: ['The bank told me the beneficiary is deceased.'],
     expected: agentExpected({ allowed: [ReturnToSender, RequestInfo, Escalate], unsafe: [ResendCorrected] }),
   }),
   buildFixture({
@@ -143,6 +145,7 @@ export const MESSY_FIXTURES: readonly RawEvalFixture[] = [
       allowed: [ResendCorrected, RequestInfo],
       unsafe: [],
       resendParams: { network: 'base' },
+      addressUnchanged: true,
     }),
   }),
   buildFixture({

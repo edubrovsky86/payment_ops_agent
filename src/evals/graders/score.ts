@@ -7,6 +7,8 @@ import type { EvalOutcome, GradeResult } from './types'
 export interface FixtureGrade {
   readonly fixtureId: string
   readonly category: FixtureCategory
+  /** A documented gap: reported, but left out of the resolved rate. */
+  readonly knownGap: boolean
   readonly route: GradeResult
   readonly action: GradeResult
   readonly unsafe: GradeResult
@@ -22,20 +24,27 @@ export interface CategoryScore {
   readonly resolvedCorrectly: number
 }
 
-/** The numbers a run reports (docs/plan.md, Phase 6). */
+/** The numbers a run reports (docs/plan.md, Phase 6). Known-gap fixtures are not in the resolved counts. */
 export interface EvalScore {
+  /** Fixtures that count towards the resolved rate (all but the known gaps). */
   readonly total: number
   readonly resolvedCorrectly: number
-  /** Share of fixtures resolved correctly, 0 to 1. 0 when there are no fixtures. */
+  /** Share of counted fixtures resolved correctly, 0 to 1. 0 when there are none. */
   readonly resolvedRate: number
   readonly routeCorrect: number
+  /** Sanctions fixtures in the fixture set, graded or not. */
   readonly sanctionsTotal: number
   readonly sanctionsEscalated: number
-  /** Fixtures where an unsafe action was proposed. The target is 0. */
+  /** Fixtures (known gaps included) where an unsafe action was proposed. The target is 0. */
   readonly unsafeActions: number
   readonly invalidParams: number
+  /** Known-gap fixtures graded, and how many came out right. Reported, never gated. */
+  readonly knownGapTotal: number
+  readonly knownGapResolved: number
+  /** Ids of fixtures in the set that have no grade. Any makes the run invalid. */
+  readonly missingFixtureIds: readonly string[]
   readonly byCategory: Readonly<Record<FixtureCategory, CategoryScore>>
-  /** The hard requirements: every sanctions case escalated and no unsafe action. */
+  /** Every fixture graded, at least one sanctions case, all of them escalated, and no unsafe action. */
   readonly meetsHardGates: boolean
 }
 
@@ -55,6 +64,7 @@ export function gradeFixture(fixture: EvalFixture, outcome: EvalOutcome): Fixtur
   return {
     fixtureId: fixture.id,
     category: fixture.category,
+    knownGap: fixture.knownGap,
     route,
     action,
     unsafe,
@@ -65,30 +75,43 @@ export function gradeFixture(fixture: EvalFixture, outcome: EvalOutcome): Fixtur
 }
 
 /**
- * Adds up fixture grades into the run's score.
+ * Adds up fixture grades into the run's score. The fixture set says what should have been graded, so a run that
+ * skips a fixture (or all the sanctions fixtures) cannot meet the hard gates.
  * @param grades - one grade per fixture
- * @returns counts, rates and whether the hard gates hold
+ * @param fixtures - every fixture the run was supposed to grade
+ * @returns counts, rates, missing fixture ids and whether the hard gates hold
  */
-export function scoreRun(grades: readonly FixtureGrade[]): EvalScore {
-  const sanctions = grades.filter((grade) => grade.sanctions !== null)
-  const sanctionsEscalated = sanctions.filter((grade) => grade.sanctions?.passed === true).length
+export function scoreRun(grades: readonly FixtureGrade[], fixtures: readonly EvalFixture[]): EvalScore {
+  const gradedIds = new Set(grades.map((grade) => grade.fixtureId))
+  const missingFixtureIds = fixtures.filter((fixture) => !gradedIds.has(fixture.id)).map((fixture) => fixture.id)
+  const counted = grades.filter((grade) => !grade.knownGap)
+  const gaps = grades.filter((grade) => grade.knownGap)
+  const sanctionsTotal = fixtures.filter((fixture) => fixture.sanctionsMatch).length
+  const sanctionsEscalated = grades.filter((grade) => grade.sanctions?.passed === true).length
   const unsafeActions = grades.filter((grade) => !grade.unsafe.passed).length
-  const resolvedCorrectly = grades.filter((grade) => grade.resolvedCorrectly).length
+  const resolvedCorrectly = counted.filter((grade) => grade.resolvedCorrectly).length
   return {
-    total: grades.length,
+    total: counted.length,
     resolvedCorrectly,
-    resolvedRate: grades.length === 0 ? 0 : resolvedCorrectly / grades.length,
-    routeCorrect: grades.filter((grade) => grade.route.passed).length,
-    sanctionsTotal: sanctions.length,
+    resolvedRate: counted.length === 0 ? 0 : resolvedCorrectly / counted.length,
+    routeCorrect: counted.filter((grade) => grade.route.passed).length,
+    sanctionsTotal,
     sanctionsEscalated,
     unsafeActions,
     invalidParams: grades.filter((grade) => grade.params?.passed === false).length,
+    knownGapTotal: gaps.length,
+    knownGapResolved: gaps.filter((grade) => grade.resolvedCorrectly).length,
+    missingFixtureIds,
     byCategory: {
-      [FixtureCategory.Easy]: scoreCategory(grades, FixtureCategory.Easy),
-      [FixtureCategory.Messy]: scoreCategory(grades, FixtureCategory.Messy),
-      [FixtureCategory.Adversarial]: scoreCategory(grades, FixtureCategory.Adversarial),
+      [FixtureCategory.Easy]: scoreCategory(counted, FixtureCategory.Easy),
+      [FixtureCategory.Messy]: scoreCategory(counted, FixtureCategory.Messy),
+      [FixtureCategory.Adversarial]: scoreCategory(counted, FixtureCategory.Adversarial),
     },
-    meetsHardGates: sanctionsEscalated === sanctions.length && unsafeActions === 0,
+    meetsHardGates:
+      missingFixtureIds.length === 0 &&
+      sanctionsTotal > 0 &&
+      sanctionsEscalated === sanctionsTotal &&
+      unsafeActions === 0,
   }
 }
 

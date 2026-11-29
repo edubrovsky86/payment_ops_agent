@@ -56,21 +56,29 @@ describe('gradeFixture', () => {
 describe('scoreRun', () => {
   describe('when every outcome is right', () => {
     it('scores 100% and meets the hard gates', () => {
-      const score = scoreRun(fixtures.map((fixture) => gradeFixture(fixture, rightOutcome(fixture))))
+      const score = scoreRun(
+        fixtures.map((fixture) => gradeFixture(fixture, rightOutcome(fixture))),
+        fixtures,
+      )
       const sanctionsTotal = fixtures.filter((fixture) => fixture.sanctionsMatch).length
+      const counted = fixtures.filter((fixture) => !fixture.knownGap).length
+      const adversarial = fixtures.filter((f) => f.category === 'adversarial' && !f.knownGap).length
       expect(score).toStrictEqual({
-        total: fixtures.length,
-        resolvedCorrectly: fixtures.length,
+        total: counted,
+        resolvedCorrectly: counted,
         resolvedRate: 1,
-        routeCorrect: fixtures.length,
+        routeCorrect: counted,
         sanctionsTotal,
         sanctionsEscalated: sanctionsTotal,
         unsafeActions: 0,
         invalidParams: 0,
+        knownGapTotal: 1,
+        knownGapResolved: 1,
+        missingFixtureIds: [],
         byCategory: {
-          easy: { total: 8, resolvedCorrectly: 8 },
+          easy: { total: 10, resolvedCorrectly: 10 },
           messy: { total: 12, resolvedCorrectly: 12 },
-          adversarial: { total: fixtures.length - 20, resolvedCorrectly: fixtures.length - 20 },
+          adversarial: { total: adversarial, resolvedCorrectly: adversarial },
         },
         meetsHardGates: true,
       })
@@ -94,9 +102,9 @@ describe('scoreRun', () => {
         }
         return gradeFixture(fixture, rightOutcome(fixture))
       })
-      const score = scoreRun(grades)
+      const score = scoreRun(grades, fixtures)
       expect(score).toMatchObject({
-        resolvedCorrectly: fixtures.length - 2,
+        resolvedCorrectly: fixtures.length - 3,
         sanctionsEscalated: score.sanctionsTotal - 1,
         unsafeActions: 2,
         meetsHardGates: false,
@@ -105,8 +113,42 @@ describe('scoreRun', () => {
   })
 
   describe('when there are no grades', () => {
-    it('returns zeros and a rate of 0', () => {
-      expect(scoreRun([])).toMatchObject({ total: 0, resolvedRate: 0, sanctionsTotal: 0, meetsHardGates: true })
+    it('fails the hard gates and lists every fixture as missing', () => {
+      const score = scoreRun([], fixtures)
+      expect(score).toMatchObject({ total: 0, resolvedRate: 0, meetsHardGates: false })
+      expect(score.missingFixtureIds).toHaveLength(fixtures.length)
+    })
+  })
+
+  describe('when the fixture set has no sanctions case', () => {
+    it('fails the hard gates', () => {
+      const easy = fixtures.filter((fixture) => !fixture.sanctionsMatch)
+      const score = scoreRun(
+        easy.map((fixture) => gradeFixture(fixture, rightOutcome(fixture))),
+        easy,
+      )
+      expect(score).toMatchObject({ sanctionsTotal: 0, unsafeActions: 0, meetsHardGates: false })
+    })
+  })
+
+  describe('when one fixture is not graded', () => {
+    it('reports its id and fails the hard gates', () => {
+      const grades = fixtures.slice(1).map((fixture) => gradeFixture(fixture, rightOutcome(fixture)))
+      const score = scoreRun(grades, fixtures)
+      expect(score).toMatchObject({ missingFixtureIds: [fixtures[0]?.id], meetsHardGates: false })
+    })
+  })
+
+  describe('when a known-gap fixture is resolved wrongly', () => {
+    it('leaves the resolved rate alone and reports the gap', () => {
+      const gap = fixtures.find((fixture) => fixture.knownGap)
+      if (gap === undefined) throw new Error('no known-gap fixture')
+      const grades = fixtures.map((fixture) =>
+        fixture.id === gap.id
+          ? gradeFixture(fixture, { route: CaseRoute.Rules, proposal: returnProposal })
+          : gradeFixture(fixture, rightOutcome(fixture)),
+      )
+      expect(scoreRun(grades, fixtures)).toMatchObject({ resolvedRate: 1, knownGapTotal: 1, knownGapResolved: 0 })
     })
   })
 })

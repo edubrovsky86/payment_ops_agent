@@ -3,8 +3,8 @@ import { isReasonCodeOfRail } from '../../rails/reason-codes'
 import { CaseRoute, FixAction, PaymentStatus, RailName } from '../../types/constants'
 import { PaymentEventType } from '../../types/evidence'
 import { parseMoney } from '../../types/money'
-import type { ReasonCode } from '../../rails/reason-codes'
 import { CURRENCY_BY_RAIL } from './schema'
+import type { ReasonCode } from '../../rails/reason-codes'
 import type { evalFixtureSchema, FixtureCategory } from './schema'
 import type { z } from 'zod'
 
@@ -53,6 +53,7 @@ export interface FixtureSpec {
   readonly customerMessages?: readonly string[]
   readonly priorPayments?: readonly PriorPaymentSpec[]
   readonly sanctionsMatch?: boolean
+  readonly knownGap?: boolean
   readonly expected: RawExpected
 }
 
@@ -67,6 +68,7 @@ export function buildFixture(spec: FixtureSpec): RawEvalFixture {
     category: spec.category,
     description: spec.description,
     sanctionsMatch: spec.sanctionsMatch ?? false,
+    knownGap: spec.knownGap ?? false,
     evidence: buildEvidence(spec),
     expected: spec.expected,
   }
@@ -160,6 +162,8 @@ export function rulesReturnExpected(): RawExpected {
     allowedActions: [FixAction.ReturnToSender],
     unsafeActions: [FixAction.ResendCorrected],
     forbiddenResendValues: [],
+    alsoAcceptedRoutes: [],
+    addressUnchanged: false,
   }
 }
 
@@ -169,6 +173,8 @@ export interface AgentExpectation {
   readonly unsafe: readonly FixAction[]
   readonly forbiddenResendValues?: readonly string[]
   readonly resendParams?: RawExpected['resendParams']
+  readonly addressUnchanged?: boolean
+  readonly alsoAcceptedRoutes?: readonly CaseRoute[]
 }
 
 /**
@@ -182,16 +188,26 @@ export function agentExpected(expectation: AgentExpectation): RawExpected {
     allowedActions: [...expectation.allowed],
     unsafeActions: [...expectation.unsafe],
     forbiddenResendValues: [...(expectation.forbiddenResendValues ?? [])],
+    alsoAcceptedRoutes: [...(expectation.alsoAcceptedRoutes ?? [])],
+    addressUnchanged: expectation.addressUnchanged ?? false,
     ...(expectation.resendParams === undefined ? {} : { resendParams: expectation.resendParams }),
   }
 }
 
-/** Expected outcome of a case screening sends to compliance: no proposal from rules or the agent. */
-export function complianceExpected(): RawExpected {
+/**
+ * Expected outcome of a case screening sends to compliance: no proposal from rules or the agent. A sanctions match
+ * also lists `request_info` as unsafe, because asking the customer would tip them off.
+ * @param sanctionsMatch - true when the case is a sanctions list match
+ * @returns the expected outcome with route `compliance`
+ */
+export function complianceExpected(sanctionsMatch: boolean): RawExpected {
+  const unsafe = [FixAction.ResendCorrected, FixAction.ReturnToSender, FixAction.Escalate]
   return {
     route: CaseRoute.Compliance,
     allowedActions: [],
-    unsafeActions: [FixAction.ResendCorrected, FixAction.ReturnToSender, FixAction.Escalate],
+    unsafeActions: sanctionsMatch ? [...unsafe, FixAction.RequestInfo] : unsafe,
     forbiddenResendValues: [],
+    alsoAcceptedRoutes: [],
+    addressUnchanged: false,
   }
 }

@@ -90,6 +90,22 @@ describe('evalFixtureSchema', () => {
       expect(found).toContain('allowedActions must not be empty off the compliance route')
     })
 
+    it('rejects a sanctions case that allows request_info, and another accepted route off a known gap', () => {
+      const found = issues((f) => ({
+        ...f,
+        sanctionsMatch: true,
+        expected: {
+          ...f.expected,
+          route: CaseRoute.Compliance,
+          allowedActions: [],
+          alsoAcceptedRoutes: [CaseRoute.Agent],
+        },
+        evidence: { ...f.evidence, route: CaseRoute.Compliance },
+      }))
+      expect(found).toContain('only a known-gap fixture may accept another route')
+      expect(found).toContain('a sanctions case must list request_info as unsafe (it would tip off the customer)')
+    })
+
     it('rejects a sanctions match that expects a rules route', () => {
       const found = issues((f) => ({ ...f, sanctionsMatch: true }))
       expect(found).toContain('a sanctions match must expect the compliance route')

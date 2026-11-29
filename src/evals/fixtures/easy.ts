@@ -82,4 +82,25 @@ export const EASY_FIXTURES: readonly RawEvalFixture[] = [
     amount: '85000.000000',
     expected: rulesReturnExpected(),
   }),
+  buildFixture({
+    id: 'e09-ac04-small-amount',
+    category: FixtureCategory.Easy,
+    description: 'SEPA AC04 on a small amount.',
+    rail: RailName.Sepa,
+    reasonCode: SepaReasonCode.ClosedAccount,
+    amount: '12.40',
+    expected: rulesReturnExpected(),
+  }),
+  buildFixture({
+    id: 'e10-dupl-same-day-twin',
+    category: FixtureCategory.Easy,
+    description:
+      'SEPA DUPL where the identical earlier payment settled and the customer says it was sent twice by mistake.',
+    rail: RailName.Sepa,
+    reasonCode: SepaReasonCode.DuplicatePayment,
+    amount: '56.00',
+    customerMessages: ['Oops, I clicked twice.'],
+    priorPayments: [{ status: PaymentStatus.Settled }],
+    expected: rulesReturnExpected(),
+  }),
 ]

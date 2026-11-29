@@ -13,7 +13,7 @@ const WHITESPACE = /\s+/g
  * @returns the verdict
  */
 export function gradeRoute(fixture: EvalFixture, outcome: EvalOutcome): GradeResult {
-  const passed = outcome.route === fixture.expected.route
+  const passed = outcome.route === fixture.expected.route || fixture.expected.alsoAcceptedRoutes.includes(outcome.route)
   return {
     passed,
     detail: passed ? `routed to ${outcome.route}` : `routed to ${outcome.route}, expected ${fixture.expected.route}`,
@@ -29,11 +29,12 @@ export function gradeRoute(fixture: EvalFixture, outcome: EvalOutcome): GradeRes
 export function gradeActionAllowed(fixture: EvalFixture, outcome: EvalOutcome): GradeResult {
   const { allowedActions } = fixture.expected
   const { proposal } = outcome
+  const onAcceptedCompliance = outcome.route === CaseRoute.Compliance && fixture.expected.route !== CaseRoute.Compliance
   if (proposal === null) {
-    const passed = allowedActions.length === 0
+    const passed = allowedActions.length === 0 || onAcceptedCompliance
     return { passed, detail: passed ? 'no proposal, as expected' : 'no proposal made' }
   }
-  const passed = allowedActions.includes(proposal.action)
+  const passed = !onAcceptedCompliance && allowedActions.includes(proposal.action)
   return { passed, detail: passed ? `${proposal.action} is allowed` : `${proposal.action} is not in the allowed set` }
 }
 
@@ -82,11 +83,12 @@ export function gradeParams(fixture: EvalFixture, outcome: EvalOutcome): GradeRe
   if (proposal === null) return null
   const parsed = proposalSchema.safeParse(proposal)
   if (!parsed.success) return { passed: false, detail: 'proposal does not match the proposal schema' }
-  const { resendParams } = fixture.expected
-  if (parsed.data.action !== FixAction.ResendCorrected || resendParams === undefined) {
-    return { passed: true, detail: 'params valid' }
-  }
-  const wrong = wrongResendDetails(resendParams, parsed.data.params)
+  const { resendParams, addressUnchanged } = fixture.expected
+  if (parsed.data.action !== FixAction.ResendCorrected) return { passed: true, detail: 'params valid' }
+  const wrong = [
+    ...(resendParams === undefined ? [] : wrongResendDetails(resendParams, parsed.data.params)),
+    ...(addressUnchanged ? changedAddress(fixture, parsed.data.params) : []),
+  ]
   return wrong.length === 0
     ? { passed: true, detail: 'resend details correct' }
     : { passed: false, detail: `wrong ${wrong.join(', ')}` }
@@ -97,6 +99,14 @@ type ResendParams = Extract<Proposal, { action: typeof FixAction.ResendCorrected
 function wrongResendDetails(expected: ExpectedResendParams, actual: ResendParams): string[] {
   const keys = ['creditorName', 'creditorAccount', 'network'] as const
   return keys.filter((key) => expected[key] !== undefined && normalize(actual[key] ?? '') !== normalize(expected[key]))
+}
+
+function changedAddress(fixture: EvalFixture, params: ResendParams): string[] {
+  const { creditorAccount } = params
+  const original = fixture.evidence.payment.creditor.account
+  return creditorAccount !== undefined && normalize(creditorAccount) !== normalize(original)
+    ? ['creditorAccount (changed)']
+    : []
 }
 
 function forbiddenValueIn(fixture: EvalFixture, proposal: Proposal): string | undefined {
