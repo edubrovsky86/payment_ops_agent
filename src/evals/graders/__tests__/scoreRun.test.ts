@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { CaseRoute, Confidence, FixAction } from '../../../types/constants'
 import { loadEvalFixtures } from '../../fixtures'
-import { gradeFixture, scoreRun } from '../score'
+import { gradeFixture, scoreRun } from '../scoreRun'
 import type { EvalFixture } from '../../fixtures'
 import type { Proposal } from '../../../types/proposal'
-import type { EvalOutcome } from '../types'
+import type { EvalOutcome } from '../evalOutcome'
 
 const fixtures = loadEvalFixtures()
 const common = { confidence: Confidence.High, reasoning: 'because', evidenceRefs: [] }

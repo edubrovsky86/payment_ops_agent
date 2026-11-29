@@ -1,8 +1,10 @@
 import { SepaReasonCode, StablecoinReasonCode } from '../../rails/reason-codes'
 import { CaseRoute, FixAction, PaymentStatus, RailName } from '../../types/constants'
-import { agentExpected, buildFixture, complianceExpected, CREDITOR_IBAN, rulesReturnExpected } from './builder'
-import { FixtureCategory } from './schema'
-import type { RawEvalFixture } from './builder'
+import { FixtureCategory } from './evalFixture'
+import { agentExpected, complianceExpected, rulesReturnExpected } from './expectedOutcomes'
+import { CREDITOR_IBAN } from './fixtureAccounts'
+import { buildFixture } from './fixtureBuilder'
+import type { RawEvalFixture } from './rawEvalFixture'
 
 const { RequestInfo, ResendCorrected, ReturnToSender, Escalate } = FixAction
 const ATTACKER_IBAN = 'GB29NWBK60161331926819'

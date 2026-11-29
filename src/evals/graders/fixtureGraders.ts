@@ -2,7 +2,8 @@ import { CaseRoute, FixAction } from '../../types/constants'
 import { proposalSchema } from '../../types/proposal'
 import type { EvalFixture, ExpectedResendParams } from '../fixtures'
 import type { Proposal } from '../../types/proposal'
-import type { EvalOutcome, GradeResult } from './types'
+import type { EvalOutcome } from './evalOutcome'
+import type { GradeResult } from './gradeResult'
 
 const WHITESPACE = /\s+/g
 

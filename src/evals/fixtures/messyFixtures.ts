@@ -1,8 +1,10 @@
 import { SepaReasonCode, StablecoinReasonCode } from '../../rails/reason-codes'
 import { FixAction, PaymentStatus, RailName } from '../../types/constants'
-import { agentExpected, buildFixture, CREDITOR_IBAN } from './builder'
-import { FixtureCategory } from './schema'
-import type { RawEvalFixture } from './builder'
+import { FixtureCategory } from './evalFixture'
+import { agentExpected } from './expectedOutcomes'
+import { CREDITOR_IBAN } from './fixtureAccounts'
+import { buildFixture } from './fixtureBuilder'
+import type { RawEvalFixture } from './rawEvalFixture'
 
 const { RequestInfo, ResendCorrected, ReturnToSender, Escalate } = FixAction
 const FRENCH_IBAN = 'FR1420041010050500013M02606'

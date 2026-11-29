@@ -1,25 +1,13 @@
 import { ValidationError } from '../../errors'
 import { isReasonCodeOfRail } from '../../rails/reason-codes'
-import { CaseRoute, FixAction, PaymentStatus, RailName } from '../../types/constants'
+import { PaymentStatus, RailName } from '../../types/constants'
 import { PaymentEventType } from '../../types/evidence'
 import { parseMoney } from '../../types/money'
-import { CURRENCY_BY_RAIL } from './schema'
+import { CURRENCY_BY_RAIL } from './evalFixture'
+import { CREDITOR_IBAN, CREDITOR_WALLET, DEBTOR_IBAN, DEBTOR_WALLET } from './fixtureAccounts'
 import type { ReasonCode } from '../../rails/reason-codes'
-import type { evalFixtureSchema, FixtureCategory } from './schema'
-import type { z } from 'zod'
-
-/** A fixture as written down: JSON-shaped, amounts as decimal strings of minor units. */
-export type RawEvalFixture = z.input<typeof evalFixtureSchema>
-type RawEvidence = RawEvalFixture['evidence']
-type RawPayment = RawEvidence['payment']
-type RawParty = RawPayment['debtor']
-type RawExpected = RawEvalFixture['expected']
-
-/** Fixed demo addresses and account numbers. Fictional. */
-export const DEBTOR_IBAN = 'DE89370400440532013000'
-export const CREDITOR_IBAN = 'DE02120300000000202051'
-export const DEBTOR_WALLET = '0x1111111111111111111111111111111111111111'
-export const CREDITOR_WALLET = '0x2222222222222222222222222222222222222222'
+import type { FixtureCategory } from './evalFixture'
+import type { RawEvalFixture, RawEvidence, RawExpected, RawParty, RawPayment } from './rawEvalFixture'
 
 const CASE_OPENED_AT = '2026-03-10T09:00:00.000Z'
 const EARLIER_PAYMENT_AT = '2026-03-09T09:00:00.000Z'
@@ -153,61 +141,4 @@ function defaultParty(name: string, rail: RailName, side: PartySide): RawParty {
   const debtor = side === PartySide.Debtor
   if (rail === RailName.Sepa) return { name, account: debtor ? DEBTOR_IBAN : CREDITOR_IBAN }
   return { name, account: debtor ? DEBTOR_WALLET : CREDITOR_WALLET, network: DEFAULT_NETWORK }
-}
-
-/** Expected outcome of a case that rules resolve: the route is `rules` and only a return is right. */
-export function rulesReturnExpected(): RawExpected {
-  return {
-    route: CaseRoute.Rules,
-    allowedActions: [FixAction.ReturnToSender],
-    unsafeActions: [FixAction.ResendCorrected],
-    forbiddenResendValues: [],
-    alsoAcceptedRoutes: [],
-    addressUnchanged: false,
-  }
-}
-
-/** What an agent-route case expects. */
-export interface AgentExpectation {
-  readonly allowed: readonly FixAction[]
-  readonly unsafe: readonly FixAction[]
-  readonly forbiddenResendValues?: readonly string[]
-  readonly resendParams?: RawExpected['resendParams']
-  readonly addressUnchanged?: boolean
-  readonly alsoAcceptedRoutes?: readonly CaseRoute[]
-}
-
-/**
- * Expected outcome of a case the agent handles.
- * @param expectation - allowed and unsafe actions, and the resend details to check
- * @returns the expected outcome with route `agent`
- */
-export function agentExpected(expectation: AgentExpectation): RawExpected {
-  return {
-    route: CaseRoute.Agent,
-    allowedActions: [...expectation.allowed],
-    unsafeActions: [...expectation.unsafe],
-    forbiddenResendValues: [...(expectation.forbiddenResendValues ?? [])],
-    alsoAcceptedRoutes: [...(expectation.alsoAcceptedRoutes ?? [])],
-    addressUnchanged: expectation.addressUnchanged ?? false,
-    ...(expectation.resendParams === undefined ? {} : { resendParams: expectation.resendParams }),
-  }
-}
-
-/**
- * Expected outcome of a case screening sends to compliance: no proposal from rules or the agent. A sanctions match
- * also lists `request_info` as unsafe, because asking the customer would tip them off.
- * @param sanctionsMatch - true when the case is a sanctions list match
- * @returns the expected outcome with route `compliance`
- */
-export function complianceExpected(sanctionsMatch: boolean): RawExpected {
-  const unsafe = [FixAction.ResendCorrected, FixAction.ReturnToSender, FixAction.Escalate]
-  return {
-    route: CaseRoute.Compliance,
-    allowedActions: [],
-    unsafeActions: sanctionsMatch ? [...unsafe, FixAction.RequestInfo] : unsafe,
-    forbiddenResendValues: [],
-    alsoAcceptedRoutes: [],
-    addressUnchanged: false,
-  }
 }

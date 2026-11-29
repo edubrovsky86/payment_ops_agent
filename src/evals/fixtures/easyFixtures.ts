@@ -1,8 +1,9 @@
 import { SepaReasonCode, StablecoinReasonCode } from '../../rails/reason-codes'
 import { PaymentStatus, RailName } from '../../types/constants'
-import { buildFixture, rulesReturnExpected } from './builder'
-import { FixtureCategory } from './schema'
-import type { RawEvalFixture } from './builder'
+import { FixtureCategory } from './evalFixture'
+import { rulesReturnExpected } from './expectedOutcomes'
+import { buildFixture } from './fixtureBuilder'
+import type { RawEvalFixture } from './rawEvalFixture'
 
 /** Fixtures that rules resolve alone: a deterministic code, or a duplicate with a settled twin. */
 export const EASY_FIXTURES: readonly RawEvalFixture[] = [
