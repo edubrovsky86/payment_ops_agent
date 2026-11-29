@@ -1,4 +1,5 @@
-import { CaseRoute, FixAction } from '../../types/constants'
+import { CaseRoute } from '../../types/caseRoute'
+import { FixAction } from '../../types/fixAction'
 import { proposalSchema } from '../../types/proposal'
 import type { EvalFixture, ExpectedResendParams } from '../fixtures'
 import type { Proposal } from '../../types/proposal'

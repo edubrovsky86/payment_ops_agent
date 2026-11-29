@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { CaseRoute, Confidence, FixAction } from '../../../types/constants'
+import { CaseRoute } from '../../../types/caseRoute'
+import { Confidence } from '../../../types/confidence'
+import { FixAction } from '../../../types/fixAction'
 import { loadEvalFixtures } from '../../fixtures'
 import { gradeFixture, scoreRun } from '../scoreRun'
 import type { EvalFixture } from '../../fixtures'

@@ -2,11 +2,11 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
 import { SAMPLE_SANCTIONS_LIST } from '../../screening'
-import { REASON_CODES_BY_RAIL, reasonCodeSchema } from '../../rails/reason-codes'
+import { REASON_CODES_BY_RAIL, reasonCodeSchema } from '../../rails/reasonCodes'
 import { CaseRoute, evidenceBundleSchema, proposalSchema } from '../../types'
 import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY, decideRoute, evaluateRules } from '../evaluateRules'
 import { RouteReason } from '../rulesOutcome'
-import type { ReasonCode } from '../../rails/reason-codes'
+import type { ReasonCode } from '../../rails/reasonCodes'
 import type { EvidenceBundle } from '../../types'
 import type { RulesOutcome } from '../rulesOutcome'
 

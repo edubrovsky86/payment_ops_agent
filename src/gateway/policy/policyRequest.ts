@@ -1,5 +1,8 @@
-import type { CaseRoute, FixAction, ProposalSource, Role } from '../../types/constants'
-import type { EvidenceBundle } from '../../types/evidence'
+import type { CaseRoute } from '../../types/caseRoute'
+import type { FixAction } from '../../types/fixAction'
+import type { ProposalSource } from '../../types/proposalSource'
+import type { Role } from '../../types/role'
+import type { EvidenceBundle } from '../../types/evidenceBundle'
 import type { Proposal } from '../../types/proposal'
 
 /** Who or what made a proposal or an approval. */

@@ -1,8 +1,8 @@
 import type { Message, MessageCreateParamsNonStreaming } from '@anthropic-ai/sdk/resources/messages'
 import { describe, expect, it } from 'vitest'
 
-import { LlmRole, LlmStopReason } from '../../types'
-import type { LlmRequest } from '../../types'
+import { LlmRole, LlmStopReason } from '../../llmClient'
+import type { LlmRequest } from '../../llmClient'
 import { AnthropicLlmClient } from '../anthropicLlmClient'
 import { LlmResponseError } from '../llmErrors'
 

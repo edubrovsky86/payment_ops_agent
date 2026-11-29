@@ -1,8 +1,8 @@
 import { ValidationError } from '../../errors'
-import { StablecoinReasonCode } from '../reason-codes'
+import { StablecoinReasonCode } from '../reasonCodes'
 import { EVM_ADDRESS_PATTERN, STABLECOIN_CURRENCY, StablecoinNetwork } from './stablecoinNetwork'
 
-import type { RailInstruction } from '../types'
+import type { RailInstruction } from '../rail'
 import type { StablecoinScenario } from './stablecoinScenario'
 
 /** What the chain does with a payment. */

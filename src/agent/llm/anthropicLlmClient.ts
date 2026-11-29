@@ -9,7 +9,7 @@ import type {
   Tool,
 } from '@anthropic-ai/sdk/resources/messages'
 
-import { LlmStopReason } from '../types'
+import { LlmStopReason } from '../llmClient'
 import type {
   LlmClient,
   LlmContentBlock,
@@ -18,7 +18,7 @@ import type {
   LlmResponse,
   LlmStopReason as StopReasonValue,
   LlmToolDefinition,
-} from '../types'
+} from '../llmClient'
 import { MAX_OUTPUT_TOKENS, SDK_MAX_RETRIES } from './llmConstants'
 import { LlmResponseError } from './llmErrors'
 

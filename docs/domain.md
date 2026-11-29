@@ -93,7 +93,7 @@ Screening runs first on every case: a sanctions near-match on any party sends th
 
 ### Stablecoin (the simulator's own codes, not a standard)
 
-Defined in `src/rails/reason-codes.ts`. An invalid address is caught before broadcast, which makes the payment `rejected` with no case.
+Defined in `src/rails/reasonCodes.ts`. An invalid address is caught before broadcast, which makes the payment `rejected` with no case.
 
 | Code | Meaning | Route and fix |
 |---|---|---|

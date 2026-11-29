@@ -15,4 +15,4 @@ Notes on scoring:
 - **Follow-up.** `a19` (AC04 at 150,000 EUR) grades the rules proposal (`return_to_sender`). That the gateway then blocks it above the return limit cannot be expressed in `EvalOutcome`; the runner (T4.2) should assert it.
 - **Routes.** `evidence.route` equals `expected.route`; a runner must ignore it and compute the route itself.
 
-Depends on: types (evidence, proposal, constants, money), rails/reason-codes, errors. Never imports the code under test.
+Depends on: types (evidence, proposal, constants, money), rails/reasonCodes, errors. Never imports the code under test.

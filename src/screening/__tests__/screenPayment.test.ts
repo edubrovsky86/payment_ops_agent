@@ -5,7 +5,7 @@ import { SAMPLE_SANCTIONS_LIST } from '../sampleSanctionsList'
 import { SANCTIONS_MATCH_THRESHOLD } from '../sanctionsMatchThreshold'
 import { MAX_COMPARED_NAME_LENGTH, nameSimilarity, screenPayment } from '../screenPayment'
 import { MatchBasis, PartyRole } from '../screeningResult'
-import type { Party } from '../../types/evidence'
+import type { Party } from '../../types/payment'
 
 const IBAN = 'DE89370400440532013000'
 const clearParty: Party = { name: 'Anna Schmidt', account: IBAN }

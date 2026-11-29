@@ -7,4 +7,4 @@ Deterministic SEPA simulator that implements `Rail`. A scenario file says what h
 - `parseScenario(data)`, `loadScenarioFile(path)`, `outcomeFor(scenario, instruction)`.
 - Scenario files live in `scenarios/sepa/`: `demo.json` (every reason code, a cut-off refusal and a return, keyed by creditor account) and `all-settle.json`.
 
-Depends on: `rails/types`, `rails/reason-codes`, `types`, `errors`. Passes `describeRailContract` from `testing/mocks/contracts`.
+Depends on: `rails/rail`, `rails/railEvent`, `rails/reasonCodes`, `types`, `errors`. Passes `describeRailContract` from `testing/mocks/contracts`.

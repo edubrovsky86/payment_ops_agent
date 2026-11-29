@@ -2,14 +2,15 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { paymentIdSchema } from '../../../types/ids'
+import { paymentIdSchema } from '../../../types/entityIds'
 import { Currency, toMinorUnits } from '../../../types/money'
-import { MockClock } from '../../../testing/mocks/mock-clock'
-import { describeRailContract } from '../../../testing/mocks/contracts/rail-contract'
-import type { RailContractFixture } from '../../../testing/mocks/contracts/rail-contract'
-import { SepaReasonCode } from '../../reason-codes'
-import { RefusalReason } from '../../types'
-import type { RailEvent, RailInstruction } from '../../types'
+import { MockClock } from '../../../testing/mocks/mockClock'
+import { describeRailContract } from '../../../testing/mocks/contracts/railContract'
+import type { RailContractFixture } from '../../../testing/mocks/contracts/railContract'
+import { SepaReasonCode } from '../../reasonCodes'
+import { RefusalReason } from '../../rail'
+import type { RailInstruction } from '../../rail'
+import type { RailEvent } from '../../railEvent'
 import {
   DEFAULT_RETURN_DELAY_MS,
   DEFAULT_SETTLE_DELAY_MS,

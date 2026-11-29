@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { z } from 'zod'
 
 import { ValidationError } from '../../errors'
-import { SepaReasonCode } from '../reason-codes'
-import { RefusalReason } from '../types'
-import type { RailInstruction } from '../types'
+import { SepaReasonCode } from '../reasonCodes'
+import { RefusalReason } from '../rail'
+import type { RailInstruction } from '../rail'
 /** Kinds of outcome a scenario can give a payment. Stored in scenario files: values never change. */
 export const SepaOutcomeType = {
   Settle: 'settle',

@@ -1,9 +1,9 @@
 import { UnreachableError } from '../errors'
 import { screenPayment } from '../screening'
-import { SepaReasonCode, StablecoinReasonCode } from '../rails/reason-codes'
+import { SepaReasonCode, StablecoinReasonCode } from '../rails/reasonCodes'
 import { CaseRoute, Confidence, FixAction, PaymentEventType, PaymentStatus, ProposalSource } from '../types'
 import { RouteReason } from './rulesOutcome'
-import type { ReasonCode } from '../rails/reason-codes'
+import type { ReasonCode } from '../rails/reasonCodes'
 import type { EvidenceBundle, Payment, PaymentEvent } from '../types'
 import type { RulesOutcome } from './rulesOutcome'
 

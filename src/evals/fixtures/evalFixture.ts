@@ -1,8 +1,10 @@
 import { z } from 'zod'
 
-import { isReasonCodeOfRail } from '../../rails/reason-codes'
-import { CaseRoute, FixAction, RailName } from '../../types/constants'
-import { evidenceBundleSchema } from '../../types/evidence'
+import { isReasonCodeOfRail } from '../../rails/reasonCodes'
+import { CaseRoute } from '../../types/caseRoute'
+import { FixAction } from '../../types/fixAction'
+import { RailName } from '../../types/railName'
+import { evidenceBundleSchema } from '../../types/evidenceBundle'
 import { Currency } from '../../types/money'
 
 /** How hard a fixture is, matching the categories in docs/plan.md (Phase 6). */

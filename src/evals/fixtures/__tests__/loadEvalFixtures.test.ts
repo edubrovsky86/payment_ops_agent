@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { REASON_CODES_BY_RAIL } from '../../../rails/reason-codes'
-import { CaseRoute, FixAction, RailName } from '../../../types/constants'
+import { REASON_CODES_BY_RAIL } from '../../../rails/reasonCodes'
+import { CaseRoute } from '../../../types/caseRoute'
+import { FixAction } from '../../../types/fixAction'
+import { RailName } from '../../../types/railName'
 import { evalFixtureSchema, FixtureCategory, loadEvalFixtures, RAW_EVAL_FIXTURES } from '../index'
-import type { ReasonCode } from '../../../rails/reason-codes'
+import type { ReasonCode } from '../../../rails/reasonCodes'
 
 const fixtures = loadEvalFixtures()
 

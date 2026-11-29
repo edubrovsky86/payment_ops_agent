@@ -1,4 +1,5 @@
-import { CaseRoute, FixAction } from '../../types/constants'
+import { CaseRoute } from '../../types/caseRoute'
+import { FixAction } from '../../types/fixAction'
 import type { RawExpected } from './rawEvalFixture'
 
 /** Expected outcome of a case that rules resolve: the route is `rules` and only a return is right. */

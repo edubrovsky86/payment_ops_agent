@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest'
 
 import { MockClock } from '../../../testing/mocks'
 import { describeRailContract } from '../../../testing/mocks/contracts'
-import { RailName } from '../../../types/constants'
-import { paymentIdSchema } from '../../../types/ids'
+import { RailName } from '../../../types/railName'
+import { paymentIdSchema } from '../../../types/entityIds'
 import { Currency, toMinorUnits } from '../../../types/money'
-import { StablecoinReasonCode } from '../../reason-codes'
-import { RefusalReason } from '../../types'
+import { StablecoinReasonCode } from '../../reasonCodes'
+import { RefusalReason } from '../../rail'
 import { StablecoinNetwork } from '../stablecoinNetwork'
 import {
   DEFAULT_CONFIRMATION_INTERVAL_MS,
@@ -18,7 +18,8 @@ import {
 import { STABLECOIN_CONFIRMATIONS, StablecoinSim } from '../stablecoinSim'
 
 import type { RailContractFixture } from '../../../testing/mocks/contracts'
-import type { RailEvent, RailInstruction } from '../../types'
+import type { RailInstruction } from '../../rail'
+import type { RailEvent } from '../../railEvent'
 
 const DEFAULT_SCENARIO_PATH = fileURLToPath(new URL('../../../../scenarios/stablecoin/default.json', import.meta.url))
 const ADDRESS = '0x2222222222222222222222222222222222222222'

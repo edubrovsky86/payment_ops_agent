@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import { z } from 'zod'
 
-import { paymentIdSchema } from '../../types/ids'
+import { paymentIdSchema } from '../../types/entityIds'
 import { StablecoinNetwork } from './stablecoinNetwork'
 
 /** Time between two simulated confirmations. Fast enough for a live demo, slow enough to see the count move. */
