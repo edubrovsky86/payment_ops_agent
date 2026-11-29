@@ -1,0 +1,8 @@
+{
+  "confirmationIntervalMs": 2000,
+  "flaggedAddresses": ["0xBAD0000000000000000000000000000000000bad"],
+  "addressNetworks": {
+    "0x1111111111111111111111111111111111111111": "base"
+  },
+  "droppedPayments": []
+}
