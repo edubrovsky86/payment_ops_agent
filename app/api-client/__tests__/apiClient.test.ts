@@ -87,6 +87,17 @@ describe('createApiClient', () => {
   })
 })
 
+describe('createApiClient timeout', () => {
+  it('aborts a request that takes too long', async () => {
+    const hangs = (_url: string, init: RequestInit): Promise<Response> =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(new Error('aborted', { cause: init.signal?.reason })))
+      })
+    const client = createApiClient({ fetch: hangs, baseUrl: '', timeoutMs: 20 })
+    await expect(client.getSession()).rejects.toMatchObject({ cause: { name: 'TimeoutError' } })
+  })
+})
+
 describe('describeError', () => {
   it('shows the API message and hides anything else', () => {
     expect(describeError(new ApiError(409, 'conflict', 'Already decided'))).toBe('Already decided')

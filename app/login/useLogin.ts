@@ -34,6 +34,7 @@ export function useLogin(): LoginForm {
         .then((session) => {
           dispatch({ type: 'succeeded', session })
           router.push(AFTER_LOGIN_PATH)
+          router.refresh()
         })
         .catch((error: unknown) => dispatch({ type: 'failed', message: describeError(error) }))
     },

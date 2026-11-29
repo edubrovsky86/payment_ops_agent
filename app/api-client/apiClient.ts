@@ -34,6 +34,8 @@ export interface ApiClientOptions {
   readonly fetch: FetchLike
   readonly baseUrl: string
   readonly cookie?: string
+  /** Per-request timeout. Defaults to `REQUEST_TIMEOUT_MS`. */
+  readonly timeoutMs?: number
 }
 
 const HttpMethod = { Get: 'GET', Post: 'POST' } as const
@@ -80,7 +82,7 @@ async function send<T>(options: ApiClientOptions, spec: RequestSpec<T>): Promise
     method: spec.method,
     headers,
     cache: 'no-store',
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
     ...(spec.body === undefined ? {} : { body: JSON.stringify(spec.body) }),
   })
   const payload: unknown = await response.json().catch(() => null)

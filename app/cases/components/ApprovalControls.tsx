@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import type { CaseId, ProposalView } from '../../../src/types'
 import { CASE_STATUS_LABEL } from '../../components/labels'
@@ -19,6 +19,8 @@ interface ApprovalControlsProps {
 export function ApprovalControls({ caseId, proposal, approveBlockedReason }: ApprovalControlsProps) {
   const { state, approve, reject } = useReviewDecision(caseId)
   const [note, setNote] = useState('')
+  const blockedId = useId()
+  const noteHintId = useId()
   const busy = state.type === 'submitting' || state.type === 'decided'
 
   return (
@@ -32,15 +34,19 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
     >
       <ApprovalProgress view={proposal} />
       <label className={styles.field}>
-        Rejection note (required to reject)
+        Rejection note
         <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} disabled={busy} />
+        <span id={noteHintId} className={styles.hint}>
+          A note is required to reject.
+        </span>
       </label>
-      {approveBlockedReason ? <p id="approve-blocked">Approve is disabled: {approveBlockedReason}</p> : null}
+      {approveBlockedReason ? <p id={blockedId}>Approve is disabled: {approveBlockedReason}</p> : null}
       <div className={styles.actions}>
         <button
           type="button"
           className={styles.reject}
           disabled={busy || note.trim() === ''}
+          aria-describedby={noteHintId}
           onClick={() => reject(note.trim())}
         >
           Reject
@@ -49,7 +55,7 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
           type="submit"
           className={styles.approve}
           disabled={busy || approveBlockedReason !== null}
-          aria-describedby={approveBlockedReason ? 'approve-blocked' : undefined}
+          aria-describedby={approveBlockedReason ? blockedId : undefined}
         >
           Approve
         </button>
