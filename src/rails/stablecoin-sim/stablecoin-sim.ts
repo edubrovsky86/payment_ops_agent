@@ -1,0 +1,152 @@
+import { railEventIdSchema } from '../../types/ids'
+import type { PaymentId } from '../../types/ids'
+import type { Clock } from '../../types/clock'
+import { RailName } from '../../types/constants'
+import type { RailEvent, RailEventListener, RailInstruction, RailSubmitResult, Rail } from '../types'
+import { RefusalReason } from '../types'
+import { EventKind, NETWORK_DECIMALS, REJECTION_AFTER_CONFIRMATIONS, STABLECOIN_CONFIRMATIONS } from './constants'
+import type { StablecoinNetwork } from './constants'
+import { planOutcome } from './outcome'
+import type { StablecoinOutcome } from './outcome'
+import { toRawAmount } from './raw-amount'
+import type { StablecoinScenario } from './scenario'
+
+/** Options of `StablecoinSim`. */
+export interface StablecoinSimOptions {
+  readonly clock: Clock
+  readonly scenario: StablecoinScenario
+}
+
+/** What the simulated chain holds about a broadcast transaction. */
+export interface OnChainTransfer {
+  readonly network: StablecoinNetwork
+  /** The amount as the token contract counts it. */
+  readonly rawAmount: bigint
+  /** Confirmations so far. A dropped transaction stops counting before `STABLECOIN_CONFIRMATIONS`. */
+  readonly confirmations: number
+  /** True once the transfer has `STABLECOIN_CONFIRMATIONS`. A final transfer cannot be recalled. */
+  readonly final: boolean
+}
+
+/**
+ * Deterministic stablecoin rail. Events are scheduled by `submit` from the scenario and delivered by `tick`
+ * once the injected clock has passed their time. Each confirmation takes `confirmationIntervalMs`.
+ */
+export class StablecoinSim implements Rail {
+  constructor(options: StablecoinSimOptions) {
+    this._clock = options.clock
+    this._scenario = options.scenario
+  }
+
+  public submit(instruction: RailInstruction): Promise<RailSubmitResult> {
+    return new Promise((resolve) => {
+      resolve(this._submitOnce(instruction))
+    })
+  }
+
+  public subscribe(listener: RailEventListener): () => void {
+    this._listeners.add(listener)
+    return () => {
+      this._listeners.delete(listener)
+    }
+  }
+
+  /** Delivers every scheduled event whose time has come, in order. Call it as the clock moves. */
+  public tick(): void {
+    const now = this._clock.now().getTime()
+    for (const transfer of this._transfers.values()) {
+      let next = transfer.events[0]
+      while (next && next.occurredAt.getTime() <= now) {
+        transfer.events.shift()
+        this._deliver(next)
+        next = transfer.events[0]
+      }
+    }
+  }
+
+  /**
+   * Reads a broadcast transaction from the simulated chain.
+   * @param paymentId - the payment
+   * @returns the transfer, or undefined when it was never broadcast
+   */
+  public transferOf(paymentId: PaymentId): OnChainTransfer | undefined {
+    const transfer = this._transfers.get(paymentId)
+    if (!transfer) return undefined
+    const confirmations = this._confirmationsOf(transfer)
+    return {
+      network: transfer.network,
+      rawAmount: transfer.rawAmount,
+      confirmations,
+      final: confirmations >= STABLECOIN_CONFIRMATIONS,
+    }
+  }
+
+  private _submitOnce(instruction: RailInstruction): RailSubmitResult {
+    const known = this._results.get(instruction.paymentId)
+    if (known) return known
+    const result = this._broadcast(instruction)
+    this._results.set(instruction.paymentId, result)
+    return result
+  }
+
+  private _broadcast(instruction: RailInstruction): RailSubmitResult {
+    const outcome = planOutcome(instruction, this._scenario)
+    if (outcome.type === 'unbroadcastable') return { type: 'railRefused', reason: RefusalReason.InvalidAddress }
+    const submittedAt = this._clock.now().getTime()
+    this._transfers.set(instruction.paymentId, {
+      network: outcome.network,
+      rawAmount: toRawAmount(instruction.amount, NETWORK_DECIMALS[outcome.network]),
+      submittedAt,
+      maxConfirmations:
+        outcome.type === 'settles' ? STABLECOIN_CONFIRMATIONS : REJECTION_AFTER_CONFIRMATIONS[outcome.reasonCode],
+      events: this._schedule(instruction.paymentId, outcome, submittedAt),
+    })
+    return { type: 'railSubmitted' }
+  }
+
+  private _schedule(
+    paymentId: PaymentId,
+    outcome: Exclude<StablecoinOutcome, { type: 'unbroadcastable' }>,
+    submittedAt: number,
+  ): RailEvent[] {
+    const at = (confirmations: number): Date =>
+      new Date(submittedAt + confirmations * this._scenario.confirmationIntervalMs)
+    const base = (kind: EventKind, occurredAt: Date): Pick<RailEvent, 'id' | 'paymentId' | 'occurredAt'> => ({
+      id: railEventIdSchema.parse(`${paymentId}:${kind}`),
+      paymentId,
+      occurredAt,
+    })
+    const accepted: RailEvent = { type: 'railAccepted', ...base(EventKind.Accepted, at(0)) }
+    if (outcome.type === 'settles') {
+      return [accepted, { type: 'railSettled', ...base(EventKind.Settled, at(STABLECOIN_CONFIRMATIONS)) }]
+    }
+    const failedAt = at(REJECTION_AFTER_CONFIRMATIONS[outcome.reasonCode])
+    return [accepted, { type: 'railRejected', reasonCode: outcome.reasonCode, ...base(EventKind.Rejected, failedAt) }]
+  }
+
+  private _confirmationsOf(transfer: Transfer): number {
+    const elapsed = this._clock.now().getTime() - transfer.submittedAt
+    return Math.min(transfer.maxConfirmations, Math.floor(elapsed / this._scenario.confirmationIntervalMs))
+  }
+
+  private _deliver(event: RailEvent): void {
+    for (const listener of this._listeners) listener(event)
+  }
+
+  public readonly name = RailName.Stablecoin
+  private readonly _clock: Clock
+  private readonly _scenario: StablecoinScenario
+  private readonly _results = new Map<PaymentId, RailSubmitResult>()
+  private readonly _transfers = new Map<PaymentId, Transfer>()
+  private readonly _listeners = new Set<RailEventListener>()
+}
+
+interface Transfer {
+  readonly network: StablecoinNetwork
+  readonly rawAmount: bigint
+  readonly submittedAt: number
+  /** Confirmations the transaction reaches: all of them when it settles, fewer when it is dropped. */
+  readonly maxConfirmations: number
+  /** Events not yet delivered, in time order. */
+  readonly events: RailEvent[]
+}
