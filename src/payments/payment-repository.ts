@@ -3,11 +3,11 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
 
-import { NotFoundError } from '../errors'
 import { PaymentStatus, RailName } from '../types/constants'
 import { partySchema } from '../types/evidence'
 import { accountIdSchema, paymentIdSchema } from '../types/ids'
 import { currencySchema, toMinorUnits } from '../types/money'
+import { PaymentNotFoundError } from './paymentErrors'
 import { parseRailEvent, serializeRailEvent } from './railEventPayload'
 
 import type { Selectable, Transaction } from 'kysely'
@@ -22,6 +22,9 @@ import type {
   NewPaymentEvent,
   PaymentRecord,
   PaymentStore,
+  MalformedInboundEvent,
+  PendingEventsPage,
+  PendingInboundEvent,
   PaymentTransaction,
   StatusChange,
 } from './paymentStore'
@@ -82,20 +85,44 @@ export class PaymentRepository implements PaymentStore {
       .execute()
   }
 
-  public async listUnappliedEvents(receivedBefore: Date, limit: number): Promise<readonly RailEvent[]> {
-    const rows = await this._db
+  public async listPendingEvents(receivedBefore: Date, limit: number): Promise<PendingEventsPage> {
+    const heads = await this._db
       .selectFrom('rail_event_inbox')
-      .select('payload')
+      .select(['payment_id', 'attempts', 'seq'])
+      .distinctOn('payment_id')
       .where('applied_at', 'is', null)
       .where('discarded_at', 'is', null)
       .where('received_at', '<', receivedBefore)
+      .orderBy('payment_id')
       .orderBy('seq')
-      .limit(limit)
       .execute()
-    return rows.map((row) => parseRailEvent(row.payload))
+    const chosen = heads
+      .sort((a, b) => a.attempts - b.attempts || Number(BigInt(a.seq) - BigInt(b.seq)))
+      .slice(0, limit)
+      .map((head) => head.payment_id)
+    if (chosen.length === 0) return { events: [], malformed: [] }
+    const rows = await this._db
+      .selectFrom('rail_event_inbox')
+      .select(['id', 'payload', 'attempts', 'received_at'])
+      .where('payment_id', 'in', chosen)
+      .where('applied_at', 'is', null)
+      .where('discarded_at', 'is', null)
+      .orderBy('seq')
+      .execute()
+    return readPendingRows(rows)
   }
 
-  public async discardInboundEvent(eventId: RailEventId, reason: string): Promise<void> {
+  public async recordReplayFailure(eventId: string, error: string): Promise<number> {
+    const row = await this._db
+      .updateTable('rail_event_inbox')
+      .set({ attempts: sql`attempts + 1`, last_error: error })
+      .where('id', '=', eventId)
+      .returning('attempts')
+      .executeTakeFirstOrThrow()
+    return row.attempts
+  }
+
+  public async discardInboundEvent(eventId: string, reason: string): Promise<void> {
     await this._db
       .updateTable('rail_event_inbox')
       .set({ discarded_at: sql`now()`, discard_reason: reason })
@@ -155,7 +182,7 @@ class PostgresPaymentTransaction implements PaymentTransaction {
       .where('id', '=', paymentId)
       .forUpdate()
       .executeTakeFirst()
-    if (!row) throw new NotFoundError(`Payment not found: ${paymentId}`)
+    if (!row) throw new PaymentNotFoundError(`Payment not found: ${paymentId}`)
     return toRecord(row)
   }
 
@@ -230,4 +257,19 @@ function toRecord(row: Selectable<Payments>): PaymentRecord {
     ...(row.settled_at === null ? {} : { settledAt: row.settled_at.toISOString() }),
     ...(row.case_opened_at === null ? {} : { caseOpenedAt: row.case_opened_at.toISOString() }),
   }
+}
+
+function readPendingRows(
+  rows: readonly { id: string; payload: unknown; attempts: number; received_at: Date }[],
+): PendingEventsPage {
+  const events: PendingInboundEvent[] = []
+  const malformed: MalformedInboundEvent[] = []
+  for (const row of rows) {
+    try {
+      events.push({ event: parseRailEvent(row.payload), attempts: row.attempts, receivedAt: row.received_at })
+    } catch (err) {
+      malformed.push({ id: row.id, error: err instanceof Error ? err.message : 'Unreadable payload' })
+    }
+  }
+  return { events, malformed }
 }

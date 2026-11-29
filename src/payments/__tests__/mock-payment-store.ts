@@ -1,4 +1,4 @@
-import { NotFoundError } from '../../errors'
+import { PaymentNotFoundError } from '../paymentErrors'
 import { PaymentStatus } from '../../types/constants'
 import { paymentIdSchema } from '../../types/ids'
 import { toMinorUnits } from '../../types/money'
@@ -12,6 +12,7 @@ import type {
   NewPaymentEvent,
   PaymentRecord,
   PaymentStore,
+  PendingEventsPage,
   PaymentTransaction,
   StatusChange,
 } from '../paymentStore'
@@ -22,6 +23,7 @@ interface InboxEntry {
   readonly event: RailEvent
   readonly receivedAt: Date
   state: InboxState
+  attempts: number
 }
 
 /** In-memory payment store. A transaction that throws restores the payments and events it changed. */
@@ -31,7 +33,20 @@ export class MockPaymentStore implements PaymentStore {
     private readonly _clock: () => Date,
   ) {}
 
-  public async transaction<T>(work: (tx: PaymentTransaction) => Promise<T>): Promise<T> {
+  public transaction<T>(work: (tx: PaymentTransaction) => Promise<T>): Promise<T> {
+    return this._exclusive(() => this._run(work))
+  }
+
+  private _exclusive<T>(work: () => Promise<T> | T): Promise<T> {
+    const result = this._turn.then(work)
+    this._turn = result.then(
+      () => undefined,
+      () => undefined,
+    )
+    return result
+  }
+
+  private async _run<T>(work: (tx: PaymentTransaction) => Promise<T>): Promise<T> {
     const payments = new Map(this._payments)
     const events = new Map(this._events)
     const inbox = new Map([...this._inbox].map(([id, entry]) => [id, { ...entry }]))
@@ -70,29 +85,49 @@ export class MockPaymentStore implements PaymentStore {
   }
 
   public markCaseOpened(paymentId: PaymentId): Promise<void> {
-    const payment = this._get(paymentId)
-    this._payments.set(paymentId, { ...payment, caseOpenedAt: this._clock().toISOString() })
-    return Promise.resolve()
+    return this._exclusive(() => {
+      const payment = this._get(paymentId)
+      this._payments.set(paymentId, { ...payment, caseOpenedAt: this._clock().toISOString() })
+    })
   }
 
   public saveInboundEvent(event: RailEvent): Promise<void> {
-    if (!this._inbox.has(event.id)) this._inbox.set(event.id, { event, receivedAt: this._clock(), state: 'pending' })
-    return Promise.resolve()
+    return this._exclusive(() => {
+      if (!this._inbox.has(event.id)) {
+        this._inbox.set(event.id, { event, receivedAt: this._clock(), state: 'pending', attempts: 0 })
+      }
+    })
   }
 
-  public listUnappliedEvents(receivedBefore: Date, limit: number): Promise<readonly RailEvent[]> {
-    return Promise.resolve(
-      [...this._inbox.values()]
-        .filter((entry) => entry.state === 'pending' && entry.receivedAt < receivedBefore)
-        .map((entry) => entry.event)
-        .slice(0, limit),
-    )
+  public listPendingEvents(receivedBefore: Date, limit: number): Promise<PendingEventsPage> {
+    const pending = [...this._inbox.values()].filter((entry) => entry.state === 'pending')
+    const heads = new Map<PaymentId, InboxEntry>()
+    for (const entry of pending) if (!heads.has(entry.event.paymentId)) heads.set(entry.event.paymentId, entry)
+    const chosen = [...heads.values()]
+      .filter((head) => head.receivedAt < receivedBefore)
+      .sort((a, b) => a.attempts - b.attempts)
+      .slice(0, limit)
+      .map((head) => head.event.paymentId)
+    const events = pending
+      .filter((entry) => chosen.includes(entry.event.paymentId))
+      .map((entry) => ({ event: entry.event, attempts: entry.attempts, receivedAt: entry.receivedAt }))
+    return Promise.resolve({ events, malformed: [] })
   }
 
-  public discardInboundEvent(eventId: RailEventId): Promise<void> {
-    const entry = this._inbox.get(eventId)
-    if (entry && entry.state === 'pending') entry.state = 'discarded'
-    return Promise.resolve()
+  public recordReplayFailure(eventId: string): Promise<number> {
+    return this._exclusive(() => {
+      const entry = this._inbox.get(eventId)
+      if (!entry) throw new Error(`No inbox event ${eventId}`)
+      entry.attempts += 1
+      return entry.attempts
+    })
+  }
+
+  public discardInboundEvent(eventId: string): Promise<void> {
+    return this._exclusive(() => {
+      const entry = this._inbox.get(eventId)
+      if (entry && entry.state === 'pending') entry.state = 'discarded'
+    })
   }
 
   /** The state of every inbox event, by event id. */
@@ -147,7 +182,7 @@ export class MockPaymentStore implements PaymentStore {
 
   private _get(id: PaymentId): PaymentRecord {
     const payment = this._payments.get(id)
-    if (!payment) throw new NotFoundError(`Payment not found: ${id}`)
+    if (!payment) throw new PaymentNotFoundError(`Payment not found: ${id}`)
     return payment
   }
 
@@ -175,6 +210,8 @@ export class MockPaymentStore implements PaymentStore {
     return true
   }
 
+  /** Transactions run one at a time, because a rollback restores a snapshot of the whole store. */
+  private _turn: Promise<void> = Promise.resolve()
   private _payments = new Map<PaymentId, PaymentRecord>()
   private _events = new Map<string, NewPaymentEvent>()
   private _inbox = new Map<string, InboxEntry>()

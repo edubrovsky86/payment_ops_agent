@@ -400,6 +400,54 @@ describe('payments under load and failure', () => {
     expect(await balance(env.ledger, 'holds_sepa')).toBe(0n)
   })
 
+  it('does not post twice when two handlers apply the same new event at once', async () => {
+    const env = await setup()
+    const payment = await env.service.createPayment(request('k1', CLOSED_ACCOUNT))
+    env.clock.advance(ADVANCE_PAST_ALL_MS)
+    await env.sepa.deliverDue()
+    const delivered = env.events.splice(0)
+    await Promise.all(delivered.flatMap((event) => [env.handler.handle(event), env.handler.handle(event)]))
+    expect(await statusOf(env.db, payment.id)).toBe(PaymentStatus.Failed)
+    expect(await balance(env.ledger, 'suspense_sepa')).toBe(AMOUNT)
+    expect(await ledgerSum(env.db)).toBe(0n)
+  })
+
+  it('discards a malformed inbox row and still runs the rest of recovery', async () => {
+    const env = await setup()
+    await env.db
+      .insertInto('rail_event_inbox')
+      .values({ id: 'bad-1', payment_id: 'p', payload: { type: 'railSettled' } })
+      .execute()
+    const payment = await env.service.createPayment(request('k1', CLOSED_ACCOUNT))
+    env.clock.advance(ADVANCE_PAST_ALL_MS)
+    await env.sepa.deliverDue()
+    for (const event of env.events.splice(0)) await env.handler.handle(event)
+    env.caseOpener.openCase = (): ReturnType<typeof env.caseOpener.openCase> => Promise.reject(new Error('down'))
+    await env.recovery.recoverStuckPayments()
+    const row = await env.db
+      .selectFrom('rail_event_inbox')
+      .select('discard_reason')
+      .where('id', '=', 'bad-1')
+      .executeTakeFirst()
+    expect(row?.discard_reason).toBe('malformed')
+    expect(await statusOf(env.db, payment.id)).toBe(PaymentStatus.Failed)
+  })
+
+  it('counts concurrent failed replays of an event without losing one', async () => {
+    const env = await setup()
+    const payment = await env.service.createPayment(request('k1'))
+    const eventId = `${payment.id}:accepted`
+    await env.handler.handle({
+      type: 'railAccepted',
+      id: railEventIdSchema.parse(eventId),
+      paymentId: payment.id,
+      occurredAt: new Date(0),
+    })
+    const store = new PaymentRepository(env.db, env.ledger)
+    const counts = await Promise.all([1, 2, 3].map(() => store.recordReplayFailure(eventId, 'boom')))
+    expect(counts.sort()).toStrictEqual([1, 2, 3])
+  })
+
   it('discards an event for a payment that does not exist', async () => {
     const env = await setup()
     await env.handler.handle({

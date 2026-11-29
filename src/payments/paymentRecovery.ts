@@ -3,10 +3,10 @@ import { runWithConcurrency } from './runWithConcurrency'
 
 import type { CaseOpener } from '../cases/types'
 import type { Logger } from '../logger'
-import type { RailEvent } from '../rails/types'
 import type { Clock } from '../types/clock'
 import type { PaymentId } from '../types/ids'
-import type { PaymentRecord, PaymentStore } from './paymentStore'
+import type { MalformedInboundEvent, PaymentRecord, PaymentStore, PendingInboundEvent } from './paymentStore'
+import type { RailEvent } from '../rails/types'
 
 /**
  * A payment that has been `created` this long was not sent, because the call to the rail is made right after
@@ -19,6 +19,21 @@ export const STUCK_CREATED_AFTER_MS = 30_000
  * past the rail call's 10 s limit, which is how long a payment can stay `created` while its events arrive.
  */
 export const REPLAY_EVENT_AFTER_MS = 15_000
+
+/**
+ * An event that keeps failing is given up on after this many failed replays. Twenty tries over minutes or hours,
+ * depending on how often the ticker calls recovery, outlast any outage that clears by itself.
+ */
+export const MAX_REPLAY_ATTEMPTS = 20
+
+/** An event still pending after a day is given up on, whatever its attempts: an operator has to look at it. */
+export const MAX_PENDING_AGE_MS = 24 * 60 * 60 * 1000
+
+/** Why a discarded inbox row was given up on. Stored values never change. */
+const DiscardReason = {
+  Stuck: 'stuck',
+  Malformed: 'malformed',
+} as const
 
 /** The most payments or events one run takes of each kind, so a backlog is worked off over several runs. */
 export const RECOVERY_BATCH_SIZE = 100
@@ -86,14 +101,24 @@ export class PaymentRecovery {
     if (this._running) return SKIPPED
     this._running = true
     try {
-      const resubmitted = await this._resubmitStuck()
-      const eventsReplayed = await this._replayInbox()
-      const casesConfirmed = await this._confirmCases()
+      const resubmitted = await this._step('resubmit stuck payments', () => this._resubmitStuck())
+      const eventsReplayed = await this._step('replay inbox events', () => this._replayInbox())
+      const casesConfirmed = await this._step('confirm cases', () => this._confirmCases())
       const result = { skipped: false, resubmitted, eventsReplayed, casesConfirmed }
       this._deps.logger.info(result, 'Payment recovery finished')
       return result
     } finally {
       this._running = false
+    }
+  }
+
+  /** A failing step is logged and counts as zero, so the steps after it still run. */
+  private async _step(name: string, run: () => Promise<number>): Promise<number> {
+    try {
+      return await run()
+    } catch (err) {
+      this._deps.logger.error({ err, step: name }, 'Payment recovery step failed')
+      return 0
     }
   }
 
@@ -108,18 +133,44 @@ export class PaymentRecovery {
 
   private async _replayInbox(): Promise<number> {
     const cutoff = new Date(this._deps.clock.now().getTime() - REPLAY_EVENT_AFTER_MS)
-    const events = await this._deps.store.listUnappliedEvents(cutoff, RECOVERY_BATCH_SIZE)
-    const byPayment = new Map<PaymentId, RailEvent[]>()
-    for (const event of events) byPayment.set(event.paymentId, [...(byPayment.get(event.paymentId) ?? []), event])
-    return this._count([...byPayment.values()], 'Event replay failed', (paymentEvents) =>
-      this._replayInOrder(paymentEvents),
-    )
+    const page = await this._deps.store.listPendingEvents(cutoff, RECOVERY_BATCH_SIZE)
+    for (const row of page.malformed) await this._discardMalformed(row)
+    const byPayment = new Map<PaymentId, PendingInboundEvent[]>()
+    for (const pending of page.events) {
+      const key = pending.event.paymentId
+      byPayment.set(key, [...(byPayment.get(key) ?? []), pending])
+    }
+    return this._count([...byPayment.values()], 'Event replay failed', (pending) => this._replayInOrder(pending))
+  }
+
+  private async _discardMalformed(row: MalformedInboundEvent): Promise<void> {
+    await this._deps.store.discardInboundEvent(row.id, DiscardReason.Malformed)
+    this._deps.logger.error({ railEventId: row.id, error: row.error }, 'Inbox event discarded: malformed payload')
   }
 
   /** Replays one payment's events in arrival order and stops at the first failure, so none overtakes another. */
-  private async _replayInOrder(events: readonly RailEvent[]): Promise<boolean> {
-    for (const event of events) await this._deps.replayer.handle(event)
+  private async _replayInOrder(events: readonly PendingInboundEvent[]): Promise<boolean> {
+    for (const pending of events) {
+      try {
+        await this._deps.replayer.handle(pending.event)
+      } catch (err) {
+        await this._recordFailure(pending, err)
+        throw err
+      }
+    }
     return true
+  }
+
+  private async _recordFailure(pending: PendingInboundEvent, err: unknown): Promise<void> {
+    const message = err instanceof Error ? err.message : 'Replay failed'
+    const attempts = await this._deps.store.recordReplayFailure(pending.event.id, message)
+    const age = this._deps.clock.now().getTime() - pending.receivedAt.getTime()
+    if (attempts < MAX_REPLAY_ATTEMPTS && age < MAX_PENDING_AGE_MS) return
+    await this._deps.store.discardInboundEvent(pending.event.id, DiscardReason.Stuck)
+    this._deps.logger.error(
+      { err, railEventId: pending.event.id, paymentId: pending.event.paymentId, attempts },
+      'Inbox event discarded as stuck: needs an operator',
+    )
   }
 
   private async _confirmCases(): Promise<number> {

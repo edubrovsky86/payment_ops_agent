@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import pino from 'pino'
+
 import { createLogger } from '../../logger'
 import { PaymentPoster } from '../payment-poster'
 import { RailEventHandler } from '../rail-event-handler'
@@ -276,6 +278,59 @@ describe('RailEventHandler', () => {
       hang = false
       expect(await harness.recovery.recoverStuckPayments()).toMatchObject({ resubmitted: 0, casesConfirmed: 1 })
       expect(await harness.caseOpener.openCase(payment.id)).toMatchObject({ created: false })
+    })
+  })
+
+  describe('when the inbox insert fails', () => {
+    function handlerFor(
+      harness: Awaited<ReturnType<typeof buildHarness>>,
+      lines: string[],
+    ): {
+      handler: RailEventHandler
+      delays: number[]
+    } {
+      const delays: number[] = []
+      const handler = new RailEventHandler({
+        store: harness.store,
+        poster: new PaymentPoster(harness.ledger),
+        caseOpener: harness.caseOpener,
+        rails: [harness.rail],
+        logger: pino({ level: 'error' }, { write: (line: string) => void lines.push(line) }),
+        delay: (milliseconds) => {
+          delays.push(milliseconds)
+          return Promise.resolve()
+        },
+      })
+      handler.start()
+      return { handler, delays }
+    }
+
+    it('tries again with a longer backoff and then applies the event', async () => {
+      const harness = await buildHarness()
+      const { handler, delays } = handlerFor(harness, [])
+      const save = harness.store.saveInboundEvent.bind(harness.store)
+      let calls = 0
+      harness.store.saveInboundEvent = (event): ReturnType<typeof save> =>
+        ++calls <= 2 ? Promise.reject(new Error('database down')) : save(event)
+      await harness.service.createPayment(sepaRequest('k1', AMOUNT))
+      await harness.rail.flush()
+      await handler.drain()
+      expect(delays.slice(0, 2)).toStrictEqual([200, 400])
+      expect(harness.store.payments().map((payment) => payment.status)).toStrictEqual([PaymentStatus.Settled])
+    })
+
+    it('logs the lost event at error level when the insert never succeeds', async () => {
+      const harness = await buildHarness()
+      const lines: string[] = []
+      const { handler, delays } = handlerFor(harness, lines)
+      harness.store.saveInboundEvent = (): Promise<void> => Promise.reject(new Error('database down'))
+      await harness.service.createPayment(sepaRequest('k1', AMOUNT))
+      await harness.rail.flush()
+      await handler.drain()
+      expect(delays.filter((milliseconds) => milliseconds >= 200)).toHaveLength(14)
+      expect(lines.join('')).toContain('payment-1:accepted')
+      expect(lines.join('')).toContain('Rail event lost')
+      expect(harness.store.payments().map((payment) => payment.status)).toStrictEqual([PaymentStatus.Submitted])
     })
   })
 })

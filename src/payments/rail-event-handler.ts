@@ -24,6 +24,14 @@ import type { PaymentRecord, PaymentStore, PaymentTransaction } from './paymentS
 const EVENT_MAX_ATTEMPTS = 6
 const EVENT_RETRY_BASE_DELAY_MS = 100
 
+/**
+ * Storing the event in the inbox is what makes it durable, so it is tried for longer than the apply fast path:
+ * 8 attempts, waiting 200 ms and doubling (about 25 s in all), which rides out a short database outage. If it
+ * still fails the event is lost, because the rail does not send it again.
+ */
+const INBOX_SAVE_MAX_ATTEMPTS = 8
+const INBOX_SAVE_BASE_DELAY_MS = 200
+
 /** What the rail event handler is built from. */
 export interface RailEventHandlerDependencies {
   readonly store: PaymentStore
@@ -57,7 +65,7 @@ export class RailEventHandler {
   }
 
   /**
-   * Applies one rail event: stores it in the inbox, then in one transaction records it, moves the payment on,
+   * Applies one rail event: stores it in the inbox (one attempt), then in one transaction records it, moves the payment on,
    * posts its entries and marks it applied. Then opens the case of a failed or returned payment that has none
    * yet, unless the payment is already `resolved`. An event that can never be applied (unknown payment, or a
    * lifecycle step that cannot follow) is discarded and logged once, without an error. One attempt only: the
@@ -67,8 +75,12 @@ export class RailEventHandler {
    * @throws Error when the database fails or an earlier event of the payment is still missing
    */
   public async handle(event: RailEvent): Promise<void> {
-    await this._deps.poster.load()
     await this._deps.store.saveInboundEvent(event)
+    await this._process(event)
+  }
+
+  private async _process(event: RailEvent): Promise<void> {
+    await this._deps.poster.load()
     const payment = await this._applyOrDiscard(event)
     if (payment && needsCase(event, payment)) {
       await openCaseForPayment({
@@ -87,17 +99,36 @@ export class RailEventHandler {
 
   private _receive(event: RailEvent): void {
     const previous = this._queues.get(event.paymentId) ?? Promise.resolve()
-    const next = previous.then(() => this._handleWithRetry(event))
+    const next = previous.then(async () => {
+      if (await this._storeWithRetry(event)) await this._processWithRetry(event)
+    })
     this._queues.set(event.paymentId, next)
     void next.finally(() => {
       if (this._queues.get(event.paymentId) === next) this._queues.delete(event.paymentId)
     })
   }
 
-  private async _handleWithRetry(event: RailEvent): Promise<void> {
+  /** Durability starts once the insert succeeds. When it never does, the event is lost: logged at error level. */
+  private async _storeWithRetry(event: RailEvent): Promise<boolean> {
     const context = { railEventId: event.id, paymentId: event.paymentId }
     try {
-      await retryWithBackoff(() => this.handle(event), {
+      await retryWithBackoff(() => this._deps.store.saveInboundEvent(event), {
+        maxAttempts: INBOX_SAVE_MAX_ATTEMPTS,
+        baseDelayMs: INBOX_SAVE_BASE_DELAY_MS,
+        delay: this._deps.delay ?? sleep,
+        onFailure: (err, attempt) => this._deps.logger.warn({ err, attempt, ...context }, 'Inbox insert failed'),
+      })
+      return true
+    } catch (err) {
+      this._deps.logger.error({ err, ...context }, 'Rail event lost: it could not be stored in the inbox')
+      return false
+    }
+  }
+
+  private async _processWithRetry(event: RailEvent): Promise<void> {
+    const context = { railEventId: event.id, paymentId: event.paymentId }
+    try {
+      await retryWithBackoff(() => this._process(event), {
         maxAttempts: EVENT_MAX_ATTEMPTS,
         baseDelayMs: EVENT_RETRY_BASE_DELAY_MS,
         delay: this._deps.delay ?? sleep,

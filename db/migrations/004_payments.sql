@@ -56,6 +56,9 @@ CREATE TABLE rail_event_inbox (
   -- Set when the event can never be applied (unknown payment, or a lifecycle step that cannot follow).
   discarded_at timestamptz,
   discard_reason text,
+  -- Failed replays by recovery, and the last error, so an event that never applies can be given up on.
+  attempts integer NOT NULL DEFAULT 0,
+  last_error text,
   CHECK (applied_at IS NULL OR discarded_at IS NULL)
 );
 

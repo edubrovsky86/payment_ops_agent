@@ -81,9 +81,11 @@ export interface Payments {
 
 export interface RailEventInbox {
   applied_at: Timestamp | null;
+  attempts: Generated<number>;
   discard_reason: string | null;
   discarded_at: Timestamp | null;
   id: string;
+  last_error: string | null;
   payload: Json;
   payment_id: string;
   received_at: Generated<Timestamp>;

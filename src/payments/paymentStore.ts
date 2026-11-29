@@ -29,6 +29,26 @@ export interface PaymentRecord extends Payment {
   readonly caseOpenedAt?: string
 }
 
+/** A pending inbox event and how it has fared so far. */
+export interface PendingInboundEvent {
+  readonly event: RailEvent
+  /** Failed replays so far. */
+  readonly attempts: number
+  readonly receivedAt: Date
+}
+
+/** An inbox row whose payload cannot be read as a rail event. */
+export interface MalformedInboundEvent {
+  readonly id: string
+  readonly error: string
+}
+
+/** Answer of `PaymentStore.listPendingEvents`. */
+export interface PendingEventsPage {
+  readonly events: readonly PendingInboundEvent[]
+  readonly malformed: readonly MalformedInboundEvent[]
+}
+
 /** A state change or rail message to record. Recording the same `id` twice stores it once. */
 export interface NewPaymentEvent {
   readonly id: string
@@ -84,19 +104,30 @@ export interface PaymentStore {
   saveInboundEvent(event: RailEvent): Promise<void>
 
   /**
-   * Lists inbox events that are neither applied nor discarded and were received before `receivedBefore`.
-   * @param receivedBefore - only events received before this time
-   * @param limit - the most events to return
-   * @returns the events, in the order they arrived
+   * Lists the pending inbox events (neither applied nor discarded) of the payments whose oldest pending event was
+   * received before `receivedBefore`. Payments whose oldest event has failed the fewest replays come first, so a
+   * payment that keeps failing cannot starve the others. A row whose payload is not a rail event is reported in
+   * `malformed`, not thrown.
+   * @param receivedBefore - only payments whose oldest pending event is older than this
+   * @param limit - the most payments to return
+   * @returns each payment's pending events in arrival order, and the unreadable rows
    */
-  listUnappliedEvents(receivedBefore: Date, limit: number): Promise<readonly RailEvent[]>
+  listPendingEvents(receivedBefore: Date, limit: number): Promise<PendingEventsPage>
 
   /**
-   * Marks an inbox event as one that can never be applied. An applied event stays applied.
+   * Counts a failed replay of an inbox event.
    * @param eventId - the rail event id
+   * @param error - what went wrong
+   * @returns how many replays of the event have failed, this one included
+   */
+  recordReplayFailure(eventId: string, error: string): Promise<number>
+
+  /**
+   * Marks an inbox event as one that will not be applied. An applied event stays applied.
+   * @param eventId - the inbox row id
    * @param reason - why, for the operator
    */
-  discardInboundEvent(eventId: RailEventId, reason: string): Promise<void>
+  discardInboundEvent(eventId: string, reason: string): Promise<void>
 
   /**
    * Runs `work` in one database transaction: it commits when `work` resolves and rolls back when it throws.

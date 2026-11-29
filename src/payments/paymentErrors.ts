@@ -1,4 +1,4 @@
-import { ConflictError, ValidationError } from '../errors'
+import { ConflictError, NotFoundError, ValidationError } from '../errors'
 
 import type { PaymentStatus } from '../types/constants'
 
@@ -23,3 +23,6 @@ export class PaymentTimeoutError extends Error {
     this.name = 'PaymentTimeoutError'
   }
 }
+
+/** No payment has this id. The only not-found case that makes a rail event permanent. */
+export class PaymentNotFoundError extends NotFoundError {}
