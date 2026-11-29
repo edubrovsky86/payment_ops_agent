@@ -9,7 +9,7 @@ How the work is run, by parallel agents and a reviewer, is in [process.md](proce
 # Principles
 
 1. **Correctness lives in Postgres, not in prompts or app code.** The database rejects unbalanced or edited ledger rows, whatever the app does.
-2. **The agent proposes, the gateway decides, a human approves.** Only the gateway can write fixes to the ledger. Every fix needs a human approval, rule fixes included.
+2. **The agent proposes, the gateway decides, a human approves.** Only the gateway can write fixes to the ledger. Every fix that changes money or contacts the customer needs a human approval, rule fixes included. An escalation moves the case to a human and needs no approval.
 3. **Rules first, agent second.** The agent only sees cases rules can't resolve.
 4. **Rails are simulated behind an interface.** A real rail could replace the simulator without touching the rest.
 5. **Build the evals early.** Every phase adds eval cases, so we never ask "does it work?" without data.
