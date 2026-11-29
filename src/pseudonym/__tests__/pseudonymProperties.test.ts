@@ -23,9 +23,22 @@ import {
 
 const FILLER = ['please fix', 'urgent', 'thanks', 'see invoice', 'my account is']
 
-function visibleText(output: unknown): string {
-  const json = JSON.stringify(output, (_key, value: unknown) => (typeof value === 'bigint' ? value.toString() : value))
-  return compactFolded(json.replace(TOKEN_PATTERN, ''))
+const TOKEN_BREAK = '\u0000'
+
+/**
+ * The text a model would see, one entry per piece: every string value of the output, split where a token sits.
+ * Pieces are never joined, so letters from neighbouring fields or tokens cannot form an identifier by accident.
+ */
+function visiblePieces(output: unknown): readonly string[] {
+  if (typeof output === 'string') {
+    return output
+      .replace(TOKEN_PATTERN, TOKEN_BREAK)
+      .split(TOKEN_BREAK)
+      .map((piece) => compactFolded(piece))
+  }
+  if (Array.isArray(output)) return output.flatMap((item: unknown) => visiblePieces(item))
+  if (typeof output === 'object' && output !== null) return Object.values(output).flatMap(visiblePieces)
+  return []
 }
 
 describe('pseudonymizer properties', () => {
@@ -78,7 +91,7 @@ describe('pseudonymizer properties', () => {
           remittanceText: `${x.creditorForm} ${x.creditorIbanForm}`,
           messages: [message],
         })
-        const visible = visibleText(tokenizeEvidence(bundle, buildTokenMap(bundle)))
+        const visible = visiblePieces(tokenizeEvidence(bundle, buildTokenMap(bundle)))
         const secrets = [
           s.debtorIban,
           s.creditorIban,
@@ -92,7 +105,9 @@ describe('pseudonymizer properties', () => {
           s.creditor.first,
           s.creditor.last,
         ]
-        for (const secret of secrets) expect(visible).not.toContain(compactFolded(secret))
+        for (const secret of secrets) {
+          for (const piece of visible) expect(piece).not.toContain(compactFolded(secret))
+        }
       }),
     )
   })
