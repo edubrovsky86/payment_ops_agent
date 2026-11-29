@@ -6,7 +6,7 @@ import { paymentIdSchema } from '../../types/ids'
 import { DEFAULT_CONFIRMATION_INTERVAL_MS, StablecoinNetwork } from './constants'
 
 /** What the simulated chain does, so runs are deterministic. Addresses are compared without case. */
-export const stablecoinScenarioSchema = z.object({
+export const stablecoinScenarioSchema = z.strictObject({
   confirmationIntervalMs: z.number().int().positive().default(DEFAULT_CONFIRMATION_INTERVAL_MS),
   /** Addresses on the risk list: payments to them are rejected with `SC_ADDRESS_FLAGGED`. */
   flaggedAddresses: z.array(z.string().min(1)).default([]),

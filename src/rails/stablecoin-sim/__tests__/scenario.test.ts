@@ -20,6 +20,7 @@ describe('stablecoin scenario', () => {
 
   it.each([
     ['an unknown network', { addressNetworks: { '0xabc': 'dogechain' } }],
+    ['a misspelled key', { flaggedAddress: [] }],
     ['a non-positive interval', { confirmationIntervalMs: 0 }],
   ])('rejects %s', (_label, json) => {
     expect(() => parseStablecoinScenario(json)).toThrow()

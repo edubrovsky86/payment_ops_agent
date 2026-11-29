@@ -2,7 +2,7 @@ import { railEventIdSchema } from '../../types/ids'
 import type { PaymentId } from '../../types/ids'
 import type { Clock } from '../../types/clock'
 import { RailName } from '../../types/constants'
-import type { RailEvent, RailEventListener, RailInstruction, RailSubmitResult, Rail } from '../types'
+import type { DeliversDue, RailEvent, RailEventListener, RailInstruction, RailSubmitResult, Rail } from '../types'
 import { RefusalReason } from '../types'
 import { EventKind, NETWORK_DECIMALS, REJECTION_AFTER_CONFIRMATIONS, STABLECOIN_CONFIRMATIONS } from './constants'
 import type { StablecoinNetwork } from './constants'
@@ -29,10 +29,10 @@ export interface OnChainTransfer {
 }
 
 /**
- * Deterministic stablecoin rail. Events are scheduled by `submit` from the scenario and delivered by `tick`
+ * Deterministic stablecoin rail. Events are scheduled by `submit` from the scenario and delivered by `deliverDue`
  * once the injected clock has passed their time. Each confirmation takes `confirmationIntervalMs`.
  */
-export class StablecoinSim implements Rail {
+export class StablecoinSim implements Rail, DeliversDue {
   constructor(options: StablecoinSimOptions) {
     this._clock = options.clock
     this._scenario = options.scenario
@@ -51,17 +51,15 @@ export class StablecoinSim implements Rail {
     }
   }
 
-  /** Delivers every scheduled event whose time has come, in order. Call it as the clock moves. */
-  public tick(): void {
-    const now = this._clock.now().getTime()
-    for (const transfer of this._transfers.values()) {
-      let next = transfer.events[0]
-      while (next && next.occurredAt.getTime() <= now) {
-        transfer.events.shift()
-        this._deliver(next)
-        next = transfer.events[0]
-      }
-    }
+  /**
+   * Delivers every scheduled event whose time has come, in order. An event leaves the schedule only after every
+   * listener has seen it, so a throwing listener makes the next call deliver it again.
+   */
+  public deliverDue(): Promise<void> {
+    return new Promise((resolve) => {
+      this._deliverDue()
+      resolve()
+    })
   }
 
   /**
@@ -127,6 +125,18 @@ export class StablecoinSim implements Rail {
   private _confirmationsOf(transfer: Transfer): number {
     const elapsed = this._clock.now().getTime() - transfer.submittedAt
     return Math.min(transfer.maxConfirmations, Math.floor(elapsed / this._scenario.confirmationIntervalMs))
+  }
+
+  private _deliverDue(): void {
+    const now = this._clock.now().getTime()
+    for (const transfer of this._transfers.values()) {
+      let next = transfer.events[0]
+      while (next && next.occurredAt.getTime() <= now) {
+        this._deliver(next)
+        transfer.events.shift()
+        next = transfer.events[0]
+      }
+    }
   }
 
   private _deliver(event: RailEvent): void {

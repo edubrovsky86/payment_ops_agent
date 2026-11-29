@@ -52,19 +52,16 @@ function collect(sim: StablecoinSim): RailEvent[] {
   return events
 }
 
-function advanceConfirmations(clock: MockClock, sim: StablecoinSim, count: number): void {
+async function advanceConfirmations(clock: MockClock, sim: StablecoinSim, count: number): Promise<void> {
   clock.advance(count * DEFAULT_CONFIRMATION_INTERVAL_MS)
-  sim.tick()
+  await sim.deliverDue()
 }
 
 describeRailContract('StablecoinSim', (): Promise<RailContractFixture> => {
   const { sim, clock } = createSim()
   return Promise.resolve({
     rail: sim,
-    settleAll: (): Promise<void> => {
-      advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
-      return Promise.resolve()
-    },
+    settleAll: () => advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS),
     instruction: (id) => instruction(id),
     rejectedInstruction: (id) => instruction(id, { account: FLAGGED }),
     refusedInstruction: (id) => instruction(id, { account: 'not-an-address' }),
@@ -78,10 +75,10 @@ describe('StablecoinSim', () => {
       const events = collect(sim)
 
       await sim.submit(instruction('p1'))
-      sim.tick()
-      advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS - 1)
+      await sim.deliverDue()
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS - 1)
       const midway = sim.transferOf(paymentIdSchema.parse('p1'))
-      advanceConfirmations(clock, sim, 1)
+      await advanceConfirmations(clock, sim, 1)
 
       expect(midway).toMatchObject({ confirmations: STABLECOIN_CONFIRMATIONS - 1, final: false })
       expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railSettled'])
@@ -96,14 +93,33 @@ describe('StablecoinSim', () => {
       const events = collect(sim)
 
       await sim.submit(instruction('p1'))
-      advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
-      advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS * 10)
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS * 10)
 
       expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railSettled'])
     })
 
     it('has no on-chain transfer for a payment that was never submitted', () => {
       expect(createSim().sim.transferOf(paymentIdSchema.parse('unknown'))).toBeUndefined()
+    })
+  })
+
+  describe('listeners', () => {
+    it('redelivers an event on the next call when a listener throws', async () => {
+      const { sim, clock } = createSim()
+      const events = collect(sim)
+      let fail = true
+      sim.subscribe(() => {
+        if (fail) throw new Error('listener down')
+      })
+      await sim.submit(instruction('p1'))
+      clock.advance(1)
+
+      await expect(sim.deliverDue()).rejects.toThrow('listener down')
+      fail = false
+      await sim.deliverDue()
+
+      expect(events.map((event) => event.id)).toStrictEqual(['p1:accepted', 'p1:accepted'])
     })
   })
 
@@ -121,7 +137,7 @@ describe('StablecoinSim', () => {
       const events = collect(sim)
 
       await sim.submit(payment)
-      advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS * 2)
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS * 2)
 
       expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railRejected'])
       expect(events[1]).toMatchObject({ reasonCode })
@@ -133,7 +149,7 @@ describe('StablecoinSim', () => {
       const events = collect(sim)
 
       await sim.submit(instruction('p1', { account: BASE_ONLY, network: StablecoinNetwork.Base }))
-      advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
 
       expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railSettled'])
     })
@@ -143,7 +159,7 @@ describe('StablecoinSim', () => {
       const events = collect(sim)
 
       await sim.submit(instruction('p1', { account: `0x${FLAGGED.slice(2).toUpperCase()}` }))
-      advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
 
       expect(events[1]).toMatchObject({ reasonCode: StablecoinReasonCode.AddressFlagged })
     })
@@ -188,7 +204,7 @@ describe('StablecoinSim', () => {
 
       await sim.submit(instruction('p1'))
       await sim.submit(instruction('p1'))
-      advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
 
       expect(events.map((event) => event.id)).toStrictEqual(['p1:accepted', 'p1:settled'])
     })
