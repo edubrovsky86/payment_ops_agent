@@ -1,12 +1,14 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { LEGAL_SUFFIXES } from '../normalizeName'
 import { SAMPLE_SANCTIONS_LIST } from '../sampleSanctionsList'
 import { SANCTIONS_MATCH_THRESHOLD } from '../sanctionsMatchThreshold'
 import { MAX_COMPARED_NAME_LENGTH, nameSimilarity, screenPayment } from '../screenPayment'
 import { MatchBasis, PartyRole } from '../screeningResult'
 import type { Party } from '../../types/payment'
 
+const COMBINING_ACUTE = '\u0301'
 const IBAN = 'DE89370400440532013000'
 const clearParty: Party = { name: 'Anna Schmidt', account: IBAN }
 
@@ -169,11 +171,18 @@ describe('nameSimilarity', () => {
     })
 
     it('ignores case, accents and a legal suffix', () => {
+      // A name made only of legal suffixes keeps them (see normalizeName), so it is not comparable here.
+      const hasSignificantToken = (name: string): boolean => name.split(' ').some((token) => !LEGAL_SUFFIXES.has(token))
       fc.assert(
-        fc.property(fc.stringMatching(/^[a-z]{3,12}( [a-z]{3,12}){0,2}$/), (name) => {
-          return nameSimilarity(name, `${name.toUpperCase()} Ltd.`) === 1
-        }),
+        fc.property(
+          fc.stringMatching(/^[a-z]{3,12}( [a-z]{3,12}){0,2}$/).filter(hasSignificantToken),
+          (name) => nameSimilarity(name, `${withAcutes(name.toUpperCase())} Ltd.`) === 1,
+        ),
       )
     })
   })
 })
+
+function withAcutes(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => `${letter}${COMBINING_ACUTE}`)
+}
