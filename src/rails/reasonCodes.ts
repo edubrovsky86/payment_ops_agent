@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { RailName } from '../types/constants'
+import { RailName } from '../types/railName'
 
 /** SEPA reason codes: ISO 20022 external status reason codes. Values are stored and never renamed. */
 export const SepaReasonCode = {

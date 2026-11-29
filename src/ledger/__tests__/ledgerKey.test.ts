@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { paymentIdSchema, proposalIdSchema, transactionIdSchema } from '../../types/ids'
-import { LedgerKey } from '../types'
+import { paymentIdSchema, proposalIdSchema, transactionIdSchema } from '../../types/entityIds'
+import { LedgerKey } from '../ledgerKey'
 
 describe('LedgerKey', () => {
   it('builds the idempotency keys of docs/domain.md', () => {

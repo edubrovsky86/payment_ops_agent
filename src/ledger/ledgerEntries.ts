@@ -1,8 +1,8 @@
 import { ValidationError } from '../errors'
 import { toMinorUnits } from '../types/money'
 
-import type { AccountId } from '../types/ids'
-import type { LedgerAccount, LedgerEntry, LedgerTransaction, PostTransactionRequest } from './types'
+import type { AccountId } from '../types/entityIds'
+import type { LedgerAccount, LedgerEntry, LedgerTransaction, PostTransactionRequest } from './ledgerTypes'
 
 const MIN_ENTRIES = 2
 
