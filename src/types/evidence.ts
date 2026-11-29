@@ -38,6 +38,8 @@ export const paymentSchema = z.object({
   remittanceText: z.string(),
   resendsPaymentId: paymentIdSchema.optional(),
   createdAt: z.iso.datetime(),
+  /** When the rail confirmed the payment. Absent until it settles. */
+  settledAt: z.iso.datetime().optional(),
 })
 export type Payment = z.infer<typeof paymentSchema>
 
@@ -77,6 +79,8 @@ export const evidenceBundleSchema = z.object({
   caseId: caseIdSchema,
   route: z.enum(CaseRoute),
   payment: paymentSchema,
+  /** The reason code of the failure, rejection or return that opened the case. Set by the evidence builder. */
+  failureReasonCode: reasonCodeSchema.optional(),
   events: z.array(paymentEventSchema),
   debtorAccount: accountDetailsSchema,
   priorPayments: z.array(paymentSchema),
