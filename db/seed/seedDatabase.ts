@@ -1,7 +1,7 @@
 import { loadEnv } from '../../src/config/env'
 import { createDatabase, createPool } from '../../src/db'
 import { createLogger } from '../../src/logger'
-import { seedAccounts } from './accounts'
+import { seedAccounts } from './seedAccounts'
 
 const env = loadEnv()
 const logger = createLogger(env.LOG_LEVEL)

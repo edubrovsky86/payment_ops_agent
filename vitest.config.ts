@@ -21,7 +21,7 @@ export default defineConfig({
         'src/**/__tests__/**',
         'src/db/*.ts',
         'src/testing/mocks/**',
-        'src/**/*-repository.ts',
+        'src/**/*Repository.ts',
         'src/server/serverMain.ts',
       ],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },

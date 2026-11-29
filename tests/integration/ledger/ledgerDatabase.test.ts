@@ -3,16 +3,16 @@ import { sql } from 'kysely'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError, ValidationError } from '../../../src/errors'
-import { LedgerRepository } from '../../../src/ledger/ledger-repository'
+import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
 import { describeLedgerContract } from '../../../src/testing/mocks/contracts'
-import { LedgerReason } from '../../../src/types/constants'
-import { accountIdSchema } from '../../../src/types/ids'
+import { LedgerReason } from '../../../src/types/ledgerReason'
+import { accountIdSchema } from '../../../src/types/entityIds'
 import { Currency, toMinorUnits } from '../../../src/types/money'
-import { TestDatabases } from './test-database'
+import { TestDatabases } from './testDatabase'
 
 import type { Database } from '../../../src/db'
-import type { LedgerEntry } from '../../../src/ledger/types'
-import type { AccountId } from '../../../src/types/ids'
+import type { LedgerEntry } from '../../../src/ledger/ledgerTypes'
+import type { AccountId } from '../../../src/types/entityIds'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const EUR_SOURCE = accountIdSchema.parse('acme_gmbh_eur')

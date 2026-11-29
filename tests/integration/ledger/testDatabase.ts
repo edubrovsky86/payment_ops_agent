@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 
 import { createDatabase, createPool, runMigrations } from '../../../src/db'
-import { seedAccounts } from '../../../db/seed/accounts'
+import { seedAccounts } from '../../../db/seed/seedAccounts'
 
 import type { Database } from '../../../src/db'
 
