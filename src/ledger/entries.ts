@@ -47,21 +47,20 @@ export function negateEntries(entries: readonly LedgerEntry[]): LedgerEntry[] {
  * Tells whether a stored transaction is the one a repeated request asks for.
  * @param existing - the transaction stored under the idempotency key
  * @param request - the repeated request
- * @returns true when reason, link to the reversed transaction and entries are equal
+ * @returns true when reason, reference and entries (in any order) are equal
  */
 export function isSameRequest(existing: LedgerTransaction, request: PostTransactionRequest): boolean {
   return (
     existing.reason === request.reason &&
-    existing.entries.length === request.entries.length &&
-    existing.entries.every((entry, index) => sameEntry(entry, request.entries[index]))
+    existing.reference.paymentId === request.reference?.paymentId &&
+    existing.reference.caseId === request.reference?.caseId &&
+    entryKeys(existing.entries) === entryKeys(request.entries)
   )
 }
 
-function sameEntry(left: LedgerEntry, right: LedgerEntry | undefined): boolean {
-  return (
-    right !== undefined &&
-    left.accountId === right.accountId &&
-    left.amount === right.amount &&
-    left.currency === right.currency
-  )
+function entryKeys(entries: readonly LedgerEntry[]): string {
+  return entries
+    .map((entry) => `${entry.accountId}|${entry.currency}|${entry.amount}`)
+    .sort()
+    .join(',')
 }

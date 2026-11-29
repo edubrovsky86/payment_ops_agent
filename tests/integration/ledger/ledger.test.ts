@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { sql } from 'kysely'
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { ConflictError } from '../../../src/errors'
+import { ConflictError, ValidationError } from '../../../src/errors'
 import { LedgerRepository } from '../../../src/ledger/ledger-repository'
 import { describeLedgerContract } from '../../../src/testing/mocks/contracts'
 import { LedgerReason } from '../../../src/types/constants'
@@ -20,10 +20,8 @@ const EUR_TARGET = accountIdSchema.parse('bluebird_sas_eur')
 const EUR_THIRD = accountIdSchema.parse('cobalt_bv_eur')
 const USDC = accountIdSchema.parse('acme_gmbh_usdc')
 const PARALLEL_POSTINGS = 25
-const PROPERTY_RUNS = 25
+const PROPERTY_RUNS = 100
 const MAX_LEG_MINOR_UNITS = 1_000_000_000_000n
-const COMMIT_REJECTION =
-  /integrity_constraint_violation|at least two entries|sum to zero|mixes currencies|another currency/
 
 const databases = new TestDatabases(databaseUrl)
 afterAll(() => databases.dropAll())
@@ -49,15 +47,16 @@ describeLedgerContract('postgres', async () => {
 describe('ledger database rules', () => {
   describe('when the application checks are bypassed', () => {
     it.each([
-      ['unbalanced entries', [entry(EUR_SOURCE, -100n), entry(EUR_TARGET, 60n)]],
-      ['a single entry', [entry(EUR_SOURCE, 0n)]],
-      ['mixed currencies', [entry(EUR_SOURCE, -100n), entry(USDC, 100n, Currency.Usdc)]],
+      ['unbalanced entries', 'does not sum to zero', [entry(EUR_SOURCE, -100n), entry(EUR_TARGET, 60n)]],
+      ['a single entry', 'at least two entries', [entry(EUR_SOURCE, 0n)]],
+      ['mixed currencies', 'mixes currencies', [entry(EUR_SOURCE, -100n), entry(USDC, 100n, Currency.Usdc)]],
       [
         'an entry in another currency than its account',
+        'another currency than its account',
         [entry(EUR_SOURCE, -100n, Currency.Usdc), entry(USDC, 100n, Currency.Usdc)],
       ],
-      ['no entries', []],
-    ])('rejects %s at commit', async (_label, entries) => {
+      ['no entries', 'at least two entries', []],
+    ])('rejects %s at commit', async (_label, message, entries) => {
       const { db } = await newLedger()
 
       await expect(
@@ -80,7 +79,7 @@ describe('ledger database rules', () => {
             )
             .execute()
         }),
-      ).rejects.toThrow(COMMIT_REJECTION)
+      ).rejects.toThrow(message)
       const count = await db
         .selectFrom('ledger_transactions')
         .select((eb) => eb.fn.countAll<bigint>().as('n'))
@@ -104,6 +103,42 @@ describe('ledger database rules', () => {
 
       await expect(statement.execute(db)).rejects.toThrow(/append-only|currency/)
       expect((await ledger.getBalance(EUR_TARGET)).amount).toBe(100n)
+    })
+  })
+
+  describe('when entries are added to a posted transaction', () => {
+    it('rejects them even when they balance', async () => {
+      const { db, ledger } = await newLedger()
+      const posted = await ledger.post({
+        entries: transfer(100n),
+        idempotencyKey: 'k1',
+        reason: LedgerReason.PaymentHold,
+      })
+
+      await expect(
+        db
+          .insertInto('ledger_entries')
+          .values(
+            transfer(5n).map((e) => ({
+              transaction_id: posted.id,
+              account_id: e.accountId,
+              amount: e.amount,
+              currency: e.currency,
+            })),
+          )
+          .execute(),
+      ).rejects.toThrow('Entries cannot be added to the posted transaction')
+      expect((await ledger.getTransaction(posted.id)).entries).toStrictEqual(transfer(100n))
+    })
+  })
+
+  describe('post with the reversal reason', () => {
+    it('is rejected, because reversals go through reverse()', async () => {
+      const { ledger } = await newLedger()
+
+      await expect(
+        ledger.post({ entries: transfer(1n), idempotencyKey: 'k1', reason: LedgerReason.Reversal }),
+      ).rejects.toBeInstanceOf(ValidationError)
     })
   })
 
@@ -173,6 +208,35 @@ describe('ledger database rules', () => {
         currency: Currency.Eur,
       })
       expect((await ledger.getBalance(EUR_TARGET)).amount).toBe(BigInt(PARALLEL_POSTINGS))
+    })
+
+    it('keeps the global sum at zero and each balance equal to its committed entries', async () => {
+      const { db, ledger } = await newLedger()
+      const accounts = [EUR_SOURCE, EUR_TARGET, EUR_THIRD]
+
+      const posted = await Promise.all(
+        Array.from({ length: PARALLEL_POSTINGS * 2 }, (_, index) => {
+          const from = accounts[index % accounts.length] as AccountId
+          const to = accounts[(index + 1) % accounts.length] as AccountId
+          const amount = BigInt(index + 1)
+          return ledger.post({
+            entries: [entry(from, -amount), entry(to, amount)],
+            idempotencyKey: `mixed-${index}`,
+            reason: LedgerReason.PaymentHold,
+          })
+        }),
+      )
+
+      const committed = posted.flatMap((tx) => tx.entries)
+      for (const account of accounts) {
+        const expected = committed.filter((e) => e.accountId === account).reduce((sum, e) => sum + e.amount, 0n)
+        expect((await ledger.getBalance(account)).amount).toBe(expected)
+      }
+      const total = await db
+        .selectFrom('ledger_entries')
+        .select((eb) => eb.fn.sum<bigint>('amount').as('total'))
+        .executeTakeFirstOrThrow()
+      expect(BigInt(total.total ?? 0n)).toBe(0n)
     })
 
     it('posts once when the same idempotency key arrives in parallel', async () => {

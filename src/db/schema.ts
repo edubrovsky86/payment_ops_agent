@@ -32,6 +32,7 @@ export interface LedgerEntries {
 export interface LedgerTransactions {
   case_id: string | null;
   created_at: Generated<Timestamp>;
+  created_xid: Generated<Int8>;
   id: Generated<string>;
   idempotency_key: string;
   payment_id: string | null;

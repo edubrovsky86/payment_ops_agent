@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { ConflictError, NotFoundError } from '../errors'
+import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { accountIdSchema, caseIdSchema, paymentIdSchema, transactionIdSchema } from '../types/ids'
 import { AccountKind, LedgerReason } from '../types/constants'
 import { currencySchema, toMinorUnits } from '../types/money'
@@ -36,6 +36,9 @@ export class LedgerRepository implements LedgerWriter, LedgerReader {
   }
 
   public post(request: PostTransactionRequest): Promise<LedgerTransaction> {
+    if (request.reason === LedgerReason.Reversal) {
+      return Promise.reject(new ValidationError('A reversal is posted with reverse()'))
+    }
     return this._inTransaction((trx) => postIn(trx, request, null))
   }
 

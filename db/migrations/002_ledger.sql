@@ -15,6 +15,8 @@ CREATE TABLE ledger_transactions (
   payment_id text,
   case_id text,
   created_at timestamptz NOT NULL DEFAULT now(),
+  -- The database transaction that posted this row. Entries can only be added by that same transaction.
+  created_xid bigint NOT NULL DEFAULT txid_current(),
   CHECK ((reason = 'reversal') = (reverses_id IS NOT NULL))
 );
 

@@ -70,3 +70,18 @@ CREATE CONSTRAINT TRIGGER ledger_transactions_balanced
   AFTER INSERT ON ledger_transactions
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION check_transaction_balanced();
+
+-- A posted transaction is closed: entries can only be inserted by the database transaction that created it.
+CREATE FUNCTION reject_late_entry() RETURNS trigger AS $$
+BEGIN
+  IF (SELECT created_xid FROM ledger_transactions WHERE id = NEW.transaction_id) IS DISTINCT FROM txid_current() THEN
+    RAISE EXCEPTION 'Entries cannot be added to the posted transaction %', NEW.transaction_id
+      USING ERRCODE = 'integrity_constraint_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER ledger_entries_no_late_entries
+  BEFORE INSERT ON ledger_entries
+  FOR EACH ROW EXECUTE FUNCTION reject_late_entry();

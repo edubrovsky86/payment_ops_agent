@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ValidationError } from '../../errors'
 import { LedgerReason } from '../../types/constants'
-import { accountIdSchema, transactionIdSchema } from '../../types/ids'
+import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../../types/ids'
 import { Currency, toMinorUnits } from '../../types/money'
 import { assertValidEntries, isSameRequest, negateEntries } from '../entries'
 
@@ -69,5 +69,7 @@ describe('isSameRequest', () => {
     expect(isSameRequest(stored, { ...request, reason: LedgerReason.PaymentSettle })).toBe(false)
     expect(isSameRequest(stored, { ...request, entries: [entry(eurA, -6n), entry(eurB, 6n)] })).toBe(false)
     expect(isSameRequest(stored, { ...request, entries: [entry(eurA, -5n)] })).toBe(false)
+    expect(isSameRequest(stored, { ...request, entries: [entry(eurB, 5n), entry(eurA, -5n)] })).toBe(true)
+    expect(isSameRequest(stored, { ...request, reference: { caseId: caseIdSchema.parse('c1') } })).toBe(false)
   })
 })
