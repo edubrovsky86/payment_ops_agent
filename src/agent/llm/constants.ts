@@ -11,6 +11,7 @@ export const FallbackCause = {
   NoText: 'no_text',
   InvalidJson: 'invalid_json',
   InvalidProposal: 'invalid_proposal',
+  NotFinished: 'not_finished',
 } as const
 export type FallbackCause = (typeof FallbackCause)[keyof typeof FallbackCause]
 

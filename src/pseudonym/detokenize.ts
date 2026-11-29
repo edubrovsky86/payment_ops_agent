@@ -2,7 +2,21 @@ import { ValidationError } from '../errors'
 import { proposalSchema } from '../types'
 import type { Proposal } from '../types'
 
+import { TokenKind } from './constants'
 import type { TokenMap } from './token-map'
+
+const NAME_TOKENS: readonly TokenKind[] = [TokenKind.Name]
+const ACCOUNT_TOKENS: readonly TokenKind[] = [TokenKind.Iban, TokenKind.Wallet, TokenKind.Account]
+const NO_TOKENS: readonly TokenKind[] = []
+
+/**
+ * The token kinds each proposal parameter accepts. Any other parameter, including the free-text `message` and
+ * `reason`, accepts none: a message to a customer must not carry counterparty data.
+ */
+const PARAM_TOKEN_KINDS: Readonly<Record<string, readonly TokenKind[]>> = {
+  creditorName: NAME_TOKENS,
+  creditorAccount: ACCOUNT_TOKENS,
+}
 
 /**
  * Turns the tokens in a proposal's parameters back into real values, so policy checks and dry runs see what the
@@ -11,11 +25,12 @@ import type { TokenMap } from './token-map'
  * @param tokens - the token map rebuilt from the case evidence
  * @returns a validated proposal with real values
  * @throws UnknownTokenError when a parameter holds a token the map does not know
+ * @throws TokenNotAllowedError when a parameter holds a token of a kind it does not accept
  * @throws ValidationError when the result is no longer a valid proposal
  */
 export function detokenizeProposal(proposal: Proposal, tokens: TokenMap): Proposal {
   const params = Object.fromEntries(
-    Object.entries(proposal.params).map(([key, value]) => [key, detokenize(value, tokens)]),
+    Object.entries(proposal.params).map(([key, value]) => [key, detokenize(key, value, tokens)]),
   )
   const parsed = proposalSchema.safeParse({
     action: proposal.action,
@@ -28,6 +43,7 @@ export function detokenizeProposal(proposal: Proposal, tokens: TokenMap): Propos
   return parsed.data
 }
 
-function detokenize(value: unknown, tokens: TokenMap): unknown {
-  return typeof value === 'string' ? tokens.detokenizeText(value) : value
+function detokenize(param: string, value: unknown, tokens: TokenMap): unknown {
+  if (typeof value !== 'string') return value
+  return tokens.detokenizeText(value, PARAM_TOKEN_KINDS[param] ?? NO_TOKENS)
 }

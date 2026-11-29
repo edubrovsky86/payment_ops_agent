@@ -64,7 +64,11 @@ describe('AnthropicLlmClient', () => {
             { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok', is_error: false }] },
           ],
           tools: [
-            { name: 'get_payment', description: 'Reads a payment', input_schema: { type: 'object', properties: {} } },
+            {
+              name: 'get_payment',
+              description: 'Reads a payment',
+              input_schema: { type: 'object', properties: {}, required: null },
+            },
           ],
         },
       ])
@@ -89,6 +93,26 @@ describe('AnthropicLlmClient', () => {
         model: MODEL,
         usage: { inputTokens: 12, outputTokens: 7 },
       })
+    })
+
+    it('passes the abort signal to the SDK', async () => {
+      const signals: AbortSignal[] = []
+      const api = {
+        create: (
+          _body: MessageCreateParamsNonStreaming,
+          options: { readonly signal: AbortSignal },
+        ): Promise<Message> => {
+          signals.push(options.signal)
+          return Promise.resolve(reply({}))
+        },
+      }
+      await new AnthropicLlmClient(api, MODEL).complete(REQUEST)
+      expect(signals).toStrictEqual([REQUEST.signal])
+    })
+
+    it('maps max_tokens', async () => {
+      const { client } = clientReturning(reply({ stop_reason: 'max_tokens' }))
+      expect((await client.complete(REQUEST)).stopReason).toBe(LlmStopReason.MaxTokens)
     })
 
     it('rejects a refusal', async () => {

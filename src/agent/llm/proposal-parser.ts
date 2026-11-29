@@ -1,6 +1,7 @@
 import { Confidence, FixAction, proposalSchema } from '../../types'
 import type { Proposal } from '../../types'
-import type { LlmClient, LlmRequest, LlmResponse } from '../types'
+import { LlmStopReason } from '../types'
+import type { LlmClient, LlmRequest, LlmResponse, LlmUsage } from '../types'
 import { FallbackCause, TIMEOUT_ERROR_NAME } from './constants'
 
 /** The model's final answer was a valid proposal. */
@@ -14,8 +15,11 @@ export interface ProposalParsed {
 export interface ProposalFallback {
   readonly type: 'proposalFallback'
   readonly proposal: Proposal
-  readonly cause: FallbackCause
+  readonly reason: FallbackCause
+  /** The error that caused the fallback, for the caller to log. Absent when the model answered. */
+  readonly cause?: unknown
   readonly response?: LlmResponse
+  readonly usage?: LlmUsage
 }
 
 /** Outcome of asking the model for a proposal. Never throws. */
@@ -44,9 +48,9 @@ export async function requestProposal(
       signal,
     })
     return parseProposal(response)
-  } catch {
+  } catch (cause) {
     const timedOut = signal.aborted && isTimeout(signal.reason)
-    return fallback(timedOut ? FallbackCause.Timeout : FallbackCause.CallFailed)
+    return fallback(timedOut ? FallbackCause.Timeout : FallbackCause.CallFailed, { cause })
   }
 }
 
@@ -57,15 +61,16 @@ export async function requestProposal(
  * @returns the proposal, or an `escalate` fallback naming the cause
  */
 export function parseProposal(response: LlmResponse): ProposalResult {
+  if (response.stopReason !== LlmStopReason.EndTurn) return fallback(FallbackCause.NotFinished, { response })
   const text = response.content
     .flatMap((block) => (block.type === 'llmText' ? [block.text] : []))
     .join('')
     .trim()
-  if (text === '') return fallback(FallbackCause.NoText, response)
+  if (text === '') return fallback(FallbackCause.NoText, { response })
   const json = parseJson(text)
-  if (!json.ok) return fallback(FallbackCause.InvalidJson, response)
+  if (!json.ok) return fallback(FallbackCause.InvalidJson, { response, cause: json.error })
   const parsed = proposalSchema.safeParse(json.value)
-  if (!parsed.success) return fallback(FallbackCause.InvalidProposal, response)
+  if (!parsed.success) return fallback(FallbackCause.InvalidProposal, { response, cause: parsed.error })
   return { type: 'proposalParsed', proposal: parsed.data, response }
 }
 
@@ -84,21 +89,28 @@ export function escalateProposal(cause: FallbackCause): Proposal {
   }
 }
 
-type JsonResult = { readonly ok: true; readonly value: unknown } | { readonly ok: false }
+type JsonResult = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly error: unknown }
 
 function parseJson(text: string): JsonResult {
   try {
     return { ok: true, value: JSON.parse(text) as unknown }
-  } catch {
-    return { ok: false }
+  } catch (error) {
+    return { ok: false, error }
   }
 }
 
-function fallback(cause: FallbackCause, response?: LlmResponse): ProposalFallback {
-  const proposal = escalateProposal(cause)
-  return response
-    ? { type: 'proposalFallback', proposal, cause, response }
-    : { type: 'proposalFallback', proposal, cause }
+interface FallbackDetails {
+  readonly cause?: unknown
+  readonly response?: LlmResponse
+}
+
+function fallback(reason: FallbackCause, details: FallbackDetails = {}): ProposalFallback {
+  const result: ProposalFallback = { type: 'proposalFallback', proposal: escalateProposal(reason), reason }
+  return {
+    ...result,
+    ...(details.cause === undefined ? {} : { cause: details.cause }),
+    ...(details.response === undefined ? {} : { response: details.response, usage: details.response.usage }),
+  }
 }
 
 function isTimeout(reason: unknown): boolean {

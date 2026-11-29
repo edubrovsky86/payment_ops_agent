@@ -1,10 +1,10 @@
 import type { EvidenceBundle, Party } from '../types'
 
-import { FREE_TEXT_LABEL, REDACTED_LABEL, TokenKind } from './constants'
+import { FieldLabel, FREE_TEXT_LABEL, REDACTED_LABEL, TokenKind } from './constants'
 import { detectSpans, isValidIban, isWalletAddress } from './detectors'
-import { UnknownTokenError } from './errors'
-import { canonicalValue, entryKey, formatToken, TOKEN_PATTERN } from './token'
-import type { DetectedSpan, KnownLiteral } from './detectors'
+import { TokenNotAllowedError, UnknownTokenError } from './errors'
+import { canonicalValue, entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN } from './token'
+import type { KnownLiteral } from './detectors'
 
 /** One token and the real value it stands for. */
 export interface TokenEntry {
@@ -33,19 +33,23 @@ export class TokenMap {
    * @throws UnknownTokenError when the token is not in the map
    */
   public resolve(token: string): string {
-    const entry = this._byToken.get(token)
-    if (!entry) throw new UnknownTokenError(token)
-    return entry.value
+    return this._entryOf(token).value
   }
 
   /**
    * Replaces every token in a text with its real value.
    * @param text - text that may hold tokens
+   * @param allowed - the kinds of token the text may hold (default: all)
    * @returns the text with real values
    * @throws UnknownTokenError when a token is not in the map
+   * @throws TokenNotAllowedError when a token is of a kind that is not allowed
    */
-  public detokenizeText(text: string): string {
-    return text.replace(TOKEN_PATTERN, (token) => this.resolve(token))
+  public detokenizeText(text: string, allowed: readonly TokenKind[] = Object.values(TokenKind)): string {
+    return text.replace(TOKEN_PATTERN, (token) => {
+      const entry = this._entryOf(token)
+      if (!allowed.includes(entry.kind)) throw new TokenNotAllowedError(token)
+      return entry.value
+    })
   }
 
   /**
@@ -54,13 +58,14 @@ export class TokenMap {
    * @returns the tokenized text
    */
   public tokenizeText(text: string): string {
+    const safe = neutralizeTokens(text)
     let result = ''
     let cursor = 0
-    for (const span of detectSpans(text, this._knownLiterals())) {
-      result += text.slice(cursor, span.start) + this._tokenForSpan(text, span)
+    for (const span of detectSpans(safe, this._knownLiterals())) {
+      result += safe.slice(cursor, span.start) + this._tokenForKey(span.key, span.kind)
       cursor = span.end
     }
-    return result + text.slice(cursor)
+    return result + safe.slice(cursor)
   }
 
   /**
@@ -81,12 +86,18 @@ export class TokenMap {
     return this._entries
   }
 
-  private _tokenForSpan(text: string, span: DetectedSpan): string {
-    return this.tokenFor(span.kind, text.slice(span.start, span.end))
+  private _entryOf(token: string): TokenEntry {
+    const entry = this._byToken.get(token)
+    if (!entry) throw new UnknownTokenError(token)
+    return entry
+  }
+
+  private _tokenForKey(key: string, kind: TokenKind): string {
+    return this._byKey.get(key)?.token ?? formatToken(kind, REDACTED_LABEL)
   }
 
   private _knownLiterals(): readonly KnownLiteral[] {
-    return this._entries.filter((e) => e.kind === TokenKind.Name || e.kind === TokenKind.Account)
+    return this._entries.filter((e) => isKnownKind(e.kind))
   }
 
   private readonly _entries: readonly TokenEntry[]
@@ -125,12 +136,12 @@ interface FieldValue {
 
 function structuredFields(bundle: EvidenceBundle): readonly FieldValue[] {
   return [
-    ...partyFields(bundle.payment.debtor, 'debtor'),
-    ...partyFields(bundle.payment.creditor, 'creditor'),
-    { kind: TokenKind.Name, label: 'holder', value: bundle.debtorAccount.holderName },
+    ...partyFields(bundle.payment.debtor, FieldLabel.Debtor),
+    ...partyFields(bundle.payment.creditor, FieldLabel.Creditor),
+    { kind: TokenKind.Name, label: FieldLabel.Holder, value: bundle.debtorAccount.holderName },
     ...bundle.priorPayments.flatMap((payment, i) => [
-      ...partyFields(payment.debtor, `prior#${i + 1}-debtor`),
-      ...partyFields(payment.creditor, `prior#${i + 1}-creditor`),
+      ...partyFields(payment.debtor, `prior#${i + 1}-${FieldLabel.Debtor}`),
+      ...partyFields(payment.creditor, `prior#${i + 1}-${FieldLabel.Creditor}`),
     ]),
   ]
 }
@@ -160,18 +171,21 @@ function addEntry(entries: Map<string, TokenEntry>, field: FieldValue): void {
 function addFreeTextEntries(entries: Map<string, TokenEntry>, texts: readonly string[]): void {
   const counts = new Map<TokenKind, number>()
   for (const text of texts) {
-    const known = [...entries.values()].filter((e) => e.kind === TokenKind.Name || e.kind === TokenKind.Account)
-    for (const span of detectSpans(text, known)) {
-      const written = text.slice(span.start, span.end)
-      if (entries.has(entryKey(span.kind, written))) continue
+    const known = [...entries.values()].filter((e) => isKnownKind(e.kind))
+    for (const span of detectSpans(neutralizeTokens(text), known)) {
+      if (entries.has(span.key)) continue
       const count = (counts.get(span.kind) ?? 0) + 1
       counts.set(span.kind, count)
-      const value = canonicalValue(span.kind, written)
-      entries.set(entryKey(span.kind, written), {
+      entries.set(span.key, {
         token: formatToken(span.kind, `${FREE_TEXT_LABEL}#${count}`),
         kind: span.kind,
-        value,
+        value: canonicalValue(span.kind, text.slice(span.start, span.end)),
       })
     }
   }
+}
+
+/** Names and accounts of the case are searched for literally in free text, besides the generic detectors. */
+function isKnownKind(kind: TokenKind): boolean {
+  return kind !== TokenKind.Card && kind !== TokenKind.Email
 }

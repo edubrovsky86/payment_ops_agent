@@ -1,7 +1,13 @@
 import { TokenKind } from './constants'
+import { foldValue } from './fold'
 
 /** Matches a token such as `[IBAN:creditor]` or `[EMAIL:message#2]`. */
 export const TOKEN_PATTERN = /\[([A-Z]+):([A-Za-z0-9#._-]+)\]/g
+
+/** Matches text written like a token, with any label, so customer text can be defused (see `neutralizeTokens`). */
+const TOKEN_LIKE_PATTERN = /\[([A-Za-z]+:[^[\]]*)\]/g
+const SAFE_OPEN = '⟦'
+const SAFE_CLOSE = '⟧'
 
 /**
  * Formats a token.
@@ -11,6 +17,16 @@ export const TOKEN_PATTERN = /\[([A-Z]+):([A-Za-z0-9#._-]+)\]/g
  */
 export function formatToken(kind: TokenKind, label: string): string {
   return `[${kind}:${label}]`
+}
+
+/**
+ * Replaces the brackets of text that looks like a token with look-alike characters of the same length, so text
+ * written by a customer can never be read as a real token.
+ * @param text - free text
+ * @returns the text with token-like brackets defused
+ */
+export function neutralizeTokens(text: string): string {
+  return text.replace(TOKEN_LIKE_PATTERN, (_match, inner: string) => `${SAFE_OPEN}${inner}${SAFE_CLOSE}`)
 }
 
 /**
@@ -32,6 +48,7 @@ export function entryKey(kind: TokenKind, value: string): string {
 export function canonicalValue(kind: TokenKind, written: string): string {
   switch (kind) {
     case TokenKind.Iban:
+      return normalizeValue(kind, written).toUpperCase()
     case TokenKind.Card:
       return normalizeValue(kind, written)
     case TokenKind.Name:
@@ -45,16 +62,18 @@ export function canonicalValue(kind: TokenKind, written: string): string {
 }
 
 function normalizeValue(kind: TokenKind, value: string): string {
+  const folded = foldValue(value)
   switch (kind) {
     case TokenKind.Iban:
-      return value.replace(/\s+/g, '').toUpperCase()
-    case TokenKind.Card:
-      return value.replace(/\D/g, '')
-    case TokenKind.Name:
-    case TokenKind.Email:
     case TokenKind.Wallet:
     case TokenKind.Account:
-      return value.trim().replace(/\s+/g, ' ').toLowerCase()
+      return folded.replace(/[^\p{L}\p{N}]/gu, '')
+    case TokenKind.Card:
+      return folded.replace(/\D/g, '')
+    case TokenKind.Name:
+      return folded.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+    case TokenKind.Email:
+      return folded.trim()
     default:
       return assertNever(kind)
   }

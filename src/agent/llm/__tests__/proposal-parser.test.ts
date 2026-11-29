@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { MockLlmClient, mockTextResponse } from '../../../testing/mocks'
+import { LlmStopReason } from '../../types'
 import { Confidence, FixAction } from '../../../types'
 import { FallbackCause } from '../constants'
 import { escalateProposal, parseProposal, requestProposal } from '../proposal-parser'
@@ -32,14 +33,31 @@ describe('parseProposal', () => {
       JSON.stringify({ ...VALID, params: { message: 'x', amount: '1' } }),
       FallbackCause.InvalidProposal,
     ],
+    ['JSON with extra text', `Here you go: ${JSON.stringify(VALID)}`, FallbackCause.InvalidJson],
     ['empty', '  ', FallbackCause.NoText],
   ])('when the text is %s', (_name, text, cause) => {
     it('falls back to escalate', () => {
       const result = parseProposal(mockTextResponse(text))
-      expect(result.type).toBe('proposalFallback')
+      expect(result.type === 'proposalFallback' && result.reason).toBe(cause)
       expect(result.proposal).toStrictEqual(escalateProposal(cause))
     })
   })
+})
+
+describe('parseProposal stop reasons', () => {
+  it.each([LlmStopReason.MaxTokens, LlmStopReason.ToolUse])(
+    'escalates when the model stopped with %s',
+    (stopReason) => {
+      const response = { ...mockTextResponse(JSON.stringify(VALID)), stopReason }
+      expect(parseProposal(response)).toStrictEqual({
+        type: 'proposalFallback',
+        proposal: escalateProposal(FallbackCause.NotFinished),
+        reason: FallbackCause.NotFinished,
+        response,
+        usage: response.usage,
+      })
+    },
+  )
 })
 
 describe('requestProposal', () => {
@@ -55,11 +73,12 @@ describe('requestProposal', () => {
   describe('when the call fails', () => {
     it('escalates', async () => {
       const result = await requestProposal(new MockLlmClient([]), REQUEST, TIMEOUT_MS)
-      expect(result).toStrictEqual({
+      expect(result).toMatchObject({
         type: 'proposalFallback',
         proposal: escalateProposal(FallbackCause.CallFailed),
-        cause: FallbackCause.CallFailed,
+        reason: FallbackCause.CallFailed,
       })
+      expect(result.type === 'proposalFallback' && result.cause).toBeInstanceOf(Error)
     })
   })
 
@@ -72,7 +91,7 @@ describe('requestProposal', () => {
           }),
       }
       const result = await requestProposal(slow, REQUEST, 10)
-      expect(result.type === 'proposalFallback' && result.cause).toBe(FallbackCause.Timeout)
+      expect(result.type === 'proposalFallback' && result.reason).toBe(FallbackCause.Timeout)
     })
   })
 })

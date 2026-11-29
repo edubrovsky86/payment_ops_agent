@@ -10,3 +10,14 @@ export class UnknownTokenError extends ValidationError {
 
   public readonly token: string
 }
+
+/** A token that exists, but of a kind the parameter it was written in does not accept. */
+export class TokenNotAllowedError extends ValidationError {
+  constructor(token: string) {
+    super(`Token ${token} is not allowed here`)
+    this.name = 'TokenNotAllowedError'
+    this.token = token
+  }
+
+  public readonly token: string
+}

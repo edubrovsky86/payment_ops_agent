@@ -4,114 +4,129 @@ import { describe, expect, it } from 'vitest'
 import { Confidence, FixAction } from '../../types'
 import type { Proposal } from '../../types'
 import { detokenizeProposal } from '../detokenize'
-import { buildTokenMap } from '../token-map'
 import { TOKEN_PATTERN } from '../token'
+import { buildTokenMap } from '../token-map'
 import { tokenizeEvidence } from '../tokenize'
 import { makeBundle } from './bundle'
+import {
+  cardForms,
+  cardNumber,
+  compactFolded,
+  emailAddress,
+  iban,
+  ibanForms,
+  nameForms,
+  nonLuhnNumber,
+  personName,
+  walletAddress,
+} from './generators'
 
-const LETTERS = 'abcdefghijklmnopqrstuvwxyz'
-const word = fc
-  .array(fc.constantFrom(...LETTERS), { minLength: 4, maxLength: 9 })
-  .map((chars) => chars.join('').replace(/^./, (c) => c.toUpperCase()))
-const fullName = fc.tuple(word, word).map(([a, b]) => `${a} ${b}`)
+const FILLER = ['please fix', 'urgent', 'thanks', 'see invoice', 'my account is']
 
-const email = fc.tuple(word, word).map(([a, b]) => `${a.toLowerCase()}@${b.toLowerCase()}.com`)
-const wallet = fc.stringMatching(/^[0-9a-f]{40}$/).map((hex) => `0x${hex}`)
-const card = fc.stringMatching(/^4[0-9]{14}$/).map((body) => body + luhnCheckDigit(body))
-const iban = fc.stringMatching(/^[0-9]{18}$/).map((bban) => `DE${ibanCheckDigits(bban)}${bban}`)
-const filler = fc.constantFrom('please fix', 'urgent', 'thanks', 'see invoice', 'my account is')
-
-function luhnCheckDigit(body: string): string {
-  let sum = 0
-  for (let i = body.length - 1, double = true; i >= 0; i--, double = !double) {
-    let d = Number(body[i])
-    if (double) d = d > 4 ? d * 2 - 9 : d * 2
-    sum += d
-  }
-  return String((10 - (sum % 10)) % 10)
-}
-
-function ibanCheckDigits(bban: string): string {
-  const remainder = BigInt(`${bban}131400`) % 97n
-  return String(98n - remainder).padStart(2, '0')
-}
-
-function stripTokens(text: string): string {
-  return text.replace(TOKEN_PATTERN, '')
-}
-
-function requestInfo(message: string): Proposal {
-  return {
-    action: FixAction.RequestInfo,
-    params: { message },
-    confidence: Confidence.Low,
-    reasoning: 'ask',
-    evidenceRefs: [],
-  }
+function visibleText(output: unknown): string {
+  const json = JSON.stringify(output, (_key, value: unknown) => (typeof value === 'bigint' ? value.toString() : value))
+  return compactFolded(json.replace(TOKEN_PATTERN, ''))
 }
 
 describe('pseudonymizer properties', () => {
-  const scenario = fc.record({
-    debtorName: fullName,
-    creditorName: fullName,
-    debtorIban: iban,
-    creditorIban: iban,
-    messageEmail: email,
-    messageWallet: wallet,
-    messageCard: card,
-    messageIban: iban,
-    fill: filler,
-  })
+  const scenario = fc
+    .record({
+      debtor: personName,
+      creditor: personName,
+      debtorIban: iban,
+      creditorIban: iban,
+      otherIban: iban,
+      email: emailAddress,
+      wallet: walletAddress,
+      card: cardNumber,
+      badCard: nonLuhnNumber,
+      fill: fc.constantFrom(...FILLER),
+    })
+    .chain((s) =>
+      fc.record({
+        s: fc.constant(s),
+        debtorForms: fc.array(nameForms(s.debtor), { minLength: 1, maxLength: 3 }),
+        creditorForm: nameForms(s.creditor),
+        debtorIbanForm: ibanForms(s.debtorIban),
+        creditorIbanForm: ibanForms(s.creditorIban),
+        otherIbanForm: ibanForms(s.otherIban),
+        cardForm: cardForms(s.card),
+        badCardForm: cardForms(s.badCard),
+      }),
+    )
 
-  it('no IBAN, name, email, wallet address or card number survives tokenizing, and detokenizing restores them', () => {
+  it('no IBAN, name, email, wallet address or card number survives tokenizing', () => {
     fc.assert(
-      fc.property(scenario, (s) => {
-        const message = `${s.fill} ${s.messageEmail} ${s.messageWallet} ${s.messageCard} ${s.messageIban} ${s.debtorName}`
+      fc.property(scenario, (x) => {
+        const { s } = x
+        const full = (n: { first: string; last: string }): string => `${n.first} ${n.last}`
+        const message = [
+          s.fill,
+          ...x.debtorForms,
+          x.creditorForm,
+          x.debtorIbanForm,
+          x.creditorIbanForm,
+          x.otherIbanForm,
+          s.email,
+          s.wallet,
+          x.cardForm,
+          x.badCardForm,
+        ].join(' ')
         const bundle = makeBundle({
-          debtor: { name: s.debtorName, account: s.debtorIban },
-          creditor: { name: s.creditorName, account: s.creditorIban },
-          remittanceText: `${s.creditorName} ${s.creditorIban}`,
+          debtor: { name: full(s.debtor), account: s.debtorIban },
+          creditor: { name: full(s.creditor), account: s.creditorIban },
+          remittanceText: `${x.creditorForm} ${x.creditorIbanForm}`,
           messages: [message],
         })
-        const tokens = buildTokenMap(bundle)
-        const tokenized = JSON.stringify(tokenizeEvidence(bundle, tokens), (_key, value: unknown) =>
-          typeof value === 'bigint' ? value.toString() : value,
-        )
-        const visible = stripTokens(tokenized).toLowerCase()
-        for (const secret of [
-          s.debtorName,
-          s.creditorName,
+        const visible = visibleText(tokenizeEvidence(bundle, buildTokenMap(bundle)))
+        const secrets = [
           s.debtorIban,
           s.creditorIban,
-          s.messageEmail,
-          s.messageWallet,
-          s.messageCard,
-          s.messageIban,
-        ]) {
-          expect(visible).not.toContain(secret.toLowerCase())
-        }
-        const tokenizedMessage = tokenizeEvidence(bundle, tokens).customerMessages[0]?.text ?? ''
-        expect(tokens.detokenizeText(tokenizedMessage)).toBe(message)
+          s.otherIban,
+          s.email,
+          s.wallet,
+          s.card,
+          s.badCard,
+          s.debtor.first,
+          s.debtor.last,
+          s.creditor.first,
+          s.creditor.last,
+        ]
+        for (const secret of secrets) expect(visible).not.toContain(compactFolded(secret))
       }),
     )
   })
 
-  it('detokenize restores the values of a proposal', () => {
+  it('detokenize restores the real values of a proposal', () => {
     fc.assert(
-      fc.property(scenario, (s) => {
+      fc.property(fc.tuple(personName, iban, iban), ([creditor, creditorIban, newIban]) => {
+        const name = `${creditor.first} ${creditor.last}`
         const bundle = makeBundle({
-          debtor: { name: s.debtorName, account: s.debtorIban },
-          creditor: { name: s.creditorName, account: s.creditorIban },
-          messages: [`${s.messageEmail} ${s.messageIban}`],
+          creditor: { name, account: creditorIban },
+          messages: [`new account ${newIban}`],
         })
         const tokens = buildTokenMap(bundle)
-        const result = detokenizeProposal(
-          requestInfo('[NAME:creditor] [IBAN:creditor] [EMAIL:message#1] [IBAN:message#1]'),
-          tokens,
-        )
-        expect(result.params).toStrictEqual({
-          message: `${s.creditorName} ${s.creditorIban} ${s.messageEmail} ${s.messageIban}`,
+        const proposal: Proposal = {
+          action: FixAction.ResendCorrected,
+          params: { creditorName: '[NAME:creditor]', creditorAccount: '[IBAN:message#1]' },
+          confidence: Confidence.High,
+          reasoning: 'r',
+          evidenceRefs: [],
+        }
+        expect(detokenizeProposal(proposal, tokens).params).toStrictEqual({
+          creditorName: name,
+          creditorAccount: newIban,
         })
+      }),
+    )
+  })
+
+  it('tokenizing then detokenizing a message restores canonical identifiers', () => {
+    fc.assert(
+      fc.property(fc.tuple(iban, emailAddress, walletAddress, cardNumber), ([a, e, w, c]) => {
+        const message = `${a} ${e} ${w} ${c}`
+        const tokens = buildTokenMap(makeBundle({ messages: [message] }))
+        expect(tokens.detokenizeText(tokens.tokenizeText(message))).toBe(message)
       }),
     )
   })

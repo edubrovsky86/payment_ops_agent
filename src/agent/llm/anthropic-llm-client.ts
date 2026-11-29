@@ -89,8 +89,13 @@ function toTool(tool: LlmToolDefinition): Tool {
   return {
     name: tool.name,
     description: tool.description,
-    input_schema: { type: 'object', ...tool.inputSchema },
+    input_schema: { type: 'object', properties: tool.inputSchema['properties'], required: requiredFields(tool) },
   }
+}
+
+function requiredFields(tool: LlmToolDefinition): string[] | null {
+  const required = tool.inputSchema['required']
+  return Array.isArray(required) ? required.filter((name): name is string => typeof name === 'string') : null
 }
 
 function toResponse(message: Message): LlmResponse {
