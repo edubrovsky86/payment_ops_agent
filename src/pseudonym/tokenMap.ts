@@ -3,6 +3,7 @@ import type { EvidenceBundle, Party } from '../types'
 import {
   FieldLabel,
   FREE_TEXT_LABEL,
+  FREE_TEXT_SCAN_MARGIN,
   MAX_FREE_TEXT_LENGTH,
   REDACTED_LABEL,
   TokenKind,
@@ -69,10 +70,12 @@ export class TokenMap {
     let result = ''
     let cursor = 0
     for (const span of detectSpans(safe, this._knownLiterals())) {
+      if (span.start >= MAX_FREE_TEXT_LENGTH) break
       result += safe.slice(cursor, span.start) + this._tokenForKey(span.key, span.kind)
       cursor = span.end
     }
-    return result + safe.slice(cursor)
+    const tail = cursor < MAX_FREE_TEXT_LENGTH ? safe.slice(cursor, MAX_FREE_TEXT_LENGTH) : ''
+    return result + tail + (text.length > MAX_FREE_TEXT_LENGTH ? TRUNCATED_MARKER : '')
   }
 
   /**
@@ -181,6 +184,7 @@ function addFreeTextEntries(entries: Map<string, TokenEntry>, texts: readonly st
     const safeText = prepareFreeText(text)
     const known = [...entries.values()].filter((e) => isKnownKind(e.kind))
     for (const span of detectSpans(safeText, known)) {
+      if (span.start >= MAX_FREE_TEXT_LENGTH) break
       if (span.kind === TokenKind.Identifier || entries.has(span.key)) continue
       const count = (counts.get(span.kind) ?? 0) + 1
       counts.set(span.kind, count)
@@ -198,8 +202,10 @@ function isKnownKind(kind: TokenKind): boolean {
   return kind === TokenKind.Name || kind === TokenKind.Iban || kind === TokenKind.Wallet || kind === TokenKind.Account
 }
 
-/** Cuts text that is too long, then defuses text that looks like a token. The excess is never passed on. */
+/**
+ * Keeps the text that is scanned: the limit plus a margin, so an identifier that crosses the limit is still seen
+ * whole. The caller cuts at the limit after tokenizing. Text that looks like a token is defused.
+ */
 function prepareFreeText(text: string): string {
-  const capped = text.length > MAX_FREE_TEXT_LENGTH ? text.slice(0, MAX_FREE_TEXT_LENGTH) + TRUNCATED_MARKER : text
-  return neutralizeTokens(capped)
+  return neutralizeTokens(text.slice(0, MAX_FREE_TEXT_LENGTH + FREE_TEXT_SCAN_MARGIN))
 }

@@ -20,8 +20,10 @@ import type { FoldedText } from './textFolding'
 const GAP = '[^\\p{L}\\p{N}]{0,3}'
 const IBAN_TAIL_MIN = IBAN_MIN_LENGTH - IBAN_PREFIX_LENGTH
 const IBAN_TAIL_MAX = IBAN_MAX_LENGTH - IBAN_PREFIX_LENGTH
+/** Check digits may be written with the letters `l`, `i` or `o` for 1, 1 and 0, but at least one must be a digit. */
+const LOOKALIKE = '[lio]'
 const IBAN_CANDIDATE = new RegExp(
-  `(?<![a-z0-9])[a-z]{2}(?:${GAP}\\d){2}(?:${GAP}[a-z0-9]){${IBAN_TAIL_MIN},${IBAN_TAIL_MAX}}`,
+  `[a-z]{2}(?:\\d${GAP}[\\dlio]|${LOOKALIKE}${GAP}\\d)(?:${GAP}[a-z0-9]){${IBAN_TAIL_MIN},${IBAN_TAIL_MAX}}`,
   'gu',
 )
 /** A run that started like an IBAN but has the wrong length: its first group and the groups that hold a digit. */
@@ -49,7 +51,23 @@ const EMAIL = new RegExp(
 const EVM_ADDRESS_LENGTH = 40
 const EVM_WALLET = new RegExp(`(?<![a-z0-9])(?:0x)?[0-9a-f]{${EVM_ADDRESS_LENGTH}}[a-z0-9]*`, 'g')
 /** Bech32 addresses (Bitcoin, Litecoin, Cosmos chains and others): human-readable part, `1`, then data. */
-const BECH32_PREFIXES = 'bc|tb|ltc|cosmos|osmo|bnb|addr|cro|terra|kava|juno|sei|inj|one'
+const BECH32_PREFIX_LIST = [
+  'bc',
+  'tb',
+  'ltc',
+  'cosmos',
+  'osmo',
+  'bnb',
+  'addr',
+  'cro',
+  'terra',
+  'kava',
+  'juno',
+  'sei',
+  'inj',
+  'one',
+]
+const BECH32_PREFIXES = BECH32_PREFIX_LIST.join('|')
 const BECH32_DATA_MIN = 20
 const BECH32_DATA_MAX = 100
 const BECH32_WALLET = new RegExp(
@@ -61,7 +79,26 @@ const BASE58_WALLET = /(?<![a-z0-9])(?:[13][a-z0-9]{25,34}|t[a-z0-9]{33}|r[a-z0-
 
 /** Safety net: a long run of letters and digits with at least one digit is an identifier of some kind. */
 const LONG_IDENTIFIER_MIN = 20
+/** A second group after a separator belongs to a long identifier when it is this long and holds a digit. */
+const LONG_IDENTIFIER_TAIL_MIN = 8
+/** How far after a long run the continuation is looked for. */
+const LONG_IDENTIFIER_TAIL_SCAN = 64
 const LONG_IDENTIFIER = new RegExp(`(?<![a-z0-9])[a-z0-9]{${LONG_IDENTIFIER_MIN},}`, 'g')
+const LONG_IDENTIFIER_TAIL = new RegExp(
+  `^${GAP}(?=[a-z0-9]{${LONG_IDENTIFIER_TAIL_MIN},}(?![a-z0-9]))(?=[a-z0-9]*\\d)[a-z0-9]+`,
+  'u',
+)
+
+/** Wallets written in groups of equal size (`bc1qar 0srrr7 ...`): size range of a group and its smallest total. */
+const GROUP_MIN_LENGTH = 4
+const GROUP_MAX_LENGTH = 12
+/** A run may start with a group without digits only when it is too long to be a common word. */
+const WORDLIKE_GROUP_MAX = 6
+const TAIL_WITHOUT_DIGIT_MAX = 2
+const GROUPED_IDENTIFIER_MIN = 20
+const GROUPED_RUN_MIN_GROUPS = 3
+const ALNUM_GROUP = /[a-z0-9]+/g
+const GROUP_GAP = /^[^\p{L}\p{N}]{1,3}$/u
 
 const LETTER_BEFORE = '(?<!\\p{L})'
 const LETTER_AFTER = '(?!\\p{L})'
@@ -98,7 +135,7 @@ export interface KnownLiteral {
  */
 export function detectSpans(text: string, known: readonly KnownLiteral[]): readonly DetectedSpan[] {
   const view = foldText(text)
-  const found = [
+  const specific = [
     ...findIbans(view.folded),
     ...findAll(view.folded, EMAIL, TokenKind.Email),
     ...findAll(view.folded, EVM_WALLET, TokenKind.Wallet),
@@ -106,8 +143,9 @@ export function detectSpans(text: string, known: readonly KnownLiteral[]): reado
     ...findAll(view.folded, BASE58_WALLET, TokenKind.Wallet).filter((span) => hasLetterAndDigit(view.folded, span)),
     ...findAll(view.folded, CARD_CANDIDATE, TokenKind.Card),
     ...known.flatMap((literal) => findKnown(view.folded, literal)),
-    ...findAll(view.folded, LONG_IDENTIFIER, TokenKind.Identifier).filter((span) => hasDigit(view.folded, span)),
+    ...findGroupedIdentifiers(view.folded),
   ]
+  const found = [...specific, ...findLongIdentifiers(view.folded, specific)]
   const sorted = [...found].sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start))
   return merge(sorted).map((span) => toOriginal(span, view))
 }
@@ -148,7 +186,8 @@ function findIbans(folded: string): readonly FoldedSpan[] {
   const spans: FoldedSpan[] = []
   const pattern = new RegExp(IBAN_CANDIDATE)
   for (let match = pattern.exec(folded); match; match = pattern.exec(folded)) {
-    const end = ibanEnd(match[0])
+    const stuck = match.index > 0 && /[a-z0-9]/.test(folded.charAt(match.index - 1))
+    const end = stuck ? registeredIbanEnd(match[0]) : ibanEnd(match[0])
     if (end === undefined) {
       pattern.lastIndex = match.index + 1
       continue
@@ -165,6 +204,12 @@ function findIbans(folded: string): readonly FoldedSpan[] {
  * digits (a typo is still an account number). Other countries need mod-97. Anything else that started like an
  * IBAN is redacted as a whole run, so no prefix is left visible.
  */
+/** An IBAN stuck to a letter or digit is only recognized for a country whose IBAN length is known. */
+function registeredIbanEnd(candidate: string): number | undefined {
+  const length = IBAN_LENGTH_BY_COUNTRY.get(candidate.slice(0, 2))
+  return length === undefined ? undefined : endAfterCharacters(candidate, length)
+}
+
 function ibanEnd(candidate: string): number | undefined {
   const length = IBAN_LENGTH_BY_COUNTRY.get(candidate.slice(0, 2))
   const end = length === undefined ? longestPassingEnd(candidate) : endAfterCharacters(candidate, length)
@@ -204,8 +249,91 @@ function findAll(folded: string, pattern: RegExp, kind: TokenKind): readonly Fol
   }))
 }
 
-function hasDigit(folded: string, span: FoldedSpan): boolean {
-  return /\d/.test(folded.slice(span.start, span.end))
+/** A long run with a digit that no other detector covers, with the next group when it looks like its continuation. */
+function findLongIdentifiers(folded: string, specific: readonly FoldedSpan[]): readonly FoldedSpan[] {
+  return findAll(folded, LONG_IDENTIFIER, TokenKind.Identifier)
+    .filter((span) => /\d/.test(folded.slice(span.start, span.end)))
+    .filter((span) => !specific.some((other) => other.start <= span.start && other.end >= span.end))
+    .map((span) => {
+      const tail = LONG_IDENTIFIER_TAIL.exec(folded.slice(span.end, span.end + LONG_IDENTIFIER_TAIL_SCAN))
+      return tail ? { ...span, end: span.end + tail[0].length } : span
+    })
+}
+
+interface Group {
+  readonly start: number
+  readonly end: number
+}
+
+/**
+ * Finds a run of alphanumeric groups that are all the same size (the last may be shorter) with a digit and at
+ * least 20 characters together: an address written in groups, separated by up to three non-alphanumeric characters.
+ */
+function findGroupedIdentifiers(folded: string): readonly FoldedSpan[] {
+  const groups: readonly Group[] = [...folded.matchAll(ALNUM_GROUP)].map((m) => ({
+    start: m.index,
+    end: m.index + m[0].length,
+  }))
+  const spans: FoldedSpan[] = []
+  let i = 0
+  while (i < groups.length) {
+    const run = equalSizeRun(folded, groups, i)
+    const first = groups[i]
+    const last = groups[run.last]
+    if (first && last && run.count >= GROUPED_RUN_MIN_GROUPS && run.chars >= GROUPED_IDENTIFIER_MIN) {
+      const text = folded.slice(first.start, last.end)
+      if (/\d/.test(text))
+        spans.push({
+          start: first.start,
+          end: last.end,
+          kind: TokenKind.Identifier,
+          key: entryKey(TokenKind.Identifier, text),
+        })
+    }
+    i = run.next
+  }
+  return spans
+}
+
+interface EqualSizeRun {
+  readonly last: number
+  readonly next: number
+  readonly count: number
+  readonly chars: number
+}
+
+function equalSizeRun(folded: string, groups: readonly Group[], from: number): EqualSizeRun {
+  const size = lengthOf(groups, from)
+  const first = groups[from]
+  const text = folded.slice(first?.start, first?.end)
+  const wordlike = size <= WORDLIKE_GROUP_MAX && !/\d/.test(text) && !BECH32_PREFIX_LIST.includes(text)
+  if (size < GROUP_MIN_LENGTH || size > GROUP_MAX_LENGTH || wordlike)
+    return { last: from, next: from + 1, count: 0, chars: 0 }
+  let last = from
+  while (isNextInGap(folded, groups, last) && lengthOf(groups, last + 1) === size) last++
+  const next = last + 1
+  const tailFits = isNextInGap(folded, groups, last) && isRunTail(folded, groups[next], size)
+  const end = tailFits ? next : last
+  const chars = groups.slice(from, end + 1).reduce((sum, g) => sum + g.end - g.start, 0)
+  return { last: end, next: end + 1, count: end - from + 1, chars }
+}
+
+/** The last group of an address is shorter than the others. Without a digit it must be tiny, or it is a word. */
+function isRunTail(folded: string, group: Group | undefined, size: number): boolean {
+  if (!group) return false
+  const length = group.end - group.start
+  return length < size && (length <= TAIL_WITHOUT_DIGIT_MAX || /\d/.test(folded.slice(group.start, group.end)))
+}
+
+function lengthOf(groups: readonly Group[], index: number): number {
+  const group = groups[index]
+  return group ? group.end - group.start : 0
+}
+
+function isNextInGap(folded: string, groups: readonly Group[], index: number): boolean {
+  const here = groups[index]
+  const next = groups[index + 1]
+  return here !== undefined && next !== undefined && GROUP_GAP.test(folded.slice(here.end, next.start))
 }
 
 function hasLetterAndDigit(folded: string, span: FoldedSpan): boolean {

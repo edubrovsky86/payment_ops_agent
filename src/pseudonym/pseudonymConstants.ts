@@ -15,6 +15,8 @@ export const FREE_TEXT_LABEL = 'message'
 
 /** Longest free text handled per field. The rest is cut off, never passed on, and the cut is marked. */
 export const MAX_FREE_TEXT_LENGTH = 10_000
+/** Extra text scanned past the limit, longer than any identifier, so a cut never falls inside one. */
+export const FREE_TEXT_SCAN_MARGIN = 512
 export const TRUNCATED_MARKER = '[TRUNCATED]'
 
 /** Label of a detected value that has no entry in the token map (for example in a tool result). */

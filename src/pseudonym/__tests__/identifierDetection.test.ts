@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAX_FREE_TEXT_LENGTH, TRUNCATED_MARKER } from '../pseudonymConstants'
+import { FREE_TEXT_SCAN_MARGIN, MAX_FREE_TEXT_LENGTH, TRUNCATED_MARKER } from '../pseudonymConstants'
 import { detokenizeProposal } from '../detokenizeProposal'
 import { TokenNotAllowedError } from '../pseudonymErrors'
 import { TOKEN_PATTERN } from '../tokenFormat'
@@ -151,5 +151,63 @@ describe('detokenizeProposal parameter names', () => {
       evidenceRefs: [],
     } as unknown as Proposal
     expect(() => detokenizeProposal(proposal, buildTokenMap(makeBundle()))).toThrow(TokenNotAllowedError)
+  })
+})
+
+describe('identifiers written in groups', () => {
+  it.each([
+    'bc1qar 0srrr7 xfkvy5 l643ly dnw9re 59gtzz wf5mdq',
+    'TJRabPrw-bZy45sba-vfcjKQRs-XZjaWxsd-oc',
+    '1BvBMS EYstWe tqTFn5 Au4m4G Fg7xJa NVN2',
+    '1BvBMSEYstWetqTFn5Au\n4m4GFg7xJaNVN2',
+    '0x5290 840009 852788 6E0F70 300698 57D2E4 169EE7',
+    'cosmos 1x3z2v epjd7f ncxjrk 0lehq7 xdqe3n 6dz',
+  ])('redacts %s whole', (identifier) => {
+    const output = tokenizeMessage(`send to ${identifier} now`)
+    expect(output).toMatch(/^send to \[[A-Z]+:[a-z#0-9]+\] now$/)
+    expect(leaksFragment(identifier, output)).toBe(false)
+  })
+
+  it('keeps ordinary sentences', () => {
+    const text = 'please pay the invoice for 250 euro by friday, thanks a lot'
+    expect(tokenizeMessage(text)).toBe(text)
+  })
+})
+
+describe('short IBANs stuck to a character and digit lookalikes', () => {
+  it.each(['xNL91ABNA0417164300', '1NL91ABNA0417164300', 'NL9lABNA04l7l64300', 'NL9IABNA04I7I64300'])(
+    'redacts %s',
+    (identifier) => {
+      const output = tokenizeMessage(`pay ${identifier} now`)
+      expect(leaksFragment(identifier.slice(1), output)).toBe(false)
+    },
+  )
+})
+
+describe('the cut at the text limit', () => {
+  const identifiers: readonly (readonly [string, string])[] = [
+    ['IBAN', 'GB29 NWBK 6016 1331 9268 19'],
+    ['card', '4111 1111 1111 1111'],
+    ['email', 'john.smith@example.com'],
+    ['EVM wallet', '0x52908400098527886E0F7030069857D2E4169EE7'],
+    ['bc1 wallet', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq'],
+    ['name', 'Anna Schmidt'],
+  ]
+  const offsets = [5, 10, 20, 1]
+  it.each(identifiers.flatMap(([name, id]) => offsets.map((offset) => [name, id, offset] as const)))(
+    'leaves no part of the %s %s when the cut is %d characters before its end',
+    (_name, identifier, offset) => {
+      const padding = 'x '.repeat(MAX_FREE_TEXT_LENGTH)
+      const start = MAX_FREE_TEXT_LENGTH - identifier.length + offset
+      const text = `${padding.slice(0, start)}${identifier} and more text`
+      const output = tokenizeMessage(text)
+      expect(output.endsWith(TRUNCATED_MARKER)).toBe(true)
+      expect(leaksFragment(identifier, output.replace(/x /g, ''))).toBe(false)
+    },
+  )
+
+  it('scans past the limit but never passes the excess on', () => {
+    const text = `${' '.repeat(MAX_FREE_TEXT_LENGTH + FREE_TEXT_SCAN_MARGIN)}GB82WEST12345698765432`
+    expect(tokenizeMessage(text)).not.toContain('GB82')
   })
 })
