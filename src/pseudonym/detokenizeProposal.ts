@@ -2,8 +2,8 @@ import { ValidationError } from '../errors'
 import { proposalSchema } from '../types'
 import type { Proposal } from '../types'
 
-import { TokenKind } from './constants'
-import type { TokenMap } from './token-map'
+import { TokenKind } from './pseudonymConstants'
+import type { TokenMap } from './tokenMap'
 
 const NAME_TOKENS: readonly TokenKind[] = [TokenKind.Name]
 const ACCOUNT_TOKENS: readonly TokenKind[] = [TokenKind.Iban, TokenKind.Wallet, TokenKind.Account]
@@ -13,10 +13,10 @@ const NO_TOKENS: readonly TokenKind[] = []
  * The token kinds each proposal parameter accepts. Any other parameter, including the free-text `message` and
  * `reason`, accepts none: a message to a customer must not carry counterparty data.
  */
-const PARAM_TOKEN_KINDS: Readonly<Record<string, readonly TokenKind[]>> = {
-  creditorName: NAME_TOKENS,
-  creditorAccount: ACCOUNT_TOKENS,
-}
+const PARAM_TOKEN_KINDS: ReadonlyMap<string, readonly TokenKind[]> = new Map([
+  ['creditorName', NAME_TOKENS],
+  ['creditorAccount', ACCOUNT_TOKENS],
+])
 
 /**
  * Turns the tokens in a proposal's parameters back into real values, so policy checks and dry runs see what the
@@ -45,5 +45,5 @@ export function detokenizeProposal(proposal: Proposal, tokens: TokenMap): Propos
 
 function detokenize(param: string, value: unknown, tokens: TokenMap): unknown {
   if (typeof value !== 'string') return value
-  return tokens.detokenizeText(value, PARAM_TOKEN_KINDS[param] ?? NO_TOKENS)
+  return tokens.detokenizeText(value, PARAM_TOKEN_KINDS.get(param) ?? NO_TOKENS)
 }

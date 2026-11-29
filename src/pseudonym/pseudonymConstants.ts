@@ -6,11 +6,16 @@ export const TokenKind = {
   Wallet: 'WALLET',
   Card: 'CARD',
   Account: 'ACCOUNT',
+  Identifier: 'ID',
 } as const
 export type TokenKind = (typeof TokenKind)[keyof typeof TokenKind]
 
 /** Label of tokens found in free text: `[IBAN:message#1]`. */
 export const FREE_TEXT_LABEL = 'message'
+
+/** Longest free text handled per field. The rest is cut off, never passed on, and the cut is marked. */
+export const MAX_FREE_TEXT_LENGTH = 10_000
+export const TRUNCATED_MARKER = '[TRUNCATED]'
 
 /** Label of a detected value that has no entry in the token map (for example in a tool result). */
 export const REDACTED_LABEL = 'redacted'
@@ -36,6 +41,9 @@ export const NAME_WORD_MIN_LENGTH = 3
 
 /** Shortest account number matched literally, so a short code does not redact unrelated text. */
 export const ACCOUNT_LITERAL_MIN_LENGTH = 4
+
+/** Longest account number matched literally. A longer value is found by the generic detectors, which match whole runs. */
+export const ACCOUNT_LITERAL_MAX_LENGTH = 64
 
 /** Labels of the structured field tokens: `[NAME:debtor]`. */
 export const FieldLabel = {

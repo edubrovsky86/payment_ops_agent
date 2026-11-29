@@ -9,6 +9,19 @@ const LATIN_FOLDS: Readonly<Record<string, string>> = {
   ı: 'i',
 }
 
+/** Letters that stand in for digits in lookalike spellings of account numbers. */
+const DIGIT_LOOKALIKES: Readonly<Record<string, string>> = {
+  з: '3',
+  ч: '4',
+  б: '6',
+}
+
+const UNICODE_DASHES = /[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/u
+const UNICODE_APOSTROPHES = /[\u2018\u2019\u02BC\u0060\u00B4]/u
+const ASCII_DIGIT = /[0-9]/u
+const DECIMAL_DIGIT = /\p{Nd}/u
+const DIGITS_PER_BLOCK = 10
+
 /** Cyrillic and Greek letters that look like Latin ones, so a lookalike spelling of a name still matches. */
 const CONFUSABLE_FOLDS: Readonly<Record<string, string>> = {
   а: 'a',
@@ -80,9 +93,24 @@ export function foldValue(value: string): string {
 }
 
 function foldChar(char: string): string {
+  if (DECIMAL_DIGIT.test(char) && !ASCII_DIGIT.test(char)) return asciiDigit(char)
   const base = char
     .normalize('NFKD')
     .replace(/[\p{M}\p{Cf}]/gu, '')
     .toLowerCase()
-  return [...base].map((c) => LATIN_FOLDS[c] ?? CONFUSABLE_FOLDS[c] ?? c).join('')
+  return [...base].map(foldSimpleChar).join('')
+}
+
+function foldSimpleChar(char: string): string {
+  if (UNICODE_DASHES.test(char)) return '-'
+  if (UNICODE_APOSTROPHES.test(char)) return "'"
+  return LATIN_FOLDS[char] ?? CONFUSABLE_FOLDS[char] ?? DIGIT_LOOKALIKES[char] ?? char
+}
+
+/** Decimal digits of every script sit in blocks of ten that start at zero, so the offset in the run is the value. */
+function asciiDigit(char: string): string {
+  const codePoint = char.codePointAt(0) ?? 0
+  let zero = codePoint
+  while (DECIMAL_DIGIT.test(String.fromCodePoint(zero - 1))) zero--
+  return String((codePoint - zero) % DIGITS_PER_BLOCK)
 }

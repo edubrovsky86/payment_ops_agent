@@ -1,5 +1,7 @@
-import { TokenKind } from './constants'
-import { foldValue } from './fold'
+import { UnreachableError } from '../errors'
+
+import { TokenKind } from './pseudonymConstants'
+import { foldValue } from './textFolding'
 
 /** Matches a token such as `[IBAN:creditor]` or `[EMAIL:message#2]`. */
 export const TOKEN_PATTERN = /\[([A-Z]+):([A-Za-z0-9#._-]+)\]/g
@@ -55,6 +57,7 @@ export function canonicalValue(kind: TokenKind, written: string): string {
     case TokenKind.Email:
     case TokenKind.Wallet:
     case TokenKind.Account:
+    case TokenKind.Identifier:
       return written
     default:
       return assertNever(kind)
@@ -67,6 +70,7 @@ function normalizeValue(kind: TokenKind, value: string): string {
     case TokenKind.Iban:
     case TokenKind.Wallet:
     case TokenKind.Account:
+    case TokenKind.Identifier:
       return folded.replace(/[^\p{L}\p{N}]/gu, '')
     case TokenKind.Card:
       return folded.replace(/\D/g, '')
@@ -80,5 +84,5 @@ function normalizeValue(kind: TokenKind, value: string): string {
 }
 
 function assertNever(value: never): never {
-  throw new Error(`Unhandled token kind ${String(value)}`)
+  throw new UnreachableError(`Unhandled token kind ${String(value)}`)
 }

@@ -2,7 +2,7 @@ import { Confidence, FixAction, proposalSchema } from '../../types'
 import type { Proposal } from '../../types'
 import { LlmStopReason } from '../types'
 import type { LlmClient, LlmRequest, LlmResponse, LlmUsage } from '../types'
-import { FallbackCause, TIMEOUT_ERROR_NAME } from './constants'
+import { FallbackCause, TIMEOUT_ERROR_NAME } from './llmConstants'
 
 /** The model's final answer was a valid proposal. */
 export interface ProposalParsed {

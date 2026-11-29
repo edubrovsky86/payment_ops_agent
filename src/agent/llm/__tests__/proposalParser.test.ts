@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { MockLlmClient, mockTextResponse } from '../../../testing/mocks'
 import { LlmStopReason } from '../../types'
 import { Confidence, FixAction } from '../../../types'
-import { FallbackCause } from '../constants'
-import { escalateProposal, parseProposal, requestProposal } from '../proposal-parser'
+import { FallbackCause } from '../llmConstants'
+import { escalateProposal, parseProposal, requestProposal } from '../proposalParser'
 
 const VALID = {
   action: FixAction.RequestInfo,

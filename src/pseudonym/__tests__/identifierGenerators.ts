@@ -1,9 +1,9 @@
 import fc from 'fast-check'
 
-import { foldValue } from '../fold'
+import { foldValue } from '../textFolding'
 
 const NAME_ALPHABET = [...'qxzjvwéöñ']
-const SEPARATORS = [' ', '  ', ' ', '.', '-']
+const SEPARATORS = [' ', '  ', '\u00a0', '.', '-', ' - ', ', ', '/', '_', '\u2011']
 const CASES: readonly ((text: string) => string)[] = [(t) => t, (t) => t.toLowerCase(), (t) => t.toUpperCase()]
 const IBAN_ALPHABET = [...'0123456789ABCDEFGHJKLMNPQRSTUVWXYZ']
 

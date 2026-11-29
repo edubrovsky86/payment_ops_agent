@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 
 import { Confidence, FixAction } from '../../types'
 import type { Proposal } from '../../types'
-import { detokenizeProposal } from '../detokenize'
-import { TOKEN_PATTERN } from '../token'
-import { buildTokenMap } from '../token-map'
-import { tokenizeEvidence } from '../tokenize'
-import { makeBundle } from './bundle'
+import { detokenizeProposal } from '../detokenizeProposal'
+import { TOKEN_PATTERN } from '../tokenFormat'
+import { buildTokenMap } from '../tokenMap'
+import { tokenizeEvidence } from '../tokenizeEvidence'
+import { makeBundle } from './evidenceBundleFixture'
 import {
   cardForms,
   cardNumber,
@@ -19,7 +19,7 @@ import {
   nonLuhnNumber,
   personName,
   walletAddress,
-} from './generators'
+} from './identifierGenerators'
 
 const FILLER = ['please fix', 'urgent', 'thanks', 'see invoice', 'my account is']
 

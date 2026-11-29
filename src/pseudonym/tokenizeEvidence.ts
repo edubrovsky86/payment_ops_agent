@@ -1,8 +1,8 @@
 import type { EvidenceBundle, Party } from '../types'
 
-import { TokenKind } from './constants'
-import { accountKind } from './token-map'
-import type { TokenMap } from './token-map'
+import { TokenKind } from './pseudonymConstants'
+import { accountKind } from './tokenMap'
+import type { TokenMap } from './tokenMap'
 
 /**
  * Builds the evidence the prompt and the agent tools may see: structured fields become field tokens
@@ -24,11 +24,13 @@ export function tokenizeEvidence(bundle: EvidenceBundle, tokens: TokenMap): Evid
     remittanceText: tokens.tokenizeText(p.remittanceText),
     ...(p.resendsPaymentId === undefined ? {} : { resendsPaymentId: p.resendsPaymentId }),
     createdAt: p.createdAt,
+    ...(p.settledAt === undefined ? {} : { settledAt: p.settledAt }),
   })
   return {
     caseId: bundle.caseId,
     route: bundle.route,
     payment: payment(bundle.payment),
+    ...(bundle.failureReasonCode === undefined ? {} : { failureReasonCode: bundle.failureReasonCode }),
     events: bundle.events,
     debtorAccount: {
       accountId: bundle.debtorAccount.accountId,

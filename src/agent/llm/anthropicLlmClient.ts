@@ -19,8 +19,8 @@ import type {
   LlmStopReason as StopReasonValue,
   LlmToolDefinition,
 } from '../types'
-import { MAX_OUTPUT_TOKENS, SDK_MAX_RETRIES } from './constants'
-import { LlmResponseError } from './errors'
+import { MAX_OUTPUT_TOKENS, SDK_MAX_RETRIES } from './llmConstants'
+import { LlmResponseError } from './llmErrors'
 
 /** The one SDK call this client makes, so tests can pass a mock. */
 export interface MessagesApi {

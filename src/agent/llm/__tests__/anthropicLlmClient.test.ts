@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { LlmRole, LlmStopReason } from '../../types'
 import type { LlmRequest } from '../../types'
-import { AnthropicLlmClient } from '../anthropic-llm-client'
-import { LlmResponseError } from '../errors'
+import { AnthropicLlmClient } from '../anthropicLlmClient'
+import { LlmResponseError } from '../llmErrors'
 
 const MODEL = 'claude-test'
 

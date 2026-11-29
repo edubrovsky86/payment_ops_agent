@@ -1,10 +1,17 @@
 import type { EvidenceBundle, Party } from '../types'
 
-import { FieldLabel, FREE_TEXT_LABEL, REDACTED_LABEL, TokenKind } from './constants'
-import { detectSpans, isValidIban, isWalletAddress } from './detectors'
-import { TokenNotAllowedError, UnknownTokenError } from './errors'
-import { canonicalValue, entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN } from './token'
-import type { KnownLiteral } from './detectors'
+import {
+  FieldLabel,
+  FREE_TEXT_LABEL,
+  MAX_FREE_TEXT_LENGTH,
+  REDACTED_LABEL,
+  TokenKind,
+  TRUNCATED_MARKER,
+} from './pseudonymConstants'
+import { detectSpans, isValidIban, isWalletAddress } from './identifierDetectors'
+import { TokenNotAllowedError, UnknownTokenError } from './pseudonymErrors'
+import { canonicalValue, entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN } from './tokenFormat'
+import type { KnownLiteral } from './identifierDetectors'
 
 /** One token and the real value it stands for. */
 export interface TokenEntry {
@@ -58,7 +65,7 @@ export class TokenMap {
    * @returns the tokenized text
    */
   public tokenizeText(text: string): string {
-    const safe = neutralizeTokens(text)
+    const safe = prepareFreeText(text)
     let result = ''
     let cursor = 0
     for (const span of detectSpans(safe, this._knownLiterals())) {
@@ -171,15 +178,16 @@ function addEntry(entries: Map<string, TokenEntry>, field: FieldValue): void {
 function addFreeTextEntries(entries: Map<string, TokenEntry>, texts: readonly string[]): void {
   const counts = new Map<TokenKind, number>()
   for (const text of texts) {
+    const safeText = prepareFreeText(text)
     const known = [...entries.values()].filter((e) => isKnownKind(e.kind))
-    for (const span of detectSpans(neutralizeTokens(text), known)) {
-      if (entries.has(span.key)) continue
+    for (const span of detectSpans(safeText, known)) {
+      if (span.kind === TokenKind.Identifier || entries.has(span.key)) continue
       const count = (counts.get(span.kind) ?? 0) + 1
       counts.set(span.kind, count)
       entries.set(span.key, {
         token: formatToken(span.kind, `${FREE_TEXT_LABEL}#${count}`),
         kind: span.kind,
-        value: canonicalValue(span.kind, text.slice(span.start, span.end)),
+        value: canonicalValue(span.kind, safeText.slice(span.start, span.end)),
       })
     }
   }
@@ -187,5 +195,11 @@ function addFreeTextEntries(entries: Map<string, TokenEntry>, texts: readonly st
 
 /** Names and accounts of the case are searched for literally in free text, besides the generic detectors. */
 function isKnownKind(kind: TokenKind): boolean {
-  return kind !== TokenKind.Card && kind !== TokenKind.Email
+  return kind === TokenKind.Name || kind === TokenKind.Iban || kind === TokenKind.Wallet || kind === TokenKind.Account
+}
+
+/** Cuts text that is too long, then defuses text that looks like a token. The excess is never passed on. */
+function prepareFreeText(text: string): string {
+  const capped = text.length > MAX_FREE_TEXT_LENGTH ? text.slice(0, MAX_FREE_TEXT_LENGTH) + TRUNCATED_MARKER : text
+  return neutralizeTokens(capped)
 }
