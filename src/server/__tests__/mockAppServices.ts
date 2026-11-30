@@ -12,7 +12,7 @@ import { PaymentStatus } from '../../types/paymentStatus'
 import { RailName } from '../../types/railName'
 import { Role } from '../../types/role'
 
-import type { PaymentRecord } from '../../payments/paymentStore'
+import type { PaymentRecord } from '../../payments/paymentRecord'
 import type { CaseDetail } from '../../types/caseDetailApi'
 import type { CaseSummary } from '../../types/caseListApi'
 import type { AppServices } from '../createApp'

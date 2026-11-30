@@ -8,15 +8,9 @@ import type { LedgerWriter } from '../../ledger/ledgerWriter'
 import type { RailEvent } from '../../rails/railEvent'
 import type { AccountId, PaymentId, RailEventId } from '../../types/entityIds'
 import type { MinorUnits } from '../../types/money'
-import type {
-  CreatePaymentRequest,
-  NewPaymentEvent,
-  PaymentRecord,
-  PaymentStore,
-  PendingEventsPage,
-  PaymentTransaction,
-  StatusChange,
-} from '../paymentStore'
+import type { CreatePaymentRequest, PaymentRecord } from '../paymentRecord'
+import type { NewPaymentEvent, PaymentStore, PaymentTransaction, StatusChange } from '../paymentStore'
+import type { PendingEventsPage } from '../inboundEvent'
 
 type InboxState = 'pending' | 'applied' | 'discarded'
 

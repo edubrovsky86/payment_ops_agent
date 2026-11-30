@@ -16,7 +16,7 @@ import {
   RailEventHandler,
   ResendPaymentRepository,
 } from '../payments'
-import { loadScenarioFile } from '../rails/sepa-sim/sepaScenario'
+import { loadScenarioFile } from '../rails/sepa-sim/sepaScenarioFile'
 import { SepaSimRail } from '../rails/sepa-sim/sepaSimRail'
 import { loadStablecoinScenario, StablecoinSim } from '../rails/stablecoin-sim'
 import { createSystemClock } from '../types/clock'

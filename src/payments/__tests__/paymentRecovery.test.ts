@@ -5,7 +5,7 @@ import { RefusalReason } from '../../rails/rail'
 import { railEventIdSchema } from '../../types/entityIds'
 import { PaymentPoster } from '../paymentPoster'
 import { RailEventHandler } from '../railEventHandler'
-import { SepaReasonCode } from '../../rails/reasonCodes'
+import { SepaReasonCode } from '../../rails/sepaReasonCode'
 import { PaymentStatus } from '../../types/paymentStatus'
 import type { RailEvent } from '../../rails/railEvent'
 import {

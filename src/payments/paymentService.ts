@@ -14,7 +14,8 @@ import type { Logger } from '../logger'
 import type { Clock } from '../types/clock'
 import type { RailName } from '../types/railName'
 import type { PaymentPoster } from './paymentPoster'
-import type { CreatePaymentRequest, PaymentRecord, PaymentStore, PaymentTransaction } from './paymentStore'
+import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
+import type { PaymentStore, PaymentTransaction } from './paymentStore'
 
 /** Kinds of the payment events the service records itself. The rail's own events keep the rail's ids. */
 export const InternalEventKind = {

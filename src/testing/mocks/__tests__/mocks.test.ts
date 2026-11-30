@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { CaseRouteOutcome, ClaimedCase } from '../../../cases/caseRouter'
 import { LlmStopReason } from '../../../agent/llmClient'
-import { SepaReasonCode } from '../../../rails/reasonCodes'
+import { SepaReasonCode } from '../../../rails/sepaReasonCode'
 import type { RailInstruction } from '../../../rails/rail'
 import type { RailEvent } from '../../../rails/railEvent'
 import { RefusalReason } from '../../../rails/rail'

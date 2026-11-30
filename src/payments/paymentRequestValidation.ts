@@ -3,7 +3,7 @@ import { AccountKind } from '../types/accountKind'
 import { RAIL_CURRENCY } from './railCurrency'
 
 import type { LedgerAccount } from '../ledger/ledgerTypes'
-import type { CreatePaymentRequest } from './paymentStore'
+import type { CreatePaymentRequest } from './paymentRecord'
 
 /** The largest amount a Postgres `bigint` column holds. */
 const MAX_AMOUNT_MINOR_UNITS = 2n ** 63n - 1n

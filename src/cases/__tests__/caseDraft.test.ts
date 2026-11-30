@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { describeOpening, draftCase } from '../caseDraft'
 import { SAMPLE_SANCTIONS_LIST } from '../../screening'
-import { SepaReasonCode } from '../../rails/reasonCodes'
+import { SepaReasonCode } from '../../rails/sepaReasonCode'
 import { CaseRoute } from '../../types/caseRoute'
 import { CaseStatus } from '../../types/caseStatus'
 import { caseIdSchema, accountIdSchema, paymentIdSchema, railEventIdSchema } from '../../types/entityIds'

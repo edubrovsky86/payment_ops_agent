@@ -15,7 +15,7 @@ import { RailEventHandler } from '../railEventHandler'
 import { MockPaymentStore } from './mockPaymentStore'
 
 import type { MockRailOptions } from '../../testing/mocks/mockRail'
-import type { CreatePaymentRequest } from '../paymentStore'
+import type { CreatePaymentRequest } from '../paymentRecord'
 
 export const CUSTOMER = accountIdSchema.parse('customer_eur')
 export const FUNDING = accountIdSchema.parse('funding_eur')

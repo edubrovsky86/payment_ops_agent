@@ -5,7 +5,9 @@ import type { CaseOpener } from '../cases/caseOpener'
 import type { Logger } from '../logger'
 import type { Clock } from '../types/clock'
 import type { PaymentId } from '../types/entityIds'
-import type { MalformedInboundEvent, PaymentRecord, PaymentStore, PendingInboundEvent } from './paymentStore'
+import type { MalformedInboundEvent, PendingInboundEvent } from './inboundEvent'
+import type { PaymentRecord } from './paymentRecord'
+import type { PaymentStore } from './paymentStore'
 import type { RailEvent } from '../rails/railEvent'
 
 /**

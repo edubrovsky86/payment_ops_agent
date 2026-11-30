@@ -16,31 +16,10 @@ import type { RailName } from '../types/railName'
 import type { CaseDraft } from './caseDraft'
 import type { CaseRecord } from './caseRecord'
 import type { ClaimedCase } from './caseRouter'
+import type { CaseClaim, CaseLease, CaseStatusChange } from './caseStatusChange'
 
 const caseStatusSchema = z.enum(CaseStatus)
 const caseRouteSchema = z.enum(CaseRoute)
-
-/** Who claims a case and for how long. */
-export interface CaseClaim {
-  readonly workerId: string
-  readonly leaseMs: number
-}
-
-/** The case a case processor holds the lease of. */
-export interface CaseLease {
-  readonly caseId: CaseId
-  readonly lockedBy: string
-}
-
-/** A conditional status change: it applies only while the case is still in `from` (and held by `lockedBy`). */
-export interface CaseStatusChange {
-  readonly caseId: CaseId
-  readonly from: CaseStatus
-  /** Never `processing`: a claim goes through `claimNext`. */
-  readonly to: Exclude<CaseStatus, typeof CaseStatus.Processing>
-  /** Required to leave `processing`: the case processor that holds the lease. */
-  readonly lockedBy?: string
-}
 
 /** The most cases one list call returns, newest first: the demo queue is small and a page is enough. */
 export const CASE_LIST_LIMIT = 200

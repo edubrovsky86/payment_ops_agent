@@ -5,7 +5,7 @@ import { CaseStatus } from '../../../types/caseStatus'
 import { BudgetedPaymentCreator } from '../budgetedPaymentCreator'
 import { MAX_OPEN_CASES, OpenCaseBudget } from '../openCaseBudget'
 
-import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/paymentStore'
+import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/paymentRecord'
 
 interface Load {
   readonly new?: number

@@ -1,28 +1,8 @@
 import { z } from 'zod'
 
 import { RailName } from '../types/railName'
-
-/** SEPA reason codes: ISO 20022 external status reason codes. Values are stored and never renamed. */
-export const SepaReasonCode = {
-  IncorrectAccountNumber: 'AC01',
-  ClosedAccount: 'AC04',
-  InsufficientFunds: 'AM04',
-  TimeoutAtCreditorAgent: 'AB05',
-  NameMismatch: 'BE01',
-  DuplicatePayment: 'DUPL',
-  ReasonNotSpecified: 'MS03',
-  NarrativeReason: 'NARR',
-  RegulatoryReason: 'RR04',
-} as const
-export type SepaReasonCode = (typeof SepaReasonCode)[keyof typeof SepaReasonCode]
-
-/** Stablecoin reason codes. These are the simulator's own codes, not a standard. */
-export const StablecoinReasonCode = {
-  Unconfirmed: 'SC_UNCONFIRMED',
-  WrongNetwork: 'SC_WRONG_NETWORK',
-  AddressFlagged: 'SC_ADDRESS_FLAGGED',
-} as const
-export type StablecoinReasonCode = (typeof StablecoinReasonCode)[keyof typeof StablecoinReasonCode]
+import { SepaReasonCode } from './sepaReasonCode'
+import { StablecoinReasonCode } from './stablecoinReasonCode'
 
 /** Every reason code a rail can give. */
 export type ReasonCode = SepaReasonCode | StablecoinReasonCode

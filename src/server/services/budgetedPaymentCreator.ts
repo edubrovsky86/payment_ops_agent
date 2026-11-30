@@ -1,5 +1,5 @@
 import type { CreatedPayment, PaymentService } from '../../payments/paymentService'
-import type { CreatePaymentRequest } from '../../payments/paymentStore'
+import type { CreatePaymentRequest } from '../../payments/paymentRecord'
 import type { OpenCaseBudget } from './openCaseBudget'
 
 /** `PaymentService.createPaymentOutcome` behind the open case budget. */

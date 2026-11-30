@@ -1,9 +1,9 @@
 import { railEventIdSchema } from '../../types/entityIds'
 import { RailName } from '../../types/railName'
 import { RefusalReason } from '../rail'
-import { StablecoinReasonCode } from '../reasonCodes'
 import { toRawAmount } from './rawAmount'
 import { StablecoinNetwork } from './stablecoinNetwork'
+import { STABLECOIN_CONFIRMATIONS, REJECTION_AFTER_CONFIRMATIONS } from './stablecoinConfirmations'
 import { planOutcome } from './stablecoinOutcome'
 
 import type { PaymentId } from '../../types/entityIds'
@@ -12,9 +12,6 @@ import type { DeliversDue, Rail, RailEventListener, RailInstruction, RailSubmitR
 import type { RailEvent } from '../railEvent'
 import type { StablecoinOutcome } from './stablecoinOutcome'
 import type { StablecoinScenario } from './stablecoinScenario'
-
-/** Block confirmations before a transfer is final. Simulated: small, so the demo shows the wait without being slow. */
-export const STABLECOIN_CONFIRMATIONS = 3
 
 /**
  * Decimals of the USDC token contract on each network. The Binance-Peg version on BNB Chain has 18, which is
@@ -33,16 +30,6 @@ export const EventKind = {
   Rejected: 'rejected',
 } as const
 export type EventKind = (typeof EventKind)[keyof typeof EventKind]
-
-/**
- * Confirmations a transaction has when the chain rejects it. Always below `STABLECOIN_CONFIRMATIONS`: after
- * finality there is no failure event and no recall.
- */
-export const REJECTION_AFTER_CONFIRMATIONS = {
-  [StablecoinReasonCode.Unconfirmed]: STABLECOIN_CONFIRMATIONS - 1,
-  [StablecoinReasonCode.WrongNetwork]: 1,
-  [StablecoinReasonCode.AddressFlagged]: 1,
-} as const satisfies Record<StablecoinReasonCode, number>
 
 /** Options of `StablecoinSim`. */
 export interface StablecoinSimOptions {

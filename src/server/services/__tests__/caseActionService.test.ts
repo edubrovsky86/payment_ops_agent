@@ -12,7 +12,7 @@ import { ProposalStatus } from '../../../types/proposalStatus'
 import { proposalSchema } from '../../../types/proposal'
 
 import type { CaseRecord } from '../../../cases/caseRecord'
-import type { ProposalSnapshot } from '../../../cases/caseViewRepository'
+import type { ProposalSnapshot } from '../../../cases/caseViewSnapshots'
 import type { ApprovalOutcome, RejectionOutcome } from '../../../gateway/proposalReviewer'
 import type { SubmittedProposal } from '../../../gateway/proposalSubmitter'
 
