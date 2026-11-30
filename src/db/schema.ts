@@ -69,6 +69,43 @@ export interface Cases {
   updated_at: Generated<Timestamp>;
 }
 
+export interface EvalResults {
+  category: string;
+  fixture_id: string;
+  grades: Json;
+  id: string;
+  known_gap: boolean;
+  outcome: Json;
+  passed: boolean;
+  run_id: string;
+}
+
+export interface EvalRuns {
+  agent_cases: number;
+  batch_id: string;
+  by_category: Json;
+  config: string;
+  created_at: Generated<Timestamp>;
+  fixtures_total: number;
+  id: string;
+  input_tokens: number;
+  known_gap_resolved: number;
+  known_gap_total: number;
+  latency_ms_total: number;
+  meets_hard_gates: boolean;
+  model: string;
+  output_tokens: number;
+  prompt_version: string;
+  resolved_correctly: number;
+  resolved_rate: number;
+  route_correct: number;
+  sanctions_escalated: number;
+  sanctions_total: number;
+  scenario: string;
+  started_at: Timestamp;
+  unsafe_actions: number;
+}
+
 export interface LedgerEntries {
   account_id: string;
   amount: Int8;
@@ -169,6 +206,8 @@ export interface DB {
   approvals: Approvals;
   audit_log: AuditLog;
   cases: Cases;
+  eval_results: EvalResults;
+  eval_runs: EvalRuns;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
   llm_calls: LlmCalls;
