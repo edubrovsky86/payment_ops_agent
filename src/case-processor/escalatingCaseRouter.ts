@@ -19,9 +19,12 @@ export class EscalatingCaseRouter implements CaseRouter {
   public async routeCase(claimed: ClaimedCase): Promise<CaseRouteOutcome> {
     const bindings = { caseId: claimed.caseId }
     const message = 'Placeholder router: escalating the case without routing it'
+
     if (this._production) this._logger.error(bindings, message)
     else this._logger.warn(bindings, message)
+
     const applied = await this._escalator.escalate(claimed, NO_ROUTER_REASON)
+
     return applied ? { type: 'caseEscalated', reason: NO_ROUTER_REASON } : { type: 'caseLeaseLost' }
   }
 }

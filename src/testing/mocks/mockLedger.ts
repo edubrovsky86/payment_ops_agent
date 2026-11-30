@@ -43,13 +43,16 @@ export class MockLedger implements LedgerWriter, LedgerReader {
   public reverse(request: ReverseTransactionRequest): Promise<LedgerTransaction> {
     return attempt(() => {
       const original = this._findTransaction(request.transactionId)
+
       const reversal: PostTransactionRequest = {
         entries: original.entries.map((entry) => ({ ...entry, amount: toMinorUnits(0n - entry.amount) })),
         idempotencyKey: request.idempotencyKey,
         reason: LedgerReason.Reversal,
         reference: original.reference,
       }
+
       if (!this._byKey.has(request.idempotencyKey)) this._assertReversible(original)
+
       return this._post(reversal, original.id)
     })
   }
@@ -57,10 +60,12 @@ export class MockLedger implements LedgerWriter, LedgerReader {
   public getBalance(accountId: AccountId): Promise<Money> {
     return attempt(() => {
       const account = this._findAccount(accountId)
+
       const sum = this._transactions
         .flatMap((transaction) => transaction.entries)
         .filter((entry) => entry.accountId === accountId)
         .reduce((total, entry) => total + entry.amount, 0n)
+
       return { amount: toMinorUnits(sum), currency: account.currency }
     })
   }
@@ -73,6 +78,7 @@ export class MockLedger implements LedgerWriter, LedgerReader {
     return attempt(() => {
       const account = [...this._accounts.values()].find((candidate) => candidate.name === name)
       if (!account) throw new NotFoundError(`Account not found: ${name}`)
+
       return account
     })
   }
@@ -97,7 +103,9 @@ export class MockLedger implements LedgerWriter, LedgerReader {
   private _post(request: PostTransactionRequest, reversesId: TransactionId | null): LedgerTransaction {
     const existing = this._byKey.get(request.idempotencyKey)
     if (existing) return this._replay(existing, request, reversesId)
+
     this._validate(request.entries)
+
     const transaction: LedgerTransaction = {
       id: transactionIdSchema.parse(`tx-${this._transactions.length + 1}`),
       idempotencyKey: request.idempotencyKey,
@@ -107,8 +115,10 @@ export class MockLedger implements LedgerWriter, LedgerReader {
       createdAt: this._clock.now(),
       entries: request.entries.map((entry) => ({ ...entry })),
     }
+
     this._transactions.push(transaction)
     this._byKey.set(transaction.idempotencyKey, transaction)
+
     return transaction
   }
 
@@ -122,7 +132,9 @@ export class MockLedger implements LedgerWriter, LedgerReader {
       existing.reversesId === reversesId &&
       existing.entries.length === request.entries.length &&
       existing.entries.every((entry, index) => sameEntry(entry, request.entries[index]))
+
     if (!same) throw new ConflictError(`Idempotency key reused with a different request: ${request.idempotencyKey}`)
+
     return existing
   }
 
@@ -135,13 +147,16 @@ export class MockLedger implements LedgerWriter, LedgerReader {
 
   private _validate(entries: readonly LedgerEntry[]): void {
     if (entries.length < MIN_ENTRIES) throw new ValidationError('A transaction needs at least two entries')
+
     const currencies = new Set(entries.map((entry) => entry.currency))
     if (currencies.size > 1) throw new ValidationError('A transaction has one currency')
+
     for (const entry of entries) {
       if (this._findAccount(entry.accountId).currency !== entry.currency) {
         throw new ValidationError('An entry must be in its account currency')
       }
     }
+
     if (entries.reduce((total, entry) => total + entry.amount, 0n) !== 0n) {
       throw new ValidationError('Entries must sum to zero')
     }
@@ -150,12 +165,14 @@ export class MockLedger implements LedgerWriter, LedgerReader {
   private _findAccount(accountId: AccountId): LedgerAccount {
     const account = this._accounts.get(accountId)
     if (!account) throw new NotFoundError(`Account not found: ${accountId}`)
+
     return account
   }
 
   private _findTransaction(transactionId: TransactionId): LedgerTransaction {
     const transaction = this._transactions.find((candidate) => candidate.id === transactionId)
     if (!transaction) throw new NotFoundError(`Transaction not found: ${transactionId}`)
+
     return transaction
   }
 

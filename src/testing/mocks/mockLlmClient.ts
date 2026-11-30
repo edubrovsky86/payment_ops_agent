@@ -19,8 +19,11 @@ export class MockLlmClient implements LlmClient {
 
   public complete(request: LlmRequest): Promise<LlmResponse> {
     this.requests.push(request)
+
     if (request.signal.aborted) return Promise.reject(abortError(request.signal))
+
     const next = this._responses.shift()
+
     return next ? Promise.resolve(next) : Promise.reject(new MockLlmScriptExhaustedError())
   }
 

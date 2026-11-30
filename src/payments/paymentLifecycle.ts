@@ -25,9 +25,11 @@ export type PaymentTrigger = (typeof PaymentTrigger)[keyof typeof PaymentTrigger
  */
 export function nextStatus(current: PaymentStatus, trigger: PaymentTrigger, rail: RailName): PaymentStatus {
   const next = transition(current, trigger)
+
   if (next === undefined || (trigger === PaymentTrigger.Return && rail !== RailName.Sepa)) {
     throw new InvalidPaymentTransitionError(current, trigger)
   }
+
   return next
 }
 

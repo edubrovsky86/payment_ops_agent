@@ -12,9 +12,11 @@ export async function withTimeout<T>(
   limit: { readonly timeoutMs: number; readonly name: string },
 ): Promise<T> {
   let timer: NodeJS.Timeout | undefined
+
   const expired = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => reject(new PaymentTimeoutError(limit.name, limit.timeoutMs)), limit.timeoutMs)
   })
+
   try {
     return await Promise.race([operation, expired])
   } finally {

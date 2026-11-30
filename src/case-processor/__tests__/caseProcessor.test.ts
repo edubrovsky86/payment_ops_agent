@@ -21,6 +21,7 @@ function queueOf(
 ): CaseQueue & { escalated: { claimed: ClaimedCase; reason: string }[]; released: ClaimedCase[] } {
   const escalated: { claimed: ClaimedCase; reason: string }[] = []
   const released: ClaimedCase[] = []
+
   return {
     escalated,
     released,
@@ -92,9 +93,11 @@ describe('CaseProcessor', () => {
     it('logs once and releases the case when the router throws', async () => {
       const failing = createLogger('silent')
       const error = vi.spyOn(failing, 'error')
+
       const router = new MockCaseRouter(() => {
         throw new Error('boom')
       })
+
       const queue = queueOf(claimedCase(1))
 
       expect(await new CaseProcessor(queue, router, failing).processNext()).toBe(true)
@@ -110,13 +113,16 @@ describe('CaseProcessor', () => {
       const queue = queueOf(claimed)
       let routing: () => void = () => undefined
       const started = new Promise<void>((resolve) => (routing = resolve))
+
       const router: CaseRouter = {
         routeCase: () => {
           routing()
           return new Promise<never>(() => undefined)
         },
       }
+
       const processor = new CaseProcessor(queue, router, logger)
+
       void processor.processNext()
       await started
 
@@ -126,6 +132,7 @@ describe('CaseProcessor', () => {
 
     it('does nothing when idle', async () => {
       const queue = queueOf(undefined)
+
       await new CaseProcessor(queue, new MockCaseRouter(() => ({ type: 'caseLeaseLost' })), logger).releaseInFlight()
       expect(queue.released).toStrictEqual([])
     })

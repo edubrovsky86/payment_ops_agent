@@ -8,11 +8,13 @@ import { RailName } from '../../types/railName'
 describe('reasonCodeSchema', () => {
   it('accepts every SEPA and stablecoin code and nothing else', () => {
     expect(Object.values(SepaReasonCode)).toHaveLength(9)
+
     expect(
       [...Object.values(SepaReasonCode), ...Object.values(StablecoinReasonCode)].every(
         (c) => reasonCodeSchema.safeParse(c).success,
       ),
     ).toBe(true)
+
     expect(reasonCodeSchema.safeParse('XX99').success).toBe(false)
   })
 })

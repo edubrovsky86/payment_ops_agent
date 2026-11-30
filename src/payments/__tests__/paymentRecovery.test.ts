@@ -27,6 +27,7 @@ async function recoveryBalances(harness: Harness): Promise<{ holds: bigint; sett
 async function leavePendingEvents(harness: Harness, key = 'k1'): Promise<void> {
   const submit = harness.rail.submit.bind(harness.rail)
   let first = true
+
   const handler = new RailEventHandler({
     store: harness.store,
     poster: new PaymentPoster(harness.ledger),
@@ -35,15 +36,20 @@ async function leavePendingEvents(harness: Harness, key = 'k1'): Promise<void> {
     logger: createLogger('silent'),
     delay: () => Promise.resolve(),
   })
+
   handler.start()
+
   harness.rail.submit = async (instruction): ReturnType<typeof submit> => {
     const result = await submit(instruction)
     if (!first) return result
+
     first = false
     await harness.rail.flush()
     await handler.drain()
+
     throw new Error('rail did not answer in time')
   }
+
   await harness.service.createPayment(sepaRequest(key, 1n))
   harness.rail.submit = submit
 }
@@ -51,10 +57,12 @@ async function leavePendingEvents(harness: Harness, key = 'k1'): Promise<void> {
 async function stuckPayment(harness: Harness): Promise<void> {
   const submit = harness.rail.submit.bind(harness.rail)
   let calls = 0
+
   harness.rail.submit = (instruction): ReturnType<typeof submit> => {
     calls += 1
     return calls === 1 ? Promise.reject(new Error('rail down')) : submit(instruction)
   }
+
   await harness.service.createPayment(sepaRequest('k1'))
 }
 
@@ -63,6 +71,7 @@ describe('PaymentRecovery', () => {
     describe('when a payment has been created for too long', () => {
       it('sends it to the rail again', async () => {
         const harness = await buildHarness()
+
         await stuckPayment(harness)
         harness.clock.advance(STUCK_CREATED_AFTER_MS + 1)
         expect(await harness.recovery.recoverStuckPayments()).toMatchObject({ resubmitted: 1, casesConfirmed: 0 })
@@ -73,10 +82,12 @@ describe('PaymentRecovery', () => {
         const harness = await buildHarness(() => ({ type: 'mockRefuse', reason: RefusalReason.CutoffMissed }))
         const submit = harness.rail.submit.bind(harness.rail)
         let calls = 0
+
         harness.rail.submit = (instruction): ReturnType<typeof submit> => {
           calls += 1
           return calls === 1 ? Promise.reject(new Error('rail down')) : submit(instruction)
         }
+
         await harness.service.createPayment(sepaRequest('k1'))
         harness.clock.advance(STUCK_CREATED_AFTER_MS + 1)
         await harness.recovery.recoverStuckPayments()
@@ -87,6 +98,7 @@ describe('PaymentRecovery', () => {
     describe('when a payment was created a moment ago', () => {
       it('leaves it alone', async () => {
         const harness = await buildHarness()
+
         await stuckPayment(harness)
         expect(await harness.recovery.recoverStuckPayments()).toMatchObject({ resubmitted: 0, casesConfirmed: 0 })
       })
@@ -98,16 +110,19 @@ describe('PaymentRecovery', () => {
         const open = harness.caseOpener.openCase.bind(harness.caseOpener)
         let failing = true
         let calls = 0
+
         harness.caseOpener.openCase = (paymentId): ReturnType<typeof open> => {
           calls += 1
           return failing ? Promise.reject(new Error('case store down')) : open(paymentId)
         }
+
         harness.handler.start()
         await harness.service.createPayment(sepaRequest('k1'))
         await harness.rail.flush()
         await harness.handler.drain()
         failing = false
         const callsBefore = calls
+
         expect(await harness.recovery.recoverStuckPayments()).toMatchObject({ casesConfirmed: 1 })
         expect(calls).toBe(callsBefore + 1)
         expect(await harness.recovery.recoverStuckPayments()).toMatchObject({ casesConfirmed: 0 })
@@ -118,27 +133,35 @@ describe('PaymentRecovery', () => {
     describe('when a rail event was given up on because the rail was slow', () => {
       it('replays it from the inbox and moves the money exactly once', async () => {
         const harness = await buildHarness()
+
         harness.handler.start()
         const submit = harness.rail.submit.bind(harness.rail)
         let first = true
+
         harness.rail.submit = async (instruction): ReturnType<typeof submit> => {
           const result = await submit(instruction)
           if (!first) return result
+
           first = false
           await harness.rail.flush()
           await harness.handler.drain()
+
           throw new Error('rail did not answer in time')
         }
+
         const payment = await harness.service.createPayment(sepaRequest('k1'))
+
         expect(payment.status).toBe(PaymentStatus.Created)
         expect(harness.store.inboxStates()['payment-1:settled']).toBe('pending')
         harness.clock.advance(STUCK_CREATED_AFTER_MS + 1)
+
         expect(await harness.recovery.recoverStuckPayments()).toStrictEqual({
           skipped: false,
           resubmitted: 1,
           eventsReplayed: 1,
           casesConfirmed: 0,
         })
+
         expect(harness.store.payments().map((stored) => stored.status)).toStrictEqual([PaymentStatus.Settled])
         expect(await recoveryBalances(harness)).toStrictEqual({ holds: 0n, settlement: 10_000n })
         await harness.recovery.recoverStuckPayments()
@@ -149,12 +172,15 @@ describe('PaymentRecovery', () => {
     describe('when a run is still in progress', () => {
       it('returns at once from the second call', async () => {
         const harness = await buildHarness()
+
         await stuckPayment(harness)
         harness.clock.advance(STUCK_CREATED_AFTER_MS + 1)
+
         const [first, second] = await Promise.all([
           harness.recovery.recoverStuckPayments(),
           harness.recovery.recoverStuckPayments(),
         ])
+
         expect([first.skipped, second.skipped]).toStrictEqual([false, true])
       })
     })
@@ -164,10 +190,12 @@ describe('PaymentRecovery', () => {
         const harness = await buildHarness()
         const submit = harness.rail.submit.bind(harness.rail)
         let calls = 0
+
         harness.rail.submit = (instruction): ReturnType<typeof submit> => {
           calls += 1
           return calls <= 3 ? Promise.reject(new Error('rail down')) : submit(instruction)
         }
+
         await harness.service.createPayment(sepaRequest('k1'))
         await harness.service.createPayment(sepaRequest('k2'))
         harness.clock.advance(STUCK_CREATED_AFTER_MS + 1)
@@ -181,6 +209,7 @@ describe('PaymentRecovery', () => {
           type: 'mockSettleThenReturn',
           reasonCode: SepaReasonCode.ClosedAccount,
         }))
+
         await leavePendingEvents(harness)
         expect(harness.store.inboxStates()['payment-1:returned']).toBe('pending')
         harness.clock.advance(STUCK_CREATED_AFTER_MS + 1)
@@ -193,20 +222,26 @@ describe('PaymentRecovery', () => {
     describe('when more payments are stuck than one run takes', () => {
       it('does not let them starve a newer event', async () => {
         const harness = await buildHarness()
+
         for (let index = 0; index < RECOVERY_BATCH_SIZE + 1; index += 1)
           await leavePendingEvents(harness, `old-${index}`)
+
         harness.rail.submit = (): ReturnType<typeof harness.rail.submit> => Promise.reject(new Error('rail down'))
         const fresh = await harness.service.createPayment(sepaRequest('fresh', 1n))
+
         expect(fresh.status).toBe(PaymentStatus.Created)
+
         const settled: RailEvent = {
           type: 'railSettled',
           id: railEventIdSchema.parse('fresh:settled'),
           paymentId: fresh.id,
           occurredAt: new Date(0),
         }
+
         await harness.store.transaction((tx) =>
           tx.updateStatus({ paymentId: fresh.id, status: PaymentStatus.Submitted }),
         )
+
         await harness.store.saveInboundEvent(settled)
         harness.clock.advance(STUCK_CREATED_AFTER_MS + 1)
         await harness.recovery.recoverStuckPayments()
@@ -218,10 +253,13 @@ describe('PaymentRecovery', () => {
     describe('when an event stays pending', () => {
       it('is discarded as stuck after the attempts', async () => {
         const harness = await buildHarness()
+
         await leavePendingEvents(harness)
         harness.rail.submit = (): ReturnType<typeof harness.rail.submit> => Promise.reject(new Error('rail down'))
         harness.clock.advance(STUCK_CREATED_AFTER_MS + 1)
+
         for (let run = 0; run < MAX_REPLAY_ATTEMPTS - 1; run += 1) await harness.recovery.recoverStuckPayments()
+
         expect(harness.store.inboxStates()['payment-1:settled']).toBe('pending')
         await harness.recovery.recoverStuckPayments()
         expect(harness.store.inboxStates()['payment-1:settled']).toBe('discarded')
@@ -229,6 +267,7 @@ describe('PaymentRecovery', () => {
 
       it('is discarded as stuck once it is older than the maximum age', async () => {
         const harness = await buildHarness()
+
         await leavePendingEvents(harness)
         harness.rail.submit = (): ReturnType<typeof harness.rail.submit> => Promise.reject(new Error('rail down'))
         harness.clock.advance(MAX_PENDING_AGE_MS + 1)
@@ -242,17 +281,22 @@ describe('PaymentRecovery', () => {
         const harness = await buildHarness(() => ({ type: 'mockReject', reasonCode: SepaReasonCode.ClosedAccount }))
         const open = harness.caseOpener.openCase.bind(harness.caseOpener)
         let failing = true
+
         harness.caseOpener.openCase = (paymentId): ReturnType<typeof open> =>
           failing ? Promise.reject(new Error('case store down')) : open(paymentId)
+
         harness.handler.start()
         await harness.service.createPayment(sepaRequest('k1'))
         await harness.rail.flush()
         await harness.handler.drain()
         failing = false
+
         harness.store.listCreatedBefore = (): ReturnType<typeof harness.store.listCreatedBefore> =>
           Promise.reject(new Error('database hiccup'))
+
         harness.store.listPendingEvents = (): ReturnType<typeof harness.store.listPendingEvents> =>
           Promise.reject(new Error('database hiccup'))
+
         expect(await harness.recovery.recoverStuckPayments()).toStrictEqual({
           skipped: false,
           resubmitted: 0,

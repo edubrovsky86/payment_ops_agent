@@ -12,8 +12,10 @@ import { InvalidPaymentTransitionError, PaymentNotFoundError } from './paymentEr
  */
 export function isPermanentEventFailure(err: unknown): boolean {
   if (err instanceof PaymentNotFoundError) return true
+
   if (err instanceof InvalidPaymentTransitionError) {
     return err.from !== PaymentStatus.Created && err.from !== PaymentStatus.Submitted
   }
+
   return false
 }

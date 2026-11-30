@@ -130,6 +130,7 @@ describe('evaluateRules', () => {
     it('measures the window from settledAt when the earlier payment has one', () => {
       const lateSettle = { ...settled, createdAt: new Date(NOW - 10 * DAY_MS).toISOString() }
       const settledRecently = { ...lateSettle, settledAt: new Date(NOW - DAY_MS).toISOString() }
+
       expect(evaluateRules(evidence('DUPL', {}, [settledRecently])).type).toBe('ruleProposal')
       expect(evaluateRules(evidence('DUPL', {}, [lateSettle])).type).toBe('routeToAgent')
     })
@@ -204,9 +205,11 @@ describe('evaluateRules', () => {
 
     it('uses the latest failure event whatever the array order', () => {
       const events = [failedEvent('evt-a', 'AC01', 0), failedEvent('evt-b', 'AC04', 1000)]
+
       expect(evaluateRules({ ...base, events: evidenceBundleSchema.shape.events.parse(events) })).toStrictEqual(
         returnToSender(/AC04/, ['event:evt-b']),
       )
+
       expect(
         evaluateRules({ ...base, events: evidenceBundleSchema.shape.events.parse([...events].reverse()) }),
       ).toStrictEqual(returnToSender(/AC04/, ['event:evt-b']))
@@ -258,7 +261,9 @@ const ALL_REASON_CODES = [...REASON_CODES_BY_RAIL.sepa, ...REASON_CODES_BY_RAIL.
 describe('every reason code', () => {
   it.each(ALL_REASON_CODES)('maps %s to exactly one expected outcome', (code) => {
     const outcome = evaluateRules(evidence(code))
+
     expect(outcome.type).toBe(EXPECTED_OUTCOME[code])
+
     if (outcome.type === 'ruleProposal') {
       expect(proposalSchema.parse(outcome.proposal)).toStrictEqual(outcome.proposal)
     }
@@ -274,6 +279,7 @@ describe('properties', () => {
       fc.property(reasonCode, sanctionedName, fc.boolean(), (code, name, onCreditor) => {
         const overrides = onCreditor ? { creditorName: name } : { debtorName: name }
         const outcome = evaluateRules(evidence(code, overrides))
+
         expect(outcome.type).toBe('routeToCompliance')
         expect(decideRoute(evidence(code, overrides))).toBe(CaseRoute.Compliance)
       }),

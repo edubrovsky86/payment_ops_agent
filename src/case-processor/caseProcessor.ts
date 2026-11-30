@@ -28,12 +28,15 @@ export class CaseProcessor implements CaseWork {
   public async processNext(): Promise<boolean> {
     const claimed = await this._queue.claimNext()
     if (claimed === undefined) return false
+
     this._inFlight = claimed
+
     try {
       await this._handle(claimed)
     } finally {
       this._inFlight = undefined
     }
+
     return true
   }
 

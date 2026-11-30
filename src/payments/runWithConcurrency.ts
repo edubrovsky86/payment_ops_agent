@@ -10,12 +10,16 @@ export async function runWithConcurrency<T>(
   work: (item: T) => Promise<void>,
 ): Promise<void> {
   let next = 0
+
   const worker = async (): Promise<void> => {
     while (next < items.length) {
       const item = items[next]
+
       next += 1
+
       if (item !== undefined) await work(item)
     }
   }
+
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
 }

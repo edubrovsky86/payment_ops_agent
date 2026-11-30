@@ -37,10 +37,13 @@ export function planOutcome(instruction: RailInstruction, scenario: StablecoinSc
   if (instruction.currency !== STABLECOIN_CURRENCY) {
     throw new ValidationError(`The stablecoin rail only moves ${STABLECOIN_CURRENCY}, got ${instruction.currency}`)
   }
+
   const address = instruction.creditor.account
   const network = knownNetwork(instruction.creditor.network)
   if (!network || !EVM_ADDRESS_PATTERN.test(address)) return { type: 'unbroadcastable' }
+
   const reasonCode = rejectionCode(instruction, network, scenario)
+
   return reasonCode ? { type: 'rejected', network, reasonCode } : { type: 'settles', network }
 }
 
@@ -50,12 +53,16 @@ function rejectionCode(
   scenario: StablecoinScenario,
 ): StablecoinReasonCode | undefined {
   const address = instruction.creditor.account.toLowerCase()
+
   if (scenario.flaggedAddresses.some((flagged) => flagged.toLowerCase() === address)) {
     return StablecoinReasonCode.AddressFlagged
   }
+
   const home = Object.entries(scenario.addressNetworks).find(([known]) => known.toLowerCase() === address)?.[1]
   if (home && home !== network) return StablecoinReasonCode.WrongNetwork
+
   if (scenario.droppedPayments.includes(instruction.paymentId)) return StablecoinReasonCode.Unconfirmed
+
   return undefined
 }
 

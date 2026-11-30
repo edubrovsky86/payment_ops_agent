@@ -20,13 +20,16 @@ export function formatMoney(money: Money, options: { readonly includeCode?: bool
   const whole = groupThousands((absolute / divisor).toString())
   const fraction = (absolute % divisor).toString().padStart(scale, '0')
   const text = `${negative ? '-' : ''}${whole}.${fraction}`
+
   return options.includeCode === false ? text : `${text} ${money.currency}`
 }
 
 function groupThousands(digits: string): string {
   const groups: string[] = []
+
   for (let end = digits.length; end > 0; end -= DIGITS_PER_GROUP) {
     groups.unshift(digits.slice(Math.max(0, end - DIGITS_PER_GROUP), end))
   }
+
   return groups.join(',')
 }

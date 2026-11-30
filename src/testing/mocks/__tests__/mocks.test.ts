@@ -32,11 +32,15 @@ import type { MockRailOutcome } from '../mockRail'
 
 function createLedgerFixture(): Promise<LedgerContractFixture> {
   const ledger = new MockLedger(new MockClock())
+
   const account = (id: string, name: string, currency: Currency): ReturnType<typeof accountIdSchema.parse> => {
     const accountId = accountIdSchema.parse(id)
+
     ledger.addAccount({ id: accountId, name, kind: AccountKind.Customer, currency })
+
     return accountId
   }
+
   return Promise.resolve({
     writer: ledger,
     reader: ledger,
@@ -64,8 +68,11 @@ function createRailFixture(forced?: MockRailOutcome): Promise<RailContractFixtur
 
 function outcomeByPrefix(paymentId: string): MockRailOutcome {
   if (paymentId.startsWith('reject-')) return { type: 'mockReject', reasonCode: SepaReasonCode.ClosedAccount }
+
   if (paymentId.startsWith('refuse-')) return { type: 'mockRefuse', reason: RefusalReason.CutoffMissed }
+
   if (paymentId.startsWith('return-')) return { type: 'mockSettleThenReturn', reasonCode: SepaReasonCode.ClosedAccount }
+
   return { type: 'mockSettle' }
 }
 
@@ -92,7 +99,9 @@ function claimedCase(caseId: string): ClaimedCase {
 function createRouterFixture(): CaseRouterContractFixture {
   const router = new MockCaseRouter((claimed): CaseRouteOutcome => {
     if (claimed.caseId === 'proposed') return { type: 'caseProposed', proposalId: proposalIdSchema.parse('q1') }
+
     if (claimed.caseId === 'escalated') return { type: 'caseEscalated', reason: 'sanctions near-match' }
+
     return { type: 'caseLeaseLost' }
   })
   return {
@@ -118,6 +127,7 @@ describe('MockRail', () => {
     it('emits railAccepted then railRejected with the reason code', async () => {
       const f = await createRailFixture({ type: 'mockReject', reasonCode: SepaReasonCode.ClosedAccount })
       const events: RailEvent[] = []
+
       f.rail.subscribe((event) => events.push(event))
 
       await f.rail.submit(f.instruction('p1'))
@@ -132,6 +142,7 @@ describe('MockRail', () => {
     it('emits accepted, settled and returned', async () => {
       const f = await createRailFixture({ type: 'mockSettleThenReturn', reasonCode: SepaReasonCode.ClosedAccount })
       const events: RailEvent[] = []
+
       f.rail.subscribe((event) => events.push(event))
 
       await f.rail.submit(f.instruction('p1'))
@@ -145,9 +156,11 @@ describe('MockRail', () => {
     it('refuses and emits nothing', async () => {
       const f = await createRailFixture({ type: 'mockRefuse', reason: RefusalReason.CutoffMissed })
       const events: RailEvent[] = []
+
       f.rail.subscribe((event) => events.push(event))
 
       const result = await f.rail.submit(f.instruction('p1'))
+
       await f.settleAll()
 
       expect(result).toStrictEqual({ type: 'railRefused', reason: RefusalReason.CutoffMissed })
@@ -161,6 +174,7 @@ describe('MockLlmClient', () => {
   describe('when called more often than scripted', () => {
     it('rejects and records every request', async () => {
       const client = new MockLlmClient([mockTextResponse('one')])
+
       const request = {
         promptVersion: 'v1',
         system: '',
@@ -170,6 +184,7 @@ describe('MockLlmClient', () => {
       }
 
       const first = await client.complete(request)
+
       await expect(client.complete(request)).rejects.toThrow(MockLlmScriptExhaustedError)
 
       expect(first.stopReason).toBe(LlmStopReason.EndTurn)
@@ -213,14 +228,17 @@ describe('MockLedger', () => {
       const ledger = new MockLedger(new MockClock())
       const a = accountIdSchema.parse('a1')
       const b = accountIdSchema.parse('a2')
+
       ledger.addAccount({ id: a, name: 'a', kind: AccountKind.Customer, currency: Currency.Eur })
       ledger.addAccount({ id: b, name: 'b', kind: AccountKind.Customer, currency: Currency.Eur })
+
       const entries = [
         { accountId: a, amount: toMinorUnits(-5n), currency: Currency.Eur },
         { accountId: b, amount: toMinorUnits(5n), currency: Currency.Eur },
       ]
 
       const posted = await ledger.post({ entries, idempotencyKey: 'k1', reason: LedgerReason.PaymentHold })
+
       entries.pop()
 
       expect(posted.entries).toHaveLength(2)

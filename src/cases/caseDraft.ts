@@ -37,6 +37,7 @@ const FAILURE_EVENT_TYPES: readonly PaymentEventType[] = [
  */
 export function draftCase(source: CaseSource, openedAt: Date): CaseDraft {
   const failureReasonCode = findFailureReasonCode(source.events)
+
   const unrouted: EvidenceBundle = {
     caseId: source.caseId,
     route: CaseRoute.Agent,
@@ -48,12 +49,15 @@ export function draftCase(source: CaseSource, openedAt: Date): CaseDraft {
     customerMessages: [],
     caseHistory: [],
   }
+
   const route = decideRoute(unrouted)
+
   const evidence: EvidenceBundle = {
     ...unrouted,
     route,
     caseHistory: [{ at: openedAt.toISOString(), description: describeOpening(route) }],
   }
+
   return { evidence, status: route === CaseRoute.Compliance ? CaseStatus.Escalated : CaseStatus.New }
 }
 

@@ -51,10 +51,13 @@ export class MockRail implements Rail {
   public submit(instruction: RailInstruction): Promise<RailSubmitResult> {
     return attempt((): RailSubmitResult => {
       if (this._submitted.has(instruction.paymentId)) return { type: 'railSubmitted' }
+
       const outcome = this._outcome(instruction)
       if (outcome.type === 'mockRefuse') return { type: 'railRefused', reason: outcome.reason }
+
       this._submitted.add(instruction.paymentId)
       this._pending.push(this._accepted(instruction), ...this._followUps(instruction, outcome))
+
       return { type: 'railSubmitted' }
     })
   }

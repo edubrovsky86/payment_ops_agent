@@ -22,7 +22,9 @@ export async function retryWithBackoff<T>(operation: () => Promise<T>, options: 
       return await operation()
     } catch (err) {
       options.onFailure(err, attempt)
+
       if (attempt >= options.maxAttempts) throw err
+
       await options.delay(options.baseDelayMs * 2 ** (attempt - 1))
     }
   }

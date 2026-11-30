@@ -59,7 +59,9 @@ function createSim(): { sim: StablecoinSim; clock: MockClock } {
 
 function collect(sim: StablecoinSim): RailEvent[] {
   const events: RailEvent[] = []
+
   sim.subscribe((event) => events.push(event))
+
   return events
 }
 
@@ -89,10 +91,12 @@ describe('StablecoinSim', () => {
       await sim.deliverDue()
       await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS - 1)
       const midway = sim.transferOf(paymentIdSchema.parse('p1'))
+
       await advanceConfirmations(clock, sim, 1)
 
       expect(midway).toMatchObject({ confirmations: STABLECOIN_CONFIRMATIONS - 1, final: false })
       expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railSettled'])
+
       expect(sim.transferOf(paymentIdSchema.parse('p1'))).toMatchObject({
         confirmations: STABLECOIN_CONFIRMATIONS,
         final: true,
@@ -120,15 +124,18 @@ describe('StablecoinSim', () => {
       const { sim, clock } = createSim()
       const seen: string[] = []
       let failOn: string | undefined = 'p1:accepted'
+
       sim.subscribe((event) => {
         if (event.id === failOn) throw new Error('listener down')
         seen.push(event.id)
       })
+
       await sim.submit(instruction('p1'))
       await sim.submit(instruction('p2'))
       clock.advance(DEFAULT_CONFIRMATION_INTERVAL_MS * STABLECOIN_CONFIRMATIONS)
 
       const failed = await sim.deliverDue().catch((error: unknown) => error)
+
       failOn = undefined
       await sim.deliverDue()
 
@@ -139,6 +146,7 @@ describe('StablecoinSim', () => {
     it('delivers events of different payments oldest first', async () => {
       const { sim, clock } = createSim()
       const ids: string[] = []
+
       sim.subscribe((event) => ids.push(event.id))
       await sim.submit(instruction('early'))
       clock.advance(DEFAULT_CONFIRMATION_INTERVAL_MS)

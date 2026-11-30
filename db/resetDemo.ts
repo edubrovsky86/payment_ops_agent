@@ -22,6 +22,7 @@ try {
   await pool.query('CREATE SCHEMA public')
   logger.warn('Schema dropped')
   const applied = await runMigrations(pool, path.join(import.meta.dirname, 'migrations'))
+
   logger.info({ applied }, 'Migrations applied')
   await seedAccounts(db)
   await seedFunding(db)

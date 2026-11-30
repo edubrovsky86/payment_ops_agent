@@ -38,6 +38,7 @@ export function createCaseRouter(wiring: CaseRouterWiring): CaseRouter {
   const gateway = new GatewayService({ db, ledger, accounts: ledger, resendPayments: new ResendPaymentRepository() })
   const proposer = createProposer(wiring)
   if (proposer === undefined) logger.warn('ANTHROPIC_API_KEY is not set: cases for the agent are escalated')
+
   return new CaseRoutingService({
     cases: new CaseRepository(db),
     submitter: gateway,
@@ -49,11 +50,15 @@ export function createCaseRouter(wiring: CaseRouterWiring): CaseRouter {
 
 function createProposer(wiring: CaseRouterWiring): CaseProposer | undefined {
   const { ANTHROPIC_API_KEY: apiKey, LLM_AGENT_MODEL: model } = wiring.llm
+
   const client =
     wiring.llmClient ??
     (apiKey === undefined || apiKey === '' ? undefined : createAnthropicLlmClient({ apiKey, model }))
+
   if (client === undefined) return undefined
+
   const callLog = new FailSafeLlmCallLog(new LlmCallRepository(wiring.db), wiring.logger)
   const loop = new AgentLoop(client, callLog, model)
+
   return new CaseAgent(loop, new DbChainReader(new ChainTransferRepository(wiring.db)), wiring.logger)
 }

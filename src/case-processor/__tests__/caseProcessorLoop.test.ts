@@ -9,14 +9,18 @@ const logger = createLogger('silent')
 
 function processorOf(results: readonly (boolean | Error)[], onEmpty: () => void): CaseWork {
   let next = 0
+
   const processNext = (): Promise<boolean> => {
     const result = results[next++]
+
     if (result === undefined) {
       onEmpty()
       return Promise.resolve(false)
     }
+
     return result instanceof Error ? Promise.reject(result) : Promise.resolve(result)
   }
+
   return { processNext }
 }
 
@@ -25,10 +29,13 @@ describe('runCaseProcessorLoop', () => {
     it('polls again at once after each claimed case and stops while waiting on an empty queue', async () => {
       const stop = new AbortController()
       let polls = 0
+
       const processor: CaseWork = {
         processNext: (): Promise<boolean> => {
           polls++
+
           if (polls > 3) stop.abort()
+
           return Promise.resolve(polls <= 3)
         },
       }
@@ -51,6 +58,7 @@ describe('runCaseProcessorLoop', () => {
   describe('when already stopped', () => {
     it('never polls', async () => {
       const stop = new AbortController()
+
       stop.abort()
       let polled = false
       const processor = processorOf([true], () => (polled = true))

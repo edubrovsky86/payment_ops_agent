@@ -39,9 +39,11 @@ export class CaseEvidenceRepository {
   public async load(paymentId: PaymentId, caseId: CaseId): Promise<CaseSource> {
     const row = await this._db.selectFrom('payments').selectAll().where('id', '=', paymentId).executeTakeFirst()
     if (row === undefined) throw new NotFoundError(`Payment not found: ${paymentId}`)
+
     if (row.status !== PaymentStatus.Failed && row.status !== PaymentStatus.Returned) {
       throw new CaseNotOpenableError(paymentId, row.status)
     }
+
     const [events, account, prior] = await Promise.all([
       this._db.selectFrom('payment_events').selectAll().where('payment_id', '=', paymentId).orderBy('seq').execute(),
       this._db
@@ -51,6 +53,7 @@ export class CaseEvidenceRepository {
         .executeTakeFirstOrThrow(),
       this._loadPriorPayments(row),
     ])
+
     return {
       caseId,
       payment: toPayment(row),
@@ -75,6 +78,7 @@ export class CaseEvidenceRepository {
         .where('debit_account_id', '=', row.debit_account_id)
         .where('id', '<>', row.id)
         .where('created_at', '<=', row.created_at)
+
     const [recent, sameBeneficiary] = await Promise.all([
       sameAccount().selectAll().orderBy('created_at', 'desc').orderBy('id').limit(PRIOR_PAYMENTS_LIMIT).execute(),
       sameAccount()
@@ -85,7 +89,9 @@ export class CaseEvidenceRepository {
         .orderBy('id')
         .execute(),
     ])
+
     const byId = new Map([...recent, ...sameBeneficiary].map((payment) => [payment.id, payment]))
+
     return [...byId.values()].sort(newestFirst)
   }
 }

@@ -14,6 +14,7 @@ import type { SepaScenario } from './sepaScenario'
 export function parseScenario(data: unknown): SepaScenario {
   const result = sepaScenarioSchema.safeParse(data)
   if (!result.success) throw new ValidationError('Invalid SEPA scenario', { cause: result.error })
+
   return result.data
 }
 

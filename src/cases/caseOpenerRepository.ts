@@ -36,14 +36,18 @@ export class CaseOpenerRepository implements CaseOpener {
   public async openCase(paymentId: PaymentId): Promise<OpenedCase> {
     const existing = await new CaseRepository(this._db).findByPaymentId(paymentId)
     if (existing !== undefined) return { caseId: existing.id, created: false }
+
     const caseId = caseIdSchema.parse(randomUUID())
     const source = await new CaseEvidenceRepository(this._db).load(paymentId, caseId)
     const draft = draftCase(source, this._clock.now())
+
     return withTransaction(this._db, async (trx) => {
       const cases = new CaseRepository(trx)
       const insertedId = await cases.insert(paymentId, draft)
       if (insertedId === undefined) return existingCase(cases, paymentId)
+
       const audit = new AuditLogRepository(trx)
+
       await audit.record({
         caseId: insertedId,
         actor: OPEN_ACTOR,
@@ -51,6 +55,7 @@ export class CaseOpenerRepository implements CaseOpener {
         decision: AuditDecision.Allowed,
         reason: describeOpening(draft.evidence.route),
       })
+
       if (draft.status === CaseStatus.Escalated) {
         await audit.record({
           caseId: insertedId,
@@ -60,6 +65,7 @@ export class CaseOpenerRepository implements CaseOpener {
           reason: ESCALATED_REASON,
         })
       }
+
       return { caseId: insertedId, created: true }
     })
   }
@@ -69,5 +75,6 @@ export class CaseOpenerRepository implements CaseOpener {
 async function existingCase(cases: CaseRepository, paymentId: PaymentId): Promise<OpenedCase> {
   const existing = await cases.findByPaymentId(paymentId)
   if (existing === undefined) throw new UnreachableError(`Case of payment ${paymentId} vanished after a conflict`)
+
   return { caseId: existing.id, created: false }
 }

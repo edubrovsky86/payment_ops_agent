@@ -40,6 +40,7 @@ export const LEGAL_SUFFIXES: ReadonlySet<string> = new Set([
 export function normalizeName(name: string): string {
   const tokens = tokenize(name)
   const significant = tokens.filter((token) => !LEGAL_SUFFIXES.has(token))
+
   return (significant.length > 0 ? significant : tokens).join(TOKEN_SEPARATOR)
 }
 

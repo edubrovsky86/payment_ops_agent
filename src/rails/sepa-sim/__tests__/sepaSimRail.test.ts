@@ -54,6 +54,7 @@ function instructionTo(paymentId: string, creditorAccount: string): RailInstruct
 function createFixture(scenario: SepaScenario = contractScenario): Promise<RailContractFixture> {
   const clock = new MockClock()
   const rail = new SepaSimRail({ clock, scenario })
+
   return Promise.resolve({
     rail,
     settleAll: async () => {
@@ -73,6 +74,7 @@ describe('SepaSimRail', () => {
   describe('deliverDue', () => {
     it('delivers events only when the clock reaches them, with occurredAt from the clock', async () => {
       const clock = new MockClock()
+
       const rail = new SepaSimRail({
         clock,
         scenario: parseScenario({
@@ -81,7 +83,9 @@ describe('SepaSimRail', () => {
           rules: [],
         }),
       })
+
       const events: RailEvent[] = []
+
       rail.subscribe((event) => events.push(event))
 
       await rail.submit(instructionTo('p1', OK_ACCOUNT))
@@ -97,6 +101,7 @@ describe('SepaSimRail', () => {
       await rail.deliverDue()
       expect(events.map((event) => event.type)).toStrictEqual(['railAccepted', 'railSettled', 'railReturned'])
       const firstAt = events[0]?.occurredAt.getTime() ?? 0
+
       expect(events.map((event) => event.occurredAt.getTime() - firstAt)).toStrictEqual([0, 1_000, 6_000])
     })
   })
@@ -107,10 +112,12 @@ describe('SepaSimRail', () => {
       const rail = new SepaSimRail({ clock, scenario: contractScenario })
       const events: RailEvent[] = []
       let fail = true
+
       rail.subscribe((event) => {
         if (fail) throw new Error('db down')
         events.push(event)
       })
+
       await rail.submit(instructionTo('p1', OK_ACCOUNT))
       clock.advance(ADVANCE_PAST_ALL_MS)
 
@@ -128,10 +135,12 @@ describe('SepaSimRail', () => {
       const rail = new SepaSimRail({ clock, scenario: contractScenario })
       const delivered: string[] = []
       let failP1 = true
+
       rail.subscribe((event) => {
         if (failP1 && event.paymentId === paymentIdSchema.parse('p1')) throw new Error('poison')
         delivered.push(event.id)
       })
+
       await rail.submit(instructionTo('p1', OK_ACCOUNT))
       await rail.submit(instructionTo('p2', OK_ACCOUNT))
       clock.advance(ADVANCE_PAST_ALL_MS)
@@ -160,6 +169,7 @@ describe('SepaSimRail', () => {
     it('uses the first matching rule, and matches by paymentId and debtorAccount', async () => {
       const f = await createFixture(scenario)
       const events: RailEvent[] = []
+
       f.rail.subscribe((event) => events.push(event))
       const byDebtor = { ...instructionTo('p3', OK_ACCOUNT), debtor: { name: 'D', account: 'DEBTOR' } }
 
@@ -169,16 +179,20 @@ describe('SepaSimRail', () => {
       await f.settleAll()
 
       const codes = events.flatMap((event) => (event.type === 'railRejected' ? [event.reasonCode] : []))
+
       expect(codes).toStrictEqual(['AC01', 'MS03', 'NARR'])
     })
 
     it('applies default delays and orders settled before returned at zero delay', async () => {
       const clock = new MockClock()
+
       const defaults = new SepaSimRail({
         clock,
         scenario: parseScenario({ name: 'd', default: { type: 'settleThenReturn', reasonCode: 'AC04' }, rules: [] }),
       })
+
       const events: RailEvent[] = []
+
       defaults.subscribe((event) => events.push(event))
       await defaults.submit(instructionTo('p1', OK_ACCOUNT))
       clock.advance(DEFAULT_SETTLE_DELAY_MS - 1)
@@ -198,7 +212,9 @@ describe('SepaSimRail', () => {
           rules: [],
         }),
       })
+
       const zeroEvents: RailEvent[] = []
+
       zero.subscribe((event) => zeroEvents.push(event))
       await zero.submit(instructionTo('p2', OK_ACCOUNT))
       await zero.deliverDue()
@@ -208,10 +224,12 @@ describe('SepaSimRail', () => {
     it('ignores a resubmit of the same payment with a different instruction', async () => {
       const f = await createFixture(scenario)
       const events: RailEvent[] = []
+
       f.rail.subscribe((event) => events.push(event))
 
       await f.rail.submit(instructionTo('p1', OK_ACCOUNT))
       const again = await f.rail.submit(instructionTo('p1', 'A'))
+
       await f.settleAll()
 
       expect(again).toStrictEqual({ type: 'railSubmitted' })
@@ -222,9 +240,11 @@ describe('SepaSimRail', () => {
   describe('scenario files', () => {
     it('demo.json covers all 9 SEPA reason codes, the cut-off refusal and a return', async () => {
       const scenario = await loadScenarioFile(resolve(SCENARIO_DIR, 'demo.json'))
+
       const rejectCodes = scenario.rules.flatMap((rule) =>
         rule.outcome.type === SepaOutcomeType.Reject ? [rule.outcome.reasonCode] : [],
       )
+
       const outcomeTypes = scenario.rules.map((rule) => rule.outcome.type)
 
       expect(new Set(rejectCodes)).toStrictEqual(new Set(Object.values(SepaReasonCode)))
@@ -236,6 +256,7 @@ describe('SepaSimRail', () => {
       const scenario = await loadScenarioFile(resolve(SCENARIO_DIR, 'demo.json'))
       const f = await createFixture(scenario)
       const events: RailEvent[] = []
+
       f.rail.subscribe((event) => events.push(event))
 
       const results = await Promise.all(
@@ -243,6 +264,7 @@ describe('SepaSimRail', () => {
           f.rail.submit(instructionTo(`p${index}`, rule.match.creditorAccount ?? OK_ACCOUNT)),
         ),
       )
+
       await f.settleAll()
 
       expect(results.filter((result) => result.type === 'railRefused')).toHaveLength(1)

@@ -92,7 +92,9 @@ export class StablecoinSim implements Rail, DeliversDue {
   public transferOf(paymentId: PaymentId): OnChainTransfer | undefined {
     const transfer = this._transfers.get(paymentId)
     if (!transfer) return undefined
+
     const confirmations = this._confirmationsOf(transfer)
+
     return {
       network: transfer.network,
       rawAmount: transfer.rawAmount,
@@ -104,15 +106,20 @@ export class StablecoinSim implements Rail, DeliversDue {
   private _submitOnce(instruction: RailInstruction): RailSubmitResult {
     const known = this._results.get(instruction.paymentId)
     if (known) return known
+
     const result = this._broadcast(instruction)
+
     this._results.set(instruction.paymentId, result)
+
     return result
   }
 
   private _broadcast(instruction: RailInstruction): RailSubmitResult {
     const outcome = planOutcome(instruction, this._scenario)
     if (outcome.type === 'unbroadcastable') return { type: 'railRefused', reason: RefusalReason.InvalidAddress }
+
     const submittedAt = this._clock.now().getTime()
+
     this._transfers.set(instruction.paymentId, {
       network: outcome.network,
       rawAmount: toRawAmount(instruction.amount, NETWORK_DECIMALS[outcome.network]),
@@ -121,6 +128,7 @@ export class StablecoinSim implements Rail, DeliversDue {
         outcome.type === 'settles' ? STABLECOIN_CONFIRMATIONS : REJECTION_AFTER_CONFIRMATIONS[outcome.reasonCode],
       events: this._schedule(instruction.paymentId, outcome, submittedAt),
     })
+
     return { type: 'railSubmitted' }
   }
 
@@ -131,16 +139,21 @@ export class StablecoinSim implements Rail, DeliversDue {
   ): RailEvent[] {
     const at = (confirmations: number): Date =>
       new Date(submittedAt + confirmations * this._scenario.confirmationIntervalMs)
+
     const base = (kind: EventKind, occurredAt: Date): Pick<RailEvent, 'id' | 'paymentId' | 'occurredAt'> => ({
       id: railEventIdSchema.parse(`${paymentId}:${kind}`),
       paymentId,
       occurredAt,
     })
+
     const accepted: RailEvent = { type: 'railAccepted', ...base(EventKind.Accepted, at(0)) }
+
     if (outcome.type === 'settles') {
       return [accepted, { type: 'railSettled', ...base(EventKind.Settled, at(STABLECOIN_CONFIRMATIONS)) }]
     }
+
     const failedAt = at(REJECTION_AFTER_CONFIRMATIONS[outcome.reasonCode])
+
     return [accepted, { type: 'railRejected', reasonCode: outcome.reasonCode, ...base(EventKind.Rejected, failedAt) }]
   }
 
@@ -152,13 +165,18 @@ export class StablecoinSim implements Rail, DeliversDue {
   private _deliverDue(): void {
     const errors: unknown[] = []
     const blocked = new Set<Transfer>()
+
     for (const { transfer, event } of this._dueEvents()) {
       if (blocked.has(transfer)) continue
+
       const failures = this._deliver(event)
+
       if (failures.length > 0) blocked.add(transfer)
       else transfer.events.shift()
+
       errors.push(...failures)
     }
+
     if (errors.length > 0) throw new AggregateError(errors, 'Listeners failed while delivering rail events')
   }
 
@@ -172,6 +190,7 @@ export class StablecoinSim implements Rail, DeliversDue {
 
   private _deliver(event: RailEvent): unknown[] {
     const failures: unknown[] = []
+
     for (const listener of this._listeners) {
       try {
         listener(event)
@@ -179,6 +198,7 @@ export class StablecoinSim implements Rail, DeliversDue {
         failures.push(error)
       }
     }
+
     return failures
   }
 

@@ -50,11 +50,13 @@ export class LedgerRepository implements LedgerWriter, LedgerReader {
 
   public async getBalance(accountId: AccountId): Promise<Money> {
     const account = await findAccount(this._db, accountId)
+
     const row = await this._db
       .selectFrom('ledger_entries')
       .select((eb) => eb.fn.sum<bigint>('amount').as('total'))
       .where('account_id', '=', accountId)
       .executeTakeFirstOrThrow()
+
     return { amount: toMinorUnits(BigInt(row.total ?? 0n)), currency: account.currency }
   }
 
@@ -65,6 +67,7 @@ export class LedgerRepository implements LedgerWriter, LedgerReader {
   public async getAccountByName(name: string): Promise<LedgerAccount> {
     const row = await this._db.selectFrom('accounts').selectAll().where('name', '=', name).executeTakeFirst()
     if (!row) throw new NotFoundError(`Account not found: ${name}`)
+
     return toAccount(row)
   }
 
@@ -79,15 +82,20 @@ export class LedgerRepository implements LedgerWriter, LedgerReader {
       .selectAll()
       .where('id', '=', transactionId)
       .executeTakeFirst()
+
     if (!row) throw new NotFoundError(`Transaction not found: ${transactionId}`)
+
     const [transaction] = await hydrate(this._db, [row])
+
     return transaction as LedgerTransaction
   }
 
   public async listTransactions(options: ListTransactionsOptions): Promise<readonly LedgerTransaction[]> {
     let query = this._db.selectFrom('ledger_transactions').selectAll()
     if (options.caseId !== undefined) query = query.where('case_id', '=', options.caseId)
+
     const hiddenRoute = options.excludeCaseRoute
+
     if (hiddenRoute !== undefined) {
       query = query.where((eb) =>
         eb.not(
@@ -106,7 +114,9 @@ export class LedgerRepository implements LedgerWriter, LedgerReader {
         ),
       )
     }
+
     const rows = await query.orderBy('seq', 'desc').limit(options.limit).execute()
+
     return hydrate(this._db, rows)
   }
 
@@ -122,11 +132,14 @@ async function postIn(
 ): Promise<LedgerTransaction> {
   const existing = await findByKey(trx, request.idempotencyKey)
   if (existing) return replay(existing, request, reversesId)
+
   const accounts = await findAccounts(
     trx,
     request.entries.map((entry) => entry.accountId),
   )
+
   assertValidEntries(request.entries, accounts)
+
   const inserted = await trx
     .insertInto('ledger_transactions')
     .values({
@@ -139,7 +152,9 @@ async function postIn(
     .onConflict((oc) => oc.column('idempotency_key').doNothing())
     .returning('id')
     .executeTakeFirst()
+
   if (!inserted) return replay(await findByKeyOrThrow(trx, request.idempotencyKey), request, reversesId)
+
   await trx
     .insertInto('ledger_entries')
     .values(
@@ -151,6 +166,7 @@ async function postIn(
       })),
     )
     .execute()
+
   return findByKeyOrThrow(trx, request.idempotencyKey)
 }
 
@@ -161,25 +177,32 @@ async function reverseIn(trx: Transaction<DB>, request: ReverseTransactionReques
     .where('id', '=', request.transactionId)
     .forUpdate()
     .executeTakeFirst()
+
   if (!lockedRow) throw new NotFoundError(`Transaction not found: ${request.transactionId}`)
+
   const original = await loadTransaction(trx, request.transactionId)
+
   const reversal: PostTransactionRequest = {
     entries: negateEntries(original.entries),
     idempotencyKey: request.idempotencyKey,
     reason: LedgerReason.Reversal,
     reference: original.reference,
   }
+
   if (!(await findByKey(trx, request.idempotencyKey))) await assertReversible(trx, original)
+
   return postIn(trx, reversal, original.id)
 }
 
 async function assertReversible(trx: Transaction<DB>, original: LedgerTransaction): Promise<void> {
   if (original.reversesId !== null) throw new ConflictError('A reversal cannot be reversed')
+
   const reversal = await trx
     .selectFrom('ledger_transactions')
     .select('id')
     .where('reverses_id', '=', original.id)
     .executeTakeFirst()
+
   if (reversal) throw new ConflictError('Transaction is already reversed')
 }
 
@@ -200,14 +223,18 @@ async function findByKey(db: Queryable, idempotencyKey: string): Promise<LedgerT
     .selectAll()
     .where('idempotency_key', '=', idempotencyKey)
     .executeTakeFirst()
+
   if (!row) return undefined
+
   const [transaction] = await hydrate(db, [row])
+
   return transaction
 }
 
 async function findByKeyOrThrow(db: Queryable, idempotencyKey: string): Promise<LedgerTransaction> {
   const transaction = await findByKey(db, idempotencyKey)
   if (!transaction) throw new NotFoundError(`Transaction not found for key: ${idempotencyKey}`)
+
   return transaction
 }
 
@@ -217,28 +244,34 @@ async function loadTransaction(db: Queryable, transactionId: TransactionId): Pro
     .selectAll()
     .where('id', '=', transactionId)
     .executeTakeFirstOrThrow()
+
   const [transaction] = await hydrate(db, [row])
+
   return transaction as LedgerTransaction
 }
 
 async function findAccount(db: Queryable, accountId: AccountId): Promise<LedgerAccount> {
   const row = await db.selectFrom('accounts').selectAll().where('id', '=', accountId).executeTakeFirst()
   if (!row) throw new NotFoundError(`Account not found: ${accountId}`)
+
   return toAccount(row)
 }
 
 async function findAccounts(db: Queryable, accountIds: readonly AccountId[]): Promise<Map<AccountId, LedgerAccount>> {
   const ids = [...new Set(accountIds)]
   if (ids.length === 0) return new Map()
+
   const rows = await db.selectFrom('accounts').selectAll().where('id', 'in', ids).execute()
   const accounts = new Map(rows.map((row) => [accountIdSchema.parse(row.id), toAccount(row)]))
   const missing = ids.find((id) => !accounts.has(id))
   if (missing) throw new NotFoundError(`Account not found: ${missing}`)
+
   return accounts
 }
 
 async function hydrate(db: Queryable, rows: readonly Selectable<LedgerTransactions>[]): Promise<LedgerTransaction[]> {
   if (rows.length === 0) return []
+
   const entryRows = await db
     .selectFrom('ledger_entries')
     .selectAll()
@@ -249,6 +282,7 @@ async function hydrate(db: Queryable, rows: readonly Selectable<LedgerTransactio
     )
     .orderBy('id')
     .execute()
+
   return rows.map((row) =>
     toTransaction(
       row,

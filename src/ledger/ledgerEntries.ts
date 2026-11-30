@@ -18,13 +18,16 @@ export function assertValidEntries(
   accounts: ReadonlyMap<AccountId, LedgerAccount>,
 ): void {
   if (entries.length < MIN_ENTRIES) throw new ValidationError('A transaction needs at least two entries')
+
   if (new Set(entries.map((entry) => entry.currency)).size > 1)
     throw new ValidationError('A transaction has one currency')
+
   for (const entry of entries) {
     if (accounts.get(entry.accountId)?.currency !== entry.currency) {
       throw new ValidationError('An entry must be in its account currency')
     }
   }
+
   if (entries.reduce((total, entry) => total + entry.amount, 0n) !== 0n) {
     throw new ValidationError('Entries must sum to zero')
   }

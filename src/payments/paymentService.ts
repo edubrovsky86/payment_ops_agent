@@ -89,8 +89,10 @@ export class PaymentService {
     await this._assertResentPaymentExists(request)
     await this._poster.load()
     const stored = await this._store.transaction((tx) => this._createOrFind(tx, request))
+
     const payment =
       stored.payment.status === PaymentStatus.Created ? await this.submitCreated(stored.payment) : stored.payment
+
     return { payment, created: stored.created }
   }
 
@@ -104,9 +106,11 @@ export class PaymentService {
     await this._poster.load()
     const result = await this._sendToRail(payment)
     if (!result) return payment
+
     return this._store.transaction(async (tx) => {
       const current = await tx.lockPayment(payment.id)
       if (current.status !== PaymentStatus.Created) return current
+
       return result.type === 'railSubmitted' ? this._markSubmitted(tx, current) : this._markRejected(tx, current)
     })
   }
@@ -120,17 +124,21 @@ export class PaymentService {
   private async _createOrFind(tx: PaymentTransaction, request: CreatePaymentRequest): Promise<CreatedPayment> {
     const inserted = await tx.insertPayment(request)
     if (!inserted) return { payment: await this._findSame(tx, request), created: false }
+
     await this._assertCanPay(tx, inserted)
     await this._poster.post(tx.ledger, inserted, PostingStep.Hold)
     await this._recordInternal(tx, inserted, { type: PaymentEventType.Created, kind: InternalEventKind.Created })
+
     return { payment: inserted, created: true }
   }
 
   private async _findSame(tx: PaymentTransaction, request: CreatePaymentRequest): Promise<PaymentRecord> {
     const existing = await tx.findByIdempotencyKey(request.idempotencyKey)
+
     if (!existing || !isSameRequest(existing, request)) {
       throw new ConflictError(`Idempotency key reused with a different request: ${request.idempotencyKey}`)
     }
+
     return existing
   }
 
@@ -155,16 +163,20 @@ export class PaymentService {
 
   private async _markSubmitted(tx: PaymentTransaction, payment: PaymentRecord): Promise<PaymentRecord> {
     const status = nextStatus(payment.status, PaymentTrigger.Submit, payment.rail)
+
     await tx.updateStatus({ paymentId: payment.id, status })
     await this._recordInternal(tx, payment, { type: PaymentEventType.Submitted, kind: InternalEventKind.Submitted })
+
     return { ...payment, status }
   }
 
   private async _markRejected(tx: PaymentTransaction, payment: PaymentRecord): Promise<PaymentRecord> {
     const status = nextStatus(payment.status, PaymentTrigger.Refuse, payment.rail)
+
     await this._poster.post(tx.ledger, payment, PostingStep.Release)
     await tx.updateStatus({ paymentId: payment.id, status })
     await this._recordInternal(tx, payment, { type: PaymentEventType.Rejected, kind: InternalEventKind.Refused })
+
     return { ...payment, status }
   }
 
@@ -180,6 +192,7 @@ export class PaymentService {
   private _rail(name: RailName): Rail {
     const rail = this._rails.get(name)
     if (!rail) throw new ValidationError(`No rail configured for ${name}`)
+
     return rail
   }
 

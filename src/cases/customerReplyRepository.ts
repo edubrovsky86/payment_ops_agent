@@ -42,21 +42,27 @@ export class CustomerReplyRepository {
     await withTransaction(this._db, async (trx) => {
       const row = await trx.selectFrom('cases').selectAll().where('id', '=', caseId).forUpdate().executeTakeFirst()
       if (row === undefined) throw new NotFoundError(`Case not found: ${caseId}`)
+
       if (row.status !== CaseStatus.AwaitingInfo)
         throw new ConflictError(`A ${row.status} case is not waiting for a reply`)
+
       const at = this._clock.now().toISOString()
       const evidence = evidenceBundleSchema.parse(row.evidence)
+
       const updated = {
         ...evidence,
         customerMessages: [...evidence.customerMessages, { receivedAt: at, text: reply.text }],
         caseHistory: [...evidence.caseHistory, { at, description: REPLY_DESCRIPTION }],
       }
+
       await trx
         .updateTable('cases')
         .set({ evidence: z.encode(evidenceBundleSchema, updated) })
         .where('id', '=', caseId)
         .execute()
+
       await new CaseRepository(trx).transition({ caseId, from: CaseStatus.AwaitingInfo, to: CaseStatus.New })
+
       await new AuditLogRepository(trx).record({
         caseId,
         actor: `${REPLY_ACTOR_PREFIX} ${reply.enteredBy}`,

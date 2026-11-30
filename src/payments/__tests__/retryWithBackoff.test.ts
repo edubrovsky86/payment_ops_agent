@@ -9,6 +9,7 @@ describe('retryWithBackoff', () => {
     it('waits longer after each failure and returns the result', async () => {
       const delays: number[] = []
       let calls = 0
+
       const result = await retryWithBackoff(
         () => (++calls < 3 ? Promise.reject(new Error('no')) : Promise.resolve('ok')),
         {
@@ -18,6 +19,7 @@ describe('retryWithBackoff', () => {
           onFailure: () => undefined,
         },
       )
+
       expect([result, delays]).toStrictEqual(['ok', [10, 20]])
     })
   })
@@ -25,6 +27,7 @@ describe('retryWithBackoff', () => {
   describe('when every attempt fails', () => {
     it('throws the last error after the attempts', async () => {
       const failures: number[] = []
+
       await expect(
         retryWithBackoff(() => Promise.reject(new Error('always')), {
           maxAttempts: 3,
@@ -33,6 +36,7 @@ describe('retryWithBackoff', () => {
           onFailure: (_err, attempt) => failures.push(attempt),
         }),
       ).rejects.toThrow('always')
+
       expect(failures).toStrictEqual([1, 2, 3])
     })
   })

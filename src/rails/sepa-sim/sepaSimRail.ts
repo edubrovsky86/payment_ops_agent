@@ -44,13 +44,16 @@ export class SepaSimRail implements Rail, DeliversDue {
 
   public submit(instruction: RailInstruction): Promise<RailSubmitResult> {
     const outcome = outcomeFor(this._scenario, instruction)
+
     if (outcome.type === SepaOutcomeType.Refuse) {
       return Promise.resolve({ type: 'railRefused', reason: outcome.reason })
     }
+
     if (!this._submitted.has(instruction.paymentId)) {
       this._submitted.add(instruction.paymentId)
       this._schedule(instruction.paymentId, outcome)
     }
+
     return Promise.resolve({ type: 'railSubmitted' })
   }
 
@@ -76,16 +79,20 @@ export class SepaSimRail implements Rail, DeliversDue {
     const now = this._clock.now().getTime()
     const due = this._scheduled.filter((scheduled) => scheduled.dueAt <= now).sort((a, b) => a.dueAt - b.dueAt)
     const errors: unknown[] = []
+
     for (const scheduled of due) {
       const failures = this._notify(scheduled.event)
       if (failures.length === 0) this._scheduled = this._scheduled.filter((candidate) => candidate !== scheduled)
+
       errors.push(...failures)
     }
+
     if (errors.length > 0) throw new AggregateError(errors, 'Some rail event listeners failed')
   }
 
   private _notify(event: RailEvent): unknown[] {
     const failures: unknown[] = []
+
     for (const listener of this._listeners) {
       try {
         listener(event)
@@ -93,6 +100,7 @@ export class SepaSimRail implements Rail, DeliversDue {
         failures.push(error)
       }
     }
+
     return failures
   }
 
@@ -101,8 +109,10 @@ export class SepaSimRail implements Rail, DeliversDue {
     outcome: Exclude<SepaOutcome, { type: typeof SepaOutcomeType.Refuse }>,
   ): void {
     const submittedAt = this._clock.now().getTime()
+
     this._add(submittedAt, { type: 'railAccepted', ...this._base(paymentId, SepaEventKind.Accepted, submittedAt) })
     const settledAt = submittedAt + outcome.delayMs
+
     switch (outcome.type) {
       case SepaOutcomeType.Settle:
         this._add(settledAt, { type: 'railSettled', ...this._base(paymentId, SepaEventKind.Settled, settledAt) })
@@ -112,12 +122,15 @@ export class SepaSimRail implements Rail, DeliversDue {
         break
       case SepaOutcomeType.SettleThenReturn: {
         const returnedAt = settledAt + outcome.returnDelayMs
+
         this._add(settledAt, { type: 'railSettled', ...this._base(paymentId, SepaEventKind.Settled, settledAt) })
+
         this._add(returnedAt, {
           type: 'railReturned',
           reasonCode: outcome.reasonCode,
           ...this._base(paymentId, SepaEventKind.Returned, returnedAt),
         })
+
         break
       }
       default:

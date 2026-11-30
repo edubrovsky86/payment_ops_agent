@@ -33,9 +33,12 @@ export function fromRawAmount(raw: bigint, tokenDecimals: number): MinorUnits {
 
 function rescale(value: bigint, fromDecimals: number, toDecimals: number): bigint {
   if (toDecimals >= fromDecimals) return value * DECIMAL_BASE ** BigInt(toDecimals - fromDecimals)
+
   const divisor = DECIMAL_BASE ** BigInt(fromDecimals - toDecimals)
+
   if (value % divisor !== 0n) {
     throw new ValidationError(`Amount ${value} has digits finer than ${toDecimals} decimals`)
   }
+
   return value / divisor
 }

@@ -46,7 +46,9 @@ export class CaseRoutingService implements CaseRouter {
   public async routeCase(claimed: ClaimedCase): Promise<CaseRouteOutcome> {
     const record = await this._deps.cases.findCase(claimed.caseId)
     if (record === undefined) throw new NotFoundError(`Case not found: ${claimed.caseId}`)
+
     const outcome = evaluateRules(record.evidence)
+
     switch (outcome.type) {
       case 'routeToCompliance':
         return this._escalate(claimed, `Compliance route: ${outcome.reason}`)
@@ -66,11 +68,14 @@ export class CaseRoutingService implements CaseRouter {
 
   private async _routeToAgent(claimed: ClaimedCase, evidence: EvidenceBundle): Promise<CaseRouteOutcome> {
     const { proposer } = this._deps
+
     if (proposer === undefined) {
       this._deps.logger.warn({ caseId: claimed.caseId }, 'No agent is configured: escalating the case')
       return this._escalate(claimed, AGENT_NOT_CONFIGURED_REASON)
     }
+
     const request = await proposer.propose(evidence)
+
     return this._submit({ ...request, lockedBy: claimed.lockedBy })
   }
 

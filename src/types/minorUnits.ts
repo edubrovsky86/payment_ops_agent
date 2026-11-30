@@ -35,6 +35,8 @@ export function toMinorUnits(value: bigint): MinorUnits {
 
 function isInt64(text: string): boolean {
   if (!WIRE_INTEGER.test(text)) return true
+
   const value = BigInt(text)
+
   return value >= INT64_MIN && value <= INT64_MAX
 }

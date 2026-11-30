@@ -32,6 +32,7 @@ export function describeRailContract(name: string, createFixture: () => Promise<
       const events = collect(f.rail)
 
       const result = await f.rail.submit(f.instruction('p1'))
+
       await f.settleAll()
 
       expect(result).toStrictEqual({ type: 'railSubmitted' })
@@ -57,6 +58,7 @@ export function describeRailContract(name: string, createFixture: () => Promise<
 
       const first = await f.rail.submit(f.refusedInstruction('p1'))
       const again = await f.rail.submit(f.refusedInstruction('p1'))
+
       await f.settleAll()
 
       expect(first.type).toBe('railRefused')
@@ -81,6 +83,7 @@ export function describeRailContract(name: string, createFixture: () => Promise<
     it('returns a settled payment when the rail supports returns', async () => {
       const f = await createFixture()
       if (!f.returnedInstruction) return
+
       const events = collect(f.rail)
 
       await f.rail.submit(f.returnedInstruction('p1'))
@@ -95,6 +98,7 @@ export function describeRailContract(name: string, createFixture: () => Promise<
 
       await f.rail.submit(f.instruction('p1'))
       const again = await f.rail.submit(f.instruction('p1'))
+
       await f.settleAll()
 
       expect(again).toStrictEqual({ type: 'railSubmitted' })
@@ -117,6 +121,8 @@ export function describeRailContract(name: string, createFixture: () => Promise<
 
 function collect(rail: Rail): RailEvent[] {
   const events: RailEvent[] = []
+
   rail.subscribe((event) => events.push(event))
+
   return events
 }

@@ -84,6 +84,7 @@ export class RailEventHandler {
   private async _process(event: RailEvent): Promise<void> {
     await this._deps.poster.load()
     const payment = await this._applyOrDiscard(event)
+
     if (payment && needsCase(event, payment)) {
       await openCaseForPayment({
         opener: this._deps.caseOpener,
@@ -101,10 +102,13 @@ export class RailEventHandler {
 
   private _receive(event: RailEvent): void {
     const previous = this._queues.get(event.paymentId) ?? Promise.resolve()
+
     const next = previous.then(async () => {
       if (await this._storeWithRetry(event)) await this._processWithRetry(event)
     })
+
     this._queues.set(event.paymentId, next)
+
     void next.finally(() => {
       if (this._queues.get(event.paymentId) === next) this._queues.delete(event.paymentId)
     })
@@ -146,8 +150,10 @@ export class RailEventHandler {
       return await this._deps.store.transaction((tx) => this._apply(tx, event))
     } catch (err) {
       if (!isPermanentEventFailure(err)) throw err
+
       await this._deps.store.discardInboundEvent(event.id, err instanceof Error ? err.message : 'Not applicable')
       this._deps.logger.warn({ err, railEventId: event.id, paymentId: event.paymentId }, 'Rail event discarded')
+
       return undefined
     }
   }
@@ -155,7 +161,9 @@ export class RailEventHandler {
   private async _apply(tx: PaymentTransaction, event: RailEvent): Promise<PaymentRecord> {
     const payment = await tx.lockPayment(event.paymentId)
     if (!(await tx.claimInboundEvent(event.id))) return payment
+
     const effect = railEventEffect(event)
+
     const isNew = await tx.recordEvent({
       id: event.id,
       paymentId: event.paymentId,
@@ -163,21 +171,28 @@ export class RailEventHandler {
       ...(effect.reasonCode === undefined ? {} : { reasonCode: effect.reasonCode }),
       occurredAt: event.occurredAt,
     })
+
     const result = isNew ? await this._transition(tx, payment, event) : payment
+
     await tx.markInboundEventApplied(event.id)
+
     return result
   }
 
   private async _transition(tx: PaymentTransaction, payment: PaymentRecord, event: RailEvent): Promise<PaymentRecord> {
     const effect = railEventEffect(event)
     if (!effect.transition) return payment
+
     const status = nextStatus(payment.status, effect.transition.trigger, payment.rail)
+
     await this._deps.poster.post(tx.ledger, payment, effect.transition.posting)
+
     await tx.updateStatus({
       paymentId: payment.id,
       status,
       ...(effect.transition.posting === PostingStep.Settle ? { settledAt: event.occurredAt } : {}),
     })
+
     return { ...payment, status }
   }
 

@@ -14,9 +14,11 @@ const CREATE_MIGRATIONS_TABLE =
 export async function runMigrations(pool: pg.Pool, directory: string): Promise<string[]> {
   const files = (await readdir(directory)).filter((name) => name.endsWith('.sql')).sort()
   const applied: string[] = []
+
   for (const name of files) {
     if (await applyMigration(pool, directory, name)) applied.push(name)
   }
+
   return applied
 }
 
@@ -28,8 +30,11 @@ async function applyMigration(pool: pg.Pool, directory: string, name: string): P
     await client.query(CREATE_MIGRATIONS_TABLE)
     const done = await client.query('SELECT 1 FROM schema_migrations WHERE name = $1', [name])
     if (done.rowCount) return false
+
     const sql = await readFile(path.join(directory, name), 'utf8')
+
     await client.query('BEGIN')
+
     try {
       await client.query(sql)
       await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [name])
@@ -38,6 +43,7 @@ async function applyMigration(pool: pg.Pool, directory: string, name: string): P
       await client.query('ROLLBACK')
       throw err
     }
+
     return true
   } finally {
     await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK_KEY]).catch(() => undefined)

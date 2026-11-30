@@ -17,10 +17,13 @@ const MAX_AMOUNT_MINOR_UNITS = 2n ** 63n - 1n
  */
 export function assertPayableRequest(request: CreatePaymentRequest, debitAccount: LedgerAccount): void {
   if (request.amount <= 0n) throw new ValidationError('A payment amount must be above zero')
+
   if (request.amount > MAX_AMOUNT_MINOR_UNITS) throw new ValidationError('A payment amount is too large')
+
   if (request.currency !== RAIL_CURRENCY[request.rail]) {
     throw new ValidationError(`${request.rail} payments are in ${RAIL_CURRENCY[request.rail]}`)
   }
+
   if (debitAccount.kind !== AccountKind.Customer || debitAccount.currency !== request.currency) {
     throw new ValidationError('The paying account must be a customer account in the payment currency')
   }

@@ -33,12 +33,14 @@ describe('screenPayment', () => {
       ['legal suffix dropped', 'Golden Crescent Exchange', 'SAMPLE-1004'],
     ])('matches %s', (_label, name, entryId) => {
       const result = screenPayment(payment({}, { name }))
+
       expect(result).toMatchObject({
         type: 'screeningMatch',
         party: PartyRole.Creditor,
         basis: MatchBasis.Name,
         entry: { id: entryId },
       })
+
       expect(result.type === 'screeningMatch' && result.score).toBeGreaterThanOrEqual(SANCTIONS_MATCH_THRESHOLD)
     })
   })
@@ -61,6 +63,7 @@ describe('screenPayment', () => {
     it('matches case-insensitively with a perfect score, whatever the name', () => {
       const address = '0x7F3A9C1D5E8B2046A1C9D3E7F5B80246ACDE1357'
       const result = screenPayment(payment({}, { name: 'Harmless Name', account: address, network: 'ethereum' }))
+
       expect(result).toStrictEqual({
         type: 'screeningMatch',
         party: PartyRole.Creditor,
@@ -120,6 +123,7 @@ describe('screenPayment', () => {
       expect(nameSimilarity('Viktor Morgan', 'Viktor Andreyevich Morozov')).toBeLessThan(SANCTIONS_MATCH_THRESHOLD)
       expect(nameSimilarity('Viktor Morgan', 'Viktor Andreyevich Morozov')).toBeGreaterThan(0.8)
       const [viktor] = SAMPLE_SANCTIONS_LIST
+
       expect(
         screenPayment(payment({ name: 'Viktor Morgan' }, {}), viktor ? [{ ...viktor, aliases: [] }] : []),
       ).toStrictEqual({
@@ -155,6 +159,7 @@ describe('nameSimilarity', () => {
       const long = 'a'.repeat(MAX_COMPARED_NAME_LENGTH * 500)
       const other = 'b'.repeat(MAX_COMPARED_NAME_LENGTH * 500)
       const start = performance.now()
+
       expect(nameSimilarity(long, other)).toBe(0)
       expect(nameSimilarity(long, long + 'zzz')).toBe(1)
       expect(performance.now() - start).toBeLessThan(500)

@@ -20,6 +20,7 @@ function setup(
   const exits: number[] = []
   const events: string[] = []
   const stop = new AbortController()
+
   const proc: ShutdownProcess = {
     on: (event, listener) => listeners.set(event, listener),
     exit: (code) => {
@@ -27,6 +28,7 @@ function setup(
       return undefined as never
     },
   }
+
   installShutdown(
     {
       stop,
@@ -46,6 +48,7 @@ function setup(
     proc,
     logger,
   )
+
   return { emit: (event, arg) => listeners.get(event)?.(arg), exits, events, stop }
 }
 
@@ -53,6 +56,7 @@ describe('installShutdown', () => {
   describe('on SIGTERM', () => {
     it('stops claiming, waits for the case, closes the database and exits 0, once', async () => {
       const s = setup()
+
       s.emit('SIGTERM')
       s.emit('SIGINT')
       await vi.waitFor(() => expect(s.exits).toStrictEqual([0]))
@@ -67,6 +71,7 @@ describe('installShutdown', () => {
       vi.useFakeTimers()
       try {
         const s = setup(() => new Promise<void>(() => undefined))
+
         s.emit('SIGINT')
         await vi.advanceTimersByTimeAsync(SHUTDOWN_TIMEOUT_MS)
         expect(s.exits).toStrictEqual([1])
@@ -80,6 +85,7 @@ describe('installShutdown', () => {
   describe('when closing fails', () => {
     it('exits 1', async () => {
       const s = setup(() => Promise.reject(new Error('stuck')))
+
       s.emit('SIGTERM')
       await vi.waitFor(() => expect(s.exits).toStrictEqual([1]))
     })
@@ -88,6 +94,7 @@ describe('installShutdown', () => {
   describe('on an unhandled error', () => {
     it.each(['unhandledRejection', 'uncaughtException'])('logs once and exits 1 on %s', (event) => {
       const s = setup()
+
       s.emit(event, new Error('bad'))
       expect(s.exits).toStrictEqual([1])
       expect(s.events).toStrictEqual([])

@@ -45,6 +45,7 @@ export function nameSimilarity(a: string, b: string): number {
   const normalizedA = normalizeName(a).slice(0, MAX_COMPARED_NAME_LENGTH)
   const normalizedB = normalizeName(b).slice(0, MAX_COMPARED_NAME_LENGTH)
   if (normalizedA.length === 0 || normalizedB.length === 0) return 0
+
   return Math.max(jaroWinkler(normalizedA, normalizedB), jaroWinkler(sortTokens(normalizedA), sortTokens(normalizedB)))
 }
 
@@ -57,6 +58,7 @@ function matchWallet(party: Party, role: PartyRole, entry: SanctionsEntry): Scre
   const account = party.account.trim().toLowerCase()
   const listed = entry.walletAddresses.find((address) => address.toLowerCase() === account)
   if (listed === undefined) return []
+
   return [
     {
       type: 'screeningMatch',
@@ -74,8 +76,10 @@ function matchName(party: Party, role: PartyRole, entry: SanctionsEntry): Screen
     listedName,
     score: nameSimilarity(party.name, listedName),
   }))
+
   const best = scored.reduce((a, b) => (b.score > a.score ? b : a))
   if (best.score < SANCTIONS_MATCH_THRESHOLD) return []
+
   return [
     {
       type: 'screeningMatch',

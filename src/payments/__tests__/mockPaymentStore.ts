@@ -34,10 +34,12 @@ export class MockPaymentStore implements PaymentStore {
 
   private _exclusive<T>(work: () => Promise<T> | T): Promise<T> {
     const result = this._turn.then(work)
+
     this._turn = result.then(
       () => undefined,
       () => undefined,
     )
+
     return result
   }
 
@@ -45,12 +47,14 @@ export class MockPaymentStore implements PaymentStore {
     const payments = new Map(this._payments)
     const events = new Map(this._events)
     const inbox = new Map([...this._inbox].map(([id, entry]) => [id, { ...entry }]))
+
     try {
       return await work(this._tx())
     } catch (err) {
       this._payments = payments
       this._events = events
       this._inbox = inbox
+
       throw err
     }
   }
@@ -97,15 +101,19 @@ export class MockPaymentStore implements PaymentStore {
   public listPendingEvents(receivedBefore: Date, limit: number): Promise<PendingEventsPage> {
     const pending = [...this._inbox.values()].filter((entry) => entry.state === 'pending')
     const heads = new Map<PaymentId, InboxEntry>()
+
     for (const entry of pending) if (!heads.has(entry.event.paymentId)) heads.set(entry.event.paymentId, entry)
+
     const chosen = [...heads.values()]
       .filter((head) => head.receivedAt < receivedBefore)
       .sort((a, b) => a.attempts - b.attempts)
       .slice(0, limit)
       .map((head) => head.event.paymentId)
+
     const events = pending
       .filter((entry) => chosen.includes(entry.event.paymentId))
       .map((entry) => ({ event: entry.event, attempts: entry.attempts, receivedAt: entry.receivedAt }))
+
     return Promise.resolve({ events, malformed: [] })
   }
 
@@ -113,7 +121,9 @@ export class MockPaymentStore implements PaymentStore {
     return this._exclusive(() => {
       const entry = this._inbox.get(eventId)
       if (!entry) throw new Error(`No inbox event ${eventId}`)
+
       entry.attempts += 1
+
       return entry.attempts
     })
   }
@@ -156,7 +166,9 @@ export class MockPaymentStore implements PaymentStore {
 
   private _insert(request: CreatePaymentRequest): PaymentRecord | undefined {
     if (this.payments().some((payment) => payment.idempotencyKey === request.idempotencyKey)) return undefined
+
     const id = paymentIdSchema.parse(`payment-${this._payments.size + 1}`)
+
     const record: PaymentRecord = {
       id,
       idempotencyKey: request.idempotencyKey,
@@ -171,13 +183,16 @@ export class MockPaymentStore implements PaymentStore {
       ...(request.resendsPaymentId ? { resendsPaymentId: request.resendsPaymentId } : {}),
       createdAt: this._clock().toISOString(),
     }
+
     this._payments.set(id, record)
+
     return record
   }
 
   private _get(id: PaymentId): PaymentRecord {
     const payment = this._payments.get(id)
     if (!payment) throw new PaymentNotFoundError(`Payment not found: ${id}`)
+
     return payment
   }
 
@@ -201,7 +216,9 @@ export class MockPaymentStore implements PaymentStore {
 
   private _record(event: NewPaymentEvent): boolean {
     if (this._events.has(event.id)) return false
+
     this._events.set(event.id, event)
+
     return true
   }
 

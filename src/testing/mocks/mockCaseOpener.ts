@@ -9,8 +9,11 @@ export class MockCaseOpener implements CaseOpener {
     return attempt(() => {
       const existing = this._cases.get(paymentId)
       if (existing) return { caseId: existing, created: false }
+
       const caseId = caseIdSchema.parse(`case-${this._cases.size + 1}`)
+
       this._cases.set(paymentId, caseId)
+
       return { caseId, created: true }
     })
   }

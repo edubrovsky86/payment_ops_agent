@@ -26,6 +26,7 @@ describe('createCaseRouter', () => {
         hasRouter: 'function',
         warnings: 1,
       })
+
       await db.destroy()
     })
   })

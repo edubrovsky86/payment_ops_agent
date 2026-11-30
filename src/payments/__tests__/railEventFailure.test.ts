@@ -32,12 +32,14 @@ describe('isPermanentEventFailure', () => {
 describe('rail event payload', () => {
   it('round-trips every event type', () => {
     const base = { id: railEventIdSchema.parse('e1'), paymentId: paymentIdSchema.parse('p1'), occurredAt: new Date(5) }
+
     const events: RailEvent[] = [
       { type: 'railAccepted', ...base },
       { type: 'railSettled', ...base },
       { type: 'railRejected', reasonCode: SepaReasonCode.ClosedAccount, ...base },
       { type: 'railReturned', reasonCode: SepaReasonCode.ClosedAccount, ...base },
     ]
+
     expect(events.map((event) => parseRailEvent(JSON.parse(JSON.stringify(serializeRailEvent(event)))))).toStrictEqual(
       events,
     )
@@ -53,6 +55,7 @@ describe('runWithConcurrency', () => {
     let running = 0
     let peak = 0
     const done: number[] = []
+
     await runWithConcurrency([1, 2, 3, 4, 5, 6, 7], 3, async (item) => {
       running += 1
       peak = Math.max(peak, running)
@@ -60,6 +63,7 @@ describe('runWithConcurrency', () => {
       running -= 1
       done.push(item)
     })
+
     expect([peak, done.sort()]).toStrictEqual([3, [1, 2, 3, 4, 5, 6, 7]])
   })
 })

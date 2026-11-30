@@ -44,7 +44,9 @@ export class CaseViewRepository {
       .orderBy('id')
       .limit(1)
       .executeTakeFirst()
+
     if (row === undefined) return undefined
+
     const approvals = await this._db
       .selectFrom('approvals')
       .selectAll()
@@ -52,6 +54,7 @@ export class CaseViewRepository {
       .orderBy('created_at')
       .orderBy('id')
       .execute()
+
     return {
       id: proposalIdSchema.parse(row.id),
       caseId: caseIdSchema.parse(row.case_id),
@@ -94,14 +97,19 @@ export class CaseViewRepository {
       .selectFrom('audit_log')
       .leftJoin('cases', 'cases.id', 'audit_log.case_id')
       .selectAll('audit_log')
+
     if (filter.decision !== undefined) query = query.where('audit_log.decision', '=', filter.decision)
+
     if (filter.action !== undefined) query = query.where('audit_log.action', '=', filter.action)
+
     if (filter.excludeRoute !== undefined) {
       query = query.where((eb) =>
         eb.or([eb('cases.route', 'is', null), eb('cases.route', '<>', filter.excludeRoute ?? '')]),
       )
     }
+
     const rows = await query.orderBy('audit_log.seq', 'desc').limit(AUDIT_LIST_LIMIT).execute()
+
     return rows.map(toAuditSnapshot)
   }
 }

@@ -39,12 +39,15 @@ export class ResendPaymentRepository {
       .onConflict((oc) => oc.column('idempotency_key').doNothing())
       .returning('id')
       .executeTakeFirst()
+
     if (inserted !== undefined) return paymentIdSchema.parse(inserted.id)
+
     const existing = await trx
       .selectFrom('payments')
       .select('id')
       .where('idempotency_key', '=', request.idempotencyKey)
       .executeTakeFirstOrThrow()
+
     return paymentIdSchema.parse(existing.id)
   }
 }

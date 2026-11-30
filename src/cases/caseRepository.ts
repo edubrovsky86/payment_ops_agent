@@ -73,10 +73,15 @@ export class CaseRepository {
   public async listCases(filter: CaseListFilter): Promise<readonly CaseRecord[]> {
     let query = this._db.selectFrom('cases').innerJoin('payments', 'payments.id', 'cases.payment_id').selectAll('cases')
     if (filter.status !== undefined) query = query.where('cases.status', '=', filter.status)
+
     if (filter.route !== undefined) query = query.where('cases.route', '=', filter.route)
+
     if (filter.excludeRoute !== undefined) query = query.where('cases.route', '<>', filter.excludeRoute)
+
     if (filter.rail !== undefined) query = query.where('payments.rail', '=', filter.rail)
+
     const rows = await query.orderBy('cases.created_at', 'desc').orderBy('cases.id').limit(CASE_LIST_LIMIT).execute()
+
     return rows.map(toRecord)
   }
 
@@ -86,8 +91,11 @@ export class CaseRepository {
       .selectFrom('cases')
       .select(['status'])
       .select((eb) => eb.fn.countAll<string>().as('total'))
+
     if (filter.excludeRoute !== undefined) query = query.where('route', '<>', filter.excludeRoute)
+
     const rows = await query.groupBy('status').execute()
+
     const counts: Record<CaseStatus, number> = {
       [CaseStatus.New]: 0,
       [CaseStatus.Processing]: 0,
@@ -96,7 +104,9 @@ export class CaseRepository {
       [CaseStatus.Escalated]: 0,
       [CaseStatus.Closed]: 0,
     }
+
     for (const row of rows) counts[caseStatusSchema.parse(row.status)] = Number(row.total)
+
     return counts
   }
 
@@ -117,6 +127,7 @@ export class CaseRepository {
    */
   public async claimNext(claim: CaseClaim): Promise<ClaimedCase | undefined> {
     const claimable = sql<boolean>`(status = ${CaseStatus.New} or (status = ${CaseStatus.Processing} and lock_expires_at < now()))`
+
     const row = await this._db
       .updateTable('cases')
       .set({
@@ -140,7 +151,9 @@ export class CaseRepository {
       .where(claimable)
       .returning(['id', 'locked_by', 'attempts', 'lock_expires_at'])
       .executeTakeFirst()
+
     if (row === undefined || row.locked_by === null || row.lock_expires_at === null) return undefined
+
     return {
       caseId: caseIdSchema.parse(row.id),
       lockedBy: row.locked_by,
@@ -174,6 +187,7 @@ export class CaseRepository {
   public async transition(change: CaseStatusChange): Promise<boolean> {
     assertTransition(change.from, change.to)
     checkLease(change)
+
     let query = this._db
       .updateTable('cases')
       .set({
@@ -185,8 +199,11 @@ export class CaseRepository {
       })
       .where('id', '=', change.caseId)
       .where('status', '=', change.from)
+
     if (change.lockedBy !== undefined) query = query.where('locked_by', '=', change.lockedBy)
+
     const result = await query.executeTakeFirst()
+
     return result.numUpdatedRows > 0n
   }
 }

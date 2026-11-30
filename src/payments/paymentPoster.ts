@@ -28,13 +28,16 @@ export class PaymentPoster {
   /** Reads the system accounts of every rail. Does nothing once they are loaded. */
   public async load(): Promise<void> {
     if (this._systemAccounts.size > 0) return
+
     const loaded = new Map<string, AccountId>()
+
     for (const suffix of Object.values(RAIL_ACCOUNT_SUFFIX)) {
       for (const role of SYSTEM_ROLES) {
         const name = `${role}_${suffix}`
         loaded.set(name, (await this._accounts.getAccountByName(name)).id)
       }
     }
+
     this._systemAccounts = loaded
   }
 
@@ -49,6 +52,7 @@ export class PaymentPoster {
   public post(ledger: LedgerWriter, payment: PaymentRecord, step: PostingStep): Promise<LedgerTransaction> {
     const plan = POSTING_PLANS[step]
     const accounts = { from: this._resolve(payment, plan.from), to: this._resolve(payment, plan.to) }
+
     return ledger.post({
       entries: transferEntries(accounts, { amount: payment.amount, currency: payment.currency }),
       idempotencyKey: plan.key(payment.id),
@@ -59,8 +63,10 @@ export class PaymentPoster {
 
   private _resolve(payment: PaymentRecord, role: AccountRole): AccountId {
     if (role === AccountRole.Customer) return payment.debitAccountId
+
     const id = this._systemAccounts.get(`${role}_${RAIL_ACCOUNT_SUFFIX[payment.rail]}`)
     if (!id) throw new Error('System accounts are not loaded: call load() before opening a transaction')
+
     return id
   }
 

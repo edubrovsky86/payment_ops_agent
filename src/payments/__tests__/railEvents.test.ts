@@ -45,12 +45,14 @@ describe('railEventEffect', () => {
 describe('opensCase', () => {
   it('is true for a failure and a return only', () => {
     const reasonCode = SepaReasonCode.ClosedAccount
+
     const events: RailEvent[] = [
       { type: 'railAccepted', ...base },
       { type: 'railSettled', ...base },
       { type: 'railRejected', reasonCode, ...base },
       { type: 'railReturned', reasonCode, ...base },
     ]
+
     expect(events.map((event) => opensCase(railEventEffect(event)))).toStrictEqual([false, false, true, true])
   })
 })

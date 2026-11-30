@@ -81,6 +81,7 @@ describe('proposalSchema', () => {
     it('rejects an unknown action, extra params and an empty resend', () => {
       expect(proposalSchema.safeParse({ ...proposal, action: 'refund_everything' }).success).toBe(false)
       expect(proposalSchema.safeParse({ ...proposal, params: { amount: '5' } }).success).toBe(false)
+
       expect(proposalSchema.safeParse({ ...proposal, action: FixAction.ResendCorrected, params: {} }).success).toBe(
         false,
       )
@@ -133,6 +134,7 @@ describe('api schemas', () => {
       },
       auditTrail: [{ at: AT, description: 'Rule proposed' }],
     }
+
     const overview = {
       suspense: [{ rail: RailName.Sepa, currency: 'EUR', balance: '1243000' }],
       caseCounts: { new: 0, processing: 0, needs_review: 1, awaiting_info: 0, escalated: 0, closed: 0 },

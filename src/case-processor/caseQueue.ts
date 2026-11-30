@@ -49,7 +49,9 @@ export class PostgresCaseQueue implements CaseQueue {
         to: CaseStatus.Escalated,
         lockedBy: claimed.lockedBy,
       })
+
       if (!applied) return false
+
       await new AuditLogRepository(trx).record({
         caseId: claimed.caseId,
         actor: claimed.lockedBy,
@@ -57,6 +59,7 @@ export class PostgresCaseQueue implements CaseQueue {
         decision: AuditDecision.Allowed,
         reason,
       })
+
       return true
     })
   }

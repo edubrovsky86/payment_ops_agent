@@ -34,14 +34,19 @@ export function evaluateRules(evidence: EvidenceBundle): RulesOutcome {
   if (evidence.route === CaseRoute.Compliance) {
     return { type: 'routeToCompliance', reason: RouteReason.AlreadyCompliance }
   }
+
   const screening = screenPayment({ debtor: evidence.payment.debtor, creditor: evidence.payment.creditor })
+
   if (screening.type === 'screeningMatch') {
     return { type: 'routeToCompliance', reason: RouteReason.ScreeningMatch }
   }
+
   const failure = findFailure(evidence)
+
   if (failure === undefined) {
     return { type: 'routeToAgent', reason: RouteReason.NoReasonCode }
   }
+
   return evaluateReasonCode(failure.code, failure.refs, evidence)
 }
 
@@ -70,6 +75,7 @@ function evaluateReasonCode(code: ReasonCode, refs: readonly string[], evidence:
     case SepaReasonCode.DuplicatePayment: {
       const original = findSettledDuplicate(evidence)
       if (original === undefined) return { type: 'routeToAgent', reason: RouteReason.DuplicateNotConfirmed }
+
       return returnToSender(code, [...refs, `payment:${original.id}`])
     }
     case SepaReasonCode.IncorrectAccountNumber:
@@ -122,9 +128,12 @@ function findFailure(evidence: EvidenceBundle): Failure | undefined {
   const failures = evidence.events
     .filter((event) => FAILURE_EVENT_TYPES.includes(event.type) && event.reasonCode !== undefined)
     .sort(compareNewestFirst)
+
   const code = evidence.failureReasonCode ?? failures[0]?.reasonCode
   if (code === undefined) return undefined
+
   const event = failures.find((candidate) => candidate.reasonCode === code)
+
   return { code, refs: [event === undefined ? `payment:${evidence.payment.id}` : `event:${event.id}`] }
 }
 
@@ -139,6 +148,7 @@ function compareNewestFirst(a: PaymentEvent, b: PaymentEvent): number {
 function findSettledDuplicate(evidence: EvidenceBundle): Payment | undefined {
   const { payment } = evidence
   const windowMs = DUPLICATE_WINDOW_DAYS * MS_PER_DAY
+
   return evidence.priorPayments.find(
     (prior) =>
       prior.id !== payment.id &&

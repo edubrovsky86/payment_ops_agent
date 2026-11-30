@@ -61,6 +61,7 @@ describe('draftCase', () => {
       const draft = draftCase(source('Hans Becker', events), OPENED_AT)
 
       expect(draft.status).toBe(CaseStatus.New)
+
       expect(draft.evidence).toStrictEqual({
         caseId: CASE_ID,
         route: CaseRoute.Rules,

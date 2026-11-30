@@ -33,6 +33,7 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
     describe('post', () => {
       it('derives balances from the posted entries and returns the transaction', async () => {
         const f = await createFixture()
+
         const transaction = await f.writer.post({
           entries: transfer(f, HUNDRED_EUR),
           idempotencyKey: 'k1',
@@ -85,6 +86,7 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
         await expect(
           f.writer.post({ entries: build(f), idempotencyKey: 'bad', reason: LedgerReason.PaymentHold }),
         ).rejects.toThrow()
+
         expect((await f.reader.getBalance(f.eurSource)).amount).toBe(0n)
         expect((await f.reader.getBalance(f.eurTarget)).amount).toBe(0n)
       })
@@ -94,12 +96,14 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
       it('keeps the payment and case reference, and an empty one when none is given', async () => {
         const f = await createFixture()
         const reference = { caseId: caseIdSchema.parse('c1') }
+
         const withReference = await f.writer.post({
           entries: transfer(f, 1n),
           idempotencyKey: 'k1',
           reason: LedgerReason.PaymentHold,
           reference,
         })
+
         const without = await f.writer.post({
           entries: transfer(f, 1n),
           idempotencyKey: 'k2',
@@ -112,11 +116,13 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
 
       it('throws a conflict when an idempotency key repeats with a different request', async () => {
         const f = await createFixture()
+
         await f.writer.post({ entries: transfer(f, 1n), idempotencyKey: 'k1', reason: LedgerReason.PaymentHold })
 
         await expect(
           f.writer.post({ entries: transfer(f, 2n), idempotencyKey: 'k1', reason: LedgerReason.PaymentHold }),
         ).rejects.toBeInstanceOf(ConflictError)
+
         expect((await f.reader.getBalance(f.eurTarget)).amount).toBe(1n)
       })
     })
@@ -124,11 +130,13 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
     describe('reverse', () => {
       it('returns the original reversal when the same reverse repeats', async () => {
         const f = await createFixture()
+
         const original = await f.writer.post({
           entries: transfer(f, 5n),
           idempotencyKey: 'k1',
           reason: LedgerReason.PaymentHold,
         })
+
         const first = await f.writer.reverse({ transactionId: original.id, idempotencyKey: 'r1' })
         const again = await f.writer.reverse({ transactionId: original.id, idempotencyKey: 'r1' })
 
@@ -137,16 +145,19 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
 
       it('throws a conflict when a transaction is reversed twice, or a reversal is reversed', async () => {
         const f = await createFixture()
+
         const original = await f.writer.post({
           entries: transfer(f, 5n),
           idempotencyKey: 'k1',
           reason: LedgerReason.PaymentHold,
         })
+
         const reversal = await f.writer.reverse({ transactionId: original.id, idempotencyKey: 'r1' })
 
         await expect(f.writer.reverse({ transactionId: original.id, idempotencyKey: 'r2' })).rejects.toBeInstanceOf(
           ConflictError,
         )
+
         await expect(f.writer.reverse({ transactionId: reversal.id, idempotencyKey: 'r3' })).rejects.toBeInstanceOf(
           ConflictError,
         )
@@ -154,11 +165,13 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
 
       it('posts the opposite entries linked to the original and restores the balances', async () => {
         const f = await createFixture()
+
         const original = await f.writer.post({
           entries: transfer(f, HUNDRED_EUR),
           idempotencyKey: 'k1',
           reason: LedgerReason.PaymentHold,
         })
+
         const reversal = await f.writer.reverse({ transactionId: original.id, idempotencyKey: 'r1' })
 
         expect(reversal).toMatchObject({ reason: LedgerReason.Reversal, reversesId: original.id })
@@ -181,16 +194,19 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
         const f = await createFixture()
         const accounts = await f.reader.listAccounts()
         const source = await f.reader.getAccount(f.eurSource)
+
         const older = await f.writer.post({
           entries: transfer(f, 1n),
           idempotencyKey: 'k1',
           reason: LedgerReason.PaymentHold,
         })
+
         const newer = await f.writer.post({
           entries: transfer(f, 2n),
           idempotencyKey: 'k2',
           reason: LedgerReason.PaymentHold,
         })
+
         const forCase = await f.writer.post({
           entries: transfer(f, 3n),
           idempotencyKey: 'k3',
@@ -200,12 +216,15 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
 
         expect(accounts.map((account) => account.id)).toContain(f.eurSource)
         expect(await f.reader.getAccountByName(source.name)).toStrictEqual(source)
+
         expect((await f.reader.listTransactions({ limit: 10 })).map((tx) => tx.id)).toStrictEqual([
           forCase.id,
           newer.id,
           older.id,
         ])
+
         expect(await f.reader.listTransactions({ limit: 1 })).toHaveLength(1)
+
         expect(
           (await f.reader.listTransactions({ limit: 10, caseId: caseIdSchema.parse('case-x') })).map((tx) => tx.id),
         ).toStrictEqual([forCase.id])

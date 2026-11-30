@@ -36,7 +36,9 @@ export function createPool(databaseUrl: string, onError: (err: Error) => void = 
     connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
     types: bigintTypes,
   })
+
   pool.on('error', onError)
+
   return pool
 }
 

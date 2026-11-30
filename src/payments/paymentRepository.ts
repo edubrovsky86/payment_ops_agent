@@ -90,11 +90,14 @@ export class PaymentRepository implements PaymentStore {
       .orderBy('payment_id')
       .orderBy('seq')
       .execute()
+
     const chosen = heads
       .sort((a, b) => a.attempts - b.attempts || Number(BigInt(a.seq) - BigInt(b.seq)))
       .slice(0, limit)
       .map((head) => head.payment_id)
+
     if (chosen.length === 0) return { events: [], malformed: [] }
+
     const rows = await this._db
       .selectFrom('rail_event_inbox')
       .select(['id', 'payload', 'attempts', 'received_at'])
@@ -103,6 +106,7 @@ export class PaymentRepository implements PaymentStore {
       .where('discarded_at', 'is', null)
       .orderBy('seq')
       .execute()
+
     return readPendingRows(rows)
   }
 
@@ -176,18 +180,22 @@ class PostgresPaymentTransaction implements PaymentTransaction {
       .where('id', '=', paymentId)
       .forUpdate()
       .executeTakeFirst()
+
     if (!row) throw new PaymentNotFoundError(`Payment not found: ${paymentId}`)
+
     return toRecord(row)
   }
 
   public async lockedBalance(accountId: AccountId): Promise<MinorUnits> {
     // NO KEY UPDATE conflicts with itself but not with the KEY SHARE locks that foreign keys take on the account.
     await this._trx.selectFrom('accounts').select('id').where('id', '=', accountId).forNoKeyUpdate().execute()
+
     const row = await this._trx
       .selectFrom('ledger_entries')
       .select((eb) => eb.fn.sum<bigint>('amount').as('total'))
       .where('account_id', '=', accountId)
       .executeTakeFirstOrThrow()
+
     return toMinorUnits(BigInt(row.total ?? 0n))
   }
 
@@ -258,6 +266,7 @@ function readPendingRows(
 ): PendingEventsPage {
   const events: PendingInboundEvent[] = []
   const malformed: MalformedInboundEvent[] = []
+
   for (const row of rows) {
     try {
       events.push({ event: parseRailEvent(row.payload), attempts: row.attempts, receivedAt: row.received_at })
@@ -265,5 +274,6 @@ function readPendingRows(
       malformed.push({ id: row.id, error: err instanceof Error ? err.message : 'Unreadable payload' })
     }
   }
+
   return { events, malformed }
 }

@@ -23,13 +23,16 @@ describe('PaymentService', () => {
       it('holds the amount, submits the payment and records the events', async () => {
         const { service, ledger, store } = await buildHarness()
         const payment = await service.createPayment(sepaRequest('k1'))
+
         expect(payment.status).toBe(PaymentStatus.Submitted)
+
         expect(await balances(ledger)).toStrictEqual({
           customer_eur: FUNDED_MINOR_UNITS - 10_000n,
           holds_sepa: 10_000n,
           suspense_sepa: 0n,
           rail_settlement_sepa: 0n,
         })
+
         expect(store.events().map((event) => [event.id, event.type])).toStrictEqual([
           [`${payment.id}:created`, PaymentEventType.Created],
           [`${payment.id}:submitted`, PaymentEventType.Submitted],
@@ -42,6 +45,7 @@ describe('PaymentService', () => {
         const { service, ledger, store } = await buildHarness()
         const first = await service.createPayment(sepaRequest('k1'))
         const second = await service.createPayment(sepaRequest('k1'))
+
         expect(second).toStrictEqual(first)
         expect(store.payments()).toHaveLength(1)
         expect((await balances(ledger))['holds_sepa']).toBe(10_000n)
@@ -49,6 +53,7 @@ describe('PaymentService', () => {
 
       it('rejects a different request under the same key', async () => {
         const { service } = await buildHarness()
+
         await service.createPayment(sepaRequest('k1'))
         await expect(service.createPayment(sepaRequest('k1', 5_000n))).rejects.toThrow(ConflictError)
       })
@@ -57,9 +62,11 @@ describe('PaymentService', () => {
     describe('when the balance is too low', () => {
       it('posts nothing and stores no payment', async () => {
         const { service, ledger, store } = await buildHarness()
+
         await expect(service.createPayment(sepaRequest('k1', FUNDED_MINOR_UNITS + 1n))).rejects.toThrow(
           InsufficientFundsError,
         )
+
         expect(store.payments()).toStrictEqual([])
         expect((await balances(ledger))['holds_sepa']).toBe(0n)
       })
@@ -89,14 +96,18 @@ describe('PaymentService', () => {
           type: 'mockRefuse',
           reason: RefusalReason.CutoffMissed,
         }))
+
         const payment = await service.createPayment(sepaRequest('k1'))
+
         expect(payment.status).toBe(PaymentStatus.Rejected)
+
         expect(await balances(ledger)).toStrictEqual({
           customer_eur: FUNDED_MINOR_UNITS,
           holds_sepa: 0n,
           suspense_sepa: 0n,
           rail_settlement_sepa: 0n,
         })
+
         expect(store.events().map((event) => event.type)).toStrictEqual([
           PaymentEventType.Created,
           PaymentEventType.Rejected,
@@ -109,14 +120,18 @@ describe('PaymentService', () => {
         const { service, rail, ledger } = await buildHarness()
         const submit = rail.submit.bind(rail)
         let calls = 0
+
         rail.submit = (instruction): ReturnType<typeof submit> => {
           calls += 1
           return calls === 1 ? Promise.reject(new Error('rail down')) : submit(instruction)
         }
+
         const first = await service.createPayment(sepaRequest('k1'))
+
         expect(first.status).toBe(PaymentStatus.Created)
         expect((await balances(ledger))['holds_sepa']).toBe(10_000n)
         const second = await service.createPayment(sepaRequest('k1'))
+
         expect(second).toMatchObject({ id: first.id, status: PaymentStatus.Submitted })
       })
     })
@@ -124,7 +139,9 @@ describe('PaymentService', () => {
     describe('when the rail does not answer in time', () => {
       it('gives up at the timeout and leaves the payment in created', async () => {
         const harness = await buildHarness()
+
         harness.rail.submit = (): ReturnType<typeof harness.rail.submit> => new Promise(() => undefined)
+
         const service = new PaymentService({
           store: harness.store,
           poster: new PaymentPoster(harness.ledger),
@@ -134,7 +151,9 @@ describe('PaymentService', () => {
           logger: createLogger('silent'),
           railSubmitTimeoutMs: 5,
         })
+
         const payment = await service.createPayment(sepaRequest('k1'))
+
         expect(payment.status).toBe(PaymentStatus.Created)
       })
     })
@@ -149,6 +168,7 @@ describe('PaymentService', () => {
         ['a system account', { debitAccountId: accountIdSchema.parse('holds_sepa') }],
       ])('rejects %s before anything is stored', async (_label, change) => {
         const { service, store, ledger } = await buildHarness()
+
         await expect(service.createPayment({ ...sepaRequest('k1'), ...change })).rejects.toThrow()
         expect(store.payments()).toStrictEqual([])
         expect((await balances(ledger))['holds_sepa']).toBe(0n)
@@ -159,18 +179,22 @@ describe('PaymentService', () => {
   describe('internal event ids', () => {
     it('never collide with the ids the rails give their events', async () => {
       const kinds = Object.values(InternalEventKind)
+
       const outcomes: MockRailOutcome[] = [
         { type: 'mockSettle' },
         { type: 'mockSettleThenReturn', reasonCode: SepaReasonCode.ClosedAccount },
         { type: 'mockReject', reasonCode: SepaReasonCode.ClosedAccount },
       ]
+
       for (const outcome of outcomes) {
         const { service, rail } = await buildHarness(() => outcome)
         const ids: string[] = []
+
         rail.subscribe((event) => ids.push(event.id))
         await service.createPayment(sepaRequest('k1'))
         await rail.flush()
         expect(ids.length).toBeGreaterThan(0)
+
         for (const id of ids) expect(kinds.map((kind) => `payment-1:${kind}`)).not.toContain(id)
       }
     })

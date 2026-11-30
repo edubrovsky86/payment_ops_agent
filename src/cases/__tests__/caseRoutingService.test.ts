@@ -72,10 +72,13 @@ function setup(
   const submit = vi.fn<(request: SubmitProposalRequest) => Promise<SubmittedProposal>>(() =>
     Promise.resolve(options.submitted ?? { type: 'proposalStored', proposalId: PROPOSAL_ID }),
   )
+
   const escalate = vi.fn<(claimed: ClaimedCase, reason: string) => Promise<boolean>>(() =>
     Promise.resolve(options.leaseHeld ?? true),
   )
+
   const propose = vi.fn<() => Promise<SubmitProposalRequest>>(() => Promise.resolve(AGENT_REQUEST))
+
   const deps: CaseRoutingDependencies = {
     cases: { findCase: () => Promise.resolve(evidence === undefined ? undefined : record(evidence)) },
     submitter: { submit },
@@ -83,6 +86,7 @@ function setup(
     logger: createLogger('silent'),
     ...(options.withAgent === false ? {} : { proposer: { propose } }),
   }
+
   return { router: new CaseRoutingService(deps), submit, escalate, propose }
 }
 
@@ -113,6 +117,7 @@ describe('CaseRoutingService', () => {
           submitted: 0,
           agentCalled: 0,
         })
+
         expect(escalate).toHaveBeenCalledWith(CLAIMED, expect.stringContaining('Compliance route'))
       })
 
@@ -145,6 +150,7 @@ describe('CaseRoutingService', () => {
           outcome: { type: 'caseEscalated', reason: AGENT_NOT_CONFIGURED_REASON },
           submitted: 0,
         })
+
         expect(escalate).toHaveBeenCalledWith(CLAIMED, AGENT_NOT_CONFIGURED_REASON)
       })
     })
@@ -161,6 +167,7 @@ describe('CaseRoutingService', () => {
 
       it('maps a conflict to a lost lease', async () => {
         const { router, submit } = setup(closedAccount())
+
         submit.mockRejectedValue(new ConflictError('lease'))
 
         expect(await router.routeCase(CLAIMED)).toStrictEqual({ type: 'caseLeaseLost' })
@@ -168,6 +175,7 @@ describe('CaseRoutingService', () => {
 
       it('lets infrastructure errors through', async () => {
         const { router, submit } = setup(closedAccount())
+
         submit.mockRejectedValue(new Error('connection lost'))
 
         await expect(router.routeCase(CLAIMED)).rejects.toThrow('connection lost')

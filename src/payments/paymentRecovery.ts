@@ -101,13 +101,17 @@ export class PaymentRecovery {
    */
   public async recoverStuckPayments(): Promise<PaymentRecoveryResult> {
     if (this._running) return SKIPPED
+
     this._running = true
+
     try {
       const resubmitted = await this._step('resubmit stuck payments', () => this._resubmitStuck())
       const eventsReplayed = await this._step('replay inbox events', () => this._replayInbox())
       const casesConfirmed = await this._step('confirm cases', () => this._confirmCases())
       const result = { skipped: false, resubmitted, eventsReplayed, casesConfirmed }
+
       this._deps.logger.info(result, 'Payment recovery finished')
+
       return result
     } finally {
       this._running = false
@@ -127,6 +131,7 @@ export class PaymentRecovery {
   private async _resubmitStuck(): Promise<number> {
     const cutoff = new Date(this._deps.clock.now().getTime() - STUCK_CREATED_AFTER_MS)
     const stuck = await this._deps.store.listCreatedBefore(cutoff, RECOVERY_BATCH_SIZE)
+
     return this._count(stuck, 'Resubmit failed', async (payment) => {
       const result = await this._deps.submitter.submitCreated(payment)
       return result.status !== payment.status
@@ -136,12 +141,16 @@ export class PaymentRecovery {
   private async _replayInbox(): Promise<number> {
     const cutoff = new Date(this._deps.clock.now().getTime() - REPLAY_EVENT_AFTER_MS)
     const page = await this._deps.store.listPendingEvents(cutoff, RECOVERY_BATCH_SIZE)
+
     for (const row of page.malformed) await this._discardMalformed(row)
+
     const byPayment = new Map<PaymentId, PendingInboundEvent[]>()
+
     for (const pending of page.events) {
       const key = pending.event.paymentId
       byPayment.set(key, [...(byPayment.get(key) ?? []), pending])
     }
+
     return this._count([...byPayment.values()], 'Event replay failed', (pending) => this._replayInOrder(pending))
   }
 
@@ -168,7 +177,9 @@ export class PaymentRecovery {
     const attempts = await this._deps.store.recordReplayFailure(pending.event.id, message)
     const age = this._deps.clock.now().getTime() - pending.receivedAt.getTime()
     if (attempts < MAX_REPLAY_ATTEMPTS && age < MAX_PENDING_AGE_MS) return
+
     await this._deps.store.discardInboundEvent(pending.event.id, DiscardReason.Stuck)
+
     this._deps.logger.error(
       { err, railEventId: pending.event.id, paymentId: pending.event.paymentId, attempts },
       'Inbox event discarded as stuck: needs an operator',
@@ -195,6 +206,7 @@ export class PaymentRecovery {
     action: (item: T) => Promise<boolean>,
   ): Promise<number> {
     let successes = 0
+
     await runWithConcurrency(items, RECOVERY_CONCURRENCY, async (item) => {
       try {
         if (await action(item)) successes += 1
@@ -202,6 +214,7 @@ export class PaymentRecovery {
         this._deps.logger.warn({ err }, failureMessage)
       }
     })
+
     return successes
   }
 
