@@ -23,6 +23,7 @@ import { CaseActionService } from './services/caseActionService'
 import { CaseQueryService } from './services/caseQueryService'
 import { StoredPaymentSender } from './services/createdPaymentSender'
 import { AuditViewService } from './services/auditViewService'
+import { DemoBatchService } from './services/demoBatchService'
 import { LedgerViewService } from './services/ledgerViewService'
 import { OverviewService } from './services/overviewService'
 
@@ -121,6 +122,7 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
       payments,
       ledger: new LedgerViewService(ledger, cases),
       audit: new AuditViewService(views),
+      demo: new DemoBatchService(payments, cases),
     },
     start: (): void => {
       stopListening = handler.start()

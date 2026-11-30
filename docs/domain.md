@@ -50,6 +50,7 @@ Terms are in the order a payment meets them.
 | Customer accounts | `customer` | EUR or USDC (the seed creates both) |
 | `holds_sepa`, `suspense_sepa`, `rail_settlement_sepa` | `system` | EUR |
 | `holds_stable`, `suspense_stable`, `rail_settlement_stable` | `system` | USDC |
+| `funding_sepa`, `funding_stable` | `system` | EUR, USDC. The demo seed funds the customer accounts from them (the opening balances), so they end up negative by the total funded and the sum of the whole ledger stays zero |
 
 SEPA payments use EUR accounts and stablecoin payments use USDC accounts.
 

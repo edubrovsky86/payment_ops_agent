@@ -5,19 +5,27 @@ import type { Database } from '../../src/db'
 import type { AccountKind as AccountKindType } from '../../src/types/accountKind'
 import type { Currency as CurrencyType } from '../../src/types/money'
 
-interface SeedAccount {
+/** An account the seed creates. */
+export interface SeedAccount {
   readonly id: string
   readonly name: string
   readonly kind: AccountKindType
   readonly currency: CurrencyType
 }
 
-const SYSTEM_ACCOUNTS: readonly SeedAccount[] = ['holds', 'suspense', 'rail_settlement'].flatMap((role) => [
+/** Where the demo opening balances come from: one funding account per currency. It ends up negative by the total funded. */
+export const FUNDING_ACCOUNTS = {
+  [Currency.Eur]: 'funding_sepa',
+  [Currency.Usdc]: 'funding_stable',
+} as const satisfies Record<CurrencyType, string>
+
+const SYSTEM_ACCOUNTS: readonly SeedAccount[] = ['holds', 'suspense', 'rail_settlement', 'funding'].flatMap((role) => [
   systemAccount(`${role}_sepa`, Currency.Eur),
   systemAccount(`${role}_stable`, Currency.Usdc),
 ])
 
-const CUSTOMER_ACCOUNTS: readonly SeedAccount[] = [
+/** The demo customers and their currency. */
+export const CUSTOMER_ACCOUNTS: readonly SeedAccount[] = [
   customerAccount('acme_gmbh_eur', Currency.Eur),
   customerAccount('bluebird_sas_eur', Currency.Eur),
   customerAccount('cobalt_bv_eur', Currency.Eur),

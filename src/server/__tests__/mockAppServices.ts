@@ -96,6 +96,7 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
       transactions: vi.fn(() => Promise.resolve({ transactions: [] })),
     },
     audit: { list: vi.fn(() => Promise.resolve({ rows: [] })) },
+    demo: { loadBatch: vi.fn(() => Promise.resolve({ batchId: 'batch-1', paymentsCreated: 30 })) },
     ...overrides,
   }
 }

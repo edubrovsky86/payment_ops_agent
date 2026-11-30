@@ -1,0 +1,20 @@
+import express from 'express'
+import { z } from 'zod'
+
+import { loadDemoBatchRequestSchema, loadDemoBatchResponseSchema } from '../../types/demoApi'
+import { parseInput } from './requestParsing'
+import { requireReviewer } from './routeRoles'
+
+import type { Router } from 'express'
+import type { DemoBatchLoader } from '../services/demoBatchService'
+
+/** `POST /api/demo/batch`: adds the demo payments. Answers 409 while too many cases are `new` or `processing`. */
+export function createDemoRoutes(demo: DemoBatchLoader): Router {
+  const router = express.Router()
+  router.use(requireReviewer())
+  router.post('/batch', async (req, res) => {
+    const body = parseInput(loadDemoBatchRequestSchema, req.body)
+    res.json(z.encode(loadDemoBatchResponseSchema, await demo.loadBatch(body)))
+  })
+  return router
+}
