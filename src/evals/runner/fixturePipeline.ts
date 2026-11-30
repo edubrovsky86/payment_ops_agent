@@ -2,7 +2,7 @@ import { withRealValues } from '../../gateway/proposalDetokenization'
 import { evaluateProposal } from '../../gateway/policy'
 import { decideRoute, evaluateRules } from '../../rules'
 import { CaseRoute } from '../../types/caseRoute'
-import { EvalGatewayDecision } from '../../types/evalApi'
+import { EvalGatewayDecision } from '../../api-contract/evalApi'
 import { ProposalSource } from '../../types/proposalSource'
 import { UnreachableError } from '../../errors'
 

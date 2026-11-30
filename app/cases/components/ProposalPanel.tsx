@@ -1,4 +1,4 @@
-import type { ProposalView } from '../../../src/types'
+import type { ProposalView } from '../../../src/api-contract'
 import { FIX_ACTION_LABEL } from '../../components/caseLabels'
 import { humanizeKey } from '../../components/humanizeKey'
 import { Panel } from '../../components/Panel'

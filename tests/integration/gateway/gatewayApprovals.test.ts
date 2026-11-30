@@ -4,11 +4,11 @@ import { ConflictError, ValidationError } from '../../../src/errors'
 import { buildTokenMap } from '../../../src/pseudonym'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
 import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
-import { AuditDecision } from '../../../src/types/auditDecision'
+import { AuditDecision } from '../../../src/cases/auditDecision'
 import { CaseStatus } from '../../../src/types/caseStatus'
 import { LedgerReason } from '../../../src/types/ledgerReason'
 import { PaymentStatus } from '../../../src/types/paymentStatus'
-import { ProposalStatus } from '../../../src/types/proposalStatus'
+import { ProposalStatus } from '../../../src/gateway/proposalStatus'
 import { Role } from '../../../src/types/role'
 import {
   AGENT_AUTHOR,

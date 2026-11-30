@@ -1,4 +1,4 @@
-import type { EvalConfig, EvalScenario } from '../../types/evalApi'
+import type { EvalConfig, EvalScenario } from '../../api-contract/evalApi'
 import type { EvalFixture } from '../fixtures'
 import type { EvalScore, FixtureGrade } from '../graders'
 import type { FixtureRun } from './fixturePipeline'

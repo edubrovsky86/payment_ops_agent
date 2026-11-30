@@ -3,11 +3,11 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { ConflictError, ValidationError } from '../../../src/errors'
 import { buildTokenMap } from '../../../src/pseudonym'
 import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
-import { AuditDecision } from '../../../src/types/auditDecision'
+import { AuditDecision } from '../../../src/cases/auditDecision'
 import { CaseStatus } from '../../../src/types/caseStatus'
 import { accountIdSchema } from '../../../src/types/entityIds'
 import { LedgerReason } from '../../../src/types/ledgerReason'
-import { ProposalStatus } from '../../../src/types/proposalStatus'
+import { ProposalStatus } from '../../../src/gateway/proposalStatus'
 import { Role } from '../../../src/types/role'
 import {
   AGENT_AUTHOR,

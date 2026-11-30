@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
 
 import { ValidationError } from '../../errors'
-import { EvalScenario } from '../../types/evalApi'
+import { EvalScenario } from '../../api-contract/evalApi'
 
 /** What `npm run evals` was asked to do. */
 export interface EvalsArgs {

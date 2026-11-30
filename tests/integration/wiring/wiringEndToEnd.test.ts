@@ -2,7 +2,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest'
 
 import { createCaseRouter } from '../../../src/case-processor/caseProcessorWiring'
 import { AGENT_NOT_CONFIGURED_REASON } from '../../../src/cases/caseRoutingService'
-import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../src/types/caseActionApi'
+import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../src/api-contract/caseActionApi'
 import { toMinorUnits } from '../../../src/types/minorUnits'
 import { createLogger } from '../../../src/logger'
 import { mockTextResponse } from '../../../src/testing/mocks/mockLlmClient'
@@ -32,7 +32,7 @@ import { accountIdSchema, caseIdSchema } from '../../../src/types/entityIds'
 
 import type { LlmResponse } from '../../../src/agent/llmClient'
 import type { Harness } from './wiringHarness'
-import type { Session } from '../../../src/types/sessionApi'
+import type { Session } from '../../../src/api-contract/sessionApi'
 
 const SMALL_AMOUNT = 10_000n
 /** More than the 200 transactions the explorer lists. */

@@ -1,10 +1,10 @@
-import type { ApprovalDecision } from '../types/approvalDecision'
-import type { AuditDecision } from '../types/auditDecision'
+import type { ApprovalDecision } from '../gateway/approvalDecision'
+import type { AuditDecision } from './auditDecision'
 import type { CaseId, ProposalId } from '../types/entityIds'
 import type { FixAction } from '../types/fixAction'
 import type { Proposal } from '../types/proposal'
 import type { ProposalSource } from '../types/proposalSource'
-import type { ProposalStatus } from '../types/proposalStatus'
+import type { ProposalStatus } from '../gateway/proposalStatus'
 
 /** A reviewer's decision on a proposal. */
 export interface ApprovalSnapshot {

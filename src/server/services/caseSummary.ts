@@ -1,5 +1,5 @@
 import type { CaseRecord } from '../../cases/caseRecord'
-import type { CaseSummary } from '../../types/caseListApi'
+import type { CaseSummary } from '../../api-contract/caseListApi'
 import type { PaymentId } from '../../types/entityIds'
 
 const REFERENCE_PREFIX = 'PAY-'

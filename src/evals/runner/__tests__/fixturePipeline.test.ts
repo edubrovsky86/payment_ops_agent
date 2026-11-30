@@ -6,7 +6,7 @@ import { createLogger } from '../../../logger'
 import { LlmStopReason } from '../../../agent/llmClient'
 import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
 import { CaseRoute } from '../../../types/caseRoute'
-import { EvalGatewayDecision } from '../../../types/evalApi'
+import { EvalGatewayDecision } from '../../../api-contract/evalApi'
 import { FixAction } from '../../../types/fixAction'
 import { loadEvalFixtures } from '../../fixtures'
 

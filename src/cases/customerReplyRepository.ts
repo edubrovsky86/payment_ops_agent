@@ -4,7 +4,7 @@ import { AuditLogRepository } from './auditLogRepository'
 import { CaseRepository } from './caseRepository'
 import { withTransaction } from '../db'
 import { ConflictError, NotFoundError } from '../errors'
-import { AuditDecision } from '../types/auditDecision'
+import { AuditDecision } from './auditDecision'
 import { CaseStatus } from '../types/caseStatus'
 import { evidenceBundleSchema } from '../types/evidenceBundle'
 

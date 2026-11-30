@@ -3,9 +3,9 @@ import { buildScoreRows } from '../evalScoreRows'
 import { HardGateBadge } from './HardGateBadge'
 import styles from './EvalScoreTable.module.css'
 
-import { EvalScenario } from '../../../src/types'
+import { EvalScenario } from '../../../src/api-contract'
 
-import type { EvalRun } from '../../../src/types'
+import type { EvalRun } from '../../../src/api-contract'
 
 /** The two configurations side by side: the scores, the hard gates and the per-category results. */
 export function EvalScoreTable({ run }: { run: EvalRun }) {

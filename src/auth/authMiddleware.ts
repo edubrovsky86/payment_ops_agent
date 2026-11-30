@@ -3,7 +3,8 @@ import { API_PATH_PREFIX, LOGIN_PATH, NEXT_ASSET_PREFIX, PUBLIC_STATIC_PATHS } f
 import { SESSION_COOKIE_NAME, verifySession } from './sessionCookie'
 
 import type { RequestHandler } from 'express'
-import type { Role, Session } from '../types'
+import type { Role } from '../types'
+import type { Session } from '../api-contract/sessionApi'
 
 declare module 'express-serve-static-core' {
   interface Request {

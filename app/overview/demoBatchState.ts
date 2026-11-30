@@ -1,4 +1,4 @@
-import type { LoadDemoBatchResponse } from '../../src/types'
+import type { LoadDemoBatchResponse } from '../../src/api-contract'
 
 /** Where a click on "Load demo batch" stands. A refusal by the open-case guard is its own state. */
 export type DemoBatchState =

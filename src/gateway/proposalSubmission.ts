@@ -1,5 +1,5 @@
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
-import { AuditDecision } from '../types/auditDecision'
+import { AuditDecision } from '../cases/auditDecision'
 import { CaseStatus } from '../types/caseStatus'
 import { FixAction } from '../types/fixAction'
 import { evaluateProposal } from './policy'

@@ -1,4 +1,5 @@
-import { CaseRoute, Confidence, FixAction, type ProposalView } from '../../src/types'
+import { CaseRoute, Confidence, FixAction } from '../../src/types'
+import { type ProposalView } from '../../src/api-contract'
 
 import type { EditableAction } from './proposalFormSchemas'
 

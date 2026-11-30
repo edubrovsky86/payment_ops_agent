@@ -4,7 +4,7 @@ import { storedPolicyActor } from '../../gateway/proposalAuthors'
 import { withRealValues } from '../../gateway/proposalDetokenization'
 import { CaseRoute } from '../../types/caseRoute'
 import { CaseStatus } from '../../types/caseStatus'
-import { ProposalStatus } from '../../types/proposalStatus'
+import { ProposalStatus } from '../../gateway/proposalStatus'
 import { canSeeRoute, hiddenRouteFor } from './caseVisibility'
 import { toCaseSummary } from './caseSummary'
 
@@ -15,10 +15,10 @@ import type { CaseViewRepository } from '../../cases/caseViewRepository'
 import type { ProposalReviewer } from '../../gateway/proposalReviewer'
 import type { LedgerEntry } from '../../ledger/ledgerTypes'
 import type { LedgerReader } from '../../ledger/ledgerReader'
-import type { CaseDetail, LedgerPreview, ProposalView } from '../../types/caseDetailApi'
-import type { CaseListQuery, CaseListResponse } from '../../types/caseListApi'
+import type { CaseDetail, LedgerPreview, ProposalView } from '../../api-contract/caseDetailApi'
+import type { CaseListQuery, CaseListResponse } from '../../api-contract/caseListApi'
 import type { CaseId } from '../../types/entityIds'
-import type { Session } from '../../types/sessionApi'
+import type { Session } from '../../api-contract/sessionApi'
 
 /** Reads the case queue and the case detail. */
 export interface CaseReader {

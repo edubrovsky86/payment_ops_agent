@@ -1,4 +1,5 @@
-import { Role, type Session } from '../../src/types'
+import { Role } from '../../src/types'
+import { type Session } from '../../src/api-contract'
 
 /** Where the login form stands. */
 export type LoginState =

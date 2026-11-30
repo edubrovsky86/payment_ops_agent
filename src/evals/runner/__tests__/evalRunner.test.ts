@@ -7,7 +7,7 @@ import { createLogger } from '../../../logger'
 import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
 import { MockClock } from '../../../testing/mocks/mockClock'
 import { CaseRoute } from '../../../types/caseRoute'
-import { EvalGatewayDecision, EvalScenario } from '../../../types/evalApi'
+import { EvalGatewayDecision, EvalScenario } from '../../../api-contract/evalApi'
 import { loadEvalFixtures } from '../../fixtures'
 
 import type { ScriptedScenario } from '../scriptedModel'

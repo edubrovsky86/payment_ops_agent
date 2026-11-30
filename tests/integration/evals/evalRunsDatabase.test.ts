@@ -6,7 +6,7 @@ import { loadEvalFixtures } from '../../../src/evals/fixtures'
 import { createLogger } from '../../../src/logger'
 import { toEvalRun } from '../../../src/server/services/evalRunMapper'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
-import { EvalConfig, EvalScenario, evalRunSchema } from '../../../src/types/evalApi'
+import { EvalConfig, EvalScenario, evalRunSchema } from '../../../src/api-contract/evalApi'
 import { TestDatabases } from '../ledger/testDatabase'
 
 import type { EvalBatch } from '../../../src/evals/runner'

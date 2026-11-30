@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useReducer, useRef } from 'react'
 
-import type { CaseDetail } from '../../src/types'
+import type { CaseDetail } from '../../src/api-contract'
 import { describeError } from '../api-client/ApiError'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../api-client/idempotencyKeys'
 import { IDLE_REVIEW_DECISION, reviewDecisionReducer, type ReviewDecisionState } from './reviewDecisionState'

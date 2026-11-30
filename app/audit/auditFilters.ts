@@ -1,4 +1,4 @@
-import { auditQuerySchema, type AuditQuery } from '../../src/types'
+import { auditQuerySchema, type AuditQuery } from '../../src/api-contract'
 import { parseSearchFilters, type SearchParams } from '../components/searchFilters'
 
 /**

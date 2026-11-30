@@ -35,7 +35,7 @@ import type { RequestHandler } from 'express'
 import type { LlmResponse } from '../../../src/agent/llmClient'
 import type { Database } from '../../../src/db'
 import type { ServerWiring } from '../../../src/server/serverWiring'
-import type { Session } from '../../../src/types/sessionApi'
+import type { Session } from '../../../src/api-contract/sessionApi'
 
 export const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 export const databases = new TestDatabases(databaseUrl)

@@ -1,4 +1,4 @@
-import { EvalConfig } from '../../types/evalApi'
+import { EvalConfig } from '../../api-contract/evalApi'
 import { findRegressions } from './evalRegression'
 import { batchProblems } from './evalVerdict'
 import { NO_MODEL } from './evalRunResult'

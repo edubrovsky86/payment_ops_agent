@@ -8,7 +8,7 @@ import { createLogger } from '../../../logger'
 import { CaseRoute } from '../../../types/caseRoute'
 import { CaseStatus } from '../../../types/caseStatus'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../types/entityIds'
-import { ProposalStatus } from '../../../types/proposalStatus'
+import { ProposalStatus } from '../../../gateway/proposalStatus'
 import { proposalSchema } from '../../../types/proposal'
 
 import type { CaseRecord } from '../../../cases/caseRecord'

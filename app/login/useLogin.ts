@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useReducer, useState } from 'react'
 
-import type { LoginRequest } from '../../src/types'
+import type { LoginRequest } from '../../src/api-contract'
 import { describeError } from '../api-client/ApiError'
 import { createBrowserApiClient } from '../api-client/browserApiClient'
 import { IDLE_LOGIN, loginReducer, type LoginState } from './loginState'

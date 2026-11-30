@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields'
-import { AuditDecision } from './auditDecision'
-import { caseIdSchema } from './entityIds'
-import { FixAction } from './fixAction'
+import { AuditDecision } from '../cases/auditDecision'
+import { caseIdSchema } from '../types/entityIds'
+import { FixAction } from '../types/fixAction'
 
 /** Query of `GET /api/audit`. */
 export const auditQuerySchema = z.object({

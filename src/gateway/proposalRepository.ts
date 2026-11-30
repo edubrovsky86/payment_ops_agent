@@ -3,11 +3,11 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
 
-import { ApprovalDecision } from '../types/approvalDecision'
+import { ApprovalDecision } from './approvalDecision'
 import { CaseStatus } from '../types/caseStatus'
 import { caseIdSchema, proposalIdSchema } from '../types/entityIds'
 import { ProposalSource } from '../types/proposalSource'
-import { ProposalStatus } from '../types/proposalStatus'
+import { ProposalStatus } from './proposalStatus'
 import { proposalSchema } from '../types/proposal'
 import { authorNameOf, sourceOf } from './proposalAuthors'
 

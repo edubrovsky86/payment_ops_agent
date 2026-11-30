@@ -1,7 +1,7 @@
 import express from 'express'
 
 import { ValidationError } from '../errors'
-import { loginRequestSchema } from '../types'
+import { loginRequestSchema } from '../api-contract/sessionApi'
 import { requireSession } from './authMiddleware'
 import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS, signSession } from './sessionCookie'
 

@@ -2,7 +2,7 @@ import { withTransaction } from '../db'
 import { AuditLogRepository } from '../cases/auditLogRepository'
 import { ESCALATED_EVENT } from '../cases/caseOpenerRepository'
 import { CaseRepository } from '../cases/caseRepository'
-import { AuditDecision } from '../types/auditDecision'
+import { AuditDecision } from '../cases/auditDecision'
 import { CaseStatus } from '../types/caseStatus'
 
 import type { Database } from '../db'

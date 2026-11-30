@@ -8,7 +8,7 @@ import { CaseStatus } from '../../../types/caseStatus'
 import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../types/entityIds'
 import { toMinorUnits } from '../../../types/minorUnits'
 import { proposalSchema } from '../../../types/proposal'
-import { ProposalStatus } from '../../../types/proposalStatus'
+import { ProposalStatus } from '../../../gateway/proposalStatus'
 
 import type { CaseRecord } from '../../../cases/caseRecord'
 import type { ProposalSnapshot } from '../../../cases/caseViewSnapshots'
