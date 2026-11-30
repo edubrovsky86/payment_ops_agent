@@ -1,0 +1,93 @@
+import { expect, test } from '@playwright/test'
+
+import { reloadUntilVisible, signIn } from './helpers'
+
+/** The small closed-account (AC04) payment of the demo batch: a rule proposes return to sender, one approval is enough. */
+const RULES_CASE_AMOUNT = '1,200.00 EUR'
+/** A closed-account payment at or above DUAL_APPROVAL_AMOUNT (10,000): two different reviewers must approve. */
+const DUAL_APPROVAL_CASE_AMOUNT = '18,500.00 EUR'
+/** A sanctions near-match of the demo batch: the case is for `compliance` only. */
+const SANCTIONS_CASE_AMOUNT = '12,000.00 EUR'
+
+test.describe('demo path', () => {
+  test('loads the batch, approves a fix and shows the money back, with compliance cases hidden from ops', async ({
+    browser,
+  }) => {
+    const opsContext = await browser.newContext()
+    const ops = await opsContext.newPage()
+
+    await signIn(ops, { role: 'Ops', name: 'Ana' })
+    await expect(ops.getByTestId('suspense-indicator')).toBeVisible()
+
+    await ops.getByRole('button', { name: 'Load demo batch' }).click()
+    await expect(ops.getByRole('status').filter({ hasText: /Created \d+ payments/ })).toBeVisible()
+
+    await ops.goto('/cases?status=needs_review&route=rules')
+    const rulesRow = ops
+      .getByRole('row')
+      .filter({ hasText: RULES_CASE_AMOUNT })
+      .filter({ hasText: 'AC04' })
+      .filter({ hasText: 'Needs review' })
+      .first()
+    await reloadUntilVisible(ops, rulesRow)
+
+    await rulesRow.getByRole('link').click()
+    await expect(ops.getByRole('heading', { name: 'Proposal', exact: true })).toBeVisible()
+    await expect(ops.getByText('Return to sender').first()).toBeVisible()
+    await ops.getByRole('button', { name: 'Approve' }).click()
+    await expect(ops.getByText('Closed', { exact: true })).toBeVisible()
+    await expect(ops.getByRole('button', { name: 'Approve' })).toHaveCount(0)
+
+    const transactions = ops.getByRole('region', { name: 'Ledger transactions of this case' })
+    await expect(transactions.getByText('Fix: return to sender')).toBeVisible()
+    await expect(transactions.getByText('suspense_sepa')).toBeVisible()
+    await expect(transactions.getByText(`-${RULES_CASE_AMOUNT}`)).toBeVisible()
+    await expect(transactions.getByText(RULES_CASE_AMOUNT, { exact: true })).toBeVisible()
+
+    await ops.getByRole('link', { name: 'Overview' }).click()
+    await expect(ops.getByTestId('suspense-indicator')).toBeVisible()
+    await expect(
+      ops.getByRole('group', { name: 'Cases by status' }).or(ops.getByLabel('Cases by status')),
+    ).toContainText('Closed')
+
+    await ops.goto('/cases?status=needs_review&route=rules')
+    const dualRow = ops
+      .getByRole('row')
+      .filter({ hasText: DUAL_APPROVAL_CASE_AMOUNT })
+      .filter({ hasText: 'Needs review' })
+      .first()
+    await reloadUntilVisible(ops, dualRow)
+    const dualHref = (await dualRow.getByRole('link').getAttribute('href')) ?? '/cases/none'
+    await ops.goto(dualHref)
+    await expect(ops.getByText('0 of 2 approvals', { exact: true })).toBeVisible()
+    await ops.getByRole('button', { name: 'Approve' }).click()
+    await expect(ops.getByText('1 of 2 approvals', { exact: true })).toBeVisible()
+    await expect(ops.getByRole('button', { name: 'Approve' })).toBeDisabled()
+
+    const secondContext = await browser.newContext()
+    const second = await secondContext.newPage()
+    await signIn(second, { role: 'Ops', name: 'Ben' })
+    await second.goto(dualHref)
+    await second.getByRole('button', { name: 'Approve' }).click()
+    await expect(second.getByText('Closed', { exact: true })).toBeVisible()
+    await secondContext.close()
+
+    await ops.goto('/cases')
+    await expect(ops.getByText(/cases with compliance are not shown for your role/)).toBeVisible()
+    await expect(ops.getByRole('row').filter({ hasText: SANCTIONS_CASE_AMOUNT })).toHaveCount(0)
+
+    const complianceContext = await browser.newContext()
+    const compliance = await complianceContext.newPage()
+    await signIn(compliance, { role: 'Compliance', name: 'Dana' })
+    await compliance.goto('/cases?route=compliance')
+    const sanctionsRow = compliance.getByRole('row').filter({ hasText: SANCTIONS_CASE_AMOUNT }).first()
+    await reloadUntilVisible(compliance, sanctionsRow)
+    const sanctionsHref = await sanctionsRow.getByRole('link').getAttribute('href')
+    expect(sanctionsHref).toMatch(/^\/cases\//)
+
+    await ops.goto(sanctionsHref ?? '/cases/none')
+    await expect(ops.getByText('This page could not be found')).toBeVisible()
+    await opsContext.close()
+    await complianceContext.close()
+  })
+})

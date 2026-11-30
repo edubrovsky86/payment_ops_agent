@@ -12,6 +12,7 @@
     "build": "next build",
     "test": "vitest run --project unit",
     "test:integ": "vitest run --project integration",
+    "test:e2e": "playwright test",
     "test:coverage": "vitest run --project unit --coverage",
     "lint": "eslint . && stylelint \"app/**/*.css\" --allow-empty-input",
     "format": "prettier --write .",
@@ -38,6 +39,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
     "@types/express": "5.0.6",
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
