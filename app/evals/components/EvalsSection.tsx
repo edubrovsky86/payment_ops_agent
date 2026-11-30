@@ -1,5 +1,5 @@
 import { EmptyState } from '../../components/EmptyState'
-import { getServerEvalsClient } from '../serverEvalsClient'
+import { getServerApiClient } from '../../api-client/serverApiClient'
 import { EvalRunView } from './EvalRunView'
 import { StressSummaryPanel } from './StressSummaryPanel'
 import { RunMockEvalsButton } from './RunMockEvalsButton'
@@ -10,7 +10,7 @@ import styles from './EvalsSection.module.css'
  * when they exist. Before the first run it offers to start one.
  */
 export async function EvalsSection() {
-  const { latestRun, injectedRun, realRun } = await (await getServerEvalsClient()).getEvals()
+  const { latestRun, injectedRun, realRun } = await (await getServerApiClient()).getEvals()
   return (
     <div className={styles.stack}>
       <RunMockEvalsButton />

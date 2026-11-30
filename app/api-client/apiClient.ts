@@ -6,6 +6,8 @@ import {
   caseDetailSchema,
   caseListResponseSchema,
   errorBodySchema,
+  evalRunSchema,
+  evalsResponseSchema,
   loadDemoBatchResponseSchema,
   overviewResponseSchema,
   sessionSchema,
@@ -19,11 +21,14 @@ import {
   type CaseListQuery,
   type CaseListResponse,
   type CustomerReplyRequest,
+  type EvalRun,
+  type EvalsResponse,
   type LoadDemoBatchRequest,
   type LoadDemoBatchResponse,
   type LoginRequest,
   type OverviewResponse,
   type RejectRequest,
+  type RunEvalsRequest,
   type Session,
   type SubmitProposalRequest,
   type TransactionsResponse,
@@ -51,6 +56,10 @@ export interface ApiClient {
   getTransactions(query: { readonly caseId?: CaseId }): Promise<TransactionsResponse>
   getAudit(query: AuditQuery): Promise<AuditResponse>
   loadDemoBatch(request: LoadDemoBatchRequest): Promise<LoadDemoBatchResponse>
+  /** The latest stored eval runs. */
+  getEvals(): Promise<EvalsResponse>
+  /** Starts a scripted eval run. The real model cannot be started through the API. */
+  runEvals(request: RunEvalsRequest): Promise<EvalRun>
   /** Ends the session. */
   logout(): Promise<void>
 }
@@ -113,6 +122,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       request({ method: HttpMethod.Get, path: `/api/audit${toQueryString(query)}`, schema: auditResponseSchema }),
     loadDemoBatch: (body) =>
       request({ method: HttpMethod.Post, path: '/api/demo/batch', schema: loadDemoBatchResponseSchema, body }),
+    getEvals: () => request({ method: HttpMethod.Get, path: '/api/evals', schema: evalsResponseSchema }),
+    runEvals: (body) => request({ method: HttpMethod.Post, path: '/api/evals/run', schema: evalRunSchema, body }),
     logout: async () => {
       await request({ method: HttpMethod.Delete, path: '/api/session', schema: z.null() })
     },

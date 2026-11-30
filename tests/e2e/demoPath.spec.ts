@@ -91,4 +91,15 @@ test.describe('demo path', () => {
     await opsContext.close()
     await complianceContext.close()
   })
+
+  test('shows the eval scores to a signed-in ops user', async ({ page }) => {
+    await signIn(page, { role: 'Ops', name: 'Ana' })
+
+    await page.getByRole('link', { name: 'Evals' }).click()
+    await expect(page.getByRole('heading', { name: 'Evals', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Run scripted evals' }).click()
+
+    await expect(page.getByRole('columnheader', { name: 'Rules only (real code)' }).first()).toBeVisible()
+    await expect(page.getByText('Gates pass').first()).toBeVisible()
+  })
 })

@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { evalRunSchema } from '../../../src/types'
 import { ApiError } from '../../api-client/ApiError'
 import { evalRunFixture } from '../../../src/server/__tests__/evalRunFixture'
-import { createEvalsClient } from '../evalsClient'
+import { createApiClient } from '../../api-client/apiClient'
 
-import type { EvalsFetch } from '../evalsClient'
+import type { FetchLike } from '../../api-client/apiClient'
 
 interface Call {
   readonly url: string
@@ -14,9 +14,9 @@ interface Call {
   readonly body: unknown
 }
 
-function mockFetch(status: number, body: unknown): { fetch: EvalsFetch; calls: Call[] } {
+function mockFetch(status: number, body: unknown): { fetch: FetchLike; calls: Call[] } {
   const calls: Call[] = []
-  const fetch: EvalsFetch = (url, init) => {
+  const fetch: FetchLike = (url, init) => {
     const headers = new Headers(init.headers)
     const sent: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
     calls.push({ url, method: init.method, cookie: headers.get('cookie'), body: sent })
@@ -27,12 +27,12 @@ function mockFetch(status: number, body: unknown): { fetch: EvalsFetch; calls: C
 
 const encodedRun = (): unknown => JSON.parse(JSON.stringify(evalRunFixture()))
 
-describe('createEvalsClient', () => {
+describe('createApiClient evals calls', () => {
   describe('getEvals', () => {
     it('reads /api/evals with the forwarded cookie and parses the runs', async () => {
       const { fetch, calls } = mockFetch(200, { latestRun: encodedRun(), injectedRun: null, realRun: null })
 
-      const evals = await createEvalsClient({ fetch, baseUrl: 'http://app', cookie: 'session=abc' }).getEvals()
+      const evals = await createApiClient({ fetch, baseUrl: 'http://app', cookie: 'session=abc' }).getEvals()
 
       expect({ calls, run: evals.latestRun }).toStrictEqual({
         calls: [{ url: 'http://app/api/evals', method: 'GET', cookie: 'session=abc', body: undefined }],
@@ -43,13 +43,13 @@ describe('createEvalsClient', () => {
     it('rejects a body that does not match the schema', async () => {
       const { fetch } = mockFetch(200, { latestRun: { ranAt: 'yesterday' } })
 
-      await expect(createEvalsClient({ fetch, baseUrl: '' }).getEvals()).rejects.toThrow()
+      await expect(createApiClient({ fetch, baseUrl: '' }).getEvals()).rejects.toThrow()
     })
 
     it('throws an ApiError with the code of the error body', async () => {
       const { fetch } = mockFetch(401, { error: { code: 'unauthorized', message: 'Authentication required' } })
 
-      await expect(createEvalsClient({ fetch, baseUrl: '' }).getEvals()).rejects.toStrictEqual(
+      await expect(createApiClient({ fetch, baseUrl: '' }).getEvals()).rejects.toStrictEqual(
         new ApiError(401, 'unauthorized', 'Authentication required'),
       )
     })
@@ -57,7 +57,7 @@ describe('createEvalsClient', () => {
     it('throws an ApiError with an unknown code when the body is not an error body', async () => {
       const { fetch } = mockFetch(502, 'bad gateway')
 
-      await expect(createEvalsClient({ fetch, baseUrl: '' }).getEvals()).rejects.toMatchObject({
+      await expect(createApiClient({ fetch, baseUrl: '' }).getEvals()).rejects.toMatchObject({
         status: 502,
         code: 'unknown_error',
       })
@@ -68,7 +68,7 @@ describe('createEvalsClient', () => {
     it('posts the scenario and parses the run', async () => {
       const { fetch, calls } = mockFetch(201, encodedRun())
 
-      const run = await createEvalsClient({ fetch, baseUrl: '' }).runEvals({ scenario: 'mock-competent' })
+      const run = await createApiClient({ fetch, baseUrl: '' }).runEvals({ scenario: 'mock-competent' })
 
       expect({ calls, scenario: run.scenario }).toStrictEqual({
         calls: [{ url: '/api/evals/run', method: 'POST', cookie: null, body: { scenario: 'mock-competent' } }],

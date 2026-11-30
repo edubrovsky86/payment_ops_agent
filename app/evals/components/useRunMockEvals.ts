@@ -4,8 +4,8 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
 import { describeError } from '../../api-client/ApiError'
+import { useApiClient } from '../../api-client/useApiClient'
 import { EvalScenario } from '../../../src/types'
-import { createEvalsClient } from '../evalsClient'
 
 /** What the run button shows. */
 interface RunMockEvalsState {
@@ -17,6 +17,7 @@ interface RunMockEvalsState {
 /** Starts a scripted eval run from the browser, then refreshes the page so the new scores show. */
 export function useRunMockEvals(): RunMockEvalsState {
   const router = useRouter()
+  const client = useApiClient()
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const [requesting, setRequesting] = useState(false)
@@ -24,7 +25,6 @@ export function useRunMockEvals(): RunMockEvalsState {
   const run = (): void => {
     setError(null)
     setRequesting(true)
-    const client = createEvalsClient({ fetch: (url, init) => fetch(url, init), baseUrl: '' })
     client
       .runEvals({ scenario: EvalScenario.MockCompetent })
       .then(() => startTransition(() => router.refresh()))
