@@ -1,5 +1,5 @@
 import { formatTimestamp } from '../../components/formatTime'
-import { EVAL_SCENARIO_LABEL, EVAL_SCENARIO_NOTE } from '../evalLabels'
+import { EVAL_SCENARIO_LABEL, EVAL_SCENARIO_NOTE } from '../evalScenarioLabels'
 import { EvalScenario } from '../../../src/types'
 import styles from './EvalRunSummary.module.css'
 

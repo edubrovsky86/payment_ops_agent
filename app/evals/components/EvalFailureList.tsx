@@ -1,4 +1,4 @@
-import { EVAL_CATEGORY_LABEL, EVAL_GATEWAY_LABEL } from '../evalLabels'
+import { EVAL_CATEGORY_LABEL, EVAL_GATEWAY_LABEL } from '../evalResultLabels'
 import styles from './EvalFailureList.module.css'
 
 import type { EvalFailure } from '../evalFailures'

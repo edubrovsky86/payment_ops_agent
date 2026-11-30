@@ -1,5 +1,5 @@
 import type { AccountView } from '../../../src/types'
-import { ACCOUNT_KIND_LABEL } from '../../components/labels'
+import { ACCOUNT_KIND_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
 import styles from '../../components/DataTable.module.css'
 import { accountDisplayName } from '../accountLabels'

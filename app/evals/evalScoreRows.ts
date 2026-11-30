@@ -1,4 +1,5 @@
-import { EVAL_CATEGORY_LABEL, EVAL_SCENARIO_ANSWERER } from './evalLabels'
+import { EVAL_CATEGORY_LABEL } from './evalResultLabels'
+import { EVAL_SCENARIO_ANSWERER } from './evalScenarioLabels'
 
 import type { EvalRun, EvalScores } from '../../src/types'
 

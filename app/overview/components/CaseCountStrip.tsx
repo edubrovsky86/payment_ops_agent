@@ -1,5 +1,5 @@
 import { CaseStatus, type OverviewResponse } from '../../../src/types'
-import { CASE_STATUS_LABEL } from '../../components/labels'
+import { CASE_STATUS_LABEL } from '../../components/caseLabels'
 import styles from './CaseCountStrip.module.css'
 
 /** Number of cases in each status. */

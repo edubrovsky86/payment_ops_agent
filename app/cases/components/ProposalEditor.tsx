@@ -3,15 +3,10 @@
 import { useState, type FormEvent } from 'react'
 
 import { Confidence, FixAction, type CaseId, type CaseRoute, type ProposalView } from '../../../src/types'
-import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../components/labels'
-import {
-  buildProposal,
-  confidenceSchema,
-  editableActions,
-  editableActionSchema,
-  initialFormValues,
-  type ProposalFormValues,
-} from '../proposalForm'
+import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'
+import { buildProposal } from '../buildProposal'
+import { confidenceSchema, editableActionSchema } from '../proposalFormSchemas'
+import { editableActions, initialFormValues, type ProposalFormValues } from '../proposalFormValues'
 import { useProposalEdit } from '../useProposalEdit'
 import styles from './ProposalEditor.module.css'
 

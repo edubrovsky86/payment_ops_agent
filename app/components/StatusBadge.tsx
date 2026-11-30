@@ -1,5 +1,5 @@
 import { CaseStatus } from '../../src/types'
-import { CASE_STATUS_LABEL } from './labels'
+import { CASE_STATUS_LABEL } from './caseLabels'
 import styles from './StatusBadge.module.css'
 
 const STATUS_TONE_CLASS: Record<CaseStatus, string> = {

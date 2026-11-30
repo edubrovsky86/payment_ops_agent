@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 import { AuditDecision, FixAction, type AuditQuery } from '../../../src/types'
 import { FilterSelect } from '../../components/FilterSelect'
-import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../components/labels'
+import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'
 import styles from './AuditFilters.module.css'
 
 const DECISION_OPTIONS = Object.values(AuditDecision).map((value) => ({ value, label: AUDIT_DECISION_LABEL[value] }))

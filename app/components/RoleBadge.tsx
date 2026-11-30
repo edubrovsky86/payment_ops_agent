@@ -1,5 +1,5 @@
 import type { Role } from '../../src/types'
-import { ROLE_LABEL } from './labels'
+import { ROLE_LABEL } from './roleLabels'
 import styles from './RoleBadge.module.css'
 
 /** The signed-in role. */
