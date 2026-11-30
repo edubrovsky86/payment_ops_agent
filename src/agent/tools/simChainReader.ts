@@ -1,5 +1,5 @@
-import { paymentIdSchema } from '../../types/entityIds'
-import type { PaymentId } from '../../types/entityIds'
+import { paymentIdSchema } from '../../../contract/ids/entityIds'
+import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { OnChainTransfer } from '../../rails/stablecoin-sim'
 import type { ChainReader, ChainTransfer } from './chainReader'
 

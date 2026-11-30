@@ -8,6 +8,7 @@ export default defineConfig({
           name: 'unit',
           include: [
             'src/**/__tests__/**/*.test.ts',
+            'contract/**/__tests__/**/*.test.ts',
             'app/**/__tests__/**/*.test.ts',
             'scripts/**/__tests__/**/*.test.ts',
           ],
@@ -26,9 +27,10 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts'],
+      include: ['src/**/*.ts', 'contract/**/*.ts'],
       exclude: [
         'src/**/__tests__/**',
+        'contract/**/__tests__/**',
         'src/db/*.ts',
         'src/testing/mocks/**',
         'src/**/*Repository.ts',

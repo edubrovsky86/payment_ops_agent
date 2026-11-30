@@ -1,5 +1,5 @@
-import type { EvidenceBundle } from '../cases/evidenceBundle'
-import type { Party } from '../rails/party'
+import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
+import type { Party } from '../../contract/rails/party'
 
 import { TokenKind } from './tokenKind'
 import { accountKind } from './tokenMap'

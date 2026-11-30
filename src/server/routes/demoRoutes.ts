@@ -1,7 +1,7 @@
 import express from 'express'
 import { z } from 'zod'
 
-import { loadDemoBatchRequestSchema, loadDemoBatchResponseSchema } from '../../api-contract/demoApi'
+import { loadDemoBatchRequestSchema, loadDemoBatchResponseSchema } from '../../../contract/api/demoApi'
 import { parseInput } from './requestParsing'
 import { requireReviewer } from './routeRoles'
 

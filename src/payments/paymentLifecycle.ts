@@ -1,5 +1,5 @@
-import { PaymentStatus } from './paymentStatus'
-import { RailName } from '../rails/railName'
+import { PaymentStatus } from '../../contract/payments/paymentStatus'
+import { RailName } from '../../contract/rails/railName'
 import { InvalidPaymentTransitionError } from './paymentErrors'
 
 /** What can happen to a payment. */

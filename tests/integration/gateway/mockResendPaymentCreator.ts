@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 
-import { paymentIdSchema } from '../../../src/types/entityIds'
-import { PaymentStatus } from '../../../src/payments/paymentStatus'
+import { paymentIdSchema } from '../../../contract/ids/entityIds'
+import { PaymentStatus } from '../../../contract/payments/paymentStatus'
 
 import type { Transaction } from 'kysely'
 import type { DB } from '../../../src/db/schema'
 import type { CreatePaymentRequest } from '../../../src/payments'
-import type { PaymentId } from '../../../src/types/entityIds'
+import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { ResendPaymentCreator } from '../../../src/gateway/resendPaymentCreator'
 
 /** Stores the resent payment like the payments module will (status `created`, no posting), and can be told to fail. */

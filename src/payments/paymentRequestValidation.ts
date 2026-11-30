@@ -1,5 +1,5 @@
 import { ValidationError } from '../errors'
-import { AccountKind } from '../ledger/accountKind'
+import { AccountKind } from '../../contract/ledger/accountKind'
 import { RAIL_CURRENCY } from './railCurrency'
 
 import type { LedgerAccount } from '../ledger/ledgerTypes'

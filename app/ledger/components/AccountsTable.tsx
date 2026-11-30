@@ -1,4 +1,4 @@
-import type { AccountView } from '../../../src/api-contract'
+import type { AccountView } from '../../../contract/api'
 import { ACCOUNT_KIND_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
 import styles from '../../components/DataTable.module.css'

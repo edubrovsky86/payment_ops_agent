@@ -1,5 +1,5 @@
-import { assertNever } from '../../src/errors'
-import type { LoadDemoBatchResponse } from '../../src/api-contract'
+import { assertNever } from '../../contract/errors/unreachableError'
+import type { LoadDemoBatchResponse } from '../../contract/api'
 
 /** Where a click on "Load demo batch" stands. A refusal by the open-case guard is its own state. */
 export type DemoBatchState =

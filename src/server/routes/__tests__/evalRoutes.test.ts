@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createApp } from '../../createApp'
 import { ConflictError } from '../../../errors'
-import { evalRunFixture } from '../../__tests__/evalRunFixture'
+import { evalRunFixture } from '../../../../contract/api/__tests__/evalRunFixture'
 import { mockAppServices, sessionCookie } from '../../__tests__/mockAppServices'
-import { Role } from '../../../auth/role'
+import { Role } from '../../../../contract/auth/role'
 
 import type { RequestHandler } from 'express'
 

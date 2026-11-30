@@ -5,7 +5,7 @@ The web process: an Express 5 app that serves `/api` and hands every other reque
 - `serverMain.ts` starts it and shuts down gracefully: stop accepting connections, stop the wiring (ticker, rail subscriptions, events in progress), close Next, close the pool.
 - `serverWiring.ts` builds the web process's object graph (ledger, payments over the simulated rails, rail event handling and recovery, gateway, services). Options can override the clock and scenarios, and it exposes the ticker and rail events so integration tests can run the whole system.
 - `deliveryTicker.ts` drives the simulated rails: it delivers due events on a short interval (without it simulated payments never settle) and periodically recovers stuck payments. Ticks never overlap and a failing step is logged.
-- `routes/` holds one router per resource, each taking one small interface. Bodies and queries are parsed with the schemas of `src/api-contract/`, responses are encoded through them, and routes throw domain errors for the error middleware.
+- `routes/` holds one router per resource, each taking one small interface. Bodies and queries are parsed with the schemas of `contract/api/`, responses are encoded through them, and routes throw domain errors for the error middleware.
 - `services/` holds what the routes call: case queries and actions, overview, ledger and audit views, eval runs, the open-case budget and the demo batch.
 - `middleware/` holds the cross-cutting concerns: request context, security headers and error mapping.
 
@@ -18,4 +18,4 @@ Rules enforced here:
 - **The customer reply is a simulated channel.** A signed-in reviewer types it, it is length-capped, and the audit entry names who entered it. The agent treats it as untrusted.
 - **Eval runs** from the UI use scripted models only, one at a time, with a timeout.
 
-Depends on: express, next, config, db, logger, errors, auth, api-contract, cases, gateway, ledger, money, payments, rails, rules, evals, types.
+Depends on: express, next, auth, cases, config, contract, db, errors, evals, gateway, ledger, logger, payments, rails, rules, types.

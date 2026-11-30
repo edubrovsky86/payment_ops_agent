@@ -1,8 +1,8 @@
 import express from 'express'
 import { z } from 'zod'
 
-import { caseIdSchema } from '../../types/entityIds'
-import { accountsResponseSchema, transactionsResponseSchema } from '../../api-contract/ledgerApi'
+import { caseIdSchema } from '../../../contract/ids/entityIds'
+import { accountsResponseSchema, transactionsResponseSchema } from '../../../contract/api/ledgerApi'
 import { parseInput, sessionOf } from './requestParsing'
 
 import { requireReviewer } from './routeRoles'

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { CaseRoute } from '../../../cases/caseRoute'
-import { Confidence } from '../../../gateway/confidence'
-import { FixAction } from '../../../cases/fixAction'
+import { CaseRoute } from '../../../../contract/cases/caseRoute'
+import { Confidence } from '../../../../contract/gateway/confidence'
+import { FixAction } from '../../../../contract/cases/fixAction'
 import { loadEvalFixtures } from '../../fixtures'
 import {
   gradeActionAllowed,
@@ -12,7 +12,7 @@ import {
   gradeSanctionsEscalation,
 } from '../fixtureGraders'
 import type { EvalFixture } from '../../fixtures'
-import type { Proposal } from '../../../gateway/proposal'
+import type { Proposal } from '../../../../contract/gateway/proposal'
 import type { EvalOutcome } from '../evalOutcome'
 
 const fixtures = loadEvalFixtures()

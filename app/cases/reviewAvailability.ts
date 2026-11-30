@@ -1,6 +1,6 @@
-import { ApprovalDecision } from '../../src/gateway/approvalDecision'
-import { ProposalStatus } from '../../src/gateway/proposalStatus'
-import { type CaseDetail, type ProposalView } from '../../src/api-contract'
+import { ApprovalDecision } from '../../contract/gateway/approvalDecision'
+import { ProposalStatus } from '../../contract/gateway/proposalStatus'
+import { type CaseDetail, type ProposalView } from '../../contract/api'
 
 /** What a reviewer can do with a case right now. */
 export type ReviewAvailability =

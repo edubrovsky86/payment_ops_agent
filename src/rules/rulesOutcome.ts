@@ -1,5 +1,5 @@
-import type { Proposal } from '../gateway/proposal'
-import type { ProposalSource } from '../gateway/proposalSource'
+import type { Proposal } from '../../contract/gateway/proposal'
+import type { ProposalSource } from '../../contract/gateway/proposalSource'
 
 /** Why the rules engine handed a case on. Shown in the case history. */
 export const RouteReason = {

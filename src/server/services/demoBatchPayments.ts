@@ -1,11 +1,11 @@
-import { accountIdSchema } from '../../types/entityIds'
-import { Currency } from '../../money/currency'
-import { parseMoney } from '../../money/parseMoney'
-import { RailName } from '../../rails/railName'
+import { accountIdSchema } from '../../../contract/ids/entityIds'
+import { Currency } from '../../../contract/money/currency'
+import { parseMoney } from '../../../contract/money/parseMoney'
+import { RailName } from '../../../contract/rails/railName'
 
 import type { CreatePaymentRequest } from '../../payments/paymentRecord'
-import type { AccountId } from '../../types/entityIds'
-import type { Party } from '../../rails/party'
+import type { AccountId } from '../../../contract/ids/entityIds'
+import type { Party } from '../../../contract/rails/party'
 
 /*
  * The demo batch: payments that the simulated rails fail by themselves. Creditor accounts and wallet addresses are

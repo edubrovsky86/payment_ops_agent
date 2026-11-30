@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { authorNameOf, policyActorOf, sourceOf, storedPolicyActor } from '../proposalAuthors'
-import { CaseRoute } from '../../cases/caseRoute'
-import { ProposalSource } from '../proposalSource'
-import { Role } from '../../auth/role'
+import { CaseRoute } from '../../../contract/cases/caseRoute'
+import { ProposalSource } from '../../../contract/gateway/proposalSource'
+import { Role } from '../../../contract/auth/role'
 
 import type { ProposalAuthor } from '../proposalAuthors'
 

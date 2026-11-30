@@ -1,4 +1,4 @@
-import { PaymentStatus } from './paymentStatus'
+import { PaymentStatus } from '../../contract/payments/paymentStatus'
 import { InvalidPaymentTransitionError, PaymentNotFoundError } from './paymentErrors'
 
 /**

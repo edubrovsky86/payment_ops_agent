@@ -1,6 +1,6 @@
 import type { CaseRecord } from '../../cases/caseRecord'
-import type { CaseSummary } from '../../api-contract/caseListApi'
-import type { PaymentId } from '../../types/entityIds'
+import type { CaseSummary } from '../../../contract/api/caseListApi'
+import type { PaymentId } from '../../../contract/ids/entityIds'
 
 const REFERENCE_PREFIX = 'PAY-'
 const REFERENCE_LENGTH = 8

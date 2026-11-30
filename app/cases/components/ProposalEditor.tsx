@@ -2,11 +2,11 @@
 
 import { useState, type FormEvent } from 'react'
 
-import { Confidence } from '../../../src/gateway/confidence'
-import { FixAction } from '../../../src/cases/fixAction'
-import { type CaseId } from '../../../src/types/entityIds'
-import { type CaseRoute } from '../../../src/cases/caseRoute'
-import { type ProposalView } from '../../../src/api-contract'
+import { Confidence } from '../../../contract/gateway/confidence'
+import { FixAction } from '../../../contract/cases/fixAction'
+import { type CaseId } from '../../../contract/ids/entityIds'
+import { type CaseRoute } from '../../../contract/cases/caseRoute'
+import { type ProposalView } from '../../../contract/api'
 import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'
 import { buildProposal } from '../buildProposal'
 import { confidenceSchema, editableActionSchema } from '../proposalFormSchemas'

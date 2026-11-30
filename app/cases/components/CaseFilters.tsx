@@ -1,9 +1,9 @@
 import Link from 'next/link'
 
-import { CaseRoute } from '../../../src/cases/caseRoute'
-import { CaseStatus } from '../../../src/cases/caseStatus'
-import { RailName } from '../../../src/rails/railName'
-import { type CaseListQuery } from '../../../src/api-contract'
+import { CaseRoute } from '../../../contract/cases/caseRoute'
+import { CaseStatus } from '../../../contract/cases/caseStatus'
+import { RailName } from '../../../contract/rails/railName'
+import { type CaseListQuery } from '../../../contract/api'
 import { CASE_STATUS_LABEL, ROUTE_LABEL } from '../../components/caseLabels'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 import styles from './CaseFilters.module.css'

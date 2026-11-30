@@ -5,7 +5,6 @@ import { submitProposalRequestSchema } from '../caseActionApi'
 import { caseDetailSchema } from '../caseDetailApi'
 import { caseListResponseSchema } from '../caseListApi'
 import { overviewResponseSchema } from '../overviewApi'
-import { createSystemClock } from '../../types/clock'
 import { CaseRoute } from '../../cases/caseRoute'
 import { CaseStatus } from '../../cases/caseStatus'
 import { Confidence } from '../../gateway/confidence'
@@ -155,14 +154,6 @@ describe('api schemas', () => {
     const overview = { suspense: [], caseCounts: { new: 1 }, complianceCaseCount: 0 }
 
     expect(overviewResponseSchema.safeParse(overview).success).toBe(false)
-  })
-})
-
-describe('createSystemClock', () => {
-  it('returns the current date', () => {
-    const before = Date.now()
-
-    expect(createSystemClock().now().getTime()).toBeGreaterThanOrEqual(before)
   })
 })
 

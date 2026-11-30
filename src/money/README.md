@@ -1,2 +1,0 @@
-# money
-Money as integer minor units. Every amount is a branded `MinorUnits` `bigint` paired with its `Currency` (`Money`), never a JS `number` and never without its currency. Each currency has its own scale, held in one place. Amounts cross JSON as canonical decimal strings and are parsed back to `bigint` by Zod. One function formats amounts for display, and one parses decimal text into minor units. Entry point: `index.ts`. Depends on: zod, errors.

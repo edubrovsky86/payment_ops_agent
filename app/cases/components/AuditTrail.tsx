@@ -1,4 +1,4 @@
-import type { CaseDetail } from '../../../src/api-contract'
+import type { CaseDetail } from '../../../contract/api'
 import { formatTimestamp } from '../../components/formatTime'
 import { Panel } from '../../components/Panel'
 

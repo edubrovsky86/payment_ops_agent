@@ -17,4 +17,4 @@ Rules enforced:
 - Agent proposals keep tokens in their stored parameters. Only `creditorName` and `creditorAccount` may carry tokens; `network` is checked against the `StablecoinNetwork` allow-list. A stored proposal whose tokens no longer resolve is invalidated and the case escalated (`peek` reports it without changing anything).
 - Identity is the display name, so mock-auth names must be unique.
 
-Integration tests: `tests/integration/gateway`. Depends on: auth, cases, db, errors, ledger, money, payments, pseudonym, rails, types.
+Integration tests: `tests/integration/gateway`. Depends on: cases, contract, db, errors, ledger, payments, pseudonym, rails.

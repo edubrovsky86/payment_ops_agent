@@ -1,8 +1,8 @@
 import { CaseRoute } from '../../cases/caseRoute'
-import { EvalCategory, EvalGatewayDecision, EvalScenario } from '../../api-contract/evalApi'
+import { EvalCategory, EvalGatewayDecision, EvalScenario } from '../evalApi'
 import { FixAction } from '../../cases/fixAction'
 
-import type { EvalCaseResult, EvalRun, EvalScores } from '../../api-contract/evalApi'
+import type { EvalCaseResult, EvalRun, EvalScores } from '../evalApi'
 
 /** Scores of a configuration that resolved 1 of 2 fixtures. */
 export function evalScoresFixture(overrides: Partial<EvalScores> = {}): EvalScores {

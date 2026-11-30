@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { evalRunSchema } from '../../../src/api-contract'
+import { evalRunSchema } from '../../../contract/api'
 import { ApiError } from '../../api-client/ApiError'
-import { evalRunFixture } from '../../../src/server/__tests__/evalRunFixture'
+import { evalRunFixture } from '../../../contract/api/__tests__/evalRunFixture'
 import { createApiClient } from '../../api-client/apiClient'
 
 import type { FetchLike } from '../../api-client/apiClient'

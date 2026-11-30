@@ -3,13 +3,13 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { ConflictError, ValidationError } from '../../../src/errors'
 import { buildTokenMap } from '../../../src/pseudonym'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
-import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
-import { AuditDecision } from '../../../src/cases/auditDecision'
-import { CaseStatus } from '../../../src/cases/caseStatus'
-import { LedgerReason } from '../../../src/ledger/ledgerReason'
-import { PaymentStatus } from '../../../src/payments/paymentStatus'
-import { ProposalStatus } from '../../../src/gateway/proposalStatus'
-import { Role } from '../../../src/auth/role'
+import { SepaReasonCode } from '../../../contract/rails/sepaReasonCode'
+import { AuditDecision } from '../../../contract/cases/auditDecision'
+import { CaseStatus } from '../../../contract/cases/caseStatus'
+import { LedgerReason } from '../../../contract/ledger/ledgerReason'
+import { PaymentStatus } from '../../../contract/payments/paymentStatus'
+import { ProposalStatus } from '../../../contract/gateway/proposalStatus'
+import { Role } from '../../../contract/auth/role'
 import {
   AGENT_AUTHOR,
   ANA,
@@ -32,7 +32,7 @@ import {
   transactionsOf,
 } from './gatewayHarness'
 
-import type { CaseId } from '../../../src/types/entityIds'
+import type { CaseId } from '../../../contract/ids/entityIds'
 import type { Harness } from './gatewayHarness'
 
 afterAll(() => databases.dropAll())

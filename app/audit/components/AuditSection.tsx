@@ -1,4 +1,4 @@
-import type { AuditQuery } from '../../../src/api-contract'
+import type { AuditQuery } from '../../../contract/api'
 import { getServerApiClient } from '../../api-client/serverApiClient'
 import { settleCall } from '../../api-client/settleCall'
 import { EmptyState } from '../../components/EmptyState'

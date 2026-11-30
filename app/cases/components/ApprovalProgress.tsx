@@ -1,4 +1,4 @@
-import type { ProposalView } from '../../../src/api-contract'
+import type { ProposalView } from '../../../contract/api'
 import { countApprovals } from '../reviewAvailability'
 import styles from './ApprovalProgress.module.css'
 

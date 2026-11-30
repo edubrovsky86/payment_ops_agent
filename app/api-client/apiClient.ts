@@ -28,9 +28,9 @@ import {
   type RunEvalsRequest,
   type SubmitProposalRequest,
   type TransactionsResponse,
-} from '../../src/api-contract'
-import { sessionSchema, type LoginRequest, type Session } from '../../src/auth/sessionApi'
-import { type CaseId } from '../../src/types/entityIds'
+} from '../../contract/api'
+import { sessionSchema, type LoginRequest, type Session } from '../../contract/auth/sessionApi'
+import { type CaseId } from '../../contract/ids/entityIds'
 import { ApiError, UNKNOWN_ERROR_CODE } from './ApiError'
 
 /** The `fetch` the client calls. Injected so tests can replace it. */

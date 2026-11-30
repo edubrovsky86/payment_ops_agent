@@ -9,4 +9,4 @@ Payment creation, the lifecycle, the rail event handler and recovery. Owns the `
 - **Resends:** `ResendPaymentRepository` stores a resent payment inside the gateway's transaction and satisfies the gateway's port without importing it.
 - **Storage seam:** `PaymentStore` abstracts storage, `PaymentRepository` is the SQL implementation (integration tests in `tests/integration/payments`), and unit tests use an in-memory mock store.
 
-Depends on: ledger, rails, db, money, types, errors, logger.
+Depends on: contract, db, errors, ledger, logger, rails, types.

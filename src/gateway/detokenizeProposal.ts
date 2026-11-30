@@ -1,6 +1,6 @@
 import { ValidationError } from '../errors/index'
-import { proposalSchema } from './proposal'
-import type { Proposal } from './proposal'
+import { proposalSchema } from '../../contract/gateway/proposal'
+import type { Proposal } from '../../contract/gateway/proposal'
 
 import { TokenKind } from '../pseudonym/tokenKind'
 import type { TokenMap } from '../pseudonym/tokenMap'

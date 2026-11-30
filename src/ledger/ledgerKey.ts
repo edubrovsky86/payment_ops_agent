@@ -1,4 +1,4 @@
-import type { PaymentId, ProposalId, TransactionId } from '../types/entityIds'
+import type { PaymentId, ProposalId, TransactionId } from '../../contract/ids/entityIds'
 
 /** Builds the idempotency keys of docs/domain.md, so every module derives them the same way. */
 export const LedgerKey = {

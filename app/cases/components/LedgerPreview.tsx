@@ -1,4 +1,4 @@
-import type { LedgerPreview as LedgerPreviewData } from '../../../src/api-contract'
+import type { LedgerPreview as LedgerPreviewData } from '../../../contract/api'
 import { MoneyText } from '../../components/MoneyText'
 import { Panel } from '../../components/Panel'
 import styles from './LedgerPreview.module.css'

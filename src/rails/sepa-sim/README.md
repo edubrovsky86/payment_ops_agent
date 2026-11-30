@@ -6,4 +6,4 @@ Deterministic SEPA simulator implementing `Rail` and `DeliversDue`. A Zod-valida
 - Delivery is at-least-once: an event whose listener throws stays queued and is retried, so listeners must be idempotent. One failing event never blocks later ones.
 - Scenario files live in `scenarios/sepa/`.
 
-Depends on: rails, types, errors.
+Depends on: contract, errors, types.

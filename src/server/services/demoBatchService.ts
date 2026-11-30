@@ -4,7 +4,7 @@ import { DEMO_PAYMENTS } from './demoBatchPayments'
 
 import type { OpenCaseBudget } from './openCaseBudget'
 import type { PaymentService } from '../../payments/paymentService'
-import type { LoadDemoBatchRequest, LoadDemoBatchResponse } from '../../api-contract/demoApi'
+import type { LoadDemoBatchRequest, LoadDemoBatchResponse } from '../../../contract/api/demoApi'
 
 /** Loads the demo batch for the "Load demo batch" button. */
 export interface DemoBatchLoader {

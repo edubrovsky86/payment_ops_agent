@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { toMinorUnits } from '../../../money/minorUnits'
+import { toMinorUnits } from '../../../../contract/money/minorUnits'
 import { fromRawAmount, toRawAmount } from '../rawAmount'
 
 describe('raw amounts', () => {

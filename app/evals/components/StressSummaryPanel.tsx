@@ -2,7 +2,7 @@ import { Panel } from '../../components/Panel'
 import { describeStress } from '../evalStress'
 import styles from './StressSummaryPanel.module.css'
 
-import type { EvalRun } from '../../../src/api-contract'
+import type { EvalRun } from '../../../contract/api'
 
 /** Props of `StressSummaryPanel`. */
 interface StressSummaryPanelProps {

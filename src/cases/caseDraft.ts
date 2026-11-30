@@ -1,10 +1,10 @@
 import { FAILURE_EVENT_TYPES } from '../payments/failureEventTypes'
-import { CaseRoute } from './caseRoute'
-import { CaseStatus } from './caseStatus'
+import { CaseRoute } from '../../contract/cases/caseRoute'
+import { CaseStatus } from '../../contract/cases/caseStatus'
 
-import type { CaseId } from '../types/entityIds'
-import type { AccountDetails, EvidenceBundle } from './evidenceBundle'
-import type { Payment, PaymentEvent } from '../payments/payment'
+import type { CaseId } from '../../contract/ids/entityIds'
+import type { AccountDetails, EvidenceBundle } from '../../contract/cases/evidenceBundle'
+import type { Payment, PaymentEvent } from '../../contract/payments/payment'
 
 /** What the payments tables know about a failed payment. */
 export interface CaseSource {

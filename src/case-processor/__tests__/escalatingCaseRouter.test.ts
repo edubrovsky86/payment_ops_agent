@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createLogger } from '../../logger'
-import { caseIdSchema } from '../../types/entityIds'
+import { caseIdSchema } from '../../../contract/ids/entityIds'
 import { EscalatingCaseRouter, NO_ROUTER_REASON } from '../escalatingCaseRouter'
 
 import type { ClaimedCase } from '../../cases/caseRouter'

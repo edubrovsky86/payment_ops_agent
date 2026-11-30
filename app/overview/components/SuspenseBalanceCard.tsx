@@ -1,4 +1,4 @@
-import type { OverviewResponse } from '../../../src/api-contract'
+import type { OverviewResponse } from '../../../contract/api'
 import { MoneyText } from '../../components/MoneyText'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 import styles from './SuspenseBalanceCard.module.css'

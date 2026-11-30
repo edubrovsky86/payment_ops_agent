@@ -1,4 +1,4 @@
-import type { ProposalId } from '../types/entityIds'
+import type { ProposalId } from '../../contract/ids/entityIds'
 import type { ApprovalOutcome, FixPreview, ProposalInvalidated, RejectionOutcome } from './proposalOutcomes'
 import type { UserActor } from './policy'
 

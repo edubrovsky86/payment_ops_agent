@@ -2,7 +2,7 @@ import { getServerApiClient } from '../../api-client/serverApiClient'
 import { settleCall } from '../../api-client/settleCall'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
-import type { CaseListQuery } from '../../../src/api-contract'
+import type { CaseListQuery } from '../../../contract/api'
 import { CaseTable } from './CaseTable'
 import styles from './CaseQueueSection.module.css'
 

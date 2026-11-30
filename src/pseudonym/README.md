@@ -15,4 +15,4 @@ Rules enforced:
 
 The detection is best effort (see docs/decisions.md for the accepted limits, for example transliterated names, obfuscated emails and abbreviated addresses).
 
-Depends on: cases (`EvidenceBundle`), rails (`Party`), errors.
+Depends on: contract, errors.

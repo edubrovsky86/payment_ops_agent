@@ -3,7 +3,7 @@ import { normalizeName, sortTokens } from './normalizeName'
 import { SAMPLE_SANCTIONS_LIST } from './sampleSanctionsList'
 import { SANCTIONS_MATCH_THRESHOLD } from './sanctionsMatchThreshold'
 import { MatchBasis, PartyRole } from './screeningResult'
-import type { Party } from '../rails/party'
+import type { Party } from '../../contract/rails/party'
 import type { SanctionsEntry } from './sanctionsEntry'
 import type { ScreeningClear, ScreeningMatch, ScreeningResult } from './screeningResult'
 

@@ -1,8 +1,8 @@
-import { assertNever } from '../../src/errors'
-import { CaseRoute } from '../../src/cases/caseRoute'
-import { Confidence } from '../../src/gateway/confidence'
-import { FixAction } from '../../src/cases/fixAction'
-import { type ProposalView } from '../../src/api-contract'
+import { assertNever } from '../../contract/errors/unreachableError'
+import { CaseRoute } from '../../contract/cases/caseRoute'
+import { Confidence } from '../../contract/gateway/confidence'
+import { FixAction } from '../../contract/cases/fixAction'
+import { type ProposalView } from '../../contract/api'
 
 import type { EditableAction } from './proposalFormSchemas'
 

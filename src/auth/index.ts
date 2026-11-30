@@ -3,5 +3,5 @@ export { SESSION_COOKIE_NAME, signSession, verifySession } from './sessionCookie
 export type { AuthConfig } from './authConfig'
 export { pageGuard, requireRole, requireSession, sessionMiddleware } from './authMiddleware'
 export { createSessionRouter } from './sessionRouter'
-export * from './role'
-export * from './sessionApi'
+export * from '../../contract/auth/role'
+export * from '../../contract/auth/sessionApi'

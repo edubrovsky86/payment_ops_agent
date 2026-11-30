@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { CaseRoute } from './caseRoute'
-import { accountIdSchema, caseIdSchema } from '../types/entityIds'
+import { accountIdSchema, caseIdSchema } from '../ids/entityIds'
 import { currencySchema } from '../money/currency'
 import { paymentEventSchema, paymentSchema } from '../payments/payment'
 import { reasonCodeSchema } from '../rails/reasonCodes'

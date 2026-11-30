@@ -11,4 +11,4 @@ Scoring rules:
 - The preference for false positives is deliberate: a name only similar to a listed one must go to compliance.
 - A fixture may be graded on the rules proposal even when the gateway later blocks it; the runner records the gateway verdict separately.
 
-Depends on: cases, gateway (proposal), types, money, rails, errors. Never imports the code under test.
+Depends on: agent, config, contract, db, errors, gateway (proposal), logger, pseudonym, rails, rules, testing, types. Never imports the code under test.

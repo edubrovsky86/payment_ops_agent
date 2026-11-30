@@ -1,5 +1,5 @@
-import { assertNever } from '../../src/errors'
-import type { CaseDetail } from '../../src/api-contract'
+import { assertNever } from '../../contract/errors/unreachableError'
+import type { CaseDetail } from '../../contract/api'
 
 /** Where a review decision (approve or reject) stands. */
 export type ReviewDecisionState =

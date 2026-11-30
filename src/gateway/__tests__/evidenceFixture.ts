@@ -1,10 +1,10 @@
-import { CaseRoute } from '../../cases/caseRoute'
-import { evidenceBundleSchema } from '../../cases/evidenceBundle'
-import { PaymentStatus } from '../../payments/paymentStatus'
-import { RailName } from '../../rails/railName'
-import { Currency } from '../../money/currency'
+import { CaseRoute } from '../../../contract/cases/caseRoute'
+import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'
+import { PaymentStatus } from '../../../contract/payments/paymentStatus'
+import { RailName } from '../../../contract/rails/railName'
+import { Currency } from '../../../contract/money/currency'
 
-import type { EvidenceBundle } from '../../cases/evidenceBundle'
+import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 
 export const CREDITOR_IBAN = 'FR1420041010050500013M02606'
 export const DEBTOR_IBAN = 'DE89370400440532013000'

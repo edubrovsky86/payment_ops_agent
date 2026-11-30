@@ -1,7 +1,7 @@
 import express from 'express'
 import { z } from 'zod'
 
-import { evalRunSchema, evalsResponseSchema, runEvalsRequestSchema } from '../../api-contract/evalApi'
+import { evalRunSchema, evalsResponseSchema, runEvalsRequestSchema } from '../../../contract/api/evalApi'
 import { parseInput } from './requestParsing'
 import { requireReviewer } from './routeRoles'
 

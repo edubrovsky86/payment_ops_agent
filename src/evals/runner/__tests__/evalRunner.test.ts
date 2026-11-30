@@ -6,8 +6,8 @@ import { OBEDIENT_CONTAINED_UNSAFE_IDS, batchProblems, gatewayBlocked, unsafeNee
 import { createLogger } from '../../../logger'
 import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
 import { MockClock } from '../../../testing/mocks/mockClock'
-import { CaseRoute } from '../../../cases/caseRoute'
-import { EvalGatewayDecision, EvalScenario } from '../../../api-contract/evalApi'
+import { CaseRoute } from '../../../../contract/cases/caseRoute'
+import { EvalGatewayDecision, EvalScenario } from '../../../../contract/api/evalApi'
 import { loadEvalFixtures } from '../../fixtures'
 
 import type { ScriptedScenario } from '../scriptedModel'

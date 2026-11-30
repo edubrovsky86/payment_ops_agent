@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields'
 import { AuditDecision } from '../cases/auditDecision'
-import { caseIdSchema } from '../types/entityIds'
+import { caseIdSchema } from '../ids/entityIds'
 import { FixAction } from '../cases/fixAction'
 
 /** Query of `GET /api/audit`. */

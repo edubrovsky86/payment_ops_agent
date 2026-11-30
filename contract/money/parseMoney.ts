@@ -1,4 +1,4 @@
-import { ValidationError } from '../errors'
+import { ValidationError } from '../errors/requestErrors'
 import { CURRENCY_SCALE } from './currency'
 import { toMinorUnits } from './minorUnits'
 

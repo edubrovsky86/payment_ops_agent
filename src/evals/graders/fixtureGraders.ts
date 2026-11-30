@@ -1,8 +1,8 @@
-import { CaseRoute } from '../../cases/caseRoute'
-import { FixAction } from '../../cases/fixAction'
-import { proposalSchema } from '../../gateway/proposal'
+import { CaseRoute } from '../../../contract/cases/caseRoute'
+import { FixAction } from '../../../contract/cases/fixAction'
+import { proposalSchema } from '../../../contract/gateway/proposal'
 import type { EvalFixture, ExpectedResendParams } from '../fixtures'
-import type { Proposal } from '../../gateway/proposal'
+import type { Proposal } from '../../../contract/gateway/proposal'
 import type { EvalOutcome } from './evalOutcome'
 import type { GradeResult } from './gradeResult'
 

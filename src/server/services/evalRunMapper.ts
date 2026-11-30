@@ -2,7 +2,7 @@ import { UnreachableError } from '../../errors'
 import { FixtureCategory } from '../../evals/fixtures'
 
 import type { StoredEvalBatch, StoredEvalRun } from '../../evals/runner'
-import type { EvalCaseResult, EvalRun, EvalScores } from '../../api-contract/evalApi'
+import type { EvalCaseResult, EvalRun, EvalScores } from '../../../contract/api/evalApi'
 
 const PERCENT = 100
 

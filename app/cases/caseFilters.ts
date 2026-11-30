@@ -1,4 +1,4 @@
-import { caseListQuerySchema, type CaseListQuery } from '../../src/api-contract'
+import { caseListQuerySchema, type CaseListQuery } from '../../contract/api'
 import { parseSearchFilters, type SearchParams } from '../components/searchFilters'
 
 export type { SearchParams }

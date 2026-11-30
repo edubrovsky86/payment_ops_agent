@@ -1,4 +1,4 @@
-import { caseDetailSchema, type CaseDetail } from '../../../src/api-contract'
+import { caseDetailSchema, type CaseDetail } from '../../../contract/api'
 
 const CREATED_AT = '2026-03-02T10:00:00.000Z'
 

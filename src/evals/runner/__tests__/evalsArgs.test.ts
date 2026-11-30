@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ValidationError } from '../../../errors'
-import { EvalScenario } from '../../../api-contract/evalApi'
+import { EvalScenario } from '../../../../contract/api/evalApi'
 import { parseEvalsArgs } from '../evalsArgs'
 
 describe('parseEvalsArgs', () => {

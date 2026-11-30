@@ -135,9 +135,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 |---|---|
 | `src/config/` | `env.ts`, the only reader of `process.env` (validated with Zod) |
 | `src/errors/` | Domain error classes |
-| `src/types/` | Branded entity ids and the `Clock`, used by almost every module |
-| `src/money/` | Currencies, `MinorUnits` and `Money` |
-| `src/api-contract/` | Zod schemas of the `/api` bodies, shared by the routes and the UI |
+| `src/types/` | The injected `Clock`, used by almost every module |
 | `src/logger/` | Structured logger setup |
 | `src/db/` | Connection pool, Kysely client, migrations, transaction helper |
 | `src/ledger/` | Double-entry accounts, postings, balances, reversals |
@@ -156,6 +154,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 | `src/evals/` | Eval fixtures, graders, runner |
 | `src/*/README.md` | Where a module has non-obvious concepts, rules or limits: what it is for, entry points, dependencies |
 | `src/**/__tests__/` | Unit tests, next to the code they test |
+| `contract/` | Shared by `src/` and `app/`, imports neither: `/api` schemas, money, ids, shared enums and schemas |
 | `app/` | Next.js pages and components, one folder per screen plus shared components and styles |
 | `app/api-client/` | Typed API client for the browser and Server Components |
 | `scripts/` | Repo tooling, such as the module import cycle check run by lint |

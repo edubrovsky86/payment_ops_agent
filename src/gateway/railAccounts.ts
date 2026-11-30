@@ -1,8 +1,8 @@
 import { RAIL_ACCOUNT_SUFFIX } from '../payments'
 
 import type { LedgerReader } from '../ledger/ledgerReader'
-import type { AccountId } from '../types/entityIds'
-import type { RailName } from '../rails/railName'
+import type { AccountId } from '../../contract/ids/entityIds'
+import type { RailName } from '../../contract/rails/railName'
 
 /** The system accounts a fix moves money between, for one rail. */
 export interface RailAccounts {

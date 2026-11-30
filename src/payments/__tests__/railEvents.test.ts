@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { SepaReasonCode } from '../../rails/sepaReasonCode'
-import { PaymentEventType } from '../payment'
-import { paymentIdSchema, railEventIdSchema } from '../../types/entityIds'
+import { SepaReasonCode } from '../../../contract/rails/sepaReasonCode'
+import { PaymentEventType } from '../../../contract/payments/payment'
+import { paymentIdSchema, railEventIdSchema } from '../../../contract/ids/entityIds'
 import { PaymentTrigger } from '../paymentLifecycle'
 import { PostingStep } from '../paymentPostings'
 import { opensCase, railEventEffect } from '../railEvents'

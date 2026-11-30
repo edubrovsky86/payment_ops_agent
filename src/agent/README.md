@@ -9,4 +9,4 @@ Concepts and entry points:
 
 Rules enforced: personal data reaches the model only as tokens (`pseudonym`); a proposal that writes a raw identifier or an unknown token is turned into an escalation; a resend may change only the detail its failure reason code names (`proposalTokenCheck.ts`). Customer replies are an injection surface, so besides the length cap and quoting there are only read-only tools, the token check, gateway policy and human approval of every fix.
 
-Mocks for tests are in `testing/mocks/`. The real API is only called in evals. Depends on: pseudonym, screening, rails, cases, gateway (`Proposal`, `ProposalSubmitter`), payments, types, errors, logger, db.
+Mocks for tests are in `testing/mocks/`. The real API is only called in evals. Depends on: contract, db, errors, gateway (`Proposal`, `ProposalSubmitter`), logger, pseudonym, rails, screening.

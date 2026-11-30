@@ -2,13 +2,13 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError, ValidationError } from '../../../src/errors'
 import { buildTokenMap } from '../../../src/pseudonym'
-import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
-import { AuditDecision } from '../../../src/cases/auditDecision'
-import { CaseStatus } from '../../../src/cases/caseStatus'
-import { accountIdSchema } from '../../../src/types/entityIds'
-import { LedgerReason } from '../../../src/ledger/ledgerReason'
-import { ProposalStatus } from '../../../src/gateway/proposalStatus'
-import { Role } from '../../../src/auth/role'
+import { SepaReasonCode } from '../../../contract/rails/sepaReasonCode'
+import { AuditDecision } from '../../../contract/cases/auditDecision'
+import { CaseStatus } from '../../../contract/cases/caseStatus'
+import { accountIdSchema } from '../../../contract/ids/entityIds'
+import { LedgerReason } from '../../../contract/ledger/ledgerReason'
+import { ProposalStatus } from '../../../contract/gateway/proposalStatus'
+import { Role } from '../../../contract/auth/role'
 import {
   AGENT_AUTHOR,
   ANA,
@@ -28,7 +28,7 @@ import {
 } from './gatewayHarness'
 
 import type { Harness } from './gatewayHarness'
-import type { CaseId } from '../../../src/types/entityIds'
+import type { CaseId } from '../../../contract/ids/entityIds'
 
 afterAll(() => databases.dropAll())
 

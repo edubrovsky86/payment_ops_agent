@@ -6,7 +6,7 @@ import { MockChainReader } from '../../../testing/mocks/mockChainReader'
 import { fixtureEvidence } from '../../__tests__/agentTestSupport'
 import { AgentToolbox, MAX_TOOL_RESULT_CHARS } from '../agentToolbox'
 import { createCaseTools } from '../caseTools'
-import type { EvidenceBundle } from '../../../cases/evidenceBundle'
+import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle'
 import type { ChainReader } from '../chainReader'
 import type { LlmToolUse } from '../../llmClient'
 

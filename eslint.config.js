@@ -32,7 +32,7 @@ export default defineConfig([
 
   // Project rules. Each one backs one of the project coding rules.
   {
-    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}', 'db/**/*.ts', 'scripts/**/*.ts'],
+    files: ['src/**/*.{ts,tsx}', 'contract/**/*.ts', 'app/**/*.{ts,tsx}', 'db/**/*.ts', 'scripts/**/*.ts'],
     plugins: { tsdoc },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
@@ -76,7 +76,7 @@ export default defineConfig([
 
   // Explicit return types for plain TypeScript modules and scripts. React components are left to inference.
   {
-    files: ['src/**/*.ts', 'db/**/*.ts', 'scripts/**/*.ts'],
+    files: ['src/**/*.ts', 'contract/**/*.ts', 'db/**/*.ts', 'scripts/**/*.ts'],
     rules: {
       '@typescript-eslint/explicit-function-return-type': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',
@@ -87,6 +87,43 @@ export default defineConfig([
   {
     files: ['src/config/env.ts'],
     rules: { 'no-restricted-properties': 'off' },
+  },
+
+  // The shared contract imports nothing from src/ or app/, so both sides can use it.
+  {
+    files: ['contract/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)(src|app)(/|$)',
+              message: 'contract/ must not import from src/ or app/. It holds only what both sides share.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // The UI imports only contract/. Its server-side API client may read the config.
+  {
+    files: ['app/**/*.{ts,tsx}'],
+    ignores: ['app/api-client/serverApiClient.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)src(/|$)',
+              message: 'app/ imports only from contract/. Move what the UI needs there.',
+            },
+          ],
+        },
+      ],
+    },
   },
 
   // Tests: mocks and fixtures are loosely typed.

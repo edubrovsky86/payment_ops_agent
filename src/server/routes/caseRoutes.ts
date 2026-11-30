@@ -6,9 +6,9 @@ import {
   customerReplyRequestSchema,
   rejectRequestSchema,
   submitProposalRequestSchema,
-} from '../../api-contract/caseActionApi'
-import { caseDetailSchema } from '../../api-contract/caseDetailApi'
-import { caseListQuerySchema, caseListResponseSchema } from '../../api-contract/caseListApi'
+} from '../../../contract/api/caseActionApi'
+import { caseDetailSchema } from '../../../contract/api/caseDetailApi'
+import { caseListQuerySchema, caseListResponseSchema } from '../../../contract/api/caseListApi'
 import { caseIdOf, parseInput, sessionOf } from './requestParsing'
 
 import { requireReviewer } from './routeRoles'

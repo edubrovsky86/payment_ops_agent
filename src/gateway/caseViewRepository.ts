@@ -1,16 +1,16 @@
 import { z } from 'zod'
 
-import { ApprovalDecision } from './approvalDecision'
-import { AuditDecision } from '../cases/auditDecision'
-import { caseIdSchema, proposalIdSchema } from '../types/entityIds'
-import { FixAction } from '../cases/fixAction'
-import { proposalSchema } from './proposal'
-import { ProposalSource } from './proposalSource'
-import { ProposalStatus } from './proposalStatus'
+import { ApprovalDecision } from '../../contract/gateway/approvalDecision'
+import { AuditDecision } from '../../contract/cases/auditDecision'
+import { caseIdSchema, proposalIdSchema } from '../../contract/ids/entityIds'
+import { FixAction } from '../../contract/cases/fixAction'
+import { proposalSchema } from '../../contract/gateway/proposal'
+import { ProposalSource } from '../../contract/gateway/proposalSource'
+import { ProposalStatus } from '../../contract/gateway/proposalStatus'
 
 import type { Database } from '../db/index'
-import type { CaseRoute } from '../cases/caseRoute'
-import type { CaseId } from '../types/entityIds'
+import type { CaseRoute } from '../../contract/cases/caseRoute'
+import type { CaseId } from '../../contract/ids/entityIds'
 import type { AuditSnapshot, ProposalSnapshot } from './caseViewSnapshots'
 
 /** The most audit rows one list returns, newest first. */

@@ -1,4 +1,4 @@
-import { Role } from '../../src/auth/role'
+import { Role } from '../../contract/auth/role'
 
 /** One entry of the top navigation. */
 export interface NavLink {

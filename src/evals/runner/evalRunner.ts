@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
 import { PROMPT_VERSION } from '../../agent'
-import { EvalConfig } from '../../api-contract/evalApi'
+import { EvalConfig } from '../../../contract/api/evalApi'
 import { gradeFixture, scoreRun } from '../graders'
 import { FixturePipeline } from './fixturePipeline'
 
-import type { EvalScenario } from '../../api-contract/evalApi'
+import type { EvalScenario } from '../../../contract/api/evalApi'
 import type { Clock } from '../../types/clock'
 import type { EvalFixture } from '../fixtures'
 import type { AgentProvider } from './agentProvider'

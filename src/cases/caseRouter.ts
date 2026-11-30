@@ -1,4 +1,4 @@
-import type { CaseId, ProposalId } from '../types/entityIds'
+import type { CaseId, ProposalId } from '../../contract/ids/entityIds'
 
 /** Routes one claimed case: screening, rules, then the agent, then the gateway dry run. */
 export interface CaseRouter {

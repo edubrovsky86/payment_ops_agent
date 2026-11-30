@@ -1,6 +1,6 @@
-import { EvalGatewayDecision } from '../../src/api-contract'
+import { EvalGatewayDecision } from '../../contract/api'
 
-import type { EvalRun } from '../../src/api-contract'
+import type { EvalRun } from '../../contract/api'
 
 /** The two numbers the stress test is about, as text, and the fixtures behind the second. */
 export interface StressSummary {

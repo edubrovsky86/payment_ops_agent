@@ -1,4 +1,4 @@
-import { assertNever } from '../../../src/errors'
+import { assertNever } from '../../../contract/errors/unreachableError'
 import type { SuspenseSummary } from '../overviewSummary'
 import styles from './SuspenseIndicator.module.css'
 

@@ -1,6 +1,6 @@
 import type { z } from 'zod'
 
-import type { EvalConfig, EvalScenario } from '../../api-contract/evalApi'
+import type { EvalConfig, EvalScenario } from '../../../contract/api/evalApi'
 import type { FixtureCategory } from '../fixtures'
 import type { byCategorySchema, StoredGrades, StoredOutcome } from './storedEvalSchemas'
 

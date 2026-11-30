@@ -1,5 +1,5 @@
-import { CaseRoute } from '../../cases/caseRoute'
-import { Role } from '../../auth/role'
+import { CaseRoute } from '../../../contract/cases/caseRoute'
+import { Role } from '../../../contract/auth/role'
 
 /** Whether a reader with this role may see cases on this route. `ops` never sees compliance cases. */
 export function canSeeRoute(role: Role, route: CaseRoute): boolean {

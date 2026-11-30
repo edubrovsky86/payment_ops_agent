@@ -6,4 +6,4 @@ The double-entry ledger: contracts and the Postgres implementation. Balances are
 - **Database enforcement:** the same rules are enforced by migrations (balanced single-currency transactions checked at commit, append-only triggers, unique idempotency key and unique `reverses_id`).
 - **Mock:** `testing/mocks/mockLedger.ts`. Both implementations pass `describeLedgerContract` (integration test in `tests/integration/ledger`).
 
-Depends on: db, errors, money, types.
+Depends on: contract, db, errors.

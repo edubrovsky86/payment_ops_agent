@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { createApp } from '../../createApp'
 import { CASE_ID, mockAppServices, sessionCookie } from '../../__tests__/mockAppServices'
-import { accountIdSchema, transactionIdSchema } from '../../../types/entityIds'
-import { toMinorUnits } from '../../../money/minorUnits'
+import { accountIdSchema, transactionIdSchema } from '../../../../contract/ids/entityIds'
+import { toMinorUnits } from '../../../../contract/money/minorUnits'
 
 import type { RequestHandler } from 'express'
 import { vi } from 'vitest'

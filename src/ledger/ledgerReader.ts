@@ -1,5 +1,5 @@
-import type { AccountId, TransactionId } from '../types/entityIds'
-import type { Money } from '../money/money'
+import type { AccountId, TransactionId } from '../../contract/ids/entityIds'
+import type { Money } from '../../contract/money/money'
 import type { LedgerAccount, LedgerTransaction, ListTransactionsOptions } from './ledgerTypes'
 
 /** Reads accounts, balances and transactions. Balances are always the `SUM` of entries. */

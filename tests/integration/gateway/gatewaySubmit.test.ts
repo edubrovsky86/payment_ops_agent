@@ -3,10 +3,10 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { buildTokenMap } from '../../../src/pseudonym'
 import { ConflictError } from '../../../src/errors'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
-import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
-import { AuditDecision } from '../../../src/cases/auditDecision'
-import { CaseStatus } from '../../../src/cases/caseStatus'
-import { ProposalStatus } from '../../../src/gateway/proposalStatus'
+import { SepaReasonCode } from '../../../contract/rails/sepaReasonCode'
+import { AuditDecision } from '../../../contract/cases/auditDecision'
+import { CaseStatus } from '../../../contract/cases/caseStatus'
+import { ProposalStatus } from '../../../contract/gateway/proposalStatus'
 import {
   AGENT_AUTHOR,
   ANA,
@@ -23,7 +23,7 @@ import {
   proposal,
 } from './gatewayHarness'
 
-import type { ProposalId } from '../../../src/types/entityIds'
+import type { ProposalId } from '../../../contract/ids/entityIds'
 import type { Harness } from './gatewayHarness'
 
 afterAll(() => databases.dropAll())

@@ -1,10 +1,10 @@
 import { UnauthorizedError, ValidationError } from '../../errors'
-import { caseIdSchema } from '../../types/entityIds'
+import { caseIdSchema } from '../../../contract/ids/entityIds'
 
 import type { Request } from 'express'
 import type { z } from 'zod'
-import type { CaseId } from '../../types/entityIds'
-import type { Session } from '../../auth/sessionApi'
+import type { CaseId } from '../../../contract/ids/entityIds'
+import type { Session } from '../../../contract/auth/sessionApi'
 
 /**
  * Parses untrusted input (a body or a query) with its schema.

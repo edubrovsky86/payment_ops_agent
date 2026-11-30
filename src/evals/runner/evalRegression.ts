@@ -1,4 +1,4 @@
-import { EvalConfig, EvalScenario } from '../../api-contract/evalApi'
+import { EvalConfig, EvalScenario } from '../../../contract/api/evalApi'
 
 import type { ConfigRun } from './evalRunResult'
 

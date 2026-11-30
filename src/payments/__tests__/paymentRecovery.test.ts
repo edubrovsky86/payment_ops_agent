@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { createLogger } from '../../logger'
 import { RefusalReason } from '../../rails/rail'
-import { railEventIdSchema } from '../../types/entityIds'
+import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { PaymentPoster } from '../paymentPoster'
 import { RailEventHandler } from '../railEventHandler'
-import { SepaReasonCode } from '../../rails/sepaReasonCode'
-import { PaymentStatus } from '../paymentStatus'
+import { SepaReasonCode } from '../../../contract/rails/sepaReasonCode'
+import { PaymentStatus } from '../../../contract/payments/paymentStatus'
 import type { RailEvent } from '../../rails/railEvent'
 import {
   RECOVERY_BATCH_SIZE,

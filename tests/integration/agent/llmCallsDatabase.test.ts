@@ -6,12 +6,12 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { LlmCallRepository } from '../../../src/agent/llmCallRepository'
 import { LlmCallOutcome } from '../../../src/agent/llmCallLog'
 import { LlmStopReason } from '../../../src/agent/llmClient'
-import { caseIdSchema } from '../../../src/types/entityIds'
+import { caseIdSchema } from '../../../contract/ids/entityIds'
 import { TestDatabases } from '../ledger/testDatabase'
 
 import type { Database } from '../../../src/db'
 import type { LlmCallEntry } from '../../../src/agent/llmCallLog'
-import type { CaseId } from '../../../src/types/entityIds'
+import type { CaseId } from '../../../contract/ids/entityIds'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const AMOUNT = 10_000n

@@ -1,4 +1,4 @@
-import type { EvalCaseResult, EvalCategory, EvalGatewayDecision, EvalRun } from '../../src/api-contract'
+import type { EvalCaseResult, EvalCategory, EvalGatewayDecision, EvalRun } from '../../contract/api'
 
 /** A fixture one configuration did not resolve correctly. */
 export interface EvalFailure {

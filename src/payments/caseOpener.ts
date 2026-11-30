@@ -1,4 +1,4 @@
-import type { CaseId, PaymentId } from '../types/entityIds'
+import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
 
 /** Opens a case for a failed payment. Short and idempotent: it never calls the agent. */
 export interface CaseOpener {

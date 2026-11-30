@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { LedgerReason } from '../../ledger/ledgerReason'
-import { accountIdSchema, paymentIdSchema } from '../../types/entityIds'
-import { Currency } from '../../money/currency'
-import { toMinorUnits } from '../../money/minorUnits'
+import { LedgerReason } from '../../../contract/ledger/ledgerReason'
+import { accountIdSchema, paymentIdSchema } from '../../../contract/ids/entityIds'
+import { Currency } from '../../../contract/money/currency'
+import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { AccountRole } from '../accountRole'
 import { POSTING_PLANS, PostingStep, transferEntries } from '../paymentPostings'
 

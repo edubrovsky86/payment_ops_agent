@@ -1,5 +1,5 @@
-import type { CaseStatus } from './caseStatus'
-import type { CaseId } from '../types/entityIds'
+import type { CaseStatus } from '../../contract/cases/caseStatus'
+import type { CaseId } from '../../contract/ids/entityIds'
 
 /** Who claims a case and for how long. */
 export interface CaseClaim {

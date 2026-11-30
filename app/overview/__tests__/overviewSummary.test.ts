@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { overviewResponseSchema } from '../../../src/api-contract'
-import { Role } from '../../../src/auth/role'
-import { type CaseStatus } from '../../../src/cases/caseStatus'
+import { overviewResponseSchema } from '../../../contract/api'
+import { Role } from '../../../contract/auth/role'
+import { type CaseStatus } from '../../../contract/cases/caseStatus'
 import { hiddenComplianceCases, summarizeSuspense } from '../overviewSummary'
 
 function overviewOf(options: {

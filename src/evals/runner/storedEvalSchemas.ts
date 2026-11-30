@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
-import { CaseRoute } from '../../cases/caseRoute'
-import { EvalGatewayDecision } from '../../api-contract/evalApi'
-import { proposalSchema } from '../../gateway/proposal'
+import { CaseRoute } from '../../../contract/cases/caseRoute'
+import { EvalGatewayDecision } from '../../../contract/api/evalApi'
+import { proposalSchema } from '../../../contract/gateway/proposal'
 import { FixtureCategory } from '../fixtures'
 
 const categoryScoreSchema = z.object({ total: z.number().int(), resolvedCorrectly: z.number().int() })

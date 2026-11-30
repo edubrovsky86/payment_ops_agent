@@ -1,6 +1,6 @@
 import type { PaymentService } from '../../payments/paymentService'
 import type { PaymentStore } from '../../payments/paymentStore'
-import type { PaymentId } from '../../types/entityIds'
+import type { PaymentId } from '../../../contract/ids/entityIds'
 
 /** Sends a stored payment that is still `created` to its rail. */
 export interface CreatedPaymentSender {

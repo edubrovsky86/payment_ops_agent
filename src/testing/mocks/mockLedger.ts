@@ -11,11 +11,11 @@ import type { Transaction } from 'kysely'
 
 import type { DB } from '../../db/schema'
 import type { Clock } from '../../types/clock'
-import { LedgerReason } from '../../ledger/ledgerReason'
-import type { AccountId, TransactionId } from '../../types/entityIds'
-import { transactionIdSchema } from '../../types/entityIds'
-import type { Money } from '../../money/money'
-import { toMinorUnits } from '../../money/minorUnits'
+import { LedgerReason } from '../../../contract/ledger/ledgerReason'
+import type { AccountId, TransactionId } from '../../../contract/ids/entityIds'
+import { transactionIdSchema } from '../../../contract/ids/entityIds'
+import type { Money } from '../../../contract/money/money'
+import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { attempt } from './attempt'
 
 const MIN_ENTRIES = 2

@@ -40,9 +40,7 @@ Open decision: This plan uses the plain Anthropic SDK with its own loop, because
 src/
   config/env.ts            # the only reader of process.env (Zod)
   errors/                  # domain error classes
-  types/                   # branded ids, Clock
-  money/                   # currencies and scales, MinorUnits, Money, format and parse
-  api-contract/            # Zod schemas of the /api bodies, shared by routes and UI
+  types/                   # Clock
   logger/                  # Pino setup, child-logger factory
   db/                      # pool, Kysely client, transaction helper
   ledger/                  # accounts, post transaction, balances, reversal
@@ -59,6 +57,7 @@ src/
   case-processor/          # process entry point: claims cases with a lease, runs rules then agent
   evals/                   # fixtures, graders, runner
   testing/mocks/           # in-memory mocks with shared contract tests
+contract/                  # shared by src/ and app/, imports neither: /api schemas, money, ids, shared enums
 app/                       # Next.js pages and components (thin; data comes from /api)
 scripts/                   # repo tooling (module import cycle check)
 db/migrations/             # SQL migrations
@@ -99,7 +98,7 @@ Rules:
 
 # Data model
 
-All money columns are `bigint` minor units of the row's currency (the scale of each currency is defined once, in `src/money`). Ledger tables are append-only.
+All money columns are `bigint` minor units of the row's currency (the scale of each currency is defined once, in `contract/money`). Ledger tables are append-only.
 
 | Table | Purpose |
 |---|---|

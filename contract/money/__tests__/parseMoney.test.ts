@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ValidationError } from '../../errors'
+import { ValidationError } from '../../errors/requestErrors'
 import { Currency } from '../currency'
 import { formatMoney } from '../formatMoney'
 import { parseMoney } from '../parseMoney'

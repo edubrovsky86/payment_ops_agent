@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import type { AuditRow } from '../../../src/api-contract'
+import type { AuditRow } from '../../../contract/api'
 import styles from '../../components/DataTable.module.css'
 import { formatTimestamp } from '../../components/formatTime'
 import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'

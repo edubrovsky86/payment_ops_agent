@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { evidenceFixture } from './evidenceFixture'
 import { buildResendRequest } from '../resendPaymentCreator'
-import { proposalSchema } from '../proposal'
-import { proposalIdSchema } from '../../types/entityIds'
+import { proposalSchema } from '../../../contract/gateway/proposal'
+import { proposalIdSchema } from '../../../contract/ids/entityIds'
 
 function resend(params: Record<string, string>) {
   const proposal = proposalSchema.parse({

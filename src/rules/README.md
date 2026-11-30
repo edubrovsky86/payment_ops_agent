@@ -6,4 +6,4 @@ The deterministic rules engine: pure functions over an `EvidenceBundle`, followi
 - The failure reason is the evidence's failure code, falling back to the latest failed, rejected or returned event with a code.
 - `evidenceRefs` point at the failing event or payment and, for a duplicate, the earlier payment.
 
-Entry points: `evaluateRules`, `decideRoute`. Depends on: cases, gateway, payments, screening, rails, errors.
+Entry points: `evaluateRules`, `decideRoute`. Depends on: contract, errors, payments, screening.

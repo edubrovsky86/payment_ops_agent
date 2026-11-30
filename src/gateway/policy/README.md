@@ -6,4 +6,4 @@ Pure gateway policy core, no I/O. The caller passes a proposal with real values 
 
 Limits (`MAX_RETURN_AMOUNT`, `MAX_RESEND_AMOUNT`, `DUAL_APPROVAL_AMOUNT`) are in major units of the payment currency with their reasons next to the values, compared as bigint minor units; a limit is inclusive. Two approvals apply to `return_to_sender` and `resend_corrected` at or above the dual amount, and to a resend to a new beneficiary (no settled prior payment from the same debtor account, in the same currency, to the resulting account and network). `request_info` has no amount limit and needs one approval.
 
-Depends on: auth (`Role`), cases, money, payments, errors.
+Depends on: contract, errors.

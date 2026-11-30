@@ -2,13 +2,13 @@ import { sql } from 'kysely'
 import { z } from 'zod'
 
 import { nextStatus, PaymentTrigger } from '../payments'
-import { PaymentEventType } from '../payments/payment'
-import { PaymentStatus } from '../payments/paymentStatus'
+import { PaymentEventType } from '../../contract/payments/payment'
+import { PaymentStatus } from '../../contract/payments/paymentStatus'
 import { NotFoundError } from '../errors'
-import { RailName } from '../rails/railName'
+import { RailName } from '../../contract/rails/railName'
 
 import type { Database } from '../db'
-import type { PaymentId } from '../types/entityIds'
+import type { PaymentId } from '../../contract/ids/entityIds'
 
 const paymentStatusSchema = z.enum(PaymentStatus)
 const railNameSchema = z.enum(RailName)

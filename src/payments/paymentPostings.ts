@@ -1,11 +1,11 @@
 import { LedgerKey } from '../ledger/ledgerKey'
-import { LedgerReason } from '../ledger/ledgerReason'
-import { toMinorUnits } from '../money/minorUnits'
+import { LedgerReason } from '../../contract/ledger/ledgerReason'
+import { toMinorUnits } from '../../contract/money/minorUnits'
 import { AccountRole } from './accountRole'
 
 import type { LedgerEntry } from '../ledger/ledgerTypes'
-import type { AccountId, PaymentId } from '../types/entityIds'
-import type { Money } from '../money/money'
+import type { AccountId, PaymentId } from '../../contract/ids/entityIds'
+import type { Money } from '../../contract/money/money'
 
 /** The postings of a payment's lifecycle (docs/domain.md, Postings). */
 export const PostingStep = {

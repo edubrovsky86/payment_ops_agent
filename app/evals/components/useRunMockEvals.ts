@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react'
 
 import { describeError } from '../../api-client/ApiError'
 import { useApiClient } from '../../api-client/useApiClient'
-import { EvalScenario } from '../../../src/api-contract'
+import { EvalScenario } from '../../../contract/api'
 
 /** What the run button shows. */
 interface RunMockEvalsState {

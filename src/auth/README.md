@@ -8,4 +8,4 @@ The session is `{ role, displayName }` in an httpOnly, SameSite=Lax cookie, sign
 - **Contract.** `role.ts` and `sessionApi.ts` define the roles and the session and login schemas, which `app/` also uses.
 - **Deny by default.** Besides `/api/health`, the session routes and the `/login` page, everything needs a session.
 
-Depends on: express, zod, errors. Configuration comes in as `AuthConfig` (no `process.env`).
+Depends on: express, zod, contract, errors. Configuration comes in as `AuthConfig` (no `process.env`).

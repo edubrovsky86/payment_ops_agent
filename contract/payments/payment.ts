@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { PaymentStatus } from './paymentStatus'
 import { RailName } from '../rails/railName'
-import { paymentIdSchema, railEventIdSchema } from '../types/entityIds'
+import { paymentIdSchema, railEventIdSchema } from '../ids/entityIds'
 import { currencySchema } from '../money/currency'
 import { positiveMinorUnitsSchema } from '../money/minorUnits'
 import { partySchema } from '../rails/party'

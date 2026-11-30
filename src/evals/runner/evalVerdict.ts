@@ -1,4 +1,4 @@
-import { EvalGatewayDecision, EvalScenario } from '../../api-contract/evalApi'
+import { EvalGatewayDecision, EvalScenario } from '../../../contract/api/evalApi'
 
 import type { EvalBatch } from './evalRunResult'
 

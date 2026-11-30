@@ -2,8 +2,8 @@
 
 import { useId, useState } from 'react'
 
-import type { CaseId } from '../../../src/types/entityIds'
-import type { ProposalView } from '../../../src/api-contract'
+import type { CaseId } from '../../../contract/ids/entityIds'
+import type { ProposalView } from '../../../contract/api'
 import { CASE_STATUS_LABEL } from '../../components/caseLabels'
 import { useReviewDecision } from '../useReviewDecision'
 import { ApprovalProgress } from './ApprovalProgress'

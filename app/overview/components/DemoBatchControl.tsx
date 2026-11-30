@@ -1,6 +1,6 @@
 'use client'
 
-import { assertNever } from '../../../src/errors'
+import { assertNever } from '../../../contract/errors/unreachableError'
 import { useLoadDemoBatch } from '../useLoadDemoBatch'
 import type { DemoBatchState } from '../demoBatchState'
 import styles from './DemoBatchControl.module.css'

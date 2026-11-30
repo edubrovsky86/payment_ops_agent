@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../createApp'
 import { CASE_ID, caseDetail, mockAppServices, sessionCookie } from '../../__tests__/mockAppServices'
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../errors'
-import { Role } from '../../../auth/role'
+import { Role } from '../../../../contract/auth/role'
 
 import type { RequestHandler } from 'express'
 

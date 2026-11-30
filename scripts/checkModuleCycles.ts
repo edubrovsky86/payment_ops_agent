@@ -5,16 +5,18 @@ import { findImportSpecifiers, findModuleCycles } from './moduleCycles'
 import type { ModuleGraph } from './moduleCycles'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const SOURCE_DIRS = ['src', 'app']
+const SOURCE_DIRS = ['src', 'contract', 'app']
 const SKIPPED_DIRS = new Set(['node_modules', '.next', '__tests__'])
 const SOURCE_FILE = /\.tsx?$/
 const APP_MODULE = 'app'
+const CONTRACT_MODULE = 'contract'
 const SRC_MODULE_PREFIX = `src${path.sep}`
 
-/** A module is a top-level directory of `src/`, or `app` as a whole. */
+/** A module is a top-level directory of `src/`, or `app` or `contract` as a whole. */
 function moduleOf(file: string): string {
   const relative = path.relative(ROOT, file)
-  return relative.startsWith(SRC_MODULE_PREFIX) ? (relative.split(path.sep)[1] ?? '') : APP_MODULE
+  if (relative.startsWith(SRC_MODULE_PREFIX)) return relative.split(path.sep)[1] ?? ''
+  return relative.startsWith(`${CONTRACT_MODULE}${path.sep}`) ? CONTRACT_MODULE : APP_MODULE
 }
 
 function listSourceFiles(dir: string): string[] {

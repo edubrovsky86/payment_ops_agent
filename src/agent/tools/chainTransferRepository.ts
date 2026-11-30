@@ -1,9 +1,9 @@
-import { partySchema } from '../../rails/party'
-import { PaymentEventType } from '../../payments/payment'
-import { RailName } from '../../rails/railName'
+import { partySchema } from '../../../contract/rails/party'
+import { PaymentEventType } from '../../../contract/payments/payment'
+import { RailName } from '../../../contract/rails/railName'
 
 import type { Database } from '../../db'
-import type { PaymentId } from '../../types/entityIds'
+import type { PaymentId } from '../../../contract/ids/entityIds'
 
 /** What the payment tables record of a stablecoin payment on the chain. */
 export interface RecordedTransfer {

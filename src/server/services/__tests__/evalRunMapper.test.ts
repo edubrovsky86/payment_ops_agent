@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { toEvalRun } from '../evalRunMapper'
-import { EvalConfig, EvalGatewayDecision } from '../../../api-contract/evalApi'
+import { EvalConfig, EvalGatewayDecision } from '../../../../contract/api/evalApi'
 import { storedResult, storedRun } from './storedEvalBatches'
 
 import type { StoredEvalBatch } from '../../../evals/runner'

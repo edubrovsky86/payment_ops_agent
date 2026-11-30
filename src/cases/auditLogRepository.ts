@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { AuditDecision } from './auditDecision'
-import { FixAction } from '../cases/fixAction'
-import { proposalIdSchema } from '../types/entityIds'
+import { AuditDecision } from '../../contract/cases/auditDecision'
+import { FixAction } from '../../contract/cases/fixAction'
+import { proposalIdSchema } from '../../contract/ids/entityIds'
 
 import type { Database } from '../db'
-import type { CaseId } from '../types/entityIds'
+import type { CaseId } from '../../contract/ids/entityIds'
 import type { AuditEntry, AuditLogWriter } from './auditLogWriter'
 
 const auditDecisionSchema = z.enum(AuditDecision)

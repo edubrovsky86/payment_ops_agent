@@ -1,6 +1,6 @@
-import { assertNever } from '../../src/errors'
-import { FixAction } from '../../src/cases/fixAction'
-import { proposalSchema, type Proposal } from '../../src/gateway/proposal'
+import { assertNever } from '../../contract/errors/unreachableError'
+import { FixAction } from '../../contract/cases/fixAction'
+import { proposalSchema, type Proposal } from '../../contract/gateway/proposal'
 
 import type { ProposalFormValues } from './proposalFormValues'
 

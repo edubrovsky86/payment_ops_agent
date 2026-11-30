@@ -1,8 +1,8 @@
-import type { AccountKind } from './accountKind'
-import type { AccountId, CaseId, PaymentId, TransactionId } from '../types/entityIds'
-import type { LedgerReason } from './ledgerReason'
-import type { Currency } from '../money/currency'
-import type { MinorUnits } from '../money/minorUnits'
+import type { AccountKind } from '../../contract/ledger/accountKind'
+import type { AccountId, CaseId, PaymentId, TransactionId } from '../../contract/ids/entityIds'
+import type { LedgerReason } from '../../contract/ledger/ledgerReason'
+import type { Currency } from '../../contract/money/currency'
+import type { MinorUnits } from '../../contract/money/minorUnits'
 
 /** Input of `LedgerWriter.post`. */
 export interface PostTransactionRequest {

@@ -8,7 +8,7 @@ import { buildHarness, proposalText, toolUseResponse } from './agentTestSupport'
 import { buildEvidenceMessage } from '../prompts/evidencePrompt'
 import { PROMPT_VERSION, SYSTEM_PROMPT } from '../prompts/systemPrompt'
 import { tokenizeEvidence } from '../../pseudonym'
-import type { EvidenceBundle } from '../../cases/evidenceBundle'
+import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 
 const ESCALATE = proposalText({
   action: 'escalate',

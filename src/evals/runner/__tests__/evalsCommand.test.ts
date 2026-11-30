@@ -4,7 +4,7 @@ import { createScriptedAgentProvider } from '../agentProvider'
 import { ExitCode, runEvalsCommand } from '../evalsCommand'
 import { createLogger } from '../../../logger'
 import { MockClock } from '../../../testing/mocks/mockClock'
-import { EvalScenario } from '../../../api-contract/evalApi'
+import { EvalScenario } from '../../../../contract/api/evalApi'
 
 import type { EvalsCommand } from '../evalsCommand'
 import type { StoredEvalRun } from '../storedEvalRun'

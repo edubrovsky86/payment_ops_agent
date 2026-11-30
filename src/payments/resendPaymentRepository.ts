@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
-import { paymentIdSchema } from '../types/entityIds'
-import { PaymentStatus } from './paymentStatus'
+import { paymentIdSchema } from '../../contract/ids/entityIds'
+import { PaymentStatus } from '../../contract/payments/paymentStatus'
 
 import type { Transaction } from 'kysely'
 import type { DB } from '../db/schema'
-import type { PaymentId } from '../types/entityIds'
+import type { PaymentId } from '../../contract/ids/entityIds'
 import type { CreatePaymentRequest } from './paymentRecord'
 
 /**

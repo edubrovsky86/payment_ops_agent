@@ -9,4 +9,4 @@ Concepts:
 
 There is no lease renewal: `CASE_LEASE_MS` is longer than the agent timeout plus the rest of routing, so a healthy routing finishes inside its lease. If a lease is lost anyway, the router's conditional writes return `caseLeaseLost`.
 
-Integration tests: `tests/integration/caseProcessor/`. Depends on: agent, cases, gateway, rules, payments, ledger, db, config, logger, errors, types.
+Integration tests: `tests/integration/caseProcessor/`. Depends on: agent, cases, config, contract, db, errors, gateway, ledger, logger, payments, rules.

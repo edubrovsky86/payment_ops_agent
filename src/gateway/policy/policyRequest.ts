@@ -1,7 +1,7 @@
-import type { CaseRoute } from '../../cases/caseRoute'
-import type { FixAction } from '../../cases/fixAction'
-import type { EvidenceBundle } from '../../cases/evidenceBundle'
-import type { Proposal } from '../proposal'
+import type { CaseRoute } from '../../../contract/cases/caseRoute'
+import type { FixAction } from '../../../contract/cases/fixAction'
+import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
+import type { Proposal } from '../../../contract/gateway/proposal'
 import type { PolicyActor, UserActor } from './policyActor'
 
 /** A proposal to check, with its evidence and its author. Parameters must already hold real values, not tokens. */

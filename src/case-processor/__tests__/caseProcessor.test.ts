@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { MAX_ATTEMPTS } from '../../cases/caseLimits'
 import { createLogger } from '../../logger'
 import { MockCaseRouter } from '../../testing/mocks/mockCaseRouter'
-import { caseIdSchema, proposalIdSchema } from '../../types/entityIds'
+import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 import { CaseProcessor } from '../caseProcessor'
 
 import type { CaseRouter, ClaimedCase } from '../../cases/caseRouter'

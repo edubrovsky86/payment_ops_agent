@@ -24,4 +24,4 @@ What the numbers mean: the scripted rules-plus-agent rate is a wiring check, not
 
 Real runs record tokens and latency per case, not prices. The chain tools use a mock reader with no transfers, so `check_chain_tx` finds nothing for a real model.
 
-Entry points: `runEvals`, `FixturePipeline`, `EvalRunRepository`, `runEvalsCommand`. Depends on: evals (fixtures, graders), agent, gateway (policy, detokenization), rules, pseudonym, rails, types, db, testing/mocks.
+Entry points: `runEvals`, `FixturePipeline`, `EvalRunRepository`, `runEvalsCommand`. Depends on: evals (fixtures, graders), agent, config, contract, db, errors, gateway (policy, detokenization), logger, pseudonym, rails, rules, testing, types.

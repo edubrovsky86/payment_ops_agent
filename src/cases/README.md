@@ -12,4 +12,4 @@ Rules enforced: one case per payment (unique `payment_id`, safe under parallel o
 
 Case views for the UI live in `gateway`, because they read proposals and approvals. `CaseRoutingService` lives in `case-processor`. Migration `db/migrations/005_cases.sql` creates `cases`, `proposals`, `approvals` and `audit_log`. Integration tests: `tests/integration/cases`.
 
-Depends on: db, errors, money, payments, rails, types.
+Depends on: contract, db, errors, payments, types.

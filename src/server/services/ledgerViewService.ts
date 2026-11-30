@@ -2,11 +2,11 @@ import { NotFoundError } from '../../errors'
 import { canSeeRoute, hiddenRouteFor } from './caseVisibility'
 
 import type { CaseRepository } from '../../cases/caseRepository'
-import type { Session } from '../../auth/sessionApi'
+import type { Session } from '../../../contract/auth/sessionApi'
 import type { LedgerReader } from '../../ledger/ledgerReader'
 import type { LedgerTransaction } from '../../ledger/ledgerTypes'
-import type { AccountsResponse, TransactionsResponse, TransactionView } from '../../api-contract/ledgerApi'
-import type { CaseId } from '../../types/entityIds'
+import type { AccountsResponse, TransactionsResponse, TransactionView } from '../../../contract/api/ledgerApi'
+import type { CaseId } from '../../../contract/ids/entityIds'
 
 /** The most transactions the explorer shows, newest first. */
 export const LEDGER_TRANSACTION_LIMIT = 200

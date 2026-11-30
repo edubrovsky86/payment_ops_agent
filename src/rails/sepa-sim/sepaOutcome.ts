@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { RefusalReason } from '../rail'
-import { SepaReasonCode } from '../sepaReasonCode'
+import { SepaReasonCode } from '../../../contract/rails/sepaReasonCode'
 
 /** Kinds of outcome a scenario can give a payment. Stored in scenario files: values never change. */
 export const SepaOutcomeType = {

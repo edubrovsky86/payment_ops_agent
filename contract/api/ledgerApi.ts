@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields'
 import { AccountKind } from '../ledger/accountKind'
-import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../types/entityIds'
+import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../ids/entityIds'
 import { LedgerReason } from '../ledger/ledgerReason'
 import { currencySchema } from '../money/currency'
 import { minorUnitsSchema } from '../money/minorUnits'

@@ -6,4 +6,4 @@ The contracts of the payment rails, shared by the simulators and their consumers
 - Reason codes: per-rail code sets (SEPA, stablecoin) combined in the `ReasonCode` union. Stored and transmitted codes never change.
 - `Party`: a debtor or creditor.
 
-The simulators (`sepa-sim/`, `stablecoin-sim/`) implement `Rail` and pass the shared contract in `testing/mocks/contracts/railContract.ts`. Depends on: money, types.
+The simulators (`sepa-sim/`, `stablecoin-sim/`) implement `Rail` and pass the shared contract in `testing/mocks/contracts/railContract.ts`. Depends on: contract, errors, types.

@@ -1,5 +1,5 @@
-import type { PaymentId, RailEventId } from '../types/entityIds'
-import type { ReasonCode } from './reasonCodes'
+import type { PaymentId, RailEventId } from '../../contract/ids/entityIds'
+import type { ReasonCode } from '../../contract/rails/reasonCodes'
 
 /** A message from the rail about a payment. */
 export type RailEvent = RailAccepted | RailSettled | RailRejected | RailReturned

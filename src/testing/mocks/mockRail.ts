@@ -1,9 +1,9 @@
-import type { ReasonCode } from '../../rails/reasonCodes'
+import type { ReasonCode } from '../../../contract/rails/reasonCodes'
 import type { Rail, RailEventListener, RailInstruction, RailSubmitResult, RefusalReason } from '../../rails/rail'
 import type { RailEvent } from '../../rails/railEvent'
 import type { Clock } from '../../types/clock'
-import type { RailName } from '../../rails/railName'
-import { railEventIdSchema } from '../../types/entityIds'
+import type { RailName } from '../../../contract/rails/railName'
+import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { attempt } from './attempt'
 
 /** What a `MockRail` does with a payment. */

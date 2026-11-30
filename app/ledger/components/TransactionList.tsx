@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import type { TransactionView } from '../../../src/api-contract'
+import type { TransactionView } from '../../../contract/api'
 import { formatTimestamp } from '../../components/formatTime'
 import { LEDGER_REASON_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'

@@ -1,6 +1,6 @@
 import { UnknownTokenError } from '../../pseudonym'
 import type { TokenKind, TokenMap } from '../../pseudonym'
-import type { EvidenceBundle } from '../../cases/evidenceBundle'
+import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 
 /**
  * The case a tool works on. Tools resolve the tokens the model sends against `tokens` and read the real bundle,

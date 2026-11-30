@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { InvalidCaseTransitionError } from '../invalidCaseTransitionError'
 import { assertTransition, isAllowedTransition } from '../caseTransitions'
-import { CaseStatus } from '../caseStatus'
+import { CaseStatus } from '../../../contract/cases/caseStatus'
 
 const N = CaseStatus.New
 const P = CaseStatus.Processing

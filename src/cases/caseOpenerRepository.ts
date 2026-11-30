@@ -7,13 +7,13 @@ import { describeOpening, draftCase } from './caseDraft'
 import type { RouteDecider } from './caseDraft'
 import { withTransaction } from '../db'
 import { UnreachableError } from '../errors'
-import { AuditDecision } from './auditDecision'
-import { CaseStatus } from './caseStatus'
-import { caseIdSchema } from '../types/entityIds'
+import { AuditDecision } from '../../contract/cases/auditDecision'
+import { CaseStatus } from '../../contract/cases/caseStatus'
+import { caseIdSchema } from '../../contract/ids/entityIds'
 
 import type { Database } from '../db'
 import type { Clock } from '../types/clock'
-import type { PaymentId } from '../types/entityIds'
+import type { PaymentId } from '../../contract/ids/entityIds'
 import type { CaseOpener, OpenedCase } from '../payments/caseOpener'
 
 /** Actor and event of the audit entry written when a case is opened. */

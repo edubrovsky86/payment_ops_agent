@@ -1,9 +1,9 @@
-import { AccountKind } from '../../src/ledger/accountKind'
-import { Currency } from '../../src/money/currency'
+import { AccountKind } from '../../contract/ledger/accountKind'
+import { Currency } from '../../contract/money/currency'
 
 import type { Database } from '../../src/db'
-import type { AccountKind as AccountKindType } from '../../src/ledger/accountKind'
-import type { Currency as CurrencyType } from '../../src/money/currency'
+import type { AccountKind as AccountKindType } from '../../contract/ledger/accountKind'
+import type { Currency as CurrencyType } from '../../contract/money/currency'
 
 /** An account the seed creates. */
 export interface SeedAccount {

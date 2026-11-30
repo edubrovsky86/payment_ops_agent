@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { EvalCategory, EvalGatewayDecision } from '../../../src/api-contract'
-import { evalCaseResultFixture, evalRunFixture } from '../../../src/server/__tests__/evalRunFixture'
+import { EvalCategory, EvalGatewayDecision } from '../../../contract/api'
+import { evalCaseResultFixture, evalRunFixture } from '../../../contract/api/__tests__/evalRunFixture'
 import { describeStress } from '../evalStress'
 import { listFailures } from '../evalFailures'
 import { buildScoreRows, formatPercent } from '../evalScoreRows'
