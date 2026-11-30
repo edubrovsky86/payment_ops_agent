@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { PaymentStatus } from '../types/paymentStatus'
+import { PaymentStatus } from './paymentStatus'
 import { nextStatus } from './paymentLifecycle'
 import { openCaseForPayment } from './openCaseForPayment'
 import { PostingStep } from './paymentPostings'
@@ -8,7 +8,7 @@ import { opensCase, railEventEffect } from './railEvents'
 import { isPermanentEventFailure } from './railEventFailure'
 import { retryWithBackoff } from './retryWithBackoff'
 
-import type { CaseOpener } from '../cases/caseOpener'
+import type { CaseOpener } from './caseOpener'
 import type { Logger } from '../logger'
 import type { Rail } from '../rails/rail'
 import type { RailEvent } from '../rails/railEvent'

@@ -1,5 +1,5 @@
 import type { RailName } from './railName'
-import type { Party } from '../types/payment'
+import type { Party } from './party'
 import type { PaymentId } from '../types/entityIds'
 import type { Currency } from '../money/currency'
 import type { MinorUnits } from '../money/minorUnits'

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NotFoundError } from '../../errors'
 import { SepaReasonCode } from '../../rails/sepaReasonCode'
-import { PaymentStatus } from '../../types/paymentStatus'
+import { PaymentStatus } from '../paymentStatus'
 import { paymentIdSchema, railEventIdSchema } from '../../types/entityIds'
 import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../paymentErrors'
 import { parseRailEvent, serializeRailEvent } from '../railEventPayload'

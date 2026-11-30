@@ -1,6 +1,6 @@
-import { CaseRoute } from '../../types/caseRoute'
+import { CaseRoute } from '../../cases/caseRoute'
 import { EvalCategory, EvalGatewayDecision, EvalScenario } from '../../api-contract/evalApi'
-import { FixAction } from '../../types/fixAction'
+import { FixAction } from '../../cases/fixAction'
 
 import type { EvalCaseResult, EvalRun, EvalScores } from '../../api-contract/evalApi'
 

@@ -3,17 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 import { CaseQueryService } from '../caseQueryService'
 import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
 import { NotFoundError } from '../../../errors'
-import { CaseRoute } from '../../../types/caseRoute'
+import { CaseRoute } from '../../../cases/caseRoute'
 import { CaseStatus } from '../../../cases/caseStatus'
 import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../types/entityIds'
 import { toMinorUnits } from '../../../money/minorUnits'
-import { proposalSchema } from '../../../types/proposal'
+import { proposalSchema } from '../../../gateway/proposal'
 import { ProposalStatus } from '../../../gateway/proposalStatus'
 
 import type { CaseRecord } from '../../../cases/caseRecord'
-import type { ProposalSnapshot } from '../../../cases/caseViewSnapshots'
+import type { ProposalSnapshot } from '../../../gateway/caseViewSnapshots'
 import type { FixPreview, ProposalInvalidated } from '../../../gateway/proposalOutcomes'
-import type { EvidenceBundle } from '../../../types/evidenceBundle'
+import type { EvidenceBundle } from '../../../cases/evidenceBundle'
 
 const CASE_ID = caseIdSchema.parse('case-1')
 const PROPOSAL_ID = proposalIdSchema.parse('proposal-1')

@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
 import { CaseRoute } from './caseRoute'
-import { accountIdSchema, caseIdSchema } from './entityIds'
+import { accountIdSchema, caseIdSchema } from '../types/entityIds'
 import { currencySchema } from '../money/currency'
-import { paymentEventSchema, paymentSchema } from './payment'
+import { paymentEventSchema, paymentSchema } from '../payments/payment'
 import { reasonCodeSchema } from '../rails/reasonCodes'
 
 /** What we know about the account that was debited. */

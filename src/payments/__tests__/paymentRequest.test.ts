@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PaymentStatus } from '../../types/paymentStatus'
+import { PaymentStatus } from '../paymentStatus'
 import { RailName } from '../../rails/railName'
 import { accountIdSchema, paymentIdSchema } from '../../types/entityIds'
 import { Currency } from '../../money/currency'

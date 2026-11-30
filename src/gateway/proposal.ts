@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { Confidence } from './confidence'
-import { FixAction } from './fixAction'
+import { FixAction } from '../cases/fixAction'
 
 /** Longest reasoning text accepted from a rule, the agent or a reviewer. */
 const MAX_REASONING_LENGTH = 2_000

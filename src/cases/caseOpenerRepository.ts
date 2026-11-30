@@ -4,6 +4,7 @@ import { AuditLogRepository } from './auditLogRepository'
 import { CaseEvidenceRepository } from './caseEvidenceRepository'
 import { CaseRepository } from './caseRepository'
 import { describeOpening, draftCase } from './caseDraft'
+import type { RouteDecider } from './caseDraft'
 import { withTransaction } from '../db'
 import { UnreachableError } from '../errors'
 import { AuditDecision } from './auditDecision'
@@ -13,7 +14,7 @@ import { caseIdSchema } from '../types/entityIds'
 import type { Database } from '../db'
 import type { Clock } from '../types/clock'
 import type { PaymentId } from '../types/entityIds'
-import type { CaseOpener, OpenedCase } from './caseOpener'
+import type { CaseOpener, OpenedCase } from '../payments/caseOpener'
 
 /** Actor and event of the audit entry written when a case is opened. */
 const OPEN_ACTOR = 'system'
@@ -31,6 +32,7 @@ export class CaseOpenerRepository implements CaseOpener {
   constructor(
     private readonly _db: Database,
     private readonly _clock: Clock,
+    private readonly _decideRoute: RouteDecider,
   ) {}
 
   public async openCase(paymentId: PaymentId): Promise<OpenedCase> {
@@ -39,7 +41,7 @@ export class CaseOpenerRepository implements CaseOpener {
 
     const caseId = caseIdSchema.parse(randomUUID())
     const source = await new CaseEvidenceRepository(this._db).load(paymentId, caseId)
-    const draft = draftCase(source, this._clock.now())
+    const draft = draftCase(source, this._clock.now(), this._decideRoute)
 
     return withTransaction(this._db, async (trx) => {
       const cases = new CaseRepository(trx)

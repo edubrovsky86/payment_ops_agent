@@ -10,7 +10,6 @@ import {
   evalsResponseSchema,
   loadDemoBatchResponseSchema,
   overviewResponseSchema,
-  sessionSchema,
   transactionsResponseSchema,
   type AccountsResponse,
   type ApproveRequest,
@@ -24,14 +23,13 @@ import {
   type EvalsResponse,
   type LoadDemoBatchRequest,
   type LoadDemoBatchResponse,
-  type LoginRequest,
   type OverviewResponse,
   type RejectRequest,
   type RunEvalsRequest,
-  type Session,
   type SubmitProposalRequest,
   type TransactionsResponse,
 } from '../../src/api-contract'
+import { sessionSchema, type LoginRequest, type Session } from '../../src/auth/sessionApi'
 import { type CaseId } from '../../src/types/entityIds'
 import { ApiError, UNKNOWN_ERROR_CODE } from './ApiError'
 

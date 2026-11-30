@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 
 import { SAMPLE_SANCTIONS_LIST } from '../../screening'
 import { REASON_CODES_BY_RAIL, reasonCodeSchema } from '../../rails/reasonCodes'
-import { CaseRoute } from '../../types/caseRoute'
-import { evidenceBundleSchema } from '../../types/evidenceBundle'
-import { proposalSchema } from '../../types/proposal'
+import { CaseRoute } from '../../cases/caseRoute'
+import { evidenceBundleSchema } from '../../cases/evidenceBundle'
+import { proposalSchema } from '../../gateway/proposal'
 import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY, decideRoute, evaluateRules } from '../evaluateRules'
 import { RouteReason } from '../rulesOutcome'
 import type { ReasonCode } from '../../rails/reasonCodes'
-import type { EvidenceBundle } from '../../types/evidenceBundle'
+import type { EvidenceBundle } from '../../cases/evidenceBundle'
 import type { RulesOutcome } from '../rulesOutcome'
 
 const NOW = Date.parse('2026-03-10T12:00:00.000Z')

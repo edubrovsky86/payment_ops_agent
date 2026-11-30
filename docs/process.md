@@ -19,7 +19,7 @@ The eval agent and the reviewer must not be the agent that wrote the code under 
 1. **Task definition.** Each task in `tasks.md` names its owner paths, the contracts it builds against, what it depends on, and its done criteria.
 2. **Isolated workspace.** One git worktree and one branch per task (`task/<id>-<name>`). Agents never share a working directory.
 3. **Build with tests.** The implementer writes unit tests next to the code (`__tests__/`) and integration tests in `tests/integration/` where the project testing guidelines require them. It follows the project coding rules.
-4. **Self-check.** `npm run build && npm run type-check && npm run lint && npm run format:check && npm run test:coverage` pass. Integration tests pass if the task has any.
+4. **Self-check.** `npm run build && npm run type-check && npm run lint (it runs `check:cycles`: no import cycles between modules) && npm run format:check && npm run test:coverage` pass. Integration tests pass if the task has any.
 5. **Handoff.** The implementer reports: what was built, what contract it relies on or changed, anything left open. It does not edit `tasks.md`.
 6. **Review.** The reviewer reads the diff against the checklist below. Findings go back to the implementer. A task is mergeable when the reviewer has no open findings.
 7. **Merge.** The orchestrator merges, marks the task done in `tasks.md`, updates the `README.md` directory table if directories changed, and starts any task that was waiting on this one.

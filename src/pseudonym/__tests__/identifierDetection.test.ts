@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { detokenizeProposal } from '../detokenizeProposal'
+import { detokenizeProposal } from '../../gateway/detokenizeProposal'
 import { TokenNotAllowedError } from '../pseudonymErrors'
 import { TOKEN_PATTERN } from '../tokenFormat'
 import { buildTokenMap, FREE_TEXT_SCAN_MARGIN, MAX_FREE_TEXT_LENGTH, TRUNCATED_MARKER } from '../tokenMap'
 import { tokenizeEvidence } from '../tokenizeEvidence'
 import { makeBundle } from './evidenceBundleFixture'
 import { compactFolded } from './identifierGenerators'
-import { Confidence } from '../../types/confidence'
-import { FixAction } from '../../types/fixAction'
-import type { Proposal } from '../../types/proposal'
+import { Confidence } from '../../gateway/confidence'
+import { FixAction } from '../../cases/fixAction'
+import type { Proposal } from '../../gateway/proposal'
 
 const FRAGMENT_LENGTH = 6
 const PERFORMANCE_LIMIT_MS = 200

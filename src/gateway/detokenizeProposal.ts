@@ -1,9 +1,9 @@
-import { ValidationError } from '../errors'
-import { proposalSchema } from '../types/proposal'
-import type { Proposal } from '../types/proposal'
+import { ValidationError } from '../errors/index'
+import { proposalSchema } from './proposal'
+import type { Proposal } from './proposal'
 
-import { TokenKind } from './tokenKind'
-import type { TokenMap } from './tokenMap'
+import { TokenKind } from '../pseudonym/tokenKind'
+import type { TokenMap } from '../pseudonym/tokenMap'
 
 const NAME_TOKENS: readonly TokenKind[] = [TokenKind.Name]
 const ACCOUNT_TOKENS: readonly TokenKind[] = [TokenKind.Iban, TokenKind.Wallet, TokenKind.Account]

@@ -1,4 +1,4 @@
-import type { Party } from '../types/payment'
+import type { Party } from '../rails/party'
 import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
 
 /**

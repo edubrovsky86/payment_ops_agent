@@ -1,5 +1,5 @@
 import type { CaseId, ProposalId } from '../types/entityIds'
-import type { Proposal } from '../types/proposal'
+import type { Proposal } from './proposal'
 import type { ProposalAuthor } from './proposalAuthors'
 
 /** A proposal to put in front of the gateway. Parameters of an agent proposal hold tokens, not real values. */

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { REASON_CODES_BY_RAIL } from '../../../rails/reasonCodes'
-import { CaseRoute } from '../../../types/caseRoute'
-import { FixAction } from '../../../types/fixAction'
+import { CaseRoute } from '../../../cases/caseRoute'
+import { FixAction } from '../../../cases/fixAction'
 import { RailName } from '../../../rails/railName'
 import { evalFixtureSchema, FixtureCategory, loadEvalFixtures, RAW_EVAL_FIXTURES } from '../index'
 import type { ReasonCode } from '../../../rails/reasonCodes'

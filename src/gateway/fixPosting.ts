@@ -1,9 +1,9 @@
 import { transferEntries } from '../payments'
-import { FixAction } from '../types/fixAction'
+import { FixAction } from '../cases/fixAction'
 import { LedgerReason } from '../ledger/ledgerReason'
 
 import type { LedgerEntry } from '../ledger/ledgerTypes'
-import type { EvidenceBundle } from '../types/evidenceBundle'
+import type { EvidenceBundle } from '../cases/evidenceBundle'
 import type { RailAccounts } from './railAccounts'
 
 /** The entries of a fix and why they are posted. */

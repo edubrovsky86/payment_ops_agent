@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 
 import { AuditDecision } from './auditDecision'
-import { FixAction } from '../types/fixAction'
+import { FixAction } from '../cases/fixAction'
 import { proposalIdSchema } from '../types/entityIds'
 
 import type { Database } from '../db'

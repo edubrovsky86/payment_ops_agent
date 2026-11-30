@@ -1,8 +1,9 @@
 import path from 'node:path'
 
 import { CaseOpenerRepository } from '../cases/caseOpenerRepository'
+import { decideRoute } from '../rules'
 import { CaseRepository } from '../cases/caseRepository'
-import { CaseViewRepository } from '../cases/caseViewRepository'
+import { CaseViewRepository } from '../gateway/caseViewRepository'
 import { CustomerReplyRepository } from '../cases/customerReplyRepository'
 import { loadEvalFixtures } from '../evals/fixtures'
 import { createScriptedAgentProvider, EvalRunRepository, runEvals } from '../evals/runner'
@@ -90,7 +91,7 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
   const sepa = new SepaSimRail({ clock, scenario: scenarios.sepa })
   const stablecoin = new StablecoinSim({ clock, scenario: scenarios.stablecoin })
   const rails = [sepa, stablecoin]
-  const caseOpener = new CaseOpenerRepository(db, clock)
+  const caseOpener = new CaseOpenerRepository(db, clock, decideRoute)
   const payments = new PaymentService({ store, poster, accounts: ledger, rails, clock, logger })
   const handler = new RailEventHandler({ store, poster, caseOpener, rails, logger })
 

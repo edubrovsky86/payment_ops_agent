@@ -8,7 +8,7 @@ import { createCaseTools } from './tools/caseTools'
 import type { AgentLoop } from './agentLoop'
 import type { Logger } from '../logger'
 import type { SubmitProposalRequest } from '../gateway/proposalSubmitter'
-import type { EvidenceBundle } from '../types/evidenceBundle'
+import type { EvidenceBundle } from '../cases/evidenceBundle'
 import type { ChainReader } from './tools/chainReader'
 
 /**

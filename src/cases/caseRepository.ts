@@ -3,10 +3,10 @@ import { z } from 'zod'
 
 import { assertTransition } from './caseTransitions'
 import { ValidationError } from '../errors'
-import { CaseRoute } from '../types/caseRoute'
+import { CaseRoute } from './caseRoute'
 import { CaseStatus } from './caseStatus'
 import { caseIdSchema, paymentIdSchema } from '../types/entityIds'
-import { evidenceBundleSchema } from '../types/evidenceBundle'
+import { evidenceBundleSchema } from './evidenceBundle'
 
 import type { Selectable } from 'kysely'
 import type { Database } from '../db'

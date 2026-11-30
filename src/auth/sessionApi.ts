@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { Role } from '../types/role'
+import { Role } from './role'
 
 const MAX_DISPLAY_NAME_LENGTH = 60
 

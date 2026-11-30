@@ -2,8 +2,8 @@ import { sql } from 'kysely'
 import { z } from 'zod'
 
 import { nextStatus, PaymentTrigger } from '../payments'
-import { PaymentEventType } from '../types/payment'
-import { PaymentStatus } from '../types/paymentStatus'
+import { PaymentEventType } from '../payments/payment'
+import { PaymentStatus } from '../payments/paymentStatus'
 import { NotFoundError } from '../errors'
 import { RailName } from '../rails/railName'
 

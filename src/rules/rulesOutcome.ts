@@ -1,4 +1,4 @@
-import type { Proposal } from '../types/proposal'
+import type { Proposal } from '../gateway/proposal'
 import type { ProposalSource } from '../gateway/proposalSource'
 
 /** Why the rules engine handed a case on. Shown in the case history. */

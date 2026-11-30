@@ -28,6 +28,7 @@
     "app",
     "tests",
     "db",
+    "scripts",
     "next-env.d.ts",
     ".next/types/**/*.ts",
     "*.config.ts",

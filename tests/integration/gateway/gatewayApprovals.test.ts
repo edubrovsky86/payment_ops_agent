@@ -7,9 +7,9 @@ import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
 import { AuditDecision } from '../../../src/cases/auditDecision'
 import { CaseStatus } from '../../../src/cases/caseStatus'
 import { LedgerReason } from '../../../src/ledger/ledgerReason'
-import { PaymentStatus } from '../../../src/types/paymentStatus'
+import { PaymentStatus } from '../../../src/payments/paymentStatus'
 import { ProposalStatus } from '../../../src/gateway/proposalStatus'
-import { Role } from '../../../src/types/role'
+import { Role } from '../../../src/auth/role'
 import {
   AGENT_AUTHOR,
   ANA,

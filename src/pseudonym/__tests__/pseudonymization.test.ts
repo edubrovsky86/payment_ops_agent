@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { Confidence } from '../../types/confidence'
-import { FixAction } from '../../types/fixAction'
-import type { Proposal } from '../../types/proposal'
-import { detokenizeProposal } from '../detokenizeProposal'
+import { Confidence } from '../../gateway/confidence'
+import { FixAction } from '../../cases/fixAction'
+import type { Proposal } from '../../gateway/proposal'
+import { detokenizeProposal } from '../../gateway/detokenizeProposal'
 import { TokenNotAllowedError, UnknownTokenError } from '../pseudonymErrors'
 import { buildTokenMap } from '../tokenMap'
 import { tokenizeEvidence } from '../tokenizeEvidence'

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 import { AuditDecision } from '../../../src/cases/auditDecision'
-import { FixAction } from '../../../src/types/fixAction'
+import { FixAction } from '../../../src/cases/fixAction'
 import { type AuditQuery } from '../../../src/api-contract'
 import { FilterSelect } from '../../components/FilterSelect'
 import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'

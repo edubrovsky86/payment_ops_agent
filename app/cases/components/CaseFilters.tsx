@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { CaseRoute } from '../../../src/types/caseRoute'
+import { CaseRoute } from '../../../src/cases/caseRoute'
 import { CaseStatus } from '../../../src/cases/caseStatus'
 import { RailName } from '../../../src/rails/railName'
 import { type CaseListQuery } from '../../../src/api-contract'

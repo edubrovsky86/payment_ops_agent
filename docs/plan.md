@@ -40,7 +40,7 @@ Open decision: This plan uses the plain Anthropic SDK with its own loop, because
 src/
   config/env.ts            # the only reader of process.env (Zod)
   errors/                  # domain error classes
-  types/                   # branded ids, shared constants, Zod schemas
+  types/                   # branded ids, Clock
   money/                   # currencies and scales, MinorUnits, Money, format and parse
   logger/                  # Pino setup, child-logger factory
   db/                      # pool, Kysely client, transaction helper

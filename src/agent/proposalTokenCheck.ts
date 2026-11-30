@@ -2,11 +2,11 @@ import { isValidIban, isWalletAddress, TokenKind, UnknownTokenError } from '../p
 import { SepaReasonCode } from '../rails/sepaReasonCode'
 import { StablecoinReasonCode } from '../rails/stablecoinReasonCode'
 import { StablecoinNetwork } from '../rails/stablecoin-sim'
-import { Confidence } from '../types/confidence'
-import { FixAction } from '../types/fixAction'
+import { Confidence } from '../gateway/confidence'
+import { FixAction } from '../cases/fixAction'
 import type { TokenMap } from '../pseudonym'
-import type { EvidenceBundle } from '../types/evidenceBundle'
-import type { Proposal } from '../types/proposal'
+import type { EvidenceBundle } from '../cases/evidenceBundle'
+import type { Proposal } from '../gateway/proposal'
 
 /** Why a proposal was not accepted. Used as the reason of the escalation that replaces it. */
 export const TokenViolation = {

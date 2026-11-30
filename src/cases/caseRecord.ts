@@ -1,7 +1,7 @@
 import type { CaseId, PaymentId } from '../types/entityIds'
-import type { CaseRoute } from '../types/caseRoute'
+import type { CaseRoute } from './caseRoute'
 import type { CaseStatus } from './caseStatus'
-import type { EvidenceBundle } from '../types/evidenceBundle'
+import type { EvidenceBundle } from './evidenceBundle'
 
 /** A row of the case queue. */
 export interface CaseRecord {

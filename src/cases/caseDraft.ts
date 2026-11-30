@@ -1,11 +1,10 @@
-import { decideRoute } from '../rules'
 import { FAILURE_EVENT_TYPES } from '../payments/failureEventTypes'
-import { CaseRoute } from '../types/caseRoute'
+import { CaseRoute } from './caseRoute'
 import { CaseStatus } from './caseStatus'
 
 import type { CaseId } from '../types/entityIds'
-import type { AccountDetails, EvidenceBundle } from '../types/evidenceBundle'
-import type { Payment, PaymentEvent } from '../types/payment'
+import type { AccountDetails, EvidenceBundle } from './evidenceBundle'
+import type { Payment, PaymentEvent } from '../payments/payment'
 
 /** What the payments tables know about a failed payment. */
 export interface CaseSource {
@@ -16,6 +15,9 @@ export interface CaseSource {
   readonly debtorAccount: AccountDetails
   readonly priorPayments: readonly Payment[]
 }
+
+/** Decides the route of a case from its evidence. Injected so cases do not depend on the rules. */
+export type RouteDecider = (evidence: EvidenceBundle) => CaseRoute
 
 /** A case ready to be inserted: its evidence bundle and the status it starts in. */
 export interface CaseDraft {
@@ -28,8 +30,9 @@ export interface CaseDraft {
  * a compliance case starts `escalated`, so rules and the agent never see it. Every other case starts `new`.
  * @param source - the payment, its events and the debited account
  * @param openedAt - when the case is opened
+ * @param decideRoute - picks the route from the evidence
  */
-export function draftCase(source: CaseSource, openedAt: Date): CaseDraft {
+export function draftCase(source: CaseSource, openedAt: Date, decideRoute: RouteDecider): CaseDraft {
   const failureReasonCode = findFailureReasonCode(source.events)
 
   const unrouted: EvidenceBundle = {

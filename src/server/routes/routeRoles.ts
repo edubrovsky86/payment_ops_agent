@@ -1,5 +1,5 @@
 import { requireRole } from '../../auth'
-import { Role } from '../../types/role'
+import { Role } from '../../auth/role'
 
 import type { RequestHandler } from 'express'
 

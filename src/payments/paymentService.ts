@@ -1,6 +1,6 @@
 import { ConflictError, ValidationError } from '../errors'
-import { PaymentStatus } from '../types/paymentStatus'
-import { PaymentEventType } from '../types/payment'
+import { PaymentStatus } from './paymentStatus'
+import { PaymentEventType } from './payment'
 import { InsufficientFundsError } from './paymentErrors'
 import { PaymentTrigger, nextStatus } from './paymentLifecycle'
 import { PostingStep } from './paymentPostings'

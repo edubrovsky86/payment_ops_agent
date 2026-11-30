@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { AuditLogRepository } from '../../../src/cases/auditLogRepository'
 import { CaseOpenerRepository } from '../../../src/cases/caseOpenerRepository'
+import { decideRoute } from '../../../src/rules'
 import { MAX_ATTEMPTS, CASE_LEASE_MS } from '../../../src/cases/caseLimits'
 import { CaseRepository } from '../../../src/cases/caseRepository'
 import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
@@ -22,8 +23,8 @@ import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { MockCaseRouter } from '../../../src/testing/mocks/mockCaseRouter'
 import { CaseStatus } from '../../../src/cases/caseStatus'
 import { paymentIdSchema } from '../../../src/types/entityIds'
-import { PaymentEventType } from '../../../src/types/payment'
-import { PaymentStatus } from '../../../src/types/paymentStatus'
+import { PaymentEventType } from '../../../src/payments/payment'
+import { PaymentStatus } from '../../../src/payments/paymentStatus'
 import { TestDatabases } from '../ledger/testDatabase'
 
 import type { Database } from '../../../src/db'
@@ -56,7 +57,7 @@ async function setup(): Promise<Setup> {
   const url = new URL(databaseUrl)
 
   url.pathname = `/${name}`
-  const opener = new CaseOpenerRepository(db, new MockClock(OPENED_AT))
+  const opener = new CaseOpenerRepository(db, new MockClock(OPENED_AT), decideRoute)
 
   return {
     db,

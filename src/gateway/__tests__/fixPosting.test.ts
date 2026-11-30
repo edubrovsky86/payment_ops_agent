@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { evidenceFixture } from './evidenceFixture'
 import { planFixPosting } from '../fixPosting'
-import { FixAction } from '../../types/fixAction'
+import { FixAction } from '../../cases/fixAction'
 import { LedgerReason } from '../../ledger/ledgerReason'
 import { toMinorUnits } from '../../money/minorUnits'
 import { RailName } from '../../rails/railName'

@@ -32,7 +32,7 @@ export default defineConfig([
 
   // Project rules. Each one backs one of the project coding rules.
   {
-    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}', 'db/**/*.ts'],
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}', 'db/**/*.ts', 'scripts/**/*.ts'],
     plugins: { tsdoc },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
@@ -76,7 +76,7 @@ export default defineConfig([
 
   // Explicit return types for plain TypeScript modules and scripts. React components are left to inference.
   {
-    files: ['src/**/*.ts', 'db/**/*.ts'],
+    files: ['src/**/*.ts', 'db/**/*.ts', 'scripts/**/*.ts'],
     rules: {
       '@typescript-eslint/explicit-function-return-type': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',

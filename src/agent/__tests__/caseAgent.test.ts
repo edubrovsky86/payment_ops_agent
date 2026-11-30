@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { evaluateProposal, ApprovalsRequired } from '../../gateway/policy'
-import { buildTokenMap, detokenizeProposal } from '../../pseudonym'
+import { detokenizeProposal } from '../../gateway/detokenizeProposal'
+import { buildTokenMap } from '../../pseudonym'
 import { nameSimilarity } from '../../screening'
 import { ProposalSource } from '../../gateway/proposalSource'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { mockTextResponse } from '../../testing/mocks/mockLlmClient'
 import { PROMPT_VERSION, SYSTEM_PROMPT } from '../prompts/systemPrompt'
 import { buildHarness, fixtureEvidence, proposalText, TEST_MODEL, toolUseResponse } from './agentTestSupport'
-import type { EvidenceBundle } from '../../types/evidenceBundle'
+import type { EvidenceBundle } from '../../cases/evidenceBundle'
 import type { PolicyDecision } from '../../gateway/policy'
 import type { LlmToolResult } from '../llmClient'
 

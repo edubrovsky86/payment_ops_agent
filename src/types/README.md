@@ -1,4 +1,7 @@
 # types
-What several modules share and no single module owns: branded ids (`entityIds.ts`: `AccountId`, `PaymentId`, `CaseId`, ...), `Clock`, the `Role` constants, the constants and Zod schemas that tie payments, cases and the gateway together (`paymentStatus.ts`, `caseRoute.ts`, `fixAction.ts`, `confidence.ts`, `proposal.ts`, `payment.ts`, `evidenceBundle.ts`). Money is in `src/money/`, the case status in `src/cases/`, the rail names in `src/rails/`, the proposal sources in `src/gateway/`, the account kinds and ledger reasons in `src/ledger/`. The `/api` bodies are in `src/api-contract/`. Entry point: `index.ts`. Depends on: zod, money, errors, rails (`rails/reasonCodes` and `rails/railName`, for the `ReasonCode` and `RailName` schemas).
+What nearly every module needs and no single module owns, with no related code elsewhere to live next to:
 
-`escalate` is a `FixAction` only the agent proposes, and it needs no approval. The schema cannot say who is allowed to submit it, so the gateway policy (T2.4) refuses a `human` or `rules` proposal with that action. `MinorUnits` on the wire is a canonical decimal string (no `-0`, no leading zeros) inside the signed 64-bit range (see `src/money/`).
+- `entityIds.ts`: the branded ids (`AccountId`, `PaymentId`, `CaseId`, `TransactionId`, `ProposalId`, `RailEventId`) and their Zod schemas. About ten modules pass them to each other, and a brand only works if every module uses the same one.
+- `clock.ts`: the `Clock` interface and `createSystemClock()`. Rails, payments, cases, the server and the mocks all take an injected clock, and none of them owns time.
+
+Everything else that used to be here lives with its owner: payments (`payment.ts`, `paymentStatus.ts`), cases (`evidenceBundle.ts`, `caseRoute.ts`, `fixAction.ts`), gateway (`proposal.ts`, `confidence.ts`), auth (`role.ts`), rails (`party.ts`). Money is in `src/money/`. Entry point: `index.ts`. Depends on: zod.

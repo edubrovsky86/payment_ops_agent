@@ -2,9 +2,10 @@ import { z } from 'zod'
 
 import { PaymentStatus } from './paymentStatus'
 import { RailName } from '../rails/railName'
-import { paymentIdSchema, railEventIdSchema } from './entityIds'
+import { paymentIdSchema, railEventIdSchema } from '../types/entityIds'
 import { currencySchema } from '../money/currency'
 import { positiveMinorUnitsSchema } from '../money/minorUnits'
+import { partySchema } from '../rails/party'
 import { reasonCodeSchema } from '../rails/reasonCodes'
 
 /** The payment event types: every state change and every rail message. */
@@ -19,19 +20,6 @@ export const PaymentEventType = {
   Resolved: 'resolved',
 } as const
 export type PaymentEventType = (typeof PaymentEventType)[keyof typeof PaymentEventType]
-
-const MAX_NETWORK_LENGTH = 32
-
-/** A network is a short lower-case slug (`base`, `ethereum`), so it cannot carry personal data or instructions. */
-const NETWORK_PATTERN = /^[a-z0-9_-]+$/
-
-/** A debtor or creditor: a name and an IBAN or wallet address. */
-export const partySchema = z.object({
-  name: z.string().min(1),
-  account: z.string().min(1),
-  network: z.string().max(MAX_NETWORK_LENGTH).regex(NETWORK_PATTERN).optional(),
-})
-export type Party = z.infer<typeof partySchema>
 
 /** A payment instruction and where it stands. */
 export const paymentSchema = z.object({

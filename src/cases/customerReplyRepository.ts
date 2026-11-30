@@ -6,7 +6,7 @@ import { withTransaction } from '../db'
 import { ConflictError, NotFoundError } from '../errors'
 import { AuditDecision } from './auditDecision'
 import { CaseStatus } from './caseStatus'
-import { evidenceBundleSchema } from '../types/evidenceBundle'
+import { evidenceBundleSchema } from './evidenceBundle'
 
 import type { Database } from '../db'
 import type { Clock } from '../types/clock'

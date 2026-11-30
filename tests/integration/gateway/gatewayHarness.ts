@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { AuditLogRepository } from '../../../src/cases/auditLogRepository'
 import { CaseOpenerRepository } from '../../../src/cases/caseOpenerRepository'
+import { decideRoute } from '../../../src/rules'
 import { CaseRepository } from '../../../src/cases/caseRepository'
 import { GatewayService } from '../../../src/gateway'
 import { LedgerKey } from '../../../src/ledger/ledgerKey'
@@ -12,14 +13,14 @@ import { transferEntries } from '../../../src/payments'
 import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { accountIdSchema, paymentIdSchema } from '../../../src/types/entityIds'
-import { evidenceBundleSchema } from '../../../src/types/evidenceBundle'
+import { evidenceBundleSchema } from '../../../src/cases/evidenceBundle'
 import { LedgerReason } from '../../../src/ledger/ledgerReason'
 import { Currency } from '../../../src/money/currency'
 import { toMinorUnits } from '../../../src/money/minorUnits'
-import { PaymentEventType } from '../../../src/types/payment'
-import { PaymentStatus } from '../../../src/types/paymentStatus'
-import { proposalSchema } from '../../../src/types/proposal'
-import { Role } from '../../../src/types/role'
+import { PaymentEventType } from '../../../src/payments/payment'
+import { PaymentStatus } from '../../../src/payments/paymentStatus'
+import { proposalSchema } from '../../../src/gateway/proposal'
+import { Role } from '../../../src/auth/role'
 import { TestDatabases } from '../ledger/testDatabase'
 import { MockResendPaymentCreator } from './mockResendPaymentCreator'
 
@@ -27,8 +28,8 @@ import type { Database } from '../../../src/db'
 import type { LedgerEntry } from '../../../src/ledger/ledgerTypes'
 import type { LedgerTransaction } from '../../../src/ledger/ledgerTypes'
 import type { CaseId, PaymentId, ProposalId } from '../../../src/types/entityIds'
-import type { EvidenceBundle } from '../../../src/types/evidenceBundle'
-import type { Proposal } from '../../../src/types/proposal'
+import type { EvidenceBundle } from '../../../src/cases/evidenceBundle'
+import type { Proposal } from '../../../src/gateway/proposal'
 import type { ProposalAuthor, SubmitProposalRequest, SubmittedProposal } from '../../../src/gateway'
 import type { UserActor } from '../../../src/gateway/policy'
 
@@ -96,7 +97,7 @@ export async function createHarness(): Promise<Harness> {
     gateway: new GatewayService({ db, ledger, accounts: ledger, resendPayments }),
     cases: new CaseRepository(db),
     audit: new AuditLogRepository(db),
-    opener: new CaseOpenerRepository(db, new MockClock(OPENED_AT)),
+    opener: new CaseOpenerRepository(db, new MockClock(OPENED_AT), decideRoute),
   }
 }
 

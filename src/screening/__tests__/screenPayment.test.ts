@@ -6,7 +6,7 @@ import { SAMPLE_SANCTIONS_LIST } from '../sampleSanctionsList'
 import { SANCTIONS_MATCH_THRESHOLD } from '../sanctionsMatchThreshold'
 import { MAX_COMPARED_NAME_LENGTH, nameSimilarity, screenPayment } from '../screenPayment'
 import { MatchBasis, PartyRole } from '../screeningResult'
-import type { Party } from '../../types/payment'
+import type { Party } from '../../rails/party'
 
 const COMBINING_ACUTE = '\u0301'
 const IBAN = 'DE89370400440532013000'

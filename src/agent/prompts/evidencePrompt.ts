@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-import { evidenceBundleSchema } from '../../types/evidenceBundle'
-import type { EvidenceBundle } from '../../types/evidenceBundle'
+import { evidenceBundleSchema } from '../../cases/evidenceBundle'
+import type { EvidenceBundle } from '../../cases/evidenceBundle'
 import { LlmRole } from '../llmClient'
 import type { LlmMessage } from '../llmClient'
 

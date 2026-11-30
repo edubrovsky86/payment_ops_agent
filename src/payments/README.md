@@ -11,4 +11,4 @@ Payment creation, the lifecycle, the rail event handler and recovery. Migration 
 - `resendPaymentRepository.ts`: `ResendPaymentRepository.createResend(request, trx)` stores the resent payment (`created`, `resendsPaymentId` set) in the gateway's transaction, idempotent on the key. It satisfies the gateway's `ResendPaymentCreator` port without importing it (the gateway imports payments).
 - `paymentStore.ts`: `PaymentStore` / `PaymentTransaction` (the storage seam). `paymentRecord.ts`: `CreatePaymentRequest`, `PaymentRecord`. `inboundEvent.ts`: the inbox row types (`PendingInboundEvent`, `MalformedInboundEvent`, `PendingEventsPage`). `paymentRepository.ts`: the Postgres implementation (SQL only, covered by `tests/integration/payments`). Unit tests use `__tests__/mockPaymentStore.ts`.
 
-Depends on: ledger, rails (types), cases (`CaseOpener` type), db, money, types, errors, logger.
+Owns the `Payment`, `PaymentEvent` and `PaymentStatus` schemas (`payment.ts`, `paymentStatus.ts`) and the `CaseOpener` port (`caseOpener.ts`, implemented by `cases`). Depends on: ledger, rails, db, money, types, errors, logger.

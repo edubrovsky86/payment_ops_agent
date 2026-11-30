@@ -1,5 +1,5 @@
 import { CaseStatus } from '../../src/cases/caseStatus'
-import { Role } from '../../src/types/role'
+import { Role } from '../../src/auth/role'
 import { type OverviewResponse } from '../../src/api-contract'
 
 /** Statuses of a case that is not finished: its money may still sit in suspense. */

@@ -1,10 +1,10 @@
 import type { Transaction } from 'kysely'
 import type { DB } from '../db/schema'
 import type { CreatePaymentRequest } from '../payments'
-import type { EvidenceBundle } from '../types/evidenceBundle'
+import type { EvidenceBundle } from '../cases/evidenceBundle'
 import type { PaymentId, ProposalId } from '../types/entityIds'
-import type { FixAction } from '../types/fixAction'
-import type { Proposal } from '../types/proposal'
+import type { FixAction } from '../cases/fixAction'
+import type { Proposal } from './proposal'
 
 type ResendProposal = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>
 

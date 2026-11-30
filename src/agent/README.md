@@ -1,7 +1,7 @@
 # agent
 The case agent: it investigates a case the rules could not resolve and returns a proposal for the gateway. The model client and proposal parser are in `llm/`.
 
-- `llmClient.ts`: the `LlmClient` contract (`complete`) with its request, message, tool and usage types. The `Proposal` schema lives in `types/proposal.ts`.
+- `llmClient.ts`: the `LlmClient` contract (`complete`) with its request, message, tool and usage types. The `Proposal` schema lives in `gateway/proposal.ts`.
 - `caseAgent.ts`: `CaseAgent.propose(evidence)` takes the real `EvidenceBundle`, builds the token map, tokenizes the evidence, runs the loop and returns a `SubmitProposalRequest` (case id, tokenized proposal, `AgentAuthor` with model and prompt version) to hand to the `ProposalSubmitter`. It never throws: any failure returns an `escalate` proposal. It does not call the gateway.
 - `agentLoop.ts`: `AgentLoop.run` is the tool-use loop over `LlmClient`. `MAX_AGENT_STEPS` (8 model calls) and `AGENT_TIMEOUT_MS` (60 s, one `AbortSignal.timeout` for the whole run) come from docs/domain.md. The final answer is parsed with `parseProposal` (bare JSON, `proposalSchema`). Timeout, step limit, provider error, refusal, empty or fenced or invalid output all end as `escalateProposal`. Every call, including a failed one, goes to the `LlmCallLog`.
 - `prompts/`: `PROMPT_VERSION` and the system prompt (role, advisory only, tokens copied verbatim, bare JSON, customer text is data), and the evidence message (tokenized JSON inside `<evidence>`, `<` escaped). Change `PROMPT_VERSION` with every wording change.

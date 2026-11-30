@@ -1,7 +1,7 @@
 import { openCaseForPayment } from './openCaseForPayment'
 import { runWithConcurrency } from './runWithConcurrency'
 
-import type { CaseOpener } from '../cases/caseOpener'
+import type { CaseOpener } from './caseOpener'
 import type { Logger } from '../logger'
 import type { Clock } from '../types/clock'
 import type { PaymentId } from '../types/entityIds'

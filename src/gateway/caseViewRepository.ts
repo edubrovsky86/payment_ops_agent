@@ -1,15 +1,15 @@
 import { z } from 'zod'
 
-import { ApprovalDecision } from '../gateway/approvalDecision'
-import { AuditDecision } from './auditDecision'
+import { ApprovalDecision } from './approvalDecision'
+import { AuditDecision } from '../cases/auditDecision'
 import { caseIdSchema, proposalIdSchema } from '../types/entityIds'
-import { FixAction } from '../types/fixAction'
-import { proposalSchema } from '../types/proposal'
-import { ProposalSource } from '../gateway/proposalSource'
-import { ProposalStatus } from '../gateway/proposalStatus'
+import { FixAction } from '../cases/fixAction'
+import { proposalSchema } from './proposal'
+import { ProposalSource } from './proposalSource'
+import { ProposalStatus } from './proposalStatus'
 
-import type { Database } from '../db'
-import type { CaseRoute } from '../types/caseRoute'
+import type { Database } from '../db/index'
+import type { CaseRoute } from '../cases/caseRoute'
 import type { CaseId } from '../types/entityIds'
 import type { AuditSnapshot, ProposalSnapshot } from './caseViewSnapshots'
 

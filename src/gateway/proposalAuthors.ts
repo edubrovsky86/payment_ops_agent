@@ -1,7 +1,7 @@
 import { UnreachableError } from '../errors'
-import { CaseRoute } from '../types/caseRoute'
+import { CaseRoute } from '../cases/caseRoute'
 import { ProposalSource } from './proposalSource'
-import { Role } from '../types/role'
+import { Role } from '../auth/role'
 
 import type { PolicyActor } from './policy'
 

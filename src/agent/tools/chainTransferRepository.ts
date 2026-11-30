@@ -1,4 +1,5 @@
-import { partySchema, PaymentEventType } from '../../types/payment'
+import { partySchema } from '../../rails/party'
+import { PaymentEventType } from '../../payments/payment'
 import { RailName } from '../../rails/railName'
 
 import type { Database } from '../../db'

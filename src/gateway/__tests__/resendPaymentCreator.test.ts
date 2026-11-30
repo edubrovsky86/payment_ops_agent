@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { evidenceFixture } from './evidenceFixture'
 import { buildResendRequest } from '../resendPaymentCreator'
-import { proposalSchema } from '../../types/proposal'
+import { proposalSchema } from '../proposal'
 import { proposalIdSchema } from '../../types/entityIds'
 
 function resend(params: Record<string, string>) {

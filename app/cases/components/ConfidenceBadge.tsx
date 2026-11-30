@@ -1,4 +1,4 @@
-import type { Confidence } from '../../../src/types/confidence'
+import type { Confidence } from '../../../src/gateway/confidence'
 import { CONFIDENCE_LABEL } from '../../components/caseLabels'
 import styles from './ConfidenceBadge.module.css'
 

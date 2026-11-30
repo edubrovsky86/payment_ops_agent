@@ -1,5 +1,4 @@
 import type { AccountKind } from './accountKind'
-import type { CaseRoute } from '../types/caseRoute'
 import type { AccountId, CaseId, PaymentId, TransactionId } from '../types/entityIds'
 import type { LedgerReason } from './ledgerReason'
 import type { Currency } from '../money/currency'
@@ -25,10 +24,10 @@ export interface ListTransactionsOptions {
   /** Only the transactions that belong to this case. */
   readonly caseId?: CaseId
   /**
-   * Leaves out the transactions of cases on this route, whether they reference the case or only its payment (hold
+   * Leaves out the transactions of cases on this route (a `cases.route` value), whether they reference the case or only its payment (hold
    * and failure postings). The mock ledger knows no cases, so it ignores this option.
    */
-  readonly excludeCaseRoute?: CaseRoute
+  readonly excludeCaseRoute?: string
 }
 
 /** A posted transaction. Never changed or deleted. */

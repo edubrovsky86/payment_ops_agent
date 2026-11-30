@@ -1,6 +1,6 @@
 import { assertNever } from '../../src/errors'
-import { Role } from '../../src/types/role'
-import { type Session } from '../../src/api-contract'
+import { Role } from '../../src/auth/role'
+import { type Session } from '../../src/auth/sessionApi'
 
 /** Where the login form stands. */
 export type LoginState =

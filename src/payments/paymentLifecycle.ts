@@ -1,4 +1,4 @@
-import { PaymentStatus } from '../types/paymentStatus'
+import { PaymentStatus } from './paymentStatus'
 import { RailName } from '../rails/railName'
 import { InvalidPaymentTransitionError } from './paymentErrors'
 

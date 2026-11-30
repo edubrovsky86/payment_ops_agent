@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
 import { describeOpening, draftCase } from '../caseDraft'
+import { decideRoute } from '../../rules'
 import { SAMPLE_SANCTIONS_LIST } from '../../screening'
 import { SepaReasonCode } from '../../rails/sepaReasonCode'
-import { CaseRoute } from '../../types/caseRoute'
+import { CaseRoute } from '../caseRoute'
 import { CaseStatus } from '../caseStatus'
 import { caseIdSchema, accountIdSchema, paymentIdSchema, railEventIdSchema } from '../../types/entityIds'
 import { toMinorUnits } from '../../money/minorUnits'
-import { PaymentEventType } from '../../types/payment'
-import { PaymentStatus } from '../../types/paymentStatus'
+import { PaymentEventType } from '../../payments/payment'
+import { PaymentStatus } from '../../payments/paymentStatus'
 import { RailName } from '../../rails/railName'
 
-import type { Payment, PaymentEvent } from '../../types/payment'
+import type { Payment, PaymentEvent } from '../../payments/payment'
 import type { CaseSource } from '../caseDraft'
 
 const OPENED_AT = new Date('2026-03-10T12:00:00.000Z')
@@ -58,7 +59,7 @@ describe('draftCase', () => {
         event('e2', PaymentEventType.Failed, SepaReasonCode.ClosedAccount),
       ]
 
-      const draft = draftCase(source('Hans Becker', events), OPENED_AT)
+      const draft = draftCase(source('Hans Becker', events), OPENED_AT, decideRoute)
 
       expect(draft.status).toBe(CaseStatus.New)
 
@@ -80,7 +81,7 @@ describe('draftCase', () => {
     it('starts new on the agent route', () => {
       const events = [event('e1', PaymentEventType.Rejected, SepaReasonCode.NameMismatch)]
 
-      const draft = draftCase(source('Hans Becker', events), OPENED_AT)
+      const draft = draftCase(source('Hans Becker', events), OPENED_AT, decideRoute)
 
       expect([draft.status, draft.evidence.route]).toStrictEqual([CaseStatus.New, CaseRoute.Agent])
     })
@@ -91,7 +92,7 @@ describe('draftCase', () => {
       const name = SAMPLE_SANCTIONS_LIST[0]?.name ?? ''
       const events = [event('e1', PaymentEventType.Failed, SepaReasonCode.ClosedAccount)]
 
-      const draft = draftCase(source(name, events), OPENED_AT)
+      const draft = draftCase(source(name, events), OPENED_AT, decideRoute)
 
       expect([draft.status, draft.evidence.route]).toStrictEqual([CaseStatus.Escalated, CaseRoute.Compliance])
     })
@@ -99,7 +100,7 @@ describe('draftCase', () => {
 
   describe('when the payment has no failure event with a code', () => {
     it('leaves the failure reason code out and routes to the agent', () => {
-      const draft = draftCase(source('Hans Becker', [event('e1', PaymentEventType.Created)]), OPENED_AT)
+      const draft = draftCase(source('Hans Becker', [event('e1', PaymentEventType.Created)]), OPENED_AT, decideRoute)
 
       expect(draft.evidence).not.toHaveProperty('failureReasonCode')
       expect(draft.evidence.route).toBe(CaseRoute.Agent)

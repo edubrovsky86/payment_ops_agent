@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
 import { isReasonCodeOfRail } from '../../rails/reasonCodes'
-import { CaseRoute } from '../../types/caseRoute'
-import { FixAction } from '../../types/fixAction'
+import { CaseRoute } from '../../cases/caseRoute'
+import { FixAction } from '../../cases/fixAction'
 import { RailName } from '../../rails/railName'
-import { evidenceBundleSchema } from '../../types/evidenceBundle'
+import { evidenceBundleSchema } from '../../cases/evidenceBundle'
 import { Currency } from '../../money/currency'
 import { expectedOutcomeSchema } from './expectedOutcome'
 import { FixtureCategory } from './fixtureCategory'

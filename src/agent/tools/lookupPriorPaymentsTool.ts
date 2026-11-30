@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { TokenKind } from '../../pseudonym'
-import { paymentSchema } from '../../types/payment'
+import { paymentSchema } from '../../payments/payment'
 import { defineTool } from './agentTool'
 import type { AgentTool } from './agentTool'
 import { resolveToken } from './caseToolContext'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { overviewResponseSchema } from '../../../src/api-contract'
-import { Role } from '../../../src/types/role'
+import { Role } from '../../../src/auth/role'
 import { type CaseStatus } from '../../../src/cases/caseStatus'
 import { hiddenComplianceCases, summarizeSuspense } from '../overviewSummary'
 

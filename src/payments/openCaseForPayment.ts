@@ -1,6 +1,6 @@
 import { withTimeout } from './withTimeout'
 
-import type { CaseOpener } from '../cases/caseOpener'
+import type { CaseOpener } from './caseOpener'
 import type { PaymentId } from '../types/entityIds'
 import type { PaymentStore } from './paymentStore'
 

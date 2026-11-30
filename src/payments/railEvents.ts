@@ -1,4 +1,4 @@
-import { PaymentEventType } from '../types/payment'
+import { PaymentEventType } from './payment'
 import { PaymentTrigger } from './paymentLifecycle'
 import { PostingStep } from './paymentPostings'
 

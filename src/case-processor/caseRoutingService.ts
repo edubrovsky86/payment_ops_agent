@@ -1,12 +1,12 @@
-import { ConflictError, NotFoundError, UnreachableError } from '../errors'
-import { evaluateRules } from '../rules'
+import { ConflictError, NotFoundError, UnreachableError } from '../errors/index'
+import { evaluateRules } from '../rules/index'
 
-import type { Logger } from '../logger'
+import type { Logger } from '../logger/index'
 import type { ProposalSubmitter, SubmitProposalRequest, SubmittedProposal } from '../gateway/proposalSubmitter'
-import type { EvidenceBundle } from '../types/evidenceBundle'
+import type { EvidenceBundle } from '../cases/evidenceBundle'
 import type { CaseId } from '../types/entityIds'
-import type { CaseRecord } from './caseRecord'
-import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from './caseRouter'
+import type { CaseRecord } from '../cases/caseRecord'
+import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../cases/caseRouter'
 
 /** Reason recorded when an agent case is escalated because no model is configured. */
 export const AGENT_NOT_CONFIGURED_REASON = 'agent not configured'

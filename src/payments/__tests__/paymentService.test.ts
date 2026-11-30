@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { ConflictError, ValidationError } from '../../errors'
-import { PaymentStatus } from '../../types/paymentStatus'
+import { PaymentStatus } from '../paymentStatus'
 import { RailName } from '../../rails/railName'
-import { PaymentEventType } from '../../types/payment'
+import { PaymentEventType } from '../payment'
 import { RefusalReason } from '../../rails/rail'
 import { SepaReasonCode } from '../../rails/sepaReasonCode'
 import { createLogger } from '../../logger'

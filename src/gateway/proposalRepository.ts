@@ -8,14 +8,14 @@ import { CaseStatus } from '../cases/caseStatus'
 import { caseIdSchema, proposalIdSchema } from '../types/entityIds'
 import { ProposalSource } from './proposalSource'
 import { ProposalStatus } from './proposalStatus'
-import { proposalSchema } from '../types/proposal'
+import { proposalSchema } from './proposal'
 import { authorNameOf, sourceOf } from './proposalAuthors'
 
 import type { Selectable } from 'kysely'
 import type { Database } from '../db'
 import type { Proposals } from '../db/schema'
 import type { CaseId, ProposalId } from '../types/entityIds'
-import type { Proposal } from '../types/proposal'
+import type { Proposal } from './proposal'
 import type { ProposalAuthor, StoredAuthor } from './proposalAuthors'
 
 const proposalSourceSchema = z.enum(ProposalSource)

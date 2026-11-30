@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { idempotencyKeySchema } from './apiFields'
 import { caseDetailSchema } from './caseDetailApi'
-import { proposalSchema } from '../types/proposal'
+import { proposalSchema } from '../gateway/proposal'
 import type { CaseDetail } from './caseDetailApi'
 
 /** Longest customer reply accepted. The reply reaches the agent prompt, so the cap limits what an injection can carry. */

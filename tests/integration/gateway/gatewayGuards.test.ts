@@ -8,7 +8,7 @@ import { CaseStatus } from '../../../src/cases/caseStatus'
 import { accountIdSchema } from '../../../src/types/entityIds'
 import { LedgerReason } from '../../../src/ledger/ledgerReason'
 import { ProposalStatus } from '../../../src/gateway/proposalStatus'
-import { Role } from '../../../src/types/role'
+import { Role } from '../../../src/auth/role'
 import {
   AGENT_AUTHOR,
   ANA,

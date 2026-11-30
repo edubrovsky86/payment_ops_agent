@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { AuditLogRepository } from '../../../src/cases/auditLogRepository'
 import { CaseNotOpenableError } from '../../../src/cases/caseNotOpenableError'
 import { CaseOpenerRepository } from '../../../src/cases/caseOpenerRepository'
+import { decideRoute } from '../../../src/rules'
 import { CaseRepository } from '../../../src/cases/caseRepository'
 import { InvalidCaseTransitionError } from '../../../src/cases/invalidCaseTransitionError'
 import { NotFoundError, ValidationError } from '../../../src/errors'
@@ -14,11 +15,11 @@ import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { AuditDecision } from '../../../src/cases/auditDecision'
-import { CaseRoute } from '../../../src/types/caseRoute'
+import { CaseRoute } from '../../../src/cases/caseRoute'
 import { CaseStatus } from '../../../src/cases/caseStatus'
 import { paymentIdSchema } from '../../../src/types/entityIds'
-import { PaymentEventType } from '../../../src/types/payment'
-import { PaymentStatus } from '../../../src/types/paymentStatus'
+import { PaymentEventType } from '../../../src/payments/payment'
+import { PaymentStatus } from '../../../src/payments/paymentStatus'
 import { TestDatabases } from '../ledger/testDatabase'
 
 import type { Database } from '../../../src/db'
@@ -63,7 +64,7 @@ afterAll(() => databases.dropAll())
 
 async function setup(): Promise<Setup> {
   const { db } = await databases.create()
-  const opener = new CaseOpenerRepository(db, new MockClock(OPENED_AT))
+  const opener = new CaseOpenerRepository(db, new MockClock(OPENED_AT), decideRoute)
 
   return { db, opener, cases: new CaseRepository(db), audit: new AuditLogRepository(db) }
 }

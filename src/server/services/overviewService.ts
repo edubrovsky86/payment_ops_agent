@@ -1,12 +1,12 @@
 import { RAIL_ACCOUNT_SUFFIX } from '../../payments'
 import { RailName } from '../../rails/railName'
-import { CaseRoute } from '../../types/caseRoute'
+import { CaseRoute } from '../../cases/caseRoute'
 import { hiddenRouteFor } from './caseVisibility'
 
 import type { CaseRepository } from '../../cases/caseRepository'
 import type { LedgerReader } from '../../ledger/ledgerReader'
 import type { OverviewResponse } from '../../api-contract/overviewApi'
-import type { Session } from '../../api-contract/sessionApi'
+import type { Session } from '../../auth/sessionApi'
 
 /** Reads the overview page: suspense balances and case counts. */
 export interface OverviewReader {

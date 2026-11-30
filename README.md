@@ -77,6 +77,7 @@ Notes:
 ```bash
 npm test               # unit tests
 npm run test:coverage  # unit tests with coverage (thresholds: 80%)
+npm run check:cycles   # fails on an import cycle between modules (part of npm run lint)
 npm run test:integ     # integration tests, need Postgres in DATABASE_URL
 npm run test:e2e       # Playwright demo path, needs an empty throwaway database in DATABASE_URL
 npm run evals          # the evals with the scripted model (needs Postgres to store the run)
@@ -134,7 +135,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 |---|---|
 | `src/config/` | `env.ts`, the only reader of `process.env` (validated with Zod) |
 | `src/errors/` | Domain error classes |
-| `src/types/` | Branded ids, clock, roles and the schemas and constants shared across modules (Proposal, Payment, EvidenceBundle) |
+| `src/types/` | Branded entity ids and the `Clock`, used by almost every module |
 | `src/money/` | Currencies and scales, `MinorUnits`, `Money`, formatting and parsing |
 | `src/api-contract/` | Zod schemas of the `/api` request and response bodies, shared by the Express routes and the Next UI |
 | `src/logger/` | Pino setup and child-logger factory |
@@ -162,6 +163,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 | `app/api-client/` | Typed API client for browser and Server Components |
 | `app/cases/`, `app/ledger/`, `app/audit/`, `app/evals/`, `app/overview/`, `app/login/` | One folder per screen, with its components and hooks |
 | `app/components/`, `app/styles/` | Shared UI components, design tokens and shared CSS |
+| `scripts/` | `checkModuleCycles.ts` (`npm run check:cycles`, run by lint): fails on an import cycle between `src/` modules (and `app/`) |
 | `db/migrations/` | Hand-written SQL migrations: tables, triggers, constraints |
 | `db/seed/` | Demo accounts and opening balances |
 | `scenarios/` | Rail simulator scenario files (JSON) |

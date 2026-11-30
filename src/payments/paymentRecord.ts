@@ -1,4 +1,5 @@
-import type { Party, Payment } from '../types/payment'
+import type { Party } from '../rails/party'
+import type { Payment } from './payment'
 import type { RailName } from '../rails/railName'
 import type { AccountId, PaymentId } from '../types/entityIds'
 import type { Currency } from '../money/currency'

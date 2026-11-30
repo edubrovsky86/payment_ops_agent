@@ -1,4 +1,4 @@
-import { PaymentStatus } from '../../types/paymentStatus'
+import { PaymentStatus } from '../../payments/paymentStatus'
 
 import type { Database } from '../../db'
 

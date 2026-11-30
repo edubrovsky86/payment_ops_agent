@@ -1,11 +1,12 @@
-import { buildTokenMap, detokenizeProposal, TokenNotAllowedError, UnknownTokenError } from '../pseudonym'
+import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../pseudonym'
+import { detokenizeProposal } from './detokenizeProposal'
 import { TOKEN_PATTERN } from '../pseudonym/tokenFormat'
 import { StablecoinNetwork } from '../rails/stablecoin-sim'
-import { FixAction } from '../types/fixAction'
+import { FixAction } from '../cases/fixAction'
 import { ProposalSource } from './proposalSource'
 
-import type { EvidenceBundle } from '../types/evidenceBundle'
-import type { Proposal } from '../types/proposal'
+import type { EvidenceBundle } from '../cases/evidenceBundle'
+import type { Proposal } from './proposal'
 
 /** The result of `withRealValues`. */
 export type RealValues = ProposalWithRealValues | DetokenizeFailure

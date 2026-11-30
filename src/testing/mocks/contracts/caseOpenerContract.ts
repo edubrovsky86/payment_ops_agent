@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { paymentIdSchema } from '../../../types/entityIds'
 
-import type { CaseOpener } from '../../../cases/caseOpener'
+import type { CaseOpener } from '../../../payments/caseOpener'
 
 /**
  * Registers the contract every `CaseOpener` must pass.

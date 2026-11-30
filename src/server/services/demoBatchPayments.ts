@@ -5,7 +5,7 @@ import { RailName } from '../../rails/railName'
 
 import type { CreatePaymentRequest } from '../../payments/paymentRecord'
 import type { AccountId } from '../../types/entityIds'
-import type { Party } from '../../types/payment'
+import type { Party } from '../../rails/party'
 
 /*
  * The demo batch: payments that the simulated rails fail by themselves. Creditor accounts and wallet addresses are

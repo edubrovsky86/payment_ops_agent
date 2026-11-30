@@ -1,8 +1,8 @@
 import { AuditDecision } from '../../src/cases/auditDecision'
-import { CaseRoute } from '../../src/types/caseRoute'
+import { CaseRoute } from '../../src/cases/caseRoute'
 import { CaseStatus } from '../../src/cases/caseStatus'
-import { Confidence } from '../../src/types/confidence'
-import { FixAction } from '../../src/types/fixAction'
+import { Confidence } from '../../src/gateway/confidence'
+import { FixAction } from '../../src/cases/fixAction'
 
 /** Display text of each value the UI shows. Records keyed by the enum-like objects stay exhaustive. */
 export const CASE_STATUS_LABEL: Record<CaseStatus, string> = {

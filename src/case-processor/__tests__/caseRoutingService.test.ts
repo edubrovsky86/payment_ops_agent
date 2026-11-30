@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { AGENT_NOT_CONFIGURED_REASON, CaseRoutingService } from '../caseRoutingService'
-import { ConflictError, NotFoundError } from '../../errors'
+import { ConflictError, NotFoundError } from '../../errors/index'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
-import { createLogger } from '../../logger'
-import { CaseRoute } from '../../types/caseRoute'
-import { CaseStatus } from '../caseStatus'
+import { createLogger } from '../../logger/index'
+import { CaseRoute } from '../../cases/caseRoute'
+import { CaseStatus } from '../../cases/caseStatus'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../types/entityIds'
 
 import type { SubmitProposalRequest, SubmittedProposal } from '../../gateway/proposalSubmitter'
-import type { EvidenceBundle } from '../../types/evidenceBundle'
-import type { CaseRecord } from '../caseRecord'
+import type { EvidenceBundle } from '../../cases/evidenceBundle'
+import type { CaseRecord } from '../../cases/caseRecord'
 import type { CaseRoutingDependencies } from '../caseRoutingService'
-import type { ClaimedCase } from '../caseRouter'
+import type { ClaimedCase } from '../../cases/caseRouter'
 
 const CLAIMED: ClaimedCase = {
   caseId: caseIdSchema.parse('case-1'),

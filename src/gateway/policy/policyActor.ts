@@ -1,5 +1,5 @@
 import type { ProposalSource } from '../proposalSource'
-import type { Role } from '../../types/role'
+import type { Role } from '../../auth/role'
 
 /** Who or what made a proposal or an approval. */
 export type PolicyActor = SystemActor | UserActor

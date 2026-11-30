@@ -1,4 +1,4 @@
-import { PaymentEventType } from '../types/payment'
+import { PaymentEventType } from './payment'
 
 /** The payment events that record a failure and carry its reason code. */
 export const FAILURE_EVENT_TYPES: readonly PaymentEventType[] = [
