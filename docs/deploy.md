@@ -41,7 +41,7 @@ Notes:
 - `SESSION_SECRET` must be at least 32 characters. `openssl rand -hex 32` gives 64. It signs the mock-login cookie. Changing it signs everyone out.
 - `PGSSLMODE=no-verify` is needed because Heroku Postgres requires TLS with a certificate that Node does not verify by default, and `createPool` sets no `ssl` option. The `pg` driver reads `PGSSLMODE` (checked in `node_modules/pg/lib/connection-parameters.js`). `app.json` lists it too.
 - `PORT` is set by Heroku. The server reads it from `src/config/env.ts`.
-- Without `ANTHROPIC_API_KEY` the agent is off. Rules still work, and agent-route cases are escalated with the reason "agent not configured". With a key, every case on the agent route calls the model, so spend is capped only by `MAX_OPEN_CASES` (50 open cases) on the demo batch button.
+- Without `ANTHROPIC_API_KEY` the agent is off. Rules still work, and agent-route cases are escalated with the reason "agent not configured". With a key, every case on the agent route calls the model, so spend is capped by `MAX_OPEN_CASES` (50 open cases, counting payments that may still become a case), which refuses new payments from both `POST /api/payments` and the demo batch button. `POST /api/evals/run` never calls the real model and allows one run a minute per process.
 - `DEMO_RESET_ALLOWED` stays `false`. It is read by the config, but no script uses it yet (see Reset below).
 
 ## 3. Deploy
@@ -115,4 +115,4 @@ Prices change, so check the Heroku pricing page before you start. At the time of
 ## Known gaps
 
 - Not deployed by the author, so none of this has been run end to end.
-- No rate limiting and a mock login: do not leave a public deployment with a real `ANTHROPIC_API_KEY` and an open demo batch button unattended.
+- No general rate limiting and a mock login: do not leave a public deployment with a real `ANTHROPIC_API_KEY` unattended. `MAX_OPEN_CASES` bounds spend but anyone with a mock session can keep refilling the budget as cases close.

@@ -411,7 +411,7 @@ All data in this project is simulated. There are three kinds, kept apart:
 - **Demo data is not mocked in the UI.** The seed submits payments to the rail simulator, and the normal code creates the rows. There are no demo-only tables, and nothing marks a row as demo.
 - **The seed must create ledger history through `postTransaction`.** It never inserts ledger rows directly, because the ledger is append-only and checked by database triggers.
 - **Numbers in the wireframes above are placeholders.**
-- **Load demo batch** only adds new payments, so the demo never needs a reset to run again. It is refused while `MAX_OPEN_CASES` cases are `new` or `processing`, which also caps LLM spend.
+- **Load demo batch** only adds new payments, so the demo never needs a reset to run again. It is refused while `MAX_OPEN_CASES` cases are `new` or `processing` (counting payments still in flight), which also caps LLM spend. `POST /api/payments` has the same guard.
 - **Reset is an operator script, not a button.** Ledger tables reject `UPDATE`, `DELETE` and `TRUNCATE`, so `npm run demo:reset` drops the schema, runs the migrations and the seed. On Heroku: `heroku run npm run demo:reset`. It refuses to run unless `DEMO_RESET_ALLOWED=true`, so it can never run against a real database by mistake.
 - The README says the rails and the data are simulated.
 

@@ -27,7 +27,9 @@ import { CaseQueryService } from './services/caseQueryService'
 import { StoredPaymentSender } from './services/createdPaymentSender'
 import { AuditViewService } from './services/auditViewService'
 import { DemoBatchService } from './services/demoBatchService'
-import { DemoPaymentRepository } from './services/demoPaymentRepository'
+import { InFlightPaymentRepository } from './services/inFlightPaymentRepository'
+import { BudgetedPaymentCreator } from './services/budgetedPaymentCreator'
+import { OpenCaseBudget } from './services/openCaseBudget'
 import { LedgerViewService } from './services/ledgerViewService'
 import { OverviewService } from './services/overviewService'
 
@@ -102,6 +104,7 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
   const gateway = new GatewayService({ db, ledger, accounts: ledger, resendPayments: new ResendPaymentRepository() })
   const cases = new CaseRepository(db)
   const views = new CaseViewRepository(db)
+  const budget = new OpenCaseBudget(cases, new InFlightPaymentRepository(db))
   const details = new CaseQueryService({ cases, views, reviewer: gateway, accounts: ledger })
   const ticker = new DeliveryTicker({ rails, recovery, logger })
   let stopListening: (() => void) | undefined
@@ -123,10 +126,10 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
         sender: new StoredPaymentSender(store, payments),
         logger,
       }),
-      payments,
+      payments: new BudgetedPaymentCreator(payments, budget),
       ledger: new LedgerViewService(ledger, cases),
       audit: new AuditViewService(views),
-      demo: new DemoBatchService(payments, cases, new DemoPaymentRepository(db)),
+      demo: new DemoBatchService(payments, budget),
       evals: new EvalService(
         new EvalRunRepository(db),
         (scenario) =>

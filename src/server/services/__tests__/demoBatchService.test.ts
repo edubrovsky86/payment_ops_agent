@@ -11,9 +11,9 @@ import { nameSimilarity, SANCTIONS_MATCH_THRESHOLD, screenPayment } from '../../
 import { CaseStatus } from '../../../types/caseStatus'
 import { paymentIdSchema } from '../../../types/entityIds'
 import { RailName } from '../../../types/railName'
-import { MAX_OPEN_CASES } from '../demoBatchLimits'
 import { DEMO_PAYMENTS } from '../demoBatchPayments'
 import { DemoBatchService } from '../demoBatchService'
+import { MAX_OPEN_CASES, OpenCaseBudget } from '../openCaseBudget'
 
 import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/paymentStore'
 import type { RailInstruction } from '../../../rails/rail'
@@ -49,8 +49,11 @@ function buildService(
     }),
   }
   const cases = { countByStatus: vi.fn(() => Promise.resolve(counts(open))) }
-  const inFlight = { countInFlight: vi.fn(() => Promise.resolve(open.inFlight ?? 0)) }
-  return { service: new DemoBatchService(payments, cases, inFlight), payments, keys }
+  const inFlight = {
+    countInFlight: vi.fn(() => Promise.resolve(open.inFlight ?? 0)),
+    hasIdempotencyKey: vi.fn(() => Promise.resolve(false)),
+  }
+  return { service: new DemoBatchService(payments, new OpenCaseBudget(cases, inFlight)), payments, keys }
 }
 
 describe('DemoBatchService', () => {

@@ -135,7 +135,7 @@ The key decisions behind the project, each with why it was made and what it cost
 ## 17. Deliberately not built
 
 - Real bank or blockchain connections, and real customer data.
-- Real authentication and rate limiting. Model spend is capped by `MAX_OPEN_CASES` instead.
+- Real authentication and rate limiting. Model spend is capped by `MAX_OPEN_CASES` on every way of creating a payment (`POST /api/payments` and the demo batch) instead, and `POST /api/evals/run` (scripted model only) allows one run a minute per process.
 - Foreign exchange, cards, regulatory reporting, actual sanctions handling (freezing, reporting).
 - Redux or any global store, Server Actions, Next route handlers.
 - A reset button. Reset is an operator action (and the script is still to be written, see [deploy.md](deploy.md)).

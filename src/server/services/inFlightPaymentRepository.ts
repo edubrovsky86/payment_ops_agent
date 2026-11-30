@@ -2,28 +2,26 @@ import { PaymentStatus } from '../../types/paymentStatus'
 
 import type { Database } from '../../db'
 
-/** Prefix of the idempotency key of every demo batch payment (`demo:<batchId>:<payment id>`). */
-export const DEMO_KEY_PREFIX = 'demo:'
-
-/** Counts the demo payments that may still become a case. */
-export interface InFlightDemoPayments {
-  /** Demo payments that are not final and have no case yet. */
+/** What the open case budget needs to know about payments. */
+export interface InFlightPayments {
+  /** Payments that are not final and have no case yet. */
   countInFlight(): Promise<number>
+  /** Whether a payment was already created under this idempotency key. */
+  hasIdempotencyKey(idempotencyKey: string): Promise<boolean>
 }
 
-/** `InFlightDemoPayments` over the `payments` table. */
-export class DemoPaymentRepository implements InFlightDemoPayments {
+/** `InFlightPayments` over the `payments` table. */
+export class InFlightPaymentRepository implements InFlightPayments {
   constructor(private readonly _db: Database) {}
 
   /**
-   * A demo payment is in flight while it is `created` or `submitted` (the rail has not answered), or `failed` or
+   * A payment is in flight while it is `created` or `submitted` (the rail has not answered), or `failed` or
    * `returned` and its case is not opened yet. Settled, rejected and resolved payments will not become cases.
    */
   public async countInFlight(): Promise<number> {
     const row = await this._db
       .selectFrom('payments')
       .select((eb) => eb.fn.countAll<string>().as('total'))
-      .where('idempotency_key', 'like', `${DEMO_KEY_PREFIX}%`)
       .where((eb) =>
         eb.or([
           eb('status', 'in', [PaymentStatus.Created, PaymentStatus.Submitted]),
@@ -35,5 +33,14 @@ export class DemoPaymentRepository implements InFlightDemoPayments {
       )
       .executeTakeFirstOrThrow()
     return Number(row.total)
+  }
+
+  public async hasIdempotencyKey(idempotencyKey: string): Promise<boolean> {
+    const row = await this._db
+      .selectFrom('payments')
+      .select('id')
+      .where('idempotency_key', '=', idempotencyKey)
+      .executeTakeFirst()
+    return row !== undefined
   }
 }

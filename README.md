@@ -117,7 +117,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 
 - **Everything external is simulated.** The SEPA and stablecoin rails are simulators behind a `Rail` interface. The chain reader in the case processor derives transfers from the payments tables.
 - **The login is a mock.** Anyone can pick any role and any name. Sessions do not expire on the server. Approvals are matched by display name, so names must be unique.
-- **No rate limiting.** The one real cost risk, model spend, is capped by `MAX_OPEN_CASES` (50), which refuses a new demo batch while too many cases wait.
+- **No general rate limiting.** The one real cost risk, model spend, is capped by `MAX_OPEN_CASES` (50): `POST /api/payments` and the demo batch both refuse (409) while 50 cases are `new` or `processing`, counting payments that may still become a case. A replay of an existing idempotency key is never refused. `POST /api/evals/run` never calls the real model and allows one run a minute per process (409 otherwise).
 - **Pseudonymization is best effort.** Odd email forms, abbreviated wallet addresses, transliterated names, third-party names not in the case, and deliberately obfuscated text can slip through. The agent never gets a write tool, so a leak is a privacy issue, not a money issue.
 - **Customer replies are typed by the reviewer** (a simulated customer channel), capped at 1,000 characters.
 - **The rail event inbox is never pruned**, so it grows without bound. If the first insert of a rail event keeps failing for about 25 seconds the event is lost and logged, because the simulated rail does not send it again.
