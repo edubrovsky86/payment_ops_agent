@@ -1,11 +1,11 @@
 import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields'
-import { AccountKind } from './accountKind'
-import { accountIdSchema, caseIdSchema, transactionIdSchema } from './entityIds'
-import { LedgerReason } from './ledgerReason'
-import { currencySchema } from './currency'
-import { minorUnitsSchema } from './minorUnits'
+import { AccountKind } from '../types/accountKind'
+import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../types/entityIds'
+import { LedgerReason } from '../types/ledgerReason'
+import { currencySchema } from '../types/currency'
+import { minorUnitsSchema } from '../types/minorUnits'
 
 /** One entry of a ledger transaction or of a dry run, with the account named instead of identified. */
 export const previewEntrySchema = z.object({

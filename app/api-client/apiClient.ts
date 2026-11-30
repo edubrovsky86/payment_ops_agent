@@ -17,7 +17,6 @@ import {
   type AuditQuery,
   type AuditResponse,
   type CaseDetail,
-  type CaseId,
   type CaseListQuery,
   type CaseListResponse,
   type CustomerReplyRequest,
@@ -32,7 +31,8 @@ import {
   type Session,
   type SubmitProposalRequest,
   type TransactionsResponse,
-} from '../../src/types'
+} from '../../src/api-contract'
+import { type CaseId } from '../../src/types'
 import { ApiError, UNKNOWN_ERROR_CODE } from './ApiError'
 
 /** The `fetch` the client calls. Injected so tests can replace it. */

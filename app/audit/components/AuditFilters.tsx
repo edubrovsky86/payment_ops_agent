@@ -1,6 +1,8 @@
 import Link from 'next/link'
 
-import { AuditDecision, FixAction, type AuditQuery } from '../../../src/types'
+import { AuditDecision } from '../../../src/cases/auditDecision'
+import { FixAction } from '../../../src/types'
+import { type AuditQuery } from '../../../src/api-contract'
 import { FilterSelect } from '../../components/FilterSelect'
 import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'
 import styles from './AuditFilters.module.css'

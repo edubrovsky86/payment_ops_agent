@@ -1,14 +1,14 @@
 import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields'
-import { ApprovalDecision } from './approvalDecision'
+import { ApprovalDecision } from '../gateway/approvalDecision'
 import { caseSummarySchema } from './caseListApi'
-import { caseIdSchema, proposalIdSchema } from './entityIds'
-import { evidenceBundleSchema } from './evidenceBundle'
+import { caseIdSchema, proposalIdSchema } from '../types/entityIds'
+import { evidenceBundleSchema } from '../types/evidenceBundle'
 import { previewEntrySchema } from './ledgerApi'
-import { proposalSchema } from './proposal'
-import { ProposalSource } from './proposalSource'
-import { ProposalStatus } from './proposalStatus'
+import { proposalSchema } from '../types/proposal'
+import { ProposalSource } from '../types/proposalSource'
+import { ProposalStatus } from '../gateway/proposalStatus'
 
 const approvalSchema = z.object({
   reviewer: z.string().min(1),

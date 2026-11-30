@@ -1,4 +1,4 @@
-import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../types/evalApi'
+import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../api-contract/evalApi'
 
 /** What the evals routes call. */
 export interface EvalViews {

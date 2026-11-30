@@ -1,12 +1,12 @@
 import { ConflictError, UnreachableError } from '../../errors'
 import { assessBatch } from '../../evals/runner/assessBatch'
-import { EvalScenario } from '../../types/evalApi'
+import { EvalScenario } from '../../api-contract/evalApi'
 import { toEvalRun } from './evalRunMapper'
 import { withTimeout } from './evalRunTimeout'
 
 import type { EvalBatch, EvalRunRepository } from '../../evals/runner'
 import type { Clock } from '../../types/clock'
-import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../types/evalApi'
+import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../api-contract/evalApi'
 import type { EvalViews } from './evalViews'
 
 /** Runs the evals with a scripted model. Never touches the real API. */

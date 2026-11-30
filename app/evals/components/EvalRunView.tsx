@@ -6,7 +6,7 @@ import { EvalScoreTable } from './EvalScoreTable'
 import { KnownGapNote } from './KnownGapNote'
 import styles from './EvalRunView.module.css'
 
-import type { EvalRun } from '../../../src/types'
+import type { EvalRun } from '../../../src/api-contract'
 
 /** Props of `EvalRunView`. */
 interface EvalRunViewProps {

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { CaseRoute } from '../../types/caseRoute'
-import { EvalGatewayDecision } from '../../types/evalApi'
+import { EvalGatewayDecision } from '../../api-contract/evalApi'
 import { proposalSchema } from '../../types/proposal'
 import { FixtureCategory } from '../fixtures'
 

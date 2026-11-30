@@ -5,8 +5,8 @@ import { hiddenRouteFor } from './caseVisibility'
 
 import type { CaseRepository } from '../../cases/caseRepository'
 import type { LedgerReader } from '../../ledger/ledgerReader'
-import type { OverviewResponse } from '../../types/overviewApi'
-import type { Session } from '../../types/sessionApi'
+import type { OverviewResponse } from '../../api-contract/overviewApi'
+import type { Session } from '../../api-contract/sessionApi'
 
 /** Reads the overview page: suspense balances and case counts. */
 export interface OverviewReader {

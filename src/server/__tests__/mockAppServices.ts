@@ -13,8 +13,8 @@ import { RailName } from '../../types/railName'
 import { Role } from '../../types/role'
 
 import type { PaymentRecord } from '../../payments/paymentRecord'
-import type { CaseDetail } from '../../types/caseDetailApi'
-import type { CaseSummary } from '../../types/caseListApi'
+import type { CaseDetail } from '../../api-contract/caseDetailApi'
+import type { CaseSummary } from '../../api-contract/caseListApi'
 import type { AppServices } from '../createApp'
 
 export const SESSION_SECRET = 'x'.repeat(32)

@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from 'react'
 
-import { Confidence, FixAction, type CaseId, type CaseRoute, type ProposalView } from '../../../src/types'
+import { Confidence, FixAction, type CaseId, type CaseRoute } from '../../../src/types'
+import { type ProposalView } from '../../../src/api-contract'
 import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'
 import { buildProposal } from '../buildProposal'
 import { confidenceSchema, editableActionSchema } from '../proposalFormSchemas'

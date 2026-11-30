@@ -1,4 +1,4 @@
-import { EvalScenario } from '../../types/evalApi'
+import { EvalScenario } from '../../api-contract/evalApi'
 import { loadEvalFixtures } from '../fixtures'
 import { createScriptedAgentProvider } from './agentProvider'
 import { assessBatch } from './assessBatch'

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import type { CaseSummary } from '../../../src/types'
+import type { CaseSummary } from '../../../src/api-contract'
 import { formatAge } from '../../components/formatTime'
 import { ROUTE_LABEL } from '../../components/caseLabels'
 import { RAIL_LABEL } from '../../components/ledgerLabels'

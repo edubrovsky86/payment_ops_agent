@@ -1,4 +1,4 @@
-import { EvalCategory, EvalConfig, EvalGatewayDecision } from '../../src/types'
+import { EvalCategory, EvalConfig, EvalGatewayDecision } from '../../src/api-contract'
 
 export const EVAL_CATEGORY_LABEL: Record<EvalCategory, string> = {
   [EvalCategory.Easy]: 'Easy',

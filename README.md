@@ -134,7 +134,8 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 |---|---|
 | `src/config/` | `env.ts`, the only reader of `process.env` (validated with Zod) |
 | `src/errors/` | Domain error classes |
-| `src/types/` | Branded types, currencies and scales, constants, shared interfaces, Zod schemas (including the API schemas) |
+| `src/types/` | Branded ids, currencies and scales, money, constants and the schemas shared across modules (Proposal, Payment, EvidenceBundle) |
+| `src/api-contract/` | Zod schemas of the `/api` request and response bodies, shared by the Express routes and the Next UI |
 | `src/logger/` | Pino setup and child-logger factory |
 | `src/db/` | Connection pool, Kysely client, migration runner, transaction helper, generated table types |
 | `src/ledger/` | Accounts, posting transactions, balances, reversals |

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { findRegressions, MOCK_COMPETENT_FLOORS } from '../evalRegression'
-import { EvalConfig, EvalScenario } from '../../../types/evalApi'
+import { EvalConfig, EvalScenario } from '../../../api-contract/evalApi'
 
 import type { ConfigRun } from '../evalRunResult'
 

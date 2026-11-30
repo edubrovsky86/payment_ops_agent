@@ -1,7 +1,7 @@
 import express from 'express'
 import { z } from 'zod'
 
-import { idempotencyKeySchema } from '../../types/apiFields'
+import { idempotencyKeySchema } from '../../api-contract/apiFields'
 import { accountIdSchema } from '../../types/entityIds'
 import { currencySchema } from '../../types/currency'
 import { positiveMinorUnitsSchema } from '../../types/minorUnits'

@@ -1,4 +1,4 @@
-import type { AuditDecision } from '../types/auditDecision'
+import type { AuditDecision } from './auditDecision'
 import type { CaseId, ProposalId } from '../types/entityIds'
 import type { FixAction } from '../types/fixAction'
 

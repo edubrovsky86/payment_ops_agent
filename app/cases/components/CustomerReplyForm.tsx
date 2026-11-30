@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from 'react'
 
-import { MAX_CUSTOMER_REPLY_LENGTH, type CaseId } from '../../../src/types'
+import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../src/api-contract'
+import { type CaseId } from '../../../src/types'
 import { useCustomerReply } from '../useCustomerReply'
 import styles from './CustomerReplyForm.module.css'
 

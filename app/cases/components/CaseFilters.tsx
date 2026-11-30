@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
-import { CaseRoute, CaseStatus, RailName, type CaseListQuery } from '../../../src/types'
+import { CaseRoute, CaseStatus, RailName } from '../../../src/types'
+import { type CaseListQuery } from '../../../src/api-contract'
 import { CASE_STATUS_LABEL, ROUTE_LABEL } from '../../components/caseLabels'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 import styles from './CaseFilters.module.css'

@@ -1,4 +1,5 @@
-import { CaseStatus, Role, type OverviewResponse } from '../../src/types'
+import { CaseStatus, Role } from '../../src/types'
+import { type OverviewResponse } from '../../src/api-contract'
 
 /** Statuses of a case that is not finished: its money may still sit in suspense. */
 const OPEN_STATUSES: readonly CaseStatus[] = [

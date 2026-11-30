@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { auditRowSchema } from '../auditApi'
-import { AuditDecision } from '../auditDecision'
-import { FixAction } from '../fixAction'
+import { AuditDecision } from '../../cases/auditDecision'
+import { FixAction } from '../../types/fixAction'
 
 const AT = '2026-01-01T10:00:00.000Z'
 

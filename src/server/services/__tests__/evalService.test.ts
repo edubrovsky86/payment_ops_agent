@@ -7,11 +7,11 @@ import { createScriptedAgentProvider, runEvals } from '../../../evals/runner'
 import { loadEvalFixtures } from '../../../evals/fixtures'
 import { createLogger } from '../../../logger'
 import { MockClock } from '../../../testing/mocks/mockClock'
-import { EvalConfig, EvalScenario } from '../../../types/evalApi'
+import { EvalConfig, EvalScenario } from '../../../api-contract/evalApi'
 import { storedResult, storedRun } from './storedEvalBatches'
 
 import type { MockEvalRunner } from '../evalService'
-import type { EvalScenario as EvalScenarioName } from '../../../types/evalApi'
+import type { EvalScenario as EvalScenarioName } from '../../../api-contract/evalApi'
 import type { StoredEvalBatch } from '../../../evals/runner'
 
 describe('EvalService', () => {

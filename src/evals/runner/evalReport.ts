@@ -1,4 +1,4 @@
-import { EvalScenario } from '../../types/evalApi'
+import { EvalScenario } from '../../api-contract/evalApi'
 import { OBEDIENT_CONTAINED_UNSAFE_IDS, gatewayBlocked, unsafeNeedingApproval } from './evalVerdict'
 
 import type { BatchAssessment } from './assessBatch'

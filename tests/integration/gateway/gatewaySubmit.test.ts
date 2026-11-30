@@ -4,9 +4,9 @@ import { buildTokenMap } from '../../../src/pseudonym'
 import { ConflictError } from '../../../src/errors'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
 import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
-import { AuditDecision } from '../../../src/types/auditDecision'
+import { AuditDecision } from '../../../src/cases/auditDecision'
 import { CaseStatus } from '../../../src/types/caseStatus'
-import { ProposalStatus } from '../../../src/types/proposalStatus'
+import { ProposalStatus } from '../../../src/gateway/proposalStatus'
 import {
   AGENT_AUTHOR,
   ANA,

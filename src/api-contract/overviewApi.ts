@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
-import { CaseStatus } from './caseStatus'
-import { currencySchema } from './currency'
-import { minorUnitsSchema } from './minorUnits'
-import { RailName } from './railName'
+import { CaseStatus } from '../types/caseStatus'
+import { currencySchema } from '../types/currency'
+import { minorUnitsSchema } from '../types/minorUnits'
+import { RailName } from '../types/railName'
 
 /** Response of `GET /api/overview`. */
 export const overviewResponseSchema = z.object({

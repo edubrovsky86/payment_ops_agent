@@ -1,12 +1,12 @@
 import { z } from 'zod'
 
-import { ApprovalDecision } from '../types/approvalDecision'
-import { AuditDecision } from '../types/auditDecision'
+import { ApprovalDecision } from '../gateway/approvalDecision'
+import { AuditDecision } from './auditDecision'
 import { caseIdSchema, proposalIdSchema } from '../types/entityIds'
 import { FixAction } from '../types/fixAction'
 import { proposalSchema } from '../types/proposal'
 import { ProposalSource } from '../types/proposalSource'
-import { ProposalStatus } from '../types/proposalStatus'
+import { ProposalStatus } from '../gateway/proposalStatus'
 
 import type { Database } from '../db'
 import type { CaseRoute } from '../types/caseRoute'

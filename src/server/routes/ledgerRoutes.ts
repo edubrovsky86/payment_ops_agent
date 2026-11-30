@@ -2,7 +2,7 @@ import express from 'express'
 import { z } from 'zod'
 
 import { caseIdSchema } from '../../types/entityIds'
-import { accountsResponseSchema, transactionsResponseSchema } from '../../types/ledgerApi'
+import { accountsResponseSchema, transactionsResponseSchema } from '../../api-contract/ledgerApi'
 import { parseInput, sessionOf } from './requestParsing'
 
 import { requireReviewer } from './routeRoles'

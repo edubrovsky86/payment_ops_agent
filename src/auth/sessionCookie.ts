@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-import { sessionSchema } from '../types'
+import { sessionSchema } from '../api-contract/sessionApi'
 
-import type { Session } from '../types'
+import type { Session } from '../api-contract/sessionApi'
 
 /** Name of the cookie that carries the signed session. */
 export const SESSION_COOKIE_NAME = 'session'
