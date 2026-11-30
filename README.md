@@ -136,43 +136,37 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 | `src/config/` | `env.ts`, the only reader of `process.env` (validated with Zod) |
 | `src/errors/` | Domain error classes |
 | `src/types/` | Branded entity ids and the `Clock`, used by almost every module |
-| `src/money/` | Currencies and scales, `MinorUnits`, `Money`, formatting and parsing |
-| `src/api-contract/` | Zod schemas of the `/api` request and response bodies, shared by the Express routes and the Next UI |
-| `src/logger/` | Pino setup and child-logger factory |
-| `src/db/` | Connection pool, Kysely client, migration runner, transaction helper, generated table types |
-| `src/ledger/` | Accounts, posting transactions, balances, reversals |
-| `src/payments/` | Payment API logic, lifecycle state machine, holds, rail event handling and recovery |
-| `src/rails/` | `Rail` interface, SEPA and stablecoin simulators, reason codes |
-| `src/screening/` | Sanctions list and fuzzy name matching (deterministic, no LLM) |
+| `src/money/` | Currencies, `MinorUnits` and `Money` |
+| `src/api-contract/` | Zod schemas of the `/api` bodies, shared by the routes and the UI |
+| `src/logger/` | Structured logger setup |
+| `src/db/` | Connection pool, Kysely client, migrations, transaction helper |
+| `src/ledger/` | Double-entry accounts, postings, balances, reversals |
+| `src/payments/` | Payment lifecycle, holds, rail event handling and recovery |
+| `src/rails/` | The `Rail` interface, reason codes and the SEPA and stablecoin simulators |
+| `src/screening/` | Sanctions list and fuzzy name matching (deterministic) |
 | `src/rules/` | Deterministic exception rules and routing |
-| `src/agent/` | Read-only tools, prompts, tool-use loop, proposal schema, LLM client and call log |
-| `src/pseudonym/` | Replaces identifiers with tokens before prompting, and maps them back for the gateway |
-| `src/auth/` | Mock authentication: signed role cookie, session and `requireRole` middleware |
-| `src/server/` | Express app, startup and shutdown, delivery ticker |
-| `src/server/routes/` | `/api` routers, one per resource |
-| `src/server/services/` | What the routes call: case queries and actions, overview, ledger, audit, evals, demo batch |
-| `src/server/middleware/` | Request context and error mapping |
+| `src/agent/` | The read-only LLM agent: tools, prompts, loop, proposal schema |
+| `src/pseudonym/` | Replaces identifiers with tokens before prompting and maps them back |
+| `src/auth/` | Mock authentication: signed role cookie, session and role guards |
+| `src/server/` | The web process: Express app, `/api` routes, services, middleware |
 | `src/gateway/` | Policy checks and approvals; the only writer of fixes to the ledger |
 | `src/cases/` | Case queue, evidence bundles, routing, audit log |
-| `src/case-processor/` | Separate process: claims cases with a lease, runs rules, agent and gateway |
-| `src/testing/` | Test support: in-memory mocks (`mocks/`) with shared contract tests (`mocks/contracts/`) |
+| `src/case-processor/` | Separate process that works the cases (rules, agent, gateway) |
+| `src/testing/` | In-memory mocks and their shared contract tests |
 | `src/evals/` | Eval fixtures, graders, runner |
-| `src/*/README.md` | What each module contains, its entry points and dependencies |
+| `src/*/README.md` | What each module is for, its entry points and dependencies |
 | `src/**/__tests__/` | Unit tests, next to the code they test |
-| `app/` | Next.js pages and components (thin; data from `/api` through `app/api-client/`) |
-| `app/api-client/` | Typed API client for browser and Server Components |
-| `app/cases/`, `app/ledger/`, `app/audit/`, `app/evals/`, `app/overview/`, `app/login/` | One folder per screen, with its components and hooks |
-| `app/components/`, `app/styles/` | Shared UI components, design tokens and shared CSS |
-| `scripts/` | `checkModuleCycles.ts` (`npm run check:cycles`, run by lint): fails on an import cycle between `src/` modules (and `app/`) |
-| `db/migrations/` | Hand-written SQL migrations: tables, triggers, constraints |
-| `db/seed/` | Demo accounts and opening balances |
+| `app/` | Next.js pages and components, one folder per screen plus shared components and styles |
+| `app/api-client/` | Typed API client for the browser and Server Components |
+| `scripts/` | Repo tooling, such as the module import cycle check run by lint |
+| `db/migrations/`, `db/seed/` | SQL migrations and demo seed data |
 | `scenarios/` | Rail simulator scenario files (JSON) |
-| `tests/integration/` | Integration tests against a real Postgres, by area (`ledger`, `payments`, `gateway`, `cases`, `caseProcessor`, `agent`, `evals`, `demo`, `db`, `wiring`) |
-| `tests/e2e/` | Playwright demo path (`npm run test:e2e`): needs a throwaway database in `DATABASE_URL`, starts the web process and the case processor itself |
-| `tests/load/` | k6 read-only load test and its README |
-| `.github/` | CI workflows: checks and integration tests, Playwright, scripted evals, real-model evals when the model's behavior can change |
-| `Procfile`, `app.json` | Heroku processes (`web`, `case-processor`, release phase) and app definition |
-| `docker-compose.yml` | Local Postgres 16 |
+| `tests/integration/` | Integration tests against a real Postgres |
+| `tests/e2e/` | Playwright demo path (`npm run test:e2e`) |
+| `tests/load/` | k6 read-only load test |
+| `.github/` | CI workflows |
+| `Procfile`, `app.json` | Heroku processes and app definition |
+| `docker-compose.yml` | Local Postgres |
 | `docs/` | Product, domain, plan, process, tasks, coding style, decisions, deploy; `docs/media/` holds the screenshots |
 
 ## Docs

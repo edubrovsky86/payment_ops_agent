@@ -42,6 +42,7 @@ src/
   errors/                  # domain error classes
   types/                   # branded ids, Clock
   money/                   # currencies and scales, MinorUnits, Money, format and parse
+  api-contract/            # Zod schemas of the /api bodies, shared by routes and UI
   logger/                  # Pino setup, child-logger factory
   db/                      # pool, Kysely client, transaction helper
   ledger/                  # accounts, post transaction, balances, reversal
@@ -59,6 +60,7 @@ src/
   evals/                   # fixtures, graders, runner
   testing/mocks/           # in-memory mocks with shared contract tests
 app/                       # Next.js pages and components (thin; data comes from /api)
+scripts/                   # repo tooling (module import cycle check)
 db/migrations/             # SQL migrations
 db/seed/                   # demo accounts and opening balances
 scenarios/                 # rail simulator scenario JSON
