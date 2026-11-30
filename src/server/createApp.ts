@@ -7,6 +7,7 @@ import { requestContext } from './middleware/requestContext'
 import { createAuditRoutes } from './routes/auditRoutes'
 import { createCaseRoutes } from './routes/caseRoutes'
 import { createDemoRoutes } from './routes/demoRoutes'
+import { createEvalRoutes } from './routes/evalRoutes'
 import { createLedgerRoutes } from './routes/ledgerRoutes'
 import { createOverviewRoutes } from './routes/overviewRoutes'
 import { createPaymentRoutes } from './routes/paymentRoutes'
@@ -19,6 +20,7 @@ import type { AuditViews } from './services/auditViewService'
 import type { CaseActions } from './services/caseActionService'
 import type { CaseReader } from './services/caseQueryService'
 import type { DemoBatchLoader } from './services/demoBatchService'
+import type { EvalViews } from './services/evalService'
 import type { LedgerViews } from './services/ledgerViewService'
 import type { OverviewReader } from './services/overviewService'
 
@@ -33,6 +35,7 @@ export interface AppServices {
   readonly ledger: LedgerViews
   readonly audit: AuditViews
   readonly demo: DemoBatchLoader
+  readonly evals: EvalViews
 }
 
 /**
@@ -67,6 +70,7 @@ function createApiRouter(services: AppServices): Router {
   router.use('/ledger', createLedgerRoutes(services.ledger))
   router.use('/audit', createAuditRoutes(services.audit))
   router.use('/demo', createDemoRoutes(services.demo))
+  router.use('/evals', createEvalRoutes(services.evals))
   router.use((req) => {
     throw new NotFoundError(`No route for ${req.method} ${req.originalUrl}`)
   })

@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 import { SESSION_COOKIE_NAME, signSession } from '../../auth'
 import { createLogger } from '../../logger'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
+import { evalRunFixture } from './evalRunFixture'
 import { CaseRoute } from '../../types/caseRoute'
 import { CaseStatus } from '../../types/caseStatus'
 import { caseIdSchema, paymentIdSchema } from '../../types/entityIds'
@@ -97,6 +98,10 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
     },
     audit: { list: vi.fn(() => Promise.resolve({ rows: [] })) },
     demo: { loadBatch: vi.fn(() => Promise.resolve({ batchId: 'batch-1', paymentsCreated: 30 })) },
+    evals: {
+      latest: vi.fn(() => Promise.resolve({ latestRun: evalRunFixture(), injectedRun: null, realRun: null })),
+      runMock: vi.fn(() => Promise.resolve(evalRunFixture())),
+    },
     ...overrides,
   }
 }

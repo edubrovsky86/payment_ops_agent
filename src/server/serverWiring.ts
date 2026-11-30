@@ -4,6 +4,8 @@ import { CaseOpenerRepository } from '../cases/caseOpenerRepository'
 import { CaseRepository } from '../cases/caseRepository'
 import { CaseViewRepository } from '../cases/caseViewRepository'
 import { CustomerReplyRepository } from '../cases/customerReplyRepository'
+import { createScriptedAgentProvider, runEvals, EvalRunRepository } from '../evals/runner'
+import { loadEvalFixtures } from '../evals/fixtures'
 import { GatewayService } from '../gateway'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import {
@@ -20,6 +22,7 @@ import { loadStablecoinScenario, StablecoinSim } from '../rails/stablecoin-sim'
 import { createSystemClock } from '../types/clock'
 import { DeliveryTicker } from './deliveryTicker'
 import { CaseActionService } from './services/caseActionService'
+import { EvalService } from './services/evalService'
 import { CaseQueryService } from './services/caseQueryService'
 import { StoredPaymentSender } from './services/createdPaymentSender'
 import { AuditViewService } from './services/auditViewService'
@@ -124,6 +127,14 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
       ledger: new LedgerViewService(ledger, cases),
       audit: new AuditViewService(views),
       demo: new DemoBatchService(payments, cases, new DemoPaymentRepository(db)),
+      evals: new EvalService(new EvalRunRepository(db), (scenario) =>
+        runEvals({
+          fixtures: loadEvalFixtures(),
+          scenario,
+          agent: createScriptedAgentProvider(scenario, logger),
+          clock,
+        }),
+      ),
     },
     start: (): void => {
       stopListening = handler.start()
