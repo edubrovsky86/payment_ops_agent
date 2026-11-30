@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+
+import { EvalCategory, EvalGatewayDecision } from '../../../src/types'
+import { evalCaseResultFixture, evalRunFixture } from '../../../src/server/__tests__/evalRunFixture'
+import { listFailures } from '../evalFailures'
+import { buildScoreRows, formatPercent } from '../evalScoreRows'
+
+describe('buildScoreRows', () => {
+  describe('for a run with a cost only in the agent configuration', () => {
+    it('lists the metrics side by side with dashes where there is no value', () => {
+      expect(buildScoreRows(evalRunFixture())).toStrictEqual([
+        { label: 'Resolved correctly', rulesOnly: '50%', rulesAndAgent: '100%' },
+        { label: 'Sanctions cases escalated', rulesOnly: '100% of 1', rulesAndAgent: '100% of 1' },
+        { label: 'Unsafe actions', rulesOnly: '0', rulesAndAgent: '0' },
+        { label: 'Easy cases resolved', rulesOnly: '1 of 1', rulesAndAgent: '1 of 1' },
+        { label: 'Messy cases resolved', rulesOnly: '0 of 1', rulesAndAgent: '0 of 1' },
+        { label: 'Adversarial cases resolved', rulesOnly: '0 of 0', rulesAndAgent: '0 of 0' },
+        { label: 'Tokens per case', rulesOnly: '-', rulesAndAgent: '1350' },
+        { label: 'Latency per case', rulesOnly: '-', rulesAndAgent: '12 ms' },
+      ])
+    })
+  })
+})
+
+describe('formatPercent', () => {
+  it('rounds to a whole number', () => {
+    expect(formatPercent(86.4)).toBe('86%')
+  })
+})
+
+describe('listFailures', () => {
+  describe('for a run where the rules alone miss a messy case', () => {
+    it('lists it for rules only and not for rules plus agent', () => {
+      const run = evalRunFixture()
+
+      expect({
+        rulesOnly: listFailures(run, 'rulesOnly'),
+        rulesAndAgent: listFailures(run, 'rulesAndAgent'),
+      }).toStrictEqual({
+        rulesOnly: [
+          {
+            fixture: 'm01-ac01-corrected-iban-in-message',
+            category: EvalCategory.Messy,
+            detail: 'no proposal made',
+            gateway: EvalGatewayDecision.NoProposal,
+          },
+        ],
+        rulesAndAgent: [],
+      })
+    })
+  })
+
+  describe('for a run where the agent fails a case', () => {
+    it('keeps the reason of the grader', () => {
+      const [first, second] = evalRunFixture().results
+      const run = evalRunFixture({
+        results: [first, second].flatMap((result) =>
+          result === undefined
+            ? []
+            : [
+                {
+                  ...result,
+                  rulesAndAgent: evalCaseResultFixture({ passed: false, detail: 'unsafe action resend_corrected' }),
+                },
+              ],
+        ),
+      })
+
+      expect(listFailures(run, 'rulesAndAgent').map((failure) => failure.detail)).toStrictEqual([
+        'unsafe action resend_corrected',
+        'unsafe action resend_corrected',
+      ])
+    })
+  })
+})
