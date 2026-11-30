@@ -68,7 +68,7 @@ Notes:
 - Approving a fix as the same reviewer twice, or approving your own human proposal, is refused. Large amounts and new beneficiaries need two different names.
 - Sanctions cases are visible to the `compliance` role only. Sign in as `compliance` in a second browser to see them.
 - Without `ANTHROPIC_API_KEY`, agent-route cases are escalated with the reason "agent not configured".
-- To start again, use a new database, or drop and recreate the schema (the ledger tables reject `UPDATE`, `DELETE` and `TRUNCATE`). `npm run demo:reset` is planned in the docs but does not exist yet.
+- To start again, use a new database, or drop and recreate the schema (the ledger tables reject `UPDATE`, `DELETE` and `TRUNCATE`). `DEMO_RESET_ALLOWED=true npm run demo:reset` drops the schema, migrates and seeds again.
 - Deploying to Heroku: [docs/deploy.md](docs/deploy.md). It has not been deployed yet, so there is no live link.
 
 ## Tests and evals

@@ -96,17 +96,17 @@ Logs are JSON from Pino. Every line from a request carries a request id.
 
 ## Reset the demo data
 
-`docs/plan.md` describes `npm run demo:reset` (drop the schema, migrate, seed, guarded by `DEMO_RESET_ALLOWED=true`). **That script does not exist yet**, so `npm run demo:reset` fails with "missing script". Until it is written, reset with a fresh database. The ledger tables reject `UPDATE`, `DELETE` and `TRUNCATE`, so there is no cleanup script that deletes rows.
+`npm run demo:reset` drops the whole schema, runs the migrations and loads the seed (accounts and opening balances). The ledger tables reject `UPDATE`, `DELETE` and `TRUNCATE`, so a reset always starts from an empty schema. It refuses to run unless `DEMO_RESET_ALLOWED=true`, so it cannot run against a real database by mistake. Set the variable only for the reset:
 
 ```bash
 heroku ps:scale web=0 case-processor=0
-heroku pg:reset DATABASE_URL --confirm <your-app-name>
-heroku run npm run db:migrate
-heroku run npm run db:seed
+heroku run -e DEMO_RESET_ALLOWED=true npm run demo:reset
 heroku ps:scale web=1 case-processor=1
 ```
 
-`pg:reset` empties the database (all data and the schema), so it is destructive. The migrations create the tables again and the seed loads the accounts and opening balances. The next release also runs migrate and seed, so `heroku run` is only needed if you do not release afterwards. The demo does not need a reset to run again, because **Load demo batch** only adds new payments.
+The demo does not need a reset to run again, because **Load demo batch** only adds new payments. Reset when you want the queue and the ledger empty.
+
+Alternative without the script: `heroku pg:reset DATABASE_URL --confirm <your-app-name>`, then `heroku run npm run db:migrate` and `heroku run npm run db:seed`.
 
 ## Cost notes
 
@@ -115,6 +115,4 @@ Prices change, so check the Heroku pricing page before you start. At the time of
 ## Known gaps
 
 - Not deployed by the author, so none of this has been run end to end.
-- `demo:reset` does not exist (above).
-- `PGSSLMODE` is missing from `app.json`.
 - No rate limiting and a mock login: do not leave a public deployment with a real `ANTHROPIC_API_KEY` and an open demo batch button unattended.

@@ -25,7 +25,8 @@
     "db:seed": "tsx --env-file-if-exists=.env db/seed/seedDatabase.ts",
     "css:types": "tcm app --silent",
     "load": "k6 run tests/load/readOnlyJourney.js",
-    "prepare": "husky"
+    "prepare": "husky",
+    "demo:reset": "tsx --env-file-if-exists=.env db/resetDemo.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

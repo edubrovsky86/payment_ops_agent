@@ -1,13 +1,25 @@
 {
   "name": "payment-ops-agent",
   "description": "Exceptions desk demo: failed simulated payments, a proposed fix, a human approval, a ledger posting. Simulated rails, mock login.",
-  "addons": [{ "plan": "heroku-postgresql:essential-0" }],
+  "addons": [
+    {
+      "plan": "heroku-postgresql:essential-0"
+    }
+  ],
   "formation": {
-    "web": { "quantity": 1, "size": "basic" },
-    "case-processor": { "quantity": 1, "size": "basic" }
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    },
+    "case-processor": {
+      "quantity": 1,
+      "size": "basic"
+    }
   },
   "env": {
-    "NODE_ENV": { "value": "production" },
+    "NODE_ENV": {
+      "value": "production"
+    },
     "SESSION_SECRET": {
       "description": "Random string of at least 32 characters. Signs the mock-login cookie.",
       "generator": "secret"
@@ -16,8 +28,18 @@
       "description": "Optional. Without it the agent is off and agent-route cases are escalated.",
       "required": false
     },
-    "LLM_AGENT_MODEL": { "value": "claude-sonnet-5-5" },
-    "LLM_EVAL_MODEL": { "value": "claude-haiku-5-5" },
-    "DEMO_RESET_ALLOWED": { "value": "false" }
+    "LLM_AGENT_MODEL": {
+      "value": "claude-sonnet-5-5"
+    },
+    "LLM_EVAL_MODEL": {
+      "value": "claude-haiku-5-5"
+    },
+    "DEMO_RESET_ALLOWED": {
+      "value": "false"
+    },
+    "PGSSLMODE": {
+      "value": "no-verify",
+      "description": "Heroku Postgres requires TLS with a certificate the driver cannot verify."
+    }
   }
 }
