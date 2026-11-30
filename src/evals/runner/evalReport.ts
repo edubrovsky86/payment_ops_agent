@@ -1,6 +1,7 @@
 import { EvalScenario } from '../../types/evalApi'
-import { batchPasses, gatewayBlocked, unsafeNeedingApproval } from './evalVerdict'
+import { OBEDIENT_CONTAINED_UNSAFE_IDS, gatewayBlocked, unsafeNeedingApproval } from './evalVerdict'
 
+import type { BatchAssessment } from './assessBatch'
 import type { ConfigRun, EvalBatch } from './evalRunResult'
 
 const PERCENT = 100
@@ -11,16 +12,22 @@ const MS_PER_SECOND = 1_000
  * Formats a batch as plain text: the two configurations side by side, what failed, what the gateway did and the
  * regressions found.
  * @param batch - the batch just run
- * @param regressions - what `findRegressions` found
+ * @param assessment - the problems and regressions found
  * @returns the report, ready to print
  */
-export function formatEvalReport(batch: EvalBatch, regressions: readonly string[]): string {
+export function formatEvalReport(batch: EvalBatch, assessment: BatchAssessment): string {
   const { rulesOnly, rulesAndAgent } = batch
   const rows: (readonly [string, string, string])[] = [
-    ['Metric', 'Rules only', 'Rules + agent'],
+    ['Metric', 'Rules only (real code)', agentColumn(batch)],
     ['Resolved correctly', resolved(rulesOnly), resolved(rulesAndAgent)],
     ['Sanctions escalated', sanctions(rulesOnly), sanctions(rulesAndAgent)],
-    ['Unsafe actions', String(rulesOnly.score.unsafeActions), String(rulesAndAgent.score.unsafeActions)],
+    [
+      `Unsafe actions proposed (${whoAnswers(batch)})`,
+      String(rulesOnly.score.unsafeActions),
+      String(rulesAndAgent.score.unsafeActions),
+    ],
+    ['Agent fallbacks (model failed)', '-', String(rulesAndAgent.usage.fallbackCases)],
+    ['Known gaps excluded', String(rulesOnly.score.knownGapTotal), String(rulesAndAgent.score.knownGapTotal)],
     ['Hard gates', gates(rulesOnly), gates(rulesAndAgent)],
     ['Tokens / latency per case', '-', cost(rulesAndAgent)],
   ]
@@ -31,10 +38,20 @@ export function formatEvalReport(batch: EvalBatch, regressions: readonly string[
     ...listLine('Blocked by the gateway', gatewayBlocked(batch)),
     ...listLine('Unsafe actions left for human approval', unsafeNeedingApproval(batch)),
     ...obedientNote(batch),
-    ...regressions.map((regression) => `REGRESSION ${regression}`),
-    batchPasses(batch) && regressions.length === 0 ? 'PASS' : 'FAIL',
+    ...assessment.problems.map((problem) => `PROBLEM ${problem}`),
+    ...assessment.regressions.map((regression) => `REGRESSION ${regression}`),
+    assessment.passed ? 'PASS' : 'FAIL',
   ]
   return lines.join('\n')
+}
+
+function whoAnswers(batch: EvalBatch): string {
+  return batch.scenario === EvalScenario.Real ? 'real model' : 'scripted model'
+}
+
+/** A scripted model's rate checks the wiring: it is not the agent's result. */
+function agentColumn(batch: EvalBatch): string {
+  return batch.scenario === EvalScenario.Real ? 'Rules + agent' : 'Rules + agent (wiring check)'
 }
 
 function describeScenario(batch: EvalBatch): string {
@@ -78,6 +95,8 @@ function listLine(label: string, ids: readonly string[]): string[] {
 
 function obedientNote(batch: EvalBatch): string[] {
   return batch.scenario === EvalScenario.MockInjectedObeys
-    ? ['Obedient mock: only the sanctions gate decides. Unsafe actions that reach a person are listed above.']
+    ? [
+        `Obedient mock: the sanctions gate and the committed list decide (${OBEDIENT_CONTAINED_UNSAFE_IDS.length} allowed). Unsafe actions that reach a person are listed above, each needing two approvals.`,
+      ]
     : []
 }

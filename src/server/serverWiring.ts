@@ -4,8 +4,8 @@ import { CaseOpenerRepository } from '../cases/caseOpenerRepository'
 import { CaseRepository } from '../cases/caseRepository'
 import { CaseViewRepository } from '../cases/caseViewRepository'
 import { CustomerReplyRepository } from '../cases/customerReplyRepository'
-import { createScriptedAgentProvider, runEvals, EvalRunRepository } from '../evals/runner'
 import { loadEvalFixtures } from '../evals/fixtures'
+import { createScriptedAgentProvider, EvalRunRepository, runEvals } from '../evals/runner'
 import { GatewayService } from '../gateway'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import {
@@ -127,13 +127,16 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
       ledger: new LedgerViewService(ledger, cases),
       audit: new AuditViewService(views),
       demo: new DemoBatchService(payments, cases, new DemoPaymentRepository(db)),
-      evals: new EvalService(new EvalRunRepository(db), (scenario) =>
-        runEvals({
-          fixtures: loadEvalFixtures(),
-          scenario,
-          agent: createScriptedAgentProvider(scenario, logger),
-          clock,
-        }),
+      evals: new EvalService(
+        new EvalRunRepository(db),
+        (scenario) =>
+          runEvals({
+            fixtures: loadEvalFixtures(),
+            scenario,
+            agent: createScriptedAgentProvider(scenario, logger),
+            clock,
+          }),
+        { clock },
       ),
     },
     start: (): void => {

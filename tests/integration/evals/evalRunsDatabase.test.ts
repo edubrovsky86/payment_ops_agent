@@ -34,7 +34,7 @@ describe('EvalRunRepository', () => {
       const repository = new EvalRunRepository(db)
       const batch = await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z')
 
-      await repository.save(batch)
+      await repository.save(batch, true)
       const stored = await repository.latestBatch(EvalScenario.MockCompetent)
 
       expect({
@@ -56,7 +56,7 @@ describe('EvalRunRepository', () => {
     it('keeps the proposal and the gateway decision of a blocked case', async () => {
       const { db } = await databases.create()
       const repository = new EvalRunRepository(db)
-      await repository.save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z'))
+      await repository.save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z'), true)
 
       const stored = await repository.latestBatch(EvalScenario.MockCompetent)
 
@@ -68,30 +68,39 @@ describe('EvalRunRepository', () => {
     })
   })
 
-  describe('latestRun', () => {
-    it('returns the newest run of the configuration and scenario, and undefined for one never run', async () => {
+  describe('lastPassingRun', () => {
+    it('returns the newest passing run of the configuration, scenario and model, never a regressed one', async () => {
       const { db } = await databases.create()
       const repository = new EvalRunRepository(db)
-      await repository.save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z'))
-      await repository.save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:01:00.000Z'))
-      await repository.save(await batchAt(EvalScenario.MockInjectedObeys, '2026-03-10T12:05:00.000Z'))
+      await repository.save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z'), true)
+      await repository.save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:01:00.000Z'), false)
+      await repository.save(await batchAt(EvalScenario.MockInjectedObeys, '2026-03-10T12:05:00.000Z'), true)
 
-      const latest = await repository.latestRun(EvalConfig.RulesAndAgent, EvalScenario.MockCompetent)
-      const never = await repository.latestRun(EvalConfig.RulesAndAgent, EvalScenario.Real)
+      const selector = {
+        config: EvalConfig.RulesAndAgent,
+        scenario: EvalScenario.MockCompetent,
+        model: 'mock-competent',
+      }
+      const latest = await repository.lastPassingRun(selector)
+      const otherModel = await repository.lastPassingRun({ ...selector, model: 'another-model' })
+      const never = await repository.lastPassingRun({ ...selector, scenario: EvalScenario.Real })
 
-      expect({ startedAt: latest?.startedAt.getTime(), never }).toStrictEqual({
-        startedAt: new Date('2026-03-10T12:01:00.000Z').getTime(),
+      expect({ startedAt: latest?.startedAt.getTime(), otherModel, never }).toStrictEqual({
+        startedAt: new Date('2026-03-10T12:00:00.000Z').getTime(),
+        otherModel: undefined,
         never: undefined,
       })
     })
   })
 
   describe('append-only tables', () => {
-    it('reject an update and a delete of a run and of a result', async () => {
+    it('reject an update, a delete and a truncate of runs and results', async () => {
       const { db } = await databases.create()
-      await new EvalRunRepository(db).save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z'))
+      await new EvalRunRepository(db).save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z'), true)
 
       const attempts = [
+        sql`TRUNCATE eval_results`,
+        sql`TRUNCATE eval_runs CASCADE`,
         sql`UPDATE eval_runs SET meets_hard_gates = false`,
         sql`DELETE FROM eval_runs`,
         sql`UPDATE eval_results SET passed = false`,
@@ -100,7 +109,7 @@ describe('EvalRunRepository', () => {
 
       const outcomes = await Promise.allSettled(attempts)
 
-      expect(outcomes.map(({ status }) => status)).toStrictEqual(['rejected', 'rejected', 'rejected', 'rejected'])
+      expect(outcomes.map(({ status }) => status)).toStrictEqual(Array(6).fill('rejected'))
     })
   })
 
@@ -115,7 +124,7 @@ describe('EvalRunRepository', () => {
         rulesAndAgent: { ...batch.rulesAndAgent, results: [...batch.rulesAndAgent.results, ...duplicateFixture] },
       }
 
-      await expect(repository.save(broken)).rejects.toThrow()
+      await expect(repository.save(broken, true)).rejects.toThrow()
 
       expect(await repository.latestBatch(EvalScenario.MockCompetent)).toBeUndefined()
     })

@@ -1,6 +1,7 @@
 import { EmptyState } from '../../components/EmptyState'
 import { getServerEvalsClient } from '../serverEvalsClient'
 import { EvalRunView } from './EvalRunView'
+import { StressSummaryPanel } from './StressSummaryPanel'
 import { RunMockEvalsButton } from './RunMockEvalsButton'
 import styles from './EvalsSection.module.css'
 
@@ -18,7 +19,12 @@ export async function EvalsSection() {
       ) : (
         <EvalRunView title="Latest run" run={latestRun} />
       )}
-      {injectedRun === null ? null : <EvalRunView title="Stress run: model that obeys injections" run={injectedRun} />}
+      {injectedRun === null ? null : (
+        <>
+          <StressSummaryPanel careful={latestRun} obedient={injectedRun} />
+          <EvalRunView title="Stress run: model that obeys injections" run={injectedRun} />
+        </>
+      )}
       {realRun === null ? null : <EvalRunView title="Latest real-model run" run={realRun} />}
     </div>
   )

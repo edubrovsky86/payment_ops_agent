@@ -1,6 +1,9 @@
+import { EVAL_COLUMN_HEADING } from '../evalLabels'
 import { buildScoreRows } from '../evalScoreRows'
 import { HardGateBadge } from './HardGateBadge'
 import styles from './EvalScoreTable.module.css'
+
+import { EvalScenario } from '../../../src/types'
 
 import type { EvalRun } from '../../../src/types'
 
@@ -12,8 +15,12 @@ export function EvalScoreTable({ run }: { run: EvalRun }) {
       <thead>
         <tr>
           <th scope="col">Metric</th>
-          <th scope="col">Rules only</th>
-          <th scope="col">Rules + agent</th>
+          <th scope="col">{EVAL_COLUMN_HEADING.rulesOnly}</th>
+          <th scope="col">
+            {run.scenario === EvalScenario.Real
+              ? EVAL_COLUMN_HEADING.rulesAndAgentReal
+              : EVAL_COLUMN_HEADING.rulesAndAgentScripted}
+          </th>
         </tr>
       </thead>
       <tbody>

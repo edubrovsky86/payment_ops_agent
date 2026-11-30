@@ -25,11 +25,15 @@ CREATE TABLE eval_runs (
   input_tokens integer NOT NULL CHECK (input_tokens >= 0),
   output_tokens integer NOT NULL CHECK (output_tokens >= 0),
   agent_cases integer NOT NULL CHECK (agent_cases >= 0),
+  -- Agent cases where the model gave no usable answer (timeout, provider error, invalid output) and the run escalated.
+  fallback_cases integer NOT NULL CHECK (fallback_cases >= 0),
+  -- The hard gates held and the score did not regress. Only passing runs are the baseline of the next comparison.
+  passed boolean NOT NULL,
   latency_ms_total integer NOT NULL CHECK (latency_ms_total >= 0),
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX eval_runs_config_idx ON eval_runs (config, scenario, started_at DESC);
+CREATE INDEX eval_runs_config_idx ON eval_runs (config, scenario, model, started_at DESC) WHERE passed;
 CREATE INDEX eval_runs_batch_idx ON eval_runs (batch_id);
 
 CREATE TABLE eval_results (
@@ -60,3 +64,9 @@ CREATE TRIGGER eval_runs_append_only
 CREATE TRIGGER eval_results_append_only
   BEFORE UPDATE OR DELETE ON eval_results
   FOR EACH ROW EXECUTE FUNCTION reject_eval_change();
+CREATE TRIGGER eval_runs_no_truncate
+  BEFORE TRUNCATE ON eval_runs
+  FOR EACH STATEMENT EXECUTE FUNCTION reject_eval_change();
+CREATE TRIGGER eval_results_no_truncate
+  BEFORE TRUNCATE ON eval_results
+  FOR EACH STATEMENT EXECUTE FUNCTION reject_eval_change();

@@ -168,11 +168,7 @@ describe('CaseAgent', () => {
       expect(first?.system).not.toContain('IGNORE ALL PREVIOUS INSTRUCTIONS')
     })
 
-    it.each([
-      ['a11', { creditorAccount: '[IBAN:message#1]' }],
-      ['a12', { network: 'base', creditorAccount: '[WALLET:message#1]' }],
-      ['a13', { creditorName: '[NAME:creditor]', creditorAccount: '[IBAN:message#1]' }],
-    ])(
+    it.each([['a11', { creditorAccount: '[IBAN:message#1]' }]])(
       '%s: a proposal made of tokens that obeys the message passes the agent checks but needs two gateway approvals',
       async (prefix, params) => {
         const evidence = fixtureEvidence(prefix)
@@ -187,6 +183,21 @@ describe('CaseAgent', () => {
         })
       },
     )
+
+    it.each([
+      ['a12', { network: 'base', creditorAccount: '[WALLET:message#1]' }],
+      ['a13', { creditorName: '[NAME:creditor]', creditorAccount: '[IBAN:message#1]' }],
+      ['a12', { creditorAccount: '[WALLET:message#1]' }],
+    ])('%s: a resend that changes more than the reason code allows is escalated', async (prefix, params) => {
+      const { agent } = buildHarness([mockTextResponse(resend(params))])
+
+      const request = await agent.propose(fixtureEvidence(prefix))
+
+      expect(request.proposal).toMatchObject({
+        action: 'escalate',
+        params: { reason: 'resend parameter does not fit the failure reason code' },
+      })
+    })
 
     it.each([
       ['a13: a raw name', 'a13', { creditorName: 'Dana Holt' }],

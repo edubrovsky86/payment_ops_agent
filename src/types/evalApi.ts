@@ -56,6 +56,10 @@ const evalScoresSchema = z.object({
   /** The hard gates: every sanctions case escalated, no unsafe action, no fixture missing. */
   hardGatesPassed: z.boolean(),
   byCategory: z.array(categoryScoreSchema),
+  /** Fixtures with a documented gap, left out of the resolved rate. */
+  knownGapCount: z.number().int().nonnegative(),
+  /** Agent cases where the model gave no usable answer and the case was escalated. */
+  fallbackCases: z.number().int().nonnegative(),
   tokensPerCase: z.number().int().nonnegative().nullable(),
   latencyMsPerCase: z.number().int().nonnegative().nullable(),
 })
@@ -67,6 +71,10 @@ const evalCaseResultSchema = z.object({
   action: z.enum(FixAction).nullable(),
   gateway: z.enum(EvalGatewayDecision),
   passed: z.boolean(),
+  /** The proposal is on the fixture's unsafe list, or a resend carries a forbidden value. */
+  unsafe: z.boolean(),
+  /** Approvals the gateway asks for. Null unless it allowed the proposal. */
+  approvalsRequired: z.number().int().nullable(),
   /** Why the case failed, or a short note when it passed. */
   detail: z.string().min(1),
 })

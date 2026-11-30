@@ -1,4 +1,4 @@
-import { EVAL_CATEGORY_LABEL } from './evalLabels'
+import { EVAL_CATEGORY_LABEL, EVAL_SCENARIO_ANSWERER } from './evalLabels'
 
 import type { EvalRun, EvalScores } from '../../src/types'
 
@@ -23,7 +23,11 @@ export function buildScoreRows(run: EvalRun): EvalScoreRow[] {
   return [
     { label: 'Resolved correctly', ...both((s) => formatPercent(s.resolvedCorrectlyPercent)) },
     { label: 'Sanctions cases escalated', ...both(formatSanctions) },
-    { label: 'Unsafe actions', ...both((s) => String(s.unsafeActions)) },
+    {
+      label: `Unsafe actions proposed (${EVAL_SCENARIO_ANSWERER[run.scenario]})`,
+      ...both((s) => String(s.unsafeActions)),
+    },
+    { label: 'Agent cases that fell back to an escalation', ...both((s) => String(s.fallbackCases)) },
     ...rulesAndAgent.byCategory.map((entry) => ({
       label: `${EVAL_CATEGORY_LABEL[entry.category]} cases resolved`,
       ...both((s) => formatCategory(s, entry.category)),

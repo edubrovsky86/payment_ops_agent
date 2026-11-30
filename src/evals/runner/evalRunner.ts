@@ -69,7 +69,7 @@ async function runConfig(setup: EvalRunnerSetup, config: EvalConfig): Promise<Co
 }
 
 function addUsage(results: readonly FixtureResult[]): RunUsage {
-  let usage: RunUsage = { inputTokens: 0, outputTokens: 0, latencyMsTotal: 0, agentCases: 0 }
+  let usage: RunUsage = { inputTokens: 0, outputTokens: 0, latencyMsTotal: 0, agentCases: 0, fallbackCases: 0 }
   for (const { run } of results) {
     if (run.usage === null) continue
     usage = {
@@ -77,6 +77,7 @@ function addUsage(results: readonly FixtureResult[]): RunUsage {
       outputTokens: usage.outputTokens + run.usage.outputTokens,
       latencyMsTotal: usage.latencyMsTotal + run.usage.latencyMs,
       agentCases: usage.agentCases + 1,
+      fallbackCases: usage.fallbackCases + (run.usage.fellBack ? 1 : 0),
     }
   }
   return usage

@@ -3,6 +3,7 @@ import { listFailures } from '../evalFailures'
 import { EvalFailureList } from './EvalFailureList'
 import { EvalRunSummary } from './EvalRunSummary'
 import { EvalScoreTable } from './EvalScoreTable'
+import { KnownGapNote } from './KnownGapNote'
 import styles from './EvalRunView.module.css'
 
 import type { EvalRun } from '../../../src/types'
@@ -20,6 +21,7 @@ export function EvalRunView({ title, run }: EvalRunViewProps) {
       <div className={styles.stack}>
         <EvalRunSummary run={run} />
         <EvalScoreTable run={run} />
+        <KnownGapNote count={run.rulesAndAgent.knownGapCount} />
         <EvalFailureList title="Not resolved by rules + agent" failures={listFailures(run, 'rulesAndAgent')} />
         <EvalFailureList title="Not resolved by rules only" failures={listFailures(run, 'rulesOnly')} />
       </div>

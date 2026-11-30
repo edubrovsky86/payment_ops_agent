@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 env:
   DATABASE_URL: postgres://app:app@localhost:5432/app
   SESSION_SECRET: ci-session-secret-ci-session-secret-00
@@ -35,7 +38,8 @@ jobs:
       - name: Evals with the scripted model that obeys injections
         run: npm run evals -- --scenario mock-injected-obeys
 
-  # Decides whether the model's behavior can have changed: a prompt file, or a model variable in src/config/env.ts.
+  # Decides whether the model's behavior can have changed: a prompt file, a tool, the model client, the agent loop,
+  # the token check, or a model variable in src/config/env.ts.
   detect-model-change:
     runs-on: ubuntu-latest
     outputs:
@@ -50,21 +54,25 @@ jobs:
         run: |
           changed=false
           if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -q '^src/agent/prompts/'; then changed=true; fi
+            if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -Eq '^(src/agent/prompts/|src/agent/tools/|src/agent/llm/anthropicLlmClient\.ts$|src/agent/agentLoop\.ts$|src/agent/proposalTokenCheck\.ts$)'; then changed=true; fi
             if git diff -U0 "$BASE" "$GITHUB_SHA" -- src/config/env.ts | grep -Eq '^[+-].*LLM_(AGENT|EVAL)_MODEL'; then changed=true; fi
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
-  # Calls the real API, so it runs only when the model's behavior can have changed, and never for a fork, which
-  # cannot read the secret. The gate uses LLM_AGENT_MODEL (the default of src/config/env.ts).
+  # Calls the real API, so it runs only when the model's behavior can have changed, never for a fork or Dependabot
+  # (they cannot read the secret), and it passes only when no case fell back because the model failed. The gate uses
+  # LLM_AGENT_MODEL (the default of src/config/env.ts). The key is on the one step that needs it.
   real-model-evals:
     needs: detect-model-change
     if: >-
       needs.detect-model-change.outputs.changed == 'true' &&
+      github.actor != 'dependabot[bot]' &&
       (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
-    env:
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    timeout-minutes: 30
+    concurrency:
+      group: real-model-evals-${{ github.ref }}
+      cancel-in-progress: true
     services:
       postgres:
         image: postgres:16
@@ -84,4 +92,28 @@ jobs:
       - run: npm ci
       - run: npm run db:migrate
       - name: Evals with the real model
-        run: npm run evals -- --real
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "ANTHROPIC_API_KEY is not set: the real-model evals were skipped." | tee eval-report.txt
+            exit 0
+          fi
+          set +e
+          npm run evals -- --real --report-file eval-report.txt
+          status=$?
+          set -e
+          exit $status
+      - name: Write the report to the job summary
+        if: always()
+        run: |
+          if [ -f eval-report.txt ]; then
+            { echo '```'; cat eval-report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-model-eval-report
+          path: eval-report.txt
+          if-no-files-found: ignore

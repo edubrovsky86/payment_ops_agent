@@ -16,13 +16,14 @@ const EVAL_MODEL = 'eval-model'
 function command(overrides: Partial<EvalsCommand> = {}): EvalsCommand & { output: string[] } {
   const output: string[] = []
   return {
-    repository: { save: vi.fn(() => Promise.resolve()), latestRun: vi.fn(() => Promise.resolve(undefined)) },
+    repository: { save: vi.fn(() => Promise.resolve()), lastPassingRun: vi.fn(() => Promise.resolve(undefined)) },
     clock: new MockClock(),
     logger: createLogger('silent'),
     realProvider: undefined,
     agentModel: AGENT_MODEL,
     evalModel: EVAL_MODEL,
     write: (text) => output.push(text),
+    writeFile: vi.fn(() => Promise.resolve()),
     output,
     ...overrides,
   }
@@ -36,6 +37,16 @@ describe('parseEvalsArgs', () => {
   describe('with no arguments', () => {
     it('runs the competent mock', () => {
       expect(parseEvalsArgs([])).toStrictEqual({ scenario: EvalScenario.MockCompetent, useEvalModel: false })
+    })
+  })
+
+  describe('with --report-file', () => {
+    it('keeps the path', () => {
+      expect(parseEvalsArgs(['--real', '--report-file', 'out.txt'])).toStrictEqual({
+        scenario: EvalScenario.Real,
+        useEvalModel: false,
+        reportFile: 'out.txt',
+      })
     })
   })
 
@@ -62,6 +73,20 @@ describe('parseEvalsArgs', () => {
 })
 
 describe('runEvalsCommand', () => {
+  describe('with a report file', () => {
+    it('writes the printed report to it', async () => {
+      const setup = command()
+
+      await runEvalsCommand(setup, {
+        scenario: EvalScenario.MockCompetent,
+        useEvalModel: false,
+        reportFile: 'report.txt',
+      })
+
+      expect(setup.writeFile).toHaveBeenCalledWith('report.txt', setup.output[0])
+    })
+  })
+
   describe('with the competent mock', () => {
     it('stores the run, prints the report and passes', async () => {
       const setup = command()
@@ -81,12 +106,16 @@ describe('runEvalsCommand', () => {
 
     it('fails when the resolved rate fell from the last stored run', async () => {
       const setup = command({
-        repository: { save: vi.fn(() => Promise.resolve()), latestRun: vi.fn(() => Promise.resolve(previousRun(1))) },
+        repository: {
+          save: vi.fn(() => Promise.resolve()),
+          lastPassingRun: vi.fn(() => Promise.resolve(previousRun(1))),
+        },
       })
 
       const code = await runEvalsCommand(setup, { scenario: EvalScenario.MockCompetent, useEvalModel: false })
 
       expect(code).toBe(ExitCode.Failed)
+      expect(vi.mocked(setup.repository.save).mock.calls.map(([, passed]) => passed)).toStrictEqual([false])
       expect(setup.output[0]).toContain('REGRESSION rules_only: resolved rate 55.0% fell from 100.0%')
     })
   })

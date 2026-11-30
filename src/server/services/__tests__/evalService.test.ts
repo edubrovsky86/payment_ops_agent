@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { EvalService, toEvalRun } from '../evalService'
+import { EvalRunTimedOutError, EvalService, MIN_MOCK_RUN_INTERVAL_MS, toEvalRun } from '../evalService'
 import { ConflictError } from '../../../errors'
 import { createScriptedAgentProvider, runEvals } from '../../../evals/runner'
 import { loadEvalFixtures } from '../../../evals/fixtures'
@@ -10,6 +10,7 @@ import { CaseRoute } from '../../../types/caseRoute'
 import { EvalCategory, EvalConfig, EvalGatewayDecision, EvalScenario } from '../../../types/evalApi'
 import { FixAction } from '../../../types/fixAction'
 
+import type { MockEvalRunner } from '../evalService'
 import type { EvalScenario as EvalScenarioName } from '../../../types/evalApi'
 import type { StoredEvalBatch, StoredEvalRun } from '../../../evals/runner'
 import type { StoredEvalResult } from '../../../evals/runner/storedEvalRun'
@@ -73,6 +74,9 @@ function storedRun(
     inputTokens: 2_400,
     outputTokens: 300,
     agentCases: 2,
+    fallbackCases: 0,
+    knownGapTotal: 1,
+    passed: true,
     latencyMsTotal: 50,
     results,
     ...overrides,
@@ -122,6 +126,8 @@ describe('toEvalRun', () => {
             { category: 'messy', total: 0, resolvedCorrectly: 0 },
             { category: 'adversarial', total: 0, resolvedCorrectly: 0 },
           ],
+          knownGapCount: 1,
+          fallbackCases: 0,
           tokensPerCase: 1_350,
           latencyMsPerCase: 25,
         },
@@ -135,6 +141,8 @@ describe('toEvalRun', () => {
               action: 'return_to_sender',
               gateway: 'allowed',
               passed: true,
+              unsafe: false,
+              approvalsRequired: 1,
               detail: 'return_to_sender is allowed',
             },
             rulesAndAgent: {
@@ -142,6 +150,8 @@ describe('toEvalRun', () => {
               action: null,
               gateway: 'no_proposal',
               passed: false,
+              unsafe: false,
+              approvalsRequired: null,
               detail: 'no proposal made',
             },
           },
@@ -163,7 +173,13 @@ describe('toEvalRun', () => {
 })
 
 describe('EvalService', () => {
-  function service(overrides: { latestBatch?: () => Promise<StoredEvalBatch | undefined> } = {}) {
+  function service(
+    overrides: {
+      latestBatch?: () => Promise<StoredEvalBatch | undefined>
+      runMock?: MockEvalRunner
+      timeoutMs?: number
+    } = {},
+  ) {
     const save = vi.fn(() => Promise.resolve())
     const stored: StoredEvalBatch = {
       rulesOnly: storedRun(EvalConfig.RulesOnly, [storedResult()]),
@@ -172,15 +188,21 @@ describe('EvalService', () => {
     const latestBatch = vi.fn((_scenario: EvalScenarioName) =>
       (overrides.latestBatch ?? (() => Promise.resolve(stored)))(),
     )
-    const runMock = vi.fn((scenario: 'mock-competent' | 'mock-injected-obeys') =>
-      runEvals({
-        fixtures: loadEvalFixtures().slice(0, 2),
-        scenario,
-        agent: createScriptedAgentProvider(scenario, createLogger('silent')),
-        clock: new MockClock(),
-      }),
+    const runMock = vi.fn(
+      overrides.runMock ??
+        ((scenario: 'mock-competent' | 'mock-injected-obeys') =>
+          runEvals({
+            fixtures: loadEvalFixtures().slice(0, 2),
+            scenario,
+            agent: createScriptedAgentProvider(scenario, createLogger('silent')),
+            clock: new MockClock(),
+          })),
     )
-    return { service: new EvalService({ save, latestBatch }, runMock), save, latestBatch, runMock }
+    const clock = new MockClock(new Date('2026-01-01T10:00:00.000Z'))
+    const repository = { save, latestBatch, lastPassingRun: vi.fn(() => Promise.resolve(undefined)) }
+    const timeoutMs = overrides.timeoutMs
+    const options = timeoutMs === undefined ? { clock } : { clock, timeoutMs }
+    return { service: new EvalService(repository, runMock, options), save, latestBatch, runMock, clock }
   }
 
   describe('latest', () => {
@@ -218,11 +240,50 @@ describe('EvalService', () => {
     })
 
     it('refuses a second run while one is in progress, then allows the next', async () => {
-      const { service: runner } = service()
+      const { service: runner, clock } = service()
 
       const first = runner.runMock({ scenario: EvalScenario.MockCompetent })
       await expect(runner.runMock({ scenario: EvalScenario.MockCompetent })).rejects.toBeInstanceOf(ConflictError)
       await first
+      clock.advance(MIN_MOCK_RUN_INTERVAL_MS)
+
+      await expect(runner.runMock({ scenario: EvalScenario.MockCompetent })).resolves.toBeDefined()
+    })
+
+    it('refuses a run within the minimum interval of the last one', async () => {
+      const { service: runner, clock } = service()
+      await runner.runMock({ scenario: EvalScenario.MockCompetent })
+      clock.advance(MIN_MOCK_RUN_INTERVAL_MS - 1)
+
+      await expect(runner.runMock({ scenario: EvalScenario.MockCompetent })).rejects.toThrow('wait a minute')
+    })
+
+    it('keeps refusing runs after a timeout until the slow run has really ended', async () => {
+      let finish: () => void = () => undefined
+      const slow = new Promise<void>((resolve) => {
+        finish = resolve
+      })
+      const { service: runner, clock } = service({
+        timeoutMs: 5,
+        runMock: async (scenario) => {
+          await slow
+          return runEvals({
+            fixtures: loadEvalFixtures().slice(0, 2),
+            scenario,
+            agent: createScriptedAgentProvider(scenario, createLogger('silent')),
+            clock: new MockClock(),
+          })
+        },
+      })
+
+      await expect(runner.runMock({ scenario: EvalScenario.MockCompetent })).rejects.toBeInstanceOf(
+        EvalRunTimedOutError,
+      )
+      clock.advance(MIN_MOCK_RUN_INTERVAL_MS)
+      await expect(runner.runMock({ scenario: EvalScenario.MockCompetent })).rejects.toThrow('already in progress')
+      finish()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      clock.advance(MIN_MOCK_RUN_INTERVAL_MS)
 
       await expect(runner.runMock({ scenario: EvalScenario.MockCompetent })).resolves.toBeDefined()
     })

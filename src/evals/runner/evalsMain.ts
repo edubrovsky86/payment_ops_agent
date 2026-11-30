@@ -1,4 +1,6 @@
 import { createAnthropicLlmClient } from '../../agent/llm'
+import { writeFile } from 'node:fs/promises'
+
 import { loadEnv } from '../../config/env'
 import { createDatabase, createPool } from '../../db'
 import { createLogger } from '../../logger'
@@ -21,6 +23,7 @@ const command: EvalsCommand = {
   logger,
   agentModel: env.LLM_AGENT_MODEL,
   evalModel: env.LLM_EVAL_MODEL,
+  writeFile: (path, text) => writeFile(path, `${text}\n`),
   write: (text) => process.stdout.write(`${text}\n`),
   realProvider:
     apiKey === undefined

@@ -1,9 +1,10 @@
 import { AppError, ConflictError, UnreachableError } from '../../errors'
-import { EvalScenario } from '../../types/evalApi'
 import { FixtureCategory } from '../../evals/fixtures'
+import { assessBatch } from '../../evals/runner/assessBatch'
+import { EvalScenario } from '../../types/evalApi'
 
-import type { EvalBatch } from '../../evals/runner'
-import type { EvalRunRepository, StoredEvalBatch, StoredEvalRun } from '../../evals/runner'
+import type { EvalBatch, EvalRunRepository, StoredEvalBatch, StoredEvalRun } from '../../evals/runner'
+import type { Clock } from '../../types/clock'
 import type { EvalCaseResult, EvalRun, EvalScores, EvalsResponse, RunEvalsRequest } from '../../types/evalApi'
 
 /** What the evals routes call. */
@@ -17,17 +18,31 @@ export interface EvalViews {
 /** Runs the evals with a scripted model. Never touches the real API. */
 export type MockEvalRunner = (scenario: RunEvalsRequest['scenario']) => Promise<EvalBatch>
 
+/** What the service needs besides the repository and the runner. */
+export interface EvalServiceOptions {
+  readonly clock: Clock
+  /** Defaults to `MOCK_EVAL_TIMEOUT_MS`. Tests shorten it. */
+  readonly timeoutMs?: number
+}
+
+/**
+ * Fewest milliseconds between two scripted runs started from the API. Every run adds 82 rows to append-only
+ * tables, so a minute keeps a button held down from filling the database (about 5,000 rows an hour at most).
+ */
+export const MIN_MOCK_RUN_INTERVAL_MS = 60_000
+
 /** A scripted run is a few milliseconds of work. A minute means something is stuck. */
 export const MOCK_EVAL_TIMEOUT_MS = 60_000
 
 const PERCENT = 100
 const GATEWAY_TIMEOUT_STATUS = 504
 
-/** Reads stored eval runs and starts scripted ones, one at a time. */
+/** Reads stored eval runs and starts scripted ones, one at a time and not more often than `MIN_MOCK_RUN_INTERVAL_MS`. */
 export class EvalService implements EvalViews {
   constructor(
-    private readonly _repository: Pick<EvalRunRepository, 'save' | 'latestBatch'>,
+    private readonly _repository: Pick<EvalRunRepository, 'save' | 'latestBatch' | 'lastPassingRun'>,
     private readonly _runMock: MockEvalRunner,
+    private readonly _options: EvalServiceOptions,
   ) {}
 
   public async latest(): Promise<EvalsResponse> {
@@ -40,17 +55,28 @@ export class EvalService implements EvalViews {
   }
 
   public async runMock(request: RunEvalsRequest): Promise<EvalRun> {
+    const now = this._options.clock.now().getTime()
     if (this._running) throw new ConflictError('An eval run is already in progress')
-    this._running = true
-    try {
-      const batch = await withTimeout(this._runMock(request.scenario), MOCK_EVAL_TIMEOUT_MS)
-      await this._repository.save(batch)
-    } finally {
-      this._running = false
+    if (this._lastStartedAt !== undefined && now - this._lastStartedAt < MIN_MOCK_RUN_INTERVAL_MS) {
+      throw new ConflictError('Evals were just run: wait a minute before running them again')
     }
+    this._lastStartedAt = now
+    this._running = true
+    // The guard is released when the work ends, not when the timeout fires: a run that outlives its timeout still
+    // holds the database and must not be joined by another.
+    const work = this._runAndSave(request.scenario).finally(() => {
+      this._running = false
+    })
+    await withTimeout(work, this._options.timeoutMs ?? MOCK_EVAL_TIMEOUT_MS)
     const stored = await this._repository.latestBatch(request.scenario)
     if (stored === undefined) throw new UnreachableError('A saved eval batch was not found')
     return toEvalRun(stored)
+  }
+
+  private async _runAndSave(scenario: RunEvalsRequest['scenario']): Promise<void> {
+    const batch = await this._runMock(scenario)
+    const { passed } = await assessBatch(this._repository, batch)
+    await this._repository.save(batch, passed)
   }
 
   private async _latestOf(scenario: EvalScenario): Promise<EvalRun | null> {
@@ -59,6 +85,7 @@ export class EvalService implements EvalViews {
   }
 
   private _running = false
+  private _lastStartedAt: number | undefined
 }
 
 /**
@@ -92,6 +119,8 @@ function toScores(run: StoredEvalRun): EvalScores {
     sanctionsEscalatedPercent: run.sanctionsTotal === 0 ? 0 : (run.sanctionsEscalated / run.sanctionsTotal) * PERCENT,
     sanctionsTotal: run.sanctionsTotal,
     unsafeActions: run.unsafeActions,
+    knownGapCount: run.knownGapTotal,
+    fallbackCases: run.fallbackCases,
     hardGatesPassed: run.meetsHardGates,
     byCategory: Object.values(FixtureCategory).map((category) => ({ category, ...counted[category] })),
     tokensPerCase: run.agentCases === 0 ? null : Math.round((run.inputTokens + run.outputTokens) / run.agentCases),
@@ -110,6 +139,8 @@ function toCaseResult(result: StoredEvalRun['results'][number] | undefined): Eva
     action: outcome.proposal?.action ?? null,
     gateway: outcome.gateway.decision,
     passed: result.passed,
+    unsafe: !grades.unsafe.passed,
+    approvalsRequired: outcome.gateway.approvalsRequired,
     detail: failure?.detail ?? grades.action.detail,
   }
 }

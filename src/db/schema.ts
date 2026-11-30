@@ -86,6 +86,7 @@ export interface EvalRuns {
   by_category: Json;
   config: string;
   created_at: Generated<Timestamp>;
+  fallback_cases: number;
   fixtures_total: number;
   id: string;
   input_tokens: number;
@@ -95,6 +96,7 @@ export interface EvalRuns {
   meets_hard_gates: boolean;
   model: string;
   output_tokens: number;
+  passed: boolean;
   prompt_version: string;
   resolved_correctly: number;
   resolved_rate: number;

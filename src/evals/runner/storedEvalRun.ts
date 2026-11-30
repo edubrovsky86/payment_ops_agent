@@ -2,10 +2,10 @@ import { z } from 'zod'
 
 import { CaseRoute } from '../../types/caseRoute'
 import { EvalGatewayDecision } from '../../types/evalApi'
-
-import type { EvalConfig, EvalScenario } from '../../types/evalApi'
 import { proposalSchema } from '../../types/proposal'
 import { FixtureCategory } from '../fixtures'
+
+import type { EvalConfig, EvalScenario } from '../../types/evalApi'
 
 const categoryScoreSchema = z.object({ total: z.number().int(), resolvedCorrectly: z.number().int() })
 
@@ -71,6 +71,9 @@ export interface StoredEvalRun {
   readonly inputTokens: number
   readonly outputTokens: number
   readonly agentCases: number
+  readonly fallbackCases: number
+  readonly knownGapTotal: number
+  readonly passed: boolean
   readonly latencyMsTotal: number
   readonly results: readonly StoredEvalResult[]
 }

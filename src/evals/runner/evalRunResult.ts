@@ -20,6 +20,8 @@ export interface RunUsage {
   readonly latencyMsTotal: number
   /** Fixtures the agent worked on. */
   readonly agentCases: number
+  /** Agent cases where the model gave no usable answer. A real-model run with any fails. */
+  readonly fallbackCases: number
 }
 
 /** One configuration over every fixture. */

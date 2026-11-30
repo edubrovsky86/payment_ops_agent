@@ -1,4 +1,4 @@
-import { AgentLoop, CaseAgent } from '../../agent'
+import { AgentLoop, CaseAgent, LlmCallOutcome } from '../../agent'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { MockLlmClient } from '../../testing/mocks/mockLlmClient'
 import { scriptedResponses } from './scriptedModel'
@@ -21,6 +21,8 @@ export interface AgentUsage {
   readonly inputTokens: number
   readonly outputTokens: number
   readonly latencyMs: number
+  /** A call got no usable answer (timeout, provider error, invalid output) and the case was escalated. */
+  readonly fellBack: boolean
 }
 
 /** The agent for one fixture, and a way to read what its calls cost once it is done. */
@@ -66,6 +68,9 @@ function buildSession(client: LlmClient, model: string, logger: Logger): AgentSe
   return { proposer: new CaseAgent(loop, new MockChainReader(), logger), usage: () => log.total() }
 }
 
+/** Outcomes of a call that got a usable answer. Every other outcome is a fallback to an escalation. */
+const ANSWERED_OUTCOMES: readonly LlmCallOutcome[] = [LlmCallOutcome.ToolUse, LlmCallOutcome.Proposal]
+
 /** Call log that only adds up tokens and latency: fixtures are not cases, so there is no `llm_calls` row to write. */
 class UsageLog implements LlmCallLog {
   public record(entry: LlmCallEntry): Promise<void> {
@@ -73,6 +78,7 @@ class UsageLog implements LlmCallLog {
       inputTokens: this._usage.inputTokens + entry.inputTokens,
       outputTokens: this._usage.outputTokens + entry.outputTokens,
       latencyMs: this._usage.latencyMs + entry.latencyMs,
+      fellBack: this._usage.fellBack || !ANSWERED_OUTCOMES.includes(entry.outcome),
     }
     return Promise.resolve()
   }
@@ -81,5 +87,5 @@ class UsageLog implements LlmCallLog {
     return this._usage
   }
 
-  private _usage: AgentUsage = { inputTokens: 0, outputTokens: 0, latencyMs: 0 }
+  private _usage: AgentUsage = { inputTokens: 0, outputTokens: 0, latencyMs: 0, fellBack: false }
 }

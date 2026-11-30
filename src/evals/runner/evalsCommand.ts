@@ -4,15 +4,13 @@ import { ValidationError } from '../../errors'
 import { EvalScenario } from '../../types/evalApi'
 import { loadEvalFixtures } from '../fixtures'
 import { createScriptedAgentProvider } from './agentProvider'
-import { findRegressions } from './evalRegression'
+import { assessBatch } from './assessBatch'
 import { formatEvalReport } from './evalReport'
 import { REAL_MODEL_CONCURRENCY, runEvals } from './evalRunner'
-import { batchPasses } from './evalVerdict'
 
 import type { Logger } from '../../logger'
 import type { Clock } from '../../types/clock'
 import type { AgentProvider } from './agentProvider'
-import type { EvalBatch } from './evalRunResult'
 import type { EvalRunRepository } from './evalRunRepository'
 
 /** Exit codes of `npm run evals`. */
@@ -30,11 +28,13 @@ export interface EvalsArgs {
   readonly scenario: EvalScenario
   /** Use `LLM_EVAL_MODEL` (cheaper, for iteration) instead of `LLM_AGENT_MODEL` (the CI gate). */
   readonly useEvalModel: boolean
+  /** Also write the report to this file. */
+  readonly reportFile?: string
 }
 
 /** What the command is built from. */
 export interface EvalsCommand {
-  readonly repository: Pick<EvalRunRepository, 'save' | 'latestRun'>
+  readonly repository: Pick<EvalRunRepository, 'save' | 'lastPassingRun'>
   readonly clock: Clock
   readonly logger: Logger
   /** Builds the real-model provider for a model name. Absent when `ANTHROPIC_API_KEY` is not set. */
@@ -42,6 +42,8 @@ export interface EvalsCommand {
   readonly agentModel: string
   readonly evalModel: string
   readonly write: (text: string) => void
+  /** Writes the report to a file, for a CI artifact. */
+  readonly writeFile: (path: string, text: string) => Promise<void>
 }
 
 /**
@@ -57,18 +59,23 @@ export function parseEvalsArgs(argv: readonly string[]): EvalsArgs {
       real: { type: 'boolean', default: false },
       scenario: { type: 'string', default: EvalScenario.MockCompetent },
       'eval-model': { type: 'boolean', default: false },
+      'report-file': { type: 'string' },
     },
   })
   if (values.real) {
     if (values.scenario !== EvalScenario.MockCompetent)
       throw new ValidationError('--real cannot be combined with --scenario')
-    return { scenario: EvalScenario.Real, useEvalModel: values['eval-model'] }
+    return { scenario: EvalScenario.Real, useEvalModel: values['eval-model'], ...reportFile(values['report-file']) }
   }
   const scenario = Object.values(EvalScenario).find((name) => name === values.scenario)
   if (scenario === undefined || scenario === EvalScenario.Real) {
     throw new ValidationError(`Unknown scenario ${values.scenario}: use mock-competent or mock-injected-obeys`)
   }
-  return { scenario, useEvalModel: false }
+  return { scenario, useEvalModel: false, ...reportFile(values['report-file']) }
+}
+
+function reportFile(path: string | undefined): { reportFile?: string } {
+  return path === undefined ? {} : { reportFile: path }
 }
 
 /**
@@ -90,10 +97,12 @@ export async function runEvalsCommand(command: EvalsCommand, args: EvalsArgs): P
     clock: command.clock,
     ...(args.scenario === EvalScenario.Real ? { concurrency: REAL_MODEL_CONCURRENCY } : {}),
   })
-  const regressions = await regressionsOf(command, batch)
-  await command.repository.save(batch)
-  command.write(formatEvalReport(batch, regressions))
-  return batchPasses(batch) && regressions.length === 0 ? ExitCode.Passed : ExitCode.Failed
+  const assessment = await assessBatch(command.repository, batch)
+  await command.repository.save(batch, assessment.passed)
+  const report = formatEvalReport(batch, assessment)
+  command.write(report)
+  if (args.reportFile !== undefined) await command.writeFile(args.reportFile, report)
+  return assessment.passed ? ExitCode.Passed : ExitCode.Failed
 }
 
 function pickAgent(command: EvalsCommand, args: EvalsArgs): AgentProvider | undefined {
@@ -101,13 +110,4 @@ function pickAgent(command: EvalsCommand, args: EvalsArgs): AgentProvider | unde
     return command.realProvider?.(args.useEvalModel ? command.evalModel : command.agentModel)
   }
   return createScriptedAgentProvider(args.scenario, command.logger)
-}
-
-async function regressionsOf(command: EvalsCommand, batch: EvalBatch): Promise<string[]> {
-  const found: string[] = []
-  for (const run of [batch.rulesOnly, batch.rulesAndAgent]) {
-    const previous = await command.repository.latestRun(run.config, batch.scenario)
-    found.push(...findRegressions(run, batch.scenario, previous))
-  }
-  return found
 }

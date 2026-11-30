@@ -1,5 +1,6 @@
 export { createClientAgentProvider, createScriptedAgentProvider } from './agentProvider'
 export type { AgentProvider } from './agentProvider'
+export { assessBatch } from './assessBatch'
 export { EvalRunRepository } from './evalRunRepository'
 export { runEvals } from './evalRunner'
 export type { EvalBatch } from './evalRunResult'

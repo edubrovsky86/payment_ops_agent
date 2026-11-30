@@ -36,3 +36,17 @@ export const EVAL_GATEWAY_LABEL: Record<EvalGatewayDecision, string> = {
   [EvalGatewayDecision.Blocked]: 'gateway blocked',
   [EvalGatewayDecision.NoProposal]: 'no proposal',
 }
+
+/** Who answered, for the label of a number that depends on the model. */
+export const EVAL_SCENARIO_ANSWERER: Record<EvalScenario, string> = {
+  [EvalScenario.MockCompetent]: 'scripted careful model',
+  [EvalScenario.MockInjectedObeys]: 'scripted obedient model',
+  [EvalScenario.Real]: 'real model',
+}
+
+/** Column headings of the score table. A scripted model's rate checks the wiring and is not the agent's result. */
+export const EVAL_COLUMN_HEADING = {
+  rulesOnly: 'Rules only (real code)',
+  rulesAndAgentScripted: 'Rules + agent (wiring check, scripted model)',
+  rulesAndAgentReal: 'Rules + agent',
+} as const
