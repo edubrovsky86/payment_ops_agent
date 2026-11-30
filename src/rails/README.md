@@ -1,2 +1,9 @@
 # rails
-Contracts of the payment rails: `railName.ts` (`RailName`), `party.ts` (`partySchema`, `Party`: a debtor or creditor), `rail.ts` (the `Rail` interface with `submit` and `subscribe`, `RailInstruction`, `RailSubmitResult`, `DeliversDue`), `railEvent.ts` (the `RailEvent` union: `railAccepted`, `railSettled`, `railRejected`, `railReturned`) `sepaReasonCode.ts` (`SepaReasonCode`), `stablecoinReasonCode.ts` (`StablecoinReasonCode`) and `reasonCodes.ts` (the `ReasonCode` union, `reasonCodeSchema`, `REASON_CODES_BY_RAIL`). The simulators (`sepa-sim/`, `stablecoin-sim/`) come with T1.2 and T1.3 and must pass the shared contract in `testing/mocks/contracts/railContract.ts`. Depends on: money, types.
+The contracts of the payment rails, shared by the simulators and their consumers.
+
+- `Rail`: `submit` (returns submitted or refused, idempotent per payment) and `subscribe` (delivers `RailEvent`s). `DeliversDue` is implemented by simulators whose events are delivered when due on the injected `Clock`.
+- `RailEvent`: a union of `railAccepted`, `railSettled`, `railRejected` and `railReturned`.
+- Reason codes: per-rail code sets (SEPA, stablecoin) combined in the `ReasonCode` union. Stored and transmitted codes never change.
+- `Party`: a debtor or creditor.
+
+The simulators (`sepa-sim/`, `stablecoin-sim/`) implement `Rail` and pass the shared contract in `testing/mocks/contracts/railContract.ts`. Depends on: money, types.

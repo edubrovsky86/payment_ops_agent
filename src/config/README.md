@@ -1,2 +1,2 @@
 # config
-`env.ts`: `loadEnv()` parses and validates environment variables with Zod. The only reader of `process.env`. `internalApiBaseUrl(env)` is the loopback URL Server Components use to call this process's own `/api`. Depends on: zod.
+Reads and validates environment variables with Zod and fails fast at startup. It is the only reader of `process.env`: every other module receives the parsed config. Entry point: `loadEnv()`. Depends on: zod.
