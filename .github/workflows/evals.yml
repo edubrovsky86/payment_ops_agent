@@ -96,7 +96,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "ANTHROPIC_API_KEY is not set: the real-model evals were skipped." | tee eval-report.txt
+            echo "::warning title=Real-model evals skipped::skipped: no ANTHROPIC_API_KEY"
+            echo "skipped: no ANTHROPIC_API_KEY, the real-model evals did not run (this is not a pass)." | tee eval-report.txt
             exit 0
           fi
           set +e
