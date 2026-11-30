@@ -29,6 +29,7 @@ export function useLogin(): LoginForm {
   const signIn = useCallback(
     (request: LoginRequest): void => {
       dispatch({ type: 'submitted' })
+
       client
         .login(request)
         .then((session) => {

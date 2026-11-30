@@ -9,8 +9,10 @@ import styles from './CaseQueueSection.module.css'
 /** Loads the case queue and renders it, with an empty state and a note about hidden compliance cases. */
 export async function CaseQueueSection({ filters }: { filters: CaseListQuery }) {
   const result = await settleCall(async () => (await getServerApiClient()).listCases(filters))
+
   if (result.type === 'failed') return <ErrorState message={result.message} />
   const { cases, hiddenComplianceCount } = result.value
+
   return (
     <>
       {cases.length === 0 ? (

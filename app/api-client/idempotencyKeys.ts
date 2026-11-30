@@ -42,5 +42,6 @@ export function afterFailure(attempt: DecisionAttempt, error: unknown): Decision
 function isDefinitiveRefusal(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false
   const clientError = error.status >= STATUS_CLIENT_ERROR_MIN && error.status <= STATUS_CLIENT_ERROR_MAX
+
   return clientError && !RETRYABLE_CLIENT_STATUSES.includes(error.status)
 }

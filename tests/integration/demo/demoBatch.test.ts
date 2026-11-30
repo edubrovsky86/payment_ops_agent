@@ -31,24 +31,30 @@ afterAll(() => databases.dropAll())
 
 async function start(): Promise<{ api: ReturnType<typeof request>; db: Database; settle: () => Promise<void> }> {
   const { db } = await databases.create()
+
   await seedFunding(db)
   const clock = new MockClock(new Date())
+
   const wiring = await createServerWiring({
     db,
     logger: createLogger('silent'),
     clock,
     auth: { sessionSecret: SESSION_SECRET, secureCookie: false },
   })
+
   wiring.start()
   wirings.push(wiring)
+
   const nextHandler: RequestHandler = (_req, res) => {
     res.send('next page')
   }
+
   const settle = async (): Promise<void> => {
     clock.advance(PAST_ALL_DELAYS_MS)
     await wiring.ticker.tick()
     await wiring.railEvents.drain()
   }
+
   return { api: request(createApp(wiring.services, nextHandler)), db, settle }
 }
 
@@ -58,25 +64,32 @@ describe('POST /api/demo/batch', () => {
       const { api, db, settle } = await start()
 
       const res = await api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId: 'click-1' })
+
       await settle()
 
       const cases = await db.selectFrom('cases').select(['route', 'status']).execute()
+
       const reasonCodes = await db
         .selectFrom('payment_events')
         .select('reason_code')
         .where('reason_code', 'is not', null)
         .distinct()
         .execute()
+
       const ledgerTotal = await db
         .selectFrom('ledger_entries')
         .select((eb) => eb.fn.sum<string>('amount').as('total'))
         .executeTakeFirstOrThrow()
+
       expect(res.body.paymentsCreated).toBeGreaterThanOrEqual(25)
+
       expect({ batchId: res.body.batchId, cases: cases.length }).toStrictEqual({
         batchId: 'click-1',
         cases: CASES_PER_BATCH,
       })
+
       expect([...new Set(cases.map((row) => row.route))].sort()).toStrictEqual(['agent', 'compliance', 'rules'])
+
       expect(reasonCodes.map((row) => row.reason_code).sort()).toStrictEqual(
         [
           'AB05',
@@ -92,6 +105,7 @@ describe('POST /api/demo/batch', () => {
           'SC_WRONG_NETWORK',
         ].sort(),
       )
+
       expect(BigInt(ledgerTotal.total)).toBe(0n)
     })
 
@@ -100,9 +114,11 @@ describe('POST /api/demo/batch', () => {
 
       await api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId: 'click-1' })
       const replay = await api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId: 'click-1' })
+
       await settle()
 
       const payments = await db.selectFrom('payments').select('id').execute()
+
       expect(replay.body).toStrictEqual({ batchId: 'click-1', paymentsCreated: 0 })
       expect(payments.length).toBeLessThan(40)
     })
@@ -122,12 +138,15 @@ describe('POST /api/demo/batch', () => {
 
       const first = (await load('a')).status
       const second = (await load('b')).status
+
       await settle()
       const third = (await load('c')).status
+
       await settle()
       const refused = await load('d')
 
       expect([first, second, third]).toStrictEqual([200, 200, 200])
+
       expect({ status: refused.status, message: refused.body.error.message }).toStrictEqual({
         status: 409,
         message: expect.stringContaining(`limit ${MAX_OPEN_CASES}`),

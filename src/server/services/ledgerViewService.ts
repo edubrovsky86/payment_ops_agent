@@ -35,6 +35,7 @@ export class LedgerViewService implements LedgerViews {
 
   public async accounts(): Promise<AccountsResponse> {
     const accounts = await this._ledger.listAccounts()
+
     const views = await Promise.all(
       accounts.map(async (account) => ({
         id: account.id,
@@ -44,12 +45,15 @@ export class LedgerViewService implements LedgerViews {
         balance: (await this._ledger.getBalance(account.id)).amount,
       })),
     )
+
     return { accounts: views }
   }
 
   public async transactions(filter: { readonly caseId?: CaseId }, session: Session): Promise<TransactionsResponse> {
     const excludeCaseRoute = hiddenRouteFor(session.role)
+
     if (filter.caseId !== undefined) await this._assertVisible(filter.caseId, session)
+
     const [accounts, transactions] = await Promise.all([
       this._ledger.listAccounts(),
       this._ledger.listTransactions({
@@ -58,12 +62,15 @@ export class LedgerViewService implements LedgerViews {
         ...(excludeCaseRoute === undefined ? {} : { excludeCaseRoute }),
       }),
     ])
+
     const names = new Map(accounts.map((account) => [account.id, account.name]))
+
     return { transactions: transactions.map((tx) => toTransactionView(tx, names)) }
   }
 
   private async _assertVisible(caseId: CaseId, session: Session): Promise<void> {
     const record = await this._cases.findCase(caseId)
+
     if (record === undefined || !canSeeRoute(session.role, record.route)) {
       throw new NotFoundError(`Case not found: ${caseId}`)
     }

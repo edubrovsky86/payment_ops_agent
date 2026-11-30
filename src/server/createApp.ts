@@ -46,6 +46,7 @@ export interface AppServices {
  */
 export function createApp(services: AppServices, nextHandler: RequestHandler): Express {
   const app = express()
+
   app.disable('x-powered-by')
   app.set('case sensitive routing', true)
   app.use(requestContext(services.logger))
@@ -55,15 +56,19 @@ export function createApp(services: AppServices, nextHandler: RequestHandler): E
   app.use('/api', createApiRouter(services))
   app.use(nextHandler)
   app.use(errorHandler)
+
   return app
 }
 
 function createApiRouter(services: AppServices): Router {
   const router = express.Router()
+
   router.use(express.json())
+
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok' })
   })
+
   router.use('/session', createSessionRouter(services.auth))
   router.use(requireSession())
   router.use('/overview', createOverviewRoutes(services.overview))
@@ -73,8 +78,10 @@ function createApiRouter(services: AppServices): Router {
   router.use('/audit', createAuditRoutes(services.audit))
   router.use('/demo', createDemoRoutes(services.demo))
   router.use('/evals', createEvalRoutes(services.evals))
+
   router.use((req) => {
     throw new NotFoundError(`No route for ${req.method} ${req.originalUrl}`)
   })
+
   return router
 }

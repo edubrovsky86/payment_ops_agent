@@ -23,11 +23,13 @@ export class OverviewService implements OverviewReader {
 
   public async overview(session: Session): Promise<OverviewResponse> {
     const excludeRoute = hiddenRouteFor(session.role)
+
     const [suspense, caseCounts, complianceCaseCount] = await Promise.all([
       this._suspenseBalances(),
       this._cases.countByStatus(excludeRoute === undefined ? {} : { excludeRoute }),
       this._cases.countByRoute(CaseRoute.Compliance),
     ])
+
     return { suspense, caseCounts, complianceCaseCount }
   }
 
@@ -36,6 +38,7 @@ export class OverviewService implements OverviewReader {
       Object.values(RailName).map(async (rail) => {
         const account = await this._ledger.getAccountByName(`suspense_${RAIL_ACCOUNT_SUFFIX[rail]}`)
         const balance = await this._ledger.getBalance(account.id)
+
         return { rail, currency: balance.currency, balance: balance.amount }
       }),
     )

@@ -7,6 +7,7 @@ import type { StoredEvalResult } from '../../../evals/runner/storedEvalRun'
 
 export function storedResult(overrides: Partial<StoredEvalResult> = {}): StoredEvalResult {
   const grade = { passed: true, detail: 'ok' }
+
   return {
     fixtureId: 'e01-ac04-closed-account',
     category: EvalCategory.Easy,
@@ -41,6 +42,7 @@ export function storedRun(
   overrides: Partial<StoredEvalRun> = {},
 ): StoredEvalRun {
   const empty = { total: 1, resolvedCorrectly: 1 }
+
   return {
     id: `run-${config}`,
     batchId: 'batch-1',

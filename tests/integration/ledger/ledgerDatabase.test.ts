@@ -29,6 +29,7 @@ afterAll(() => databases.dropAll())
 
 async function newLedger(): Promise<{ db: Database; ledger: LedgerRepository }> {
   const { db } = await databases.create()
+
   return { db, ledger: new LedgerRepository(db) }
 }
 
@@ -42,6 +43,7 @@ function transfer(amount: bigint): LedgerEntry[] {
 
 describeLedgerContract('postgres', async () => {
   const { ledger } = await newLedger()
+
   return { writer: ledger, reader: ledger, eurSource: EUR_SOURCE, eurTarget: EUR_TARGET, usdc: USDC }
 })
 
@@ -67,7 +69,9 @@ describe('ledger database rules', () => {
             .values({ idempotency_key: 'raw', reason: LedgerReason.PaymentHold })
             .returning('id')
             .executeTakeFirstOrThrow()
+
           if (entries.length === 0) return
+
           await trx
             .insertInto('ledger_entries')
             .values(
@@ -81,10 +85,12 @@ describe('ledger database rules', () => {
             .execute()
         }),
       ).rejects.toThrow(message)
+
       const count = await db
         .selectFrom('ledger_transactions')
         .select((eb) => eb.fn.countAll<bigint>().as('n'))
         .executeTakeFirstOrThrow()
+
       expect(BigInt(count.n)).toBe(0n)
     })
   })
@@ -100,6 +106,7 @@ describe('ledger database rules', () => {
       ['an account currency change', sql`UPDATE accounts SET currency = 'USDC' WHERE id = 'acme_gmbh_eur'`],
     ])('rejects %s', async (_label, statement) => {
       const { db, ledger } = await newLedger()
+
       await ledger.post({ entries: transfer(100n), idempotencyKey: 'k1', reason: LedgerReason.PaymentHold })
 
       await expect(statement.execute(db)).rejects.toThrow(/append-only|currency/)
@@ -110,6 +117,7 @@ describe('ledger database rules', () => {
   describe('when entries are added to a posted transaction', () => {
     it('rejects them even when they balance', async () => {
       const { db, ledger } = await newLedger()
+
       const posted = await ledger.post({
         entries: transfer(100n),
         idempotencyKey: 'k1',
@@ -129,6 +137,7 @@ describe('ledger database rules', () => {
           )
           .execute(),
       ).rejects.toThrow('Entries cannot be added to the posted transaction')
+
       expect((await ledger.getTransaction(posted.id)).entries).toStrictEqual(transfer(100n))
     })
   })
@@ -146,6 +155,7 @@ describe('ledger database rules', () => {
   describe('withTransaction', () => {
     it('commits with the caller and rolls back with it', async () => {
       const { db, ledger } = await newLedger()
+
       await db
         .transaction()
         .execute((trx) =>
@@ -153,11 +163,13 @@ describe('ledger database rules', () => {
             .withTransaction(trx)
             .post({ entries: transfer(10n), idempotencyKey: 'kept', reason: LedgerReason.PaymentHold }),
         )
+
       await expect(
         db.transaction().execute(async (trx) => {
           await ledger
             .withTransaction(trx)
             .post({ entries: transfer(5n), idempotencyKey: 'dropped', reason: LedgerReason.PaymentHold })
+
           throw new Error('caller failed after posting')
         }),
       ).rejects.toThrow('caller failed')
@@ -171,22 +183,27 @@ describe('ledger database rules', () => {
     it('leave the sum of all entries at zero', async () => {
       const { db, ledger } = await newLedger()
       const accounts = [EUR_SOURCE, EUR_TARGET, EUR_THIRD]
+
       const legs = fc.array(
         fc.record({ account: fc.constantFrom(...accounts), amount: fc.bigInt({ min: 1n, max: MAX_LEG_MINOR_UNITS }) }),
         { minLength: 1, maxLength: 5 },
       )
+
       let counter = 0
 
       await fc.assert(
         fc.asyncProperty(legs, fc.constantFrom(...accounts), async (credits, debited) => {
           const total = credits.reduce((sum, leg) => sum + leg.amount, 0n)
           const entries = [...credits.map((leg) => entry(leg.account, leg.amount)), entry(debited, -total)]
+
           counter += 1
           await ledger.post({ entries, idempotencyKey: `prop-${counter}`, reason: LedgerReason.PaymentHold })
+
           const sum = await db
             .selectFrom('ledger_entries')
             .select((eb) => eb.fn.sum<bigint>('amount').as('total'))
             .executeTakeFirstOrThrow()
+
           expect(BigInt(sum.total ?? 0n)).toBe(0n)
         }),
         { numRuns: PROPERTY_RUNS },
@@ -208,6 +225,7 @@ describe('ledger database rules', () => {
         amount: -BigInt(PARALLEL_POSTINGS),
         currency: Currency.Eur,
       })
+
       expect((await ledger.getBalance(EUR_TARGET)).amount).toBe(BigInt(PARALLEL_POSTINGS))
     })
 
@@ -220,6 +238,7 @@ describe('ledger database rules', () => {
           const from = accounts[index % accounts.length] as AccountId
           const to = accounts[(index + 1) % accounts.length] as AccountId
           const amount = BigInt(index + 1)
+
           return ledger.post({
             entries: [entry(from, -amount), entry(to, amount)],
             idempotencyKey: `mixed-${index}`,
@@ -229,14 +248,18 @@ describe('ledger database rules', () => {
       )
 
       const committed = posted.flatMap((tx) => tx.entries)
+
       for (const account of accounts) {
         const expected = committed.filter((e) => e.accountId === account).reduce((sum, e) => sum + e.amount, 0n)
+
         expect((await ledger.getBalance(account)).amount).toBe(expected)
       }
+
       const total = await db
         .selectFrom('ledger_entries')
         .select((eb) => eb.fn.sum<bigint>('amount').as('total'))
         .executeTakeFirstOrThrow()
+
       expect(BigInt(total.total ?? 0n)).toBe(0n)
     })
 
@@ -252,6 +275,7 @@ describe('ledger database rules', () => {
 
     it('reverses a transaction once when reversals race', async () => {
       const { ledger } = await newLedger()
+
       const original = await ledger.post({
         entries: transfer(9n),
         idempotencyKey: 'k1',
@@ -265,9 +289,11 @@ describe('ledger database rules', () => {
       )
 
       expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+
       expect(
         results.filter((result) => result.status === 'rejected').every((r) => r.reason instanceof ConflictError),
       ).toBe(true)
+
       expect((await ledger.getBalance(EUR_TARGET)).amount).toBe(0n)
     })
   })

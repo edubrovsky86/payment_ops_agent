@@ -30,10 +30,12 @@ export interface CaseRouteServices {
 export function createCaseRoutes(services: CaseRouteServices): Router {
   const { cases, actions } = services
   const router = express.Router()
+
   router.use(requireReviewer())
 
   router.get('/', async (req, res) => {
     const query = parseInput(caseListQuerySchema, req.query)
+
     res.json(z.encode(caseListResponseSchema, await cases.list(query, sessionOf(req))))
   })
 
@@ -48,16 +50,19 @@ export function createCaseRoutes(services: CaseRouteServices): Router {
 
   router.post('/:id/reject', async (req, res) => {
     const body = parseInput(rejectRequestSchema, req.body)
+
     res.json(z.encode(caseDetailSchema, await actions.reject(caseIdOf(req), sessionOf(req), body.note)))
   })
 
   router.post('/:id/proposals', async (req, res) => {
     const body = parseInput(submitProposalRequestSchema, req.body)
+
     res.json(z.encode(caseDetailSchema, await actions.submitProposal(caseIdOf(req), sessionOf(req), body.proposal)))
   })
 
   router.post('/:id/reply', async (req, res) => {
     const body = parseInput(customerReplyRequestSchema, req.body)
+
     res.json(z.encode(caseDetailSchema, await actions.reply(caseIdOf(req), sessionOf(req), body.text)))
   })
 

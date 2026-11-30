@@ -22,24 +22,31 @@ export class TestDatabases {
   /** Creates a fresh migrated and seeded database. */
   public async create(): Promise<TestDatabase> {
     const name = `ledger_test_${randomUUID().replaceAll('-', '')}`
+
     await sql`CREATE DATABASE ${sql.id(name)}`.execute(this._admin())
     const url = new URL(this._baseUrl)
+
     url.pathname = `/${name}`
     const pool = createPool(url.toString())
+
     await runMigrations(pool, MIGRATIONS_DIR)
     const db = createDatabase(pool)
+
     await seedAccounts(db)
     this._created.push({ name, db })
+
     return { db }
   }
 
   /** Closes and drops every database created so far. */
   public async dropAll(): Promise<void> {
     const admin = this._admin()
+
     for (const created of this._created) {
       await created.db.destroy()
       await sql`DROP DATABASE IF EXISTS ${sql.id(created.name)} WITH (FORCE)`.execute(admin)
     }
+
     this._created.length = 0
     await admin.destroy()
     this._adminDb = undefined

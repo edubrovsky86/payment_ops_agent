@@ -23,6 +23,7 @@ export const IDLE_REVIEW_DECISION: ReviewDecisionState = { type: 'idle' }
  */
 export function reviewDecisionReducer(state: ReviewDecisionState, event: ReviewDecisionEvent): ReviewDecisionState {
   if (state.type === 'decided') return state
+
   switch (event.type) {
     case 'submitted':
       return { type: 'submitting' }

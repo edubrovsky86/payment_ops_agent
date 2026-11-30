@@ -16,12 +16,16 @@ interface Call {
 
 function mockFetch(status: number, body: unknown): { fetch: FetchLike; calls: Call[] } {
   const calls: Call[] = []
+
   const fetch: FetchLike = (url, init) => {
     const headers = new Headers(init.headers)
     const sent: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
+
     calls.push({ url, method: init.method, cookie: headers.get('cookie'), body: sent })
+
     return Promise.resolve(Response.json(body, { status }))
   }
+
   return { fetch, calls }
 }
 

@@ -58,6 +58,7 @@ export class CaseActionService implements CaseActions {
   public async approve(caseId: CaseId, session: Session): Promise<CaseDetail> {
     const proposalId = await this._openProposal(caseId, session)
     const outcome = await this._deps.reviewer.approve({ proposalId, approver: toActor(session) })
+
     switch (outcome.type) {
       case 'approvalRecorded':
         break
@@ -71,12 +72,14 @@ export class CaseActionService implements CaseActions {
       default:
         throw new UnreachableError(`Unhandled approval outcome: ${JSON.stringify(outcome satisfies never)}`)
     }
+
     return this._deps.details.detail(caseId, session)
   }
 
   public async reject(caseId: CaseId, session: Session, note: string): Promise<CaseDetail> {
     const proposalId = await this._openProposal(caseId, session)
     const outcome = await this._deps.reviewer.reject({ proposalId, reviewer: toActor(session), note })
+
     switch (outcome.type) {
       case 'proposalRejected':
         break
@@ -87,16 +90,19 @@ export class CaseActionService implements CaseActions {
       default:
         throw new UnreachableError(`Unhandled rejection outcome: ${JSON.stringify(outcome satisfies never)}`)
     }
+
     return this._deps.details.detail(caseId, session)
   }
 
   public async submitProposal(caseId: CaseId, session: Session, proposal: Proposal): Promise<CaseDetail> {
     await this._visibleCase(caseId, session)
+
     const outcome = await this._deps.submitter.submit({
       caseId,
       proposal,
       author: { type: 'humanAuthor', displayName: session.displayName, role: session.role },
     })
+
     switch (outcome.type) {
       case 'proposalStored':
         break
@@ -107,17 +113,20 @@ export class CaseActionService implements CaseActions {
       default:
         throw new UnreachableError(`Unhandled submission: ${JSON.stringify(outcome satisfies never)}`)
     }
+
     return this._deps.details.detail(caseId, session)
   }
 
   public async reply(caseId: CaseId, session: Session, text: string): Promise<CaseDetail> {
     await this._visibleCase(caseId, session)
     await this._deps.replies.recordReply(caseId, { text, enteredBy: session.displayName })
+
     return this._deps.details.detail(caseId, session)
   }
 
   private async _visibleCase(caseId: CaseId, session: Session): Promise<void> {
     const record = await this._deps.cases.findCase(caseId)
+
     if (record === undefined || !canSeeRoute(session.role, record.route)) {
       throw new NotFoundError(`Case not found: ${caseId}`)
     }
@@ -126,9 +135,11 @@ export class CaseActionService implements CaseActions {
   private async _openProposal(caseId: CaseId, session: Session): Promise<ProposalId> {
     await this._visibleCase(caseId, session)
     const latest = await this._deps.views.findLatestProposal(caseId)
+
     if (latest === undefined || latest.status !== ProposalStatus.Open) {
       throw new ConflictError('The case has no proposal waiting for a decision')
     }
+
     return latest.id
   }
 

@@ -38,11 +38,15 @@ export type PaymentCreator = Pick<PaymentService, 'createPaymentOutcome'>
  */
 export function createPaymentRoutes(payments: PaymentCreator): Router {
   const router = express.Router()
+
   router.use(requireReviewer())
+
   router.post('/', async (req, res) => {
     const body = parseInput(createPaymentRequestSchema, req.body)
     const { payment, created } = await payments.createPaymentOutcome(body)
+
     res.status(created ? HTTP_CREATED : HTTP_OK).json(z.encode(paymentSchema, payment))
   })
+
   return router
 }

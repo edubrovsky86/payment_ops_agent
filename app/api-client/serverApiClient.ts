@@ -10,6 +10,7 @@ import { createApiClient, type ApiClient } from './apiClient'
  */
 export async function getServerApiClient(): Promise<ApiClient> {
   const cookie = (await headers()).get('cookie') ?? undefined
+
   return createApiClient({
     fetch: (url, init) => fetch(url, init),
     baseUrl: internalApiBaseUrl(loadEnv()),

@@ -54,7 +54,9 @@ afterAll(() => databases.dropAll())
 
 async function start(...responses: LlmResponse[]): Promise<Harness> {
   const harness = await createHarness(responses)
+
   harnesses.push(harness)
+
   return harness
 }
 
@@ -64,7 +66,9 @@ function act(harness: Harness, session: Session, caseId: string, action: string,
 
 async function openCaseOf(harness: Harness, creditorAccount: string, amount: bigint, creditorName?: string) {
   const paymentId = await createPayment(harness, { creditorAccount, amount, ...(creditorName ? { creditorName } : {}) })
+
   await deliverRailEvents(harness)
+
   return { paymentId, ...(await caseOf(harness, paymentId)) }
 }
 
@@ -77,11 +81,13 @@ describe('the system wired end to end', () => {
     it('opens a case, gets a rules proposal, and an approval returns the money with suspense at zero', async () => {
       const h = await start()
       const { paymentId, id: caseId, route, status } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+
       expect({ route, status, payment: await paymentStatusOf(h, paymentId) }).toStrictEqual({
         route: 'rules',
         status: 'new',
         payment: 'failed',
       })
+
       expect(await suspenseBalances(h)).toStrictEqual([SMALL_AMOUNT, 0n])
 
       await processAll(h.processorFor('worker-1'))
@@ -99,7 +105,9 @@ describe('the system wired end to end', () => {
           policy: { type: 'policyAllowed', approvalsRequired: 1 },
         },
       })
+
       expect(approved.body).toMatchObject({ summary: { status: 'closed' }, proposal: { status: 'approved' } })
+
       expect({
         customer: await balanceOf(h, 'acme_gmbh_eur'),
         suspense: await suspenseBalances(h),
@@ -111,6 +119,7 @@ describe('the system wired end to end', () => {
     it('needs a second reviewer above the dual approval amount, and refuses a second approval by the same one', async () => {
       const h = await start()
       const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, LARGE_AMOUNT)
+
       await processAll(h.processorFor('worker-1'))
 
       const first = await act(h, OPS_ANA, caseId, 'approve')
@@ -135,6 +144,7 @@ describe('the system wired end to end', () => {
     it('escalates on reject and lets a reviewer propose the next action', async () => {
       const h = await start()
       const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+
       await processAll(h.processorFor('worker-1'))
 
       const noNote = await act(h, OPS_ANA, caseId, 'reject', { ...KEY, note: ' ' })
@@ -152,11 +162,14 @@ describe('the system wired end to end', () => {
   describe('the case queue and overview', () => {
     it('filters by status, rail and route, and counts every status', async () => {
       const h = await start()
+
       await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
       await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
       await processAll(h.processorFor('worker-1'))
+
       const get = async (query: string, session: Session): Promise<CaseListResponseBody> => {
         const res = await h.api.get(`/api/cases${query}`).set('cookie', cookieOf(session))
+
         return res.body as CaseListResponseBody
       }
 
@@ -209,6 +222,7 @@ describe('the system wired end to end', () => {
           }),
         ),
       )
+
       const { paymentId, id: caseId } = await openCaseOf(h, BAD_IBAN_ACCOUNT, SMALL_AMOUNT)
       const processor = h.processorFor('worker-1')
 
@@ -217,10 +231,12 @@ describe('the system wired end to end', () => {
       const early = await act(h, OPS_ANA, caseId, 'reply', { ...KEY, text: ' ' })
       const replied = await act(h, OPS_ANA, caseId, 'reply', { ...KEY, text: `Please use ${CORRECTED_IBAN}` })
       const duplicate = await act(h, OPS_ANA, caseId, 'reply', { ...KEY, text: 'again' })
+
       await processAll(processor)
       const proposed = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
       const first = await act(h, OPS_ANA, caseId, 'approve')
       const second = await act(h, OPS_BEN, caseId, 'approve')
+
       await deliverRailEvents(h)
 
       expect([asked.body.summary.status, early.status, replied.body.summary.status, duplicate.status]).toStrictEqual([
@@ -229,18 +245,22 @@ describe('the system wired end to end', () => {
         'new',
         409,
       ])
+
       expect(proposed.body.proposal).toMatchObject({
         source: 'agent',
         model: 'mock-model',
         proposal: { action: 'resend_corrected', params: { creditorAccount: CORRECTED_IBAN } },
         approvalsRequired: 2,
       })
+
       expect([first.body.summary.status, second.body.summary.status]).toStrictEqual(['needs_review', 'closed'])
+
       const resent = await h.db
         .selectFrom('payments')
         .select(['id', 'status', 'creditor', 'resends_payment_id'])
         .where('resends_payment_id', '=', paymentId)
         .executeTakeFirstOrThrow()
+
       expect({
         original: await paymentStatusOf(h, paymentId),
         resent: [resent.status, resent.creditor],
@@ -254,7 +274,9 @@ describe('the system wired end to end', () => {
         railSettlement: SMALL_AMOUNT,
         customer: FUNDED - SMALL_AMOUNT,
       })
+
       const transactions = await h.api.get(`/api/ledger/transactions?caseId=${caseId}`).set('cookie', cookieOf(OPS_ANA))
+
       expect(transactions.body.transactions.map((tx: { reason: string }) => tx.reason)).toStrictEqual([
         'fix_resend_corrected',
       ])
@@ -279,11 +301,14 @@ describe('the system wired end to end', () => {
       })
 
       const audit = await h.api.get('/api/audit?decision=blocked').set('cookie', cookieOf(OPS_ANA))
+
       expect(submitted).toStrictEqual({
         type: 'proposalBlocked',
         reason: 'Agent parameter network is not a known network',
       })
+
       expect(audit.body.rows).toMatchObject([{ caseId, decision: 'blocked', action: 'resend_corrected' }])
+
       expect((await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))).body.summary.status).toBe(
         'escalated',
       )
@@ -293,17 +318,20 @@ describe('the system wired end to end', () => {
       const h = await start()
       const { id: caseId } = await openCaseOf(h, BAD_IBAN_ACCOUNT, SMALL_AMOUNT)
       const queue = h.queueFor('worker-1')
+
       const router = createCaseRouter({
         db: h.db,
         escalator: queue,
         logger: createLogger('silent'),
         llm: { ANTHROPIC_API_KEY: undefined, LLM_AGENT_MODEL: 'model' },
       })
+
       const claimed = await queue.claimNext()
 
       const outcome = claimed === undefined ? undefined : await router.routeCase(claimed)
 
       const detail = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
+
       expect({ outcome, status: detail.body.summary.status, llmCalls: h.llm.requests.length }).toStrictEqual({
         outcome: { type: 'caseEscalated', reason: AGENT_NOT_CONFIGURED_REASON },
         status: 'escalated',
@@ -338,6 +366,7 @@ describe('the system wired end to end', () => {
         proposals: 0,
         llmCalls: 0,
       })
+
       expect([asOps.status, approveAsOps.status]).toStrictEqual([404, 404])
       expect(queueAsOps.body).toStrictEqual({ cases: [], hiddenComplianceCount: 1 })
       expect(overviewAsOps.body.caseCounts.escalated).toBe(0)
@@ -348,6 +377,7 @@ describe('the system wired end to end', () => {
     it('is returned to the sender by a compliance reviewer proposal and a second compliance approval', async () => {
       const h = await start()
       const { id: caseId, paymentId } = await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
+
       const proposal = {
         action: 'return_to_sender',
         params: {},
@@ -369,6 +399,7 @@ describe('the system wired end to end', () => {
         byOps.status,
         approved.body.summary.status,
       ]).toStrictEqual([404, 'needs_review', 403, 404, 'closed'])
+
       expect({
         customer: await balanceOf(h, 'acme_gmbh_eur'),
         suspense: await suspenseBalances(h),
@@ -380,8 +411,10 @@ describe('the system wired end to end', () => {
   describe('ledger visibility', () => {
     it('hides the postings of a compliance case from ops, with and without ?caseId=, and shows them to compliance', async () => {
       const h = await start()
+
       await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
       const { id: caseId } = await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
+
       const proposal = {
         action: 'return_to_sender',
         params: {},
@@ -389,11 +422,14 @@ describe('the system wired end to end', () => {
         reasoning: 'Compliance decided to return the funds',
         evidenceRefs: [],
       }
+
       await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal })
       await act(h, COMPLIANCE_EVE, caseId, 'approve')
+
       const reasons = async (path: string, session: Session): Promise<string[]> => {
         const res = await h.api.get(path).set('cookie', cookieOf(session))
         const body = res.body as { transactions?: { reason: string }[] }
+
         return res.status === 200 ? (body.transactions ?? []).map((tx) => tx.reason) : [`status ${res.status}`]
       }
 
@@ -414,8 +450,10 @@ describe('the system wired end to end', () => {
     it('finds the transactions of a case that is older than the newest 200 transactions', async () => {
       const h = await start()
       const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+
       await processAll(h.processorFor('worker-1'))
       await act(h, OPS_ANA, caseId, 'approve')
+
       for (let index = 0; index < LEDGER_FILLER; index++) {
         await h.ledger.post({
           entries: [
@@ -437,29 +475,35 @@ describe('the system wired end to end', () => {
     it('writes nothing, and reports an invalid stored proposal without escalating the case', async () => {
       const h = await start()
       const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+
       await processAll(h.processorFor('worker-1'))
+
       await h.db
         .updateTable('proposals')
         .set({ source: 'agent', action: 'resend_corrected', params: { creditorAccount: '[IBAN:nobody]' } })
         .where('case_id', '=', caseId)
         .execute()
+
       const snapshot = async (): Promise<unknown> => ({
         cases: await h.db.selectFrom('cases').selectAll().where('id', '=', caseId).execute(),
         proposals: await h.db.selectFrom('proposals').selectAll().execute(),
         audit: await h.db.selectFrom('audit_log').select('id').execute(),
       })
+
       const before = await snapshot()
 
       const first = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
       const second = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
 
       expect(await snapshot()).toStrictEqual(before)
+
       expect([first.status, second.status, first.body.summary.status, first.body.proposal.status]).toStrictEqual([
         200,
         200,
         'needs_review',
         'open',
       ])
+
       expect(first.body.ledgerPreview).toStrictEqual({
         entries: [],
         policy: { type: 'policyBlocked', reason: expect.stringContaining('nobody') },
@@ -480,7 +524,9 @@ describe('the system wired end to end', () => {
           }),
         ),
       )
+
       const { id: caseId } = await openCaseOf(h, BAD_IBAN_ACCOUNT, SMALL_AMOUNT)
+
       await processAll(h.processorFor('worker-1'))
       await act(h, OPS_ANA, caseId, 'approve')
 
@@ -488,9 +534,11 @@ describe('the system wired end to end', () => {
         ...KEY,
         text: 'x'.repeat(MAX_CUSTOMER_REPLY_LENGTH + 1),
       })
+
       const accepted = await act(h, OPS_BEN, caseId, 'reply', { ...KEY, text: 'x'.repeat(MAX_CUSTOMER_REPLY_LENGTH) })
 
       const audit = await h.api.get('/api/audit').set('cookie', cookieOf(OPS_ANA))
+
       expect([tooLong.status, accepted.status]).toStrictEqual([400, 200])
       expect(accepted.body.auditTrail.at(-1).description).toContain('customer reply entered by Ben')
       expect(audit.body.rows.map((row: { event: string }) => row.event)).toContain('customer_replied')
@@ -498,6 +546,7 @@ describe('the system wired end to end', () => {
 
     it('answers 201 for a new payment and 200 when the same key comes again', async () => {
       const h = await start()
+
       const body = {
         idempotencyKey: 'replayed',
         rail: 'sepa',
@@ -521,12 +570,15 @@ describe('the system wired end to end', () => {
       const h = await start()
       const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
       const stale = await h.queueFor('worker-a').claimNext()
+
       await h.db
         .updateTable('cases')
         .set({ lock_expires_at: new Date(0) })
         .where('id', '=', caseId)
         .execute()
+
       const current = await h.queueFor('worker-b').claimNext()
+
       if (stale === undefined || current === undefined) throw new Error('the case was not claimed')
 
       const refused = await h.routerFor('worker-a').routeCase(stale)
@@ -555,6 +607,7 @@ async function countProposals(harness: Harness): Promise<number> {
     .selectFrom('proposals')
     .select((eb) => eb.fn.countAll<string>().as('total'))
     .executeTakeFirstOrThrow()
+
   return Number(row.total)
 }
 
@@ -564,5 +617,6 @@ async function paymentOf(harness: Harness, caseId: string): Promise<string> {
     .select('payment_id')
     .where('id', '=', caseId)
     .executeTakeFirstOrThrow()
+
   return row.payment_id
 }

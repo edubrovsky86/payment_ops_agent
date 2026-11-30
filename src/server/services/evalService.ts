@@ -42,36 +42,46 @@ export class EvalService implements EvalViews {
       this._latestOf(EvalScenario.MockInjectedObeys),
       this._latestOf(EvalScenario.Real),
     ])
+
     return { latestRun, injectedRun, realRun }
   }
 
   public async runMock(request: RunEvalsRequest): Promise<EvalRun> {
     const now = this._options.clock.now().getTime()
+
     if (this._running) throw new ConflictError('An eval run is already in progress')
+
     if (this._lastStartedAt !== undefined && now - this._lastStartedAt < MIN_MOCK_RUN_INTERVAL_MS) {
       throw new ConflictError('Evals were just run: wait a minute before running them again')
     }
+
     this._lastStartedAt = now
     this._running = true
+
     // The guard is released when the work ends, not when the timeout fires: a run that outlives its timeout still
     // holds the database and must not be joined by another.
     const work = this._runAndSave(request.scenario).finally(() => {
       this._running = false
     })
+
     await withTimeout(work, this._options.timeoutMs ?? MOCK_EVAL_TIMEOUT_MS)
     const stored = await this._repository.latestBatch(request.scenario)
+
     if (stored === undefined) throw new UnreachableError('A saved eval batch was not found')
+
     return toEvalRun(stored)
   }
 
   private async _runAndSave(scenario: RunEvalsRequest['scenario']): Promise<void> {
     const batch = await this._runMock(scenario)
     const { passed } = await assessBatch(this._repository, batch)
+
     await this._repository.save(batch, passed)
   }
 
   private async _latestOf(scenario: EvalScenario): Promise<EvalRun | null> {
     const stored = await this._repository.latestBatch(scenario)
+
     return stored === undefined ? null : toEvalRun(stored)
   }
 

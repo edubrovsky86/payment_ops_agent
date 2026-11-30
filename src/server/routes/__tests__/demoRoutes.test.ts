@@ -26,6 +26,7 @@ describe('POST /api/demo/batch', () => {
         status: 200,
         body: { batchId: 'batch-1', paymentsCreated: 30 },
       })
+
       expect(services.demo.loadBatch).toHaveBeenCalledWith({ batchId: 'click-1' })
     })
   })

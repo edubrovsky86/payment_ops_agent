@@ -10,9 +10,11 @@ const GATEWAY_TIMEOUT_STATUS = 504
  */
 export async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   const timeout = AbortSignal.timeout(ms)
+
   const expired = new Promise<never>((_resolve, reject) => {
     timeout.addEventListener('abort', () => reject(new EvalRunTimedOutError()), { once: true })
   })
+
   return Promise.race([work, expired])
 }
 

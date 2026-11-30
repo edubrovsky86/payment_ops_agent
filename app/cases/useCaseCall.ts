@@ -31,8 +31,10 @@ export function useCaseCall(): CaseCall {
   const run = useCallback(
     (fingerprint: string, send: (idempotencyKey: string) => Promise<CaseDetail>): void => {
       const current = nextAttempt(attempt.current, fingerprint, () => crypto.randomUUID())
+
       attempt.current = current
       dispatch({ type: 'submitted' })
+
       send(current.key)
         .then((detail) => {
           dispatch({ type: 'succeeded', detail })

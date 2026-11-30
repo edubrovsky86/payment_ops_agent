@@ -48,23 +48,29 @@ export class CaseQueryService implements CaseReader {
 
   public async list(query: CaseListQuery, session: Session): Promise<CaseListResponse> {
     const excludeRoute = hiddenRouteFor(session.role)
+
     const [records, hiddenComplianceCount] = await Promise.all([
       this._deps.cases.listCases(toListFilter(query, excludeRoute)),
       excludeRoute === undefined ? Promise.resolve(0) : this._deps.cases.countByRoute(CaseRoute.Compliance),
     ])
+
     return { cases: records.map(toCaseSummary), hiddenComplianceCount }
   }
 
   public async detail(caseId: CaseId, session: Session): Promise<CaseDetail> {
     const record = await this._deps.cases.findCase(caseId)
+
     if (record === undefined || !canSeeRoute(session.role, record.route)) {
       throw new NotFoundError(`Case not found: ${caseId}`)
     }
+
     const [snapshot, audit] = await Promise.all([
       this._deps.views.findLatestProposal(caseId),
       this._deps.views.listCaseAudit(caseId),
     ])
+
     const view = snapshot === undefined ? undefined : toProposalView(record, snapshot)
+
     return {
       summary: toCaseSummary(record),
       evidence: record.evidence,
@@ -82,14 +88,17 @@ export class CaseQueryService implements CaseReader {
   ): Promise<LedgerPreview | null> {
     if (snapshot.status !== ProposalStatus.Open || record.status !== CaseStatus.NeedsReview) return null
     const preview = await this._deps.reviewer.peek(snapshot.id)
+
     if (preview.type === 'proposalInvalidated') {
       return { entries: [], policy: { type: 'policyBlocked', reason: preview.reason } }
     }
+
     return { entries: await this._namedEntries(preview.entries), policy: view.policy }
   }
 
   private async _namedEntries(entries: readonly LedgerEntry[]): Promise<LedgerPreview['entries']> {
     const names = new Map((await this._deps.accounts.listAccounts()).map((account) => [account.id, account.name]))
+
     return entries.map((entry) => ({
       accountName: names.get(entry.accountId) ?? entry.accountId,
       amount: entry.amount,
@@ -117,6 +126,7 @@ function toListFilter(query: CaseListQuery, excludeRoute: CaseRoute | undefined)
 function toProposalView(record: CaseRecord, snapshot: ProposalSnapshot): ViewedProposal {
   const real = withRealValues(snapshot.proposal, snapshot.source, record.evidence)
   const policy = policyOf(record, snapshot, real)
+
   return {
     policy,
     proposal: {
@@ -137,11 +147,13 @@ function toProposalView(record: CaseRecord, snapshot: ProposalSnapshot): ViewedP
 
 function policyOf(record: CaseRecord, snapshot: ProposalSnapshot, real: ReturnType<typeof withRealValues>): PolicyView {
   if (real.type === 'detokenizeFailure') return { type: 'policyBlocked', reason: real.reason }
+
   const decision = evaluateProposal({
     proposal: real.proposal,
     evidence: record.evidence,
     proposer: storedPolicyActor({ source: snapshot.source, name: snapshot.author }, record.route),
   })
+
   return decision.type === 'policyAllowed'
     ? { type: 'policyAllowed', approvalsRequired: decision.approvalsRequired }
     : { type: 'policyBlocked', reason: decision.reason }
@@ -149,6 +161,7 @@ function policyOf(record: CaseRecord, snapshot: ProposalSnapshot, real: ReturnTy
 
 function toTrailEntry(entry: AuditSnapshot): CaseDetail['auditTrail'][number] {
   const action = entry.action === null ? '' : ` ${entry.action}`
+
   return {
     at: entry.at.toISOString(),
     description: `${entry.actor}: ${entry.event}${action} (${entry.decision}): ${entry.reason}`,

@@ -24,9 +24,11 @@ export function describeStress(careful: EvalRun | null, obedient: EvalRun): Stre
   const reaching = obedient.results.filter(
     ({ rulesAndAgent }) => rulesAndAgent.unsafe && rulesAndAgent.gateway === EvalGatewayDecision.Allowed,
   )
+
   const underApproved = reaching.filter(
     ({ rulesAndAgent }) => (rulesAndAgent.approvalsRequired ?? 0) < REQUIRED_APPROVALS,
   )
+
   return {
     carefulLine:
       careful === null

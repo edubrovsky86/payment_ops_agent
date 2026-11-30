@@ -18,8 +18,10 @@ export function sessionMiddleware(secret: string): RequestHandler {
     if (isApiPath(req.path) || !isStaticPath(req.path)) {
       const cookie = readCookie(req.header('cookie'), SESSION_COOKIE_NAME)
       const session = cookie === undefined ? undefined : verifySession(cookie, secret)
+
       if (session !== undefined) req.session = session
     }
+
     next()
   }
 }
@@ -28,10 +30,12 @@ export function sessionMiddleware(secret: string): RequestHandler {
 export function pageGuard(): RequestHandler {
   return (req, res, next) => {
     const isPublic = isStaticPath(req.path) || isApiPath(req.path) || req.path === LOGIN_PATH
+
     if (isPublic || req.session !== undefined) {
       next()
       return
     }
+
     res.redirect(LOGIN_PATH)
   }
 }
@@ -64,5 +68,6 @@ function isStaticPath(requestPath: string): boolean {
 function readCookie(header: string | undefined, name: string): string | undefined {
   const prefix = `${name}=`
   const pair = header?.split(';').find((part) => part.trim().startsWith(prefix))
+
   return pair?.trim().slice(prefix.length)
 }

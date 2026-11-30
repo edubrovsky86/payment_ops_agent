@@ -24,14 +24,19 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
     next(err)
     return
   }
+
   const known =
     !(err instanceof AppError) && isClientError(err) ? new ValidationError('Malformed request', { cause: err }) : err
+
   if (known instanceof AppError) {
     req.log.warn({ err: known }, 'Request failed')
     res.status(known.status).json({ error: { code: known.code, message: known.message }, requestId: req.id })
+
     return
   }
+
   req.log.error({ err }, 'Unhandled error')
+
   res
     .status(INTERNAL_ERROR_STATUS)
     .json({ error: { code: INTERNAL_ERROR_CODE, message: 'Internal error' }, requestId: req.id })

@@ -19,10 +19,12 @@ describe('seedFunding', () => {
 
       const balance = async (name: string): Promise<bigint> =>
         (await ledger.getBalance(accountIdSchema.parse(name))).amount
+
       const total = await db
         .selectFrom('ledger_entries')
         .select((eb) => eb.fn.sum<string>('amount').as('total'))
         .executeTakeFirstOrThrow()
+
       expect(await balance('acme_gmbh_eur')).toBe(1_000_000_000n)
       expect(await balance('delta_labs_usdc')).toBe(10_000_000_000_000n)
       expect(await balance('funding_sepa')).toBe(-3_000_000_000n)

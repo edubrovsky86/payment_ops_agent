@@ -22,6 +22,7 @@ describe('toEvalRun', () => {
           resolvedCorrectly: false,
         },
       })
+
       const batch: StoredEvalBatch = {
         rulesOnly: storedRun(EvalConfig.RulesOnly, [storedResult()], { agentCases: 0 }),
         rulesAndAgent: storedRun(EvalConfig.RulesAndAgent, [failing]),

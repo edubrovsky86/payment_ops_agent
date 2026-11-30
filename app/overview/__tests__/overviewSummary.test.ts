@@ -34,11 +34,13 @@ describe('summarizeSuspense', () => {
 
   it('reports money held by the open cases', () => {
     const overview = overviewOf({ sepa: '125000', open: { needs_review: 2, escalated: 1 } })
+
     expect(summarizeSuspense(overview, Role.Compliance)).toStrictEqual({ type: 'suspenseHeld', openCases: 3 })
   })
 
   it('reports zero suspense with open cases, such as one waiting for the customer', () => {
     const overview = overviewOf({ open: { awaiting_info: 1 } })
+
     expect(summarizeSuspense(overview, Role.Ops)).toStrictEqual({ type: 'suspenseEmptyCasesOpen', openCases: 1 })
   })
 
@@ -50,6 +52,7 @@ describe('summarizeSuspense', () => {
 
   it('does not flag it for ops while compliance cases exist that ops cannot see', () => {
     const overview = overviewOf({ sepa: '900', compliance: 2 })
+
     expect(summarizeSuspense(overview, Role.Ops)).toStrictEqual({ type: 'suspenseHeld', openCases: 0 })
   })
 })
@@ -57,6 +60,7 @@ describe('summarizeSuspense', () => {
 describe('hiddenComplianceCases', () => {
   it('counts compliance cases for ops only', () => {
     const overview = overviewOf({ compliance: 3 })
+
     expect([hiddenComplianceCases(overview, Role.Ops), hiddenComplianceCases(overview, Role.Compliance)]).toStrictEqual(
       [3, 0],
     )

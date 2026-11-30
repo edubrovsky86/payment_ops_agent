@@ -17,6 +17,7 @@ export async function TransactionsSection({ title, caseId }: TransactionsSection
   const result = await settleCall(async () =>
     (await getServerApiClient()).getTransactions(caseId === undefined ? {} : { caseId }),
   )
+
   return (
     <Panel title={title}>
       {result.type === 'failed' ? (

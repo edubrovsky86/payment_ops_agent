@@ -12,10 +12,14 @@ import type { AuditViews } from '../services/auditViewService'
 /** `GET /api/audit`: gateway decisions and case events, newest first. `ops` does not see compliance cases. */
 export function createAuditRoutes(audit: AuditViews): Router {
   const router = express.Router()
+
   router.use(requireReviewer())
+
   router.get('/', async (req, res) => {
     const query = parseInput(auditQuerySchema, req.query)
+
     res.json(z.encode(auditResponseSchema, await audit.list(query, sessionOf(req))))
   })
+
   return router
 }

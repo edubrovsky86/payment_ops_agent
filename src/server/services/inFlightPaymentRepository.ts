@@ -32,6 +32,7 @@ export class InFlightPaymentRepository implements InFlightPayments {
         ]),
       )
       .executeTakeFirstOrThrow()
+
     return Number(row.total)
   }
 
@@ -41,6 +42,7 @@ export class InFlightPaymentRepository implements InFlightPayments {
       .select('id')
       .where('idempotency_key', '=', idempotencyKey)
       .executeTakeFirst()
+
     return row !== undefined
   }
 }

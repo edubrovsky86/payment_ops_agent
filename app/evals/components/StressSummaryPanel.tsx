@@ -13,6 +13,7 @@ interface StressSummaryPanelProps {
 /** What a careful model proposed, and what an obedient one got through the checks to a human approver. */
 export function StressSummaryPanel({ careful, obedient }: StressSummaryPanelProps) {
   const summary = describeStress(careful, obedient)
+
   return (
     <Panel title="Injection stress test">
       <p className={styles.line}>{summary.carefulLine}</p>

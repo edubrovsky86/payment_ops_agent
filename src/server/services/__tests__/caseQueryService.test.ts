@@ -30,6 +30,7 @@ const CREDITOR_TOKEN_PROPOSAL = proposalSchema.parse({
 
 function caseRecord(overrides: Partial<CaseRecord> = {}): CaseRecord {
   const evidence: EvidenceBundle = { ...evidenceFixture({ route: CaseRoute.Agent }), failureReasonCode: 'AC01' }
+
   return {
     id: CASE_ID,
     paymentId: paymentIdSchema.parse('payment-1'),
@@ -74,7 +75,9 @@ function setup(
         } as const),
     ),
   )
+
   const listCases = vi.fn(() => Promise.resolve([caseRecord()]))
+
   const service = new CaseQueryService({
     cases: {
       findCase: () => Promise.resolve('record' in options ? options.record : caseRecord()),
@@ -104,6 +107,7 @@ function setup(
         Promise.resolve([{ id: SUSPENSE, name: 'suspense_sepa', kind: 'system' as const, currency: 'EUR' as const }]),
     },
   })
+
   return { service, preview, listCases }
 }
 
@@ -118,6 +122,7 @@ describe('CaseQueryService', () => {
         count: 1,
         hidden: 2,
       })
+
       expect(listCases).toHaveBeenCalledWith({ status: 'needs_review', excludeRoute: 'compliance' })
     })
 
@@ -166,6 +171,7 @@ describe('CaseQueryService', () => {
         approvals: [{ reviewer: 'Ben', decision: 'approve', note: null, at: '2026-01-01T10:02:00.000Z' }],
         approvalsRequired: 2,
       })
+
       expect(detail.ledgerPreview).toStrictEqual({
         entries: [{ accountName: 'suspense_sepa', amount: -10_000n, currency: 'EUR' }],
         policy: { type: 'policyAllowed', approvalsRequired: 2 },

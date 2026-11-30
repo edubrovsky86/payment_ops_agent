@@ -11,6 +11,7 @@ import type { EvalRun } from '../../../src/types'
  */
 export function EvalRunSummary({ run }: { run: EvalRun }) {
   const real = run.scenario === EvalScenario.Real
+
   return (
     <div className={styles.summary}>
       <p className={styles.line}>

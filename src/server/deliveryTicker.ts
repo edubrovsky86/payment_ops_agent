@@ -48,6 +48,7 @@ export class DeliveryTicker {
     this._running ??= this._runTick().finally(() => {
       this._running = undefined
     })
+
     return this._running
   }
 
@@ -71,6 +72,7 @@ export class DeliveryTicker {
 
   private async _deliver(): Promise<void> {
     const results = await Promise.allSettled(this._deps.rails.map((rail) => rail.deliverDue()))
+
     for (const result of results) {
       if (result.status === 'rejected') this._deps.logger.error({ err: result.reason }, 'Delivering rail events failed')
     }

@@ -33,6 +33,7 @@ describe('database', () => {
 
   it('applies each migration once', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'migrations-'))
+
     await writeFile(path.join(dir, '900_probe.sql'), 'CREATE TABLE migration_probe (id int)')
 
     const first = await runMigrations(pool, dir)

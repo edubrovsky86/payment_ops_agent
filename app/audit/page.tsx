@@ -10,6 +10,7 @@ import { parseAuditFilters } from './auditFilters'
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const filters = parseAuditFilters(await searchParams)
+
   return (
     <AppShell>
       <PageHeader title="Audit log" />

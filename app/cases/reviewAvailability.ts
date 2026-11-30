@@ -17,8 +17,10 @@ const NO_DRY_RUN_REASON = 'The gateway dry run has not run yet'
 export function getReviewAvailability(detail: CaseDetail): ReviewAvailability {
   if (detail.proposal?.status !== ProposalStatus.Open) return { type: 'noOpenProposal' }
   const policy = detail.ledgerPreview?.policy
+
   if (!policy) return { type: 'reviewable', approveBlockedReason: NO_DRY_RUN_REASON }
   if (policy.type === POLICY_BLOCKED) return { type: 'reviewable', approveBlockedReason: policy.reason }
+
   return { type: 'reviewable', approveBlockedReason: null }
 }
 

@@ -14,6 +14,7 @@ describe('createServerWiring', () => {
         logger: createLogger('silent'),
         auth: { sessionSecret: 'x'.repeat(32), secureCookie: false },
       })
+
       wiring.start()
       await wiring.stop()
       await db.destroy()

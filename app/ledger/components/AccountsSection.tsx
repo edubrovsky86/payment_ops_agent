@@ -8,6 +8,7 @@ import { AccountsTable } from './AccountsTable'
 /** Loads the accounts and their balances. */
 export async function AccountsSection() {
   const result = await settleCall(async () => (await getServerApiClient()).getAccounts())
+
   return (
     <Panel title="Accounts">
       {result.type === 'failed' ? (

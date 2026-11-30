@@ -13,6 +13,7 @@ export function paymentReference(paymentId: PaymentId): string {
 /** The queue row of a case. */
 export function toCaseSummary(record: CaseRecord): CaseSummary {
   const { payment, failureReasonCode } = record.evidence
+
   return {
     id: record.id,
     paymentId: record.paymentId,

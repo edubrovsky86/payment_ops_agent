@@ -88,6 +88,7 @@ export async function createHarness(): Promise<Harness> {
   const { db } = await databases.create()
   const ledger = new LedgerRepository(db)
   const resendPayments = new MockResendPaymentCreator()
+
   return {
     db,
     ledger,
@@ -106,14 +107,18 @@ export async function createHarness(): Promise<Harness> {
 export async function openClaimedCase(harness: Harness, options: NewCase = {}): Promise<OpenedCase> {
   const stablecoin = options.stablecoin === true
   const amount = (options.amountMajor ?? 100n) * (stablecoin ? 1_000_000n : 100n)
+
   const paymentId = await insertFailedPayment(harness, {
     amount,
     stablecoin,
     reasonCode: options.reasonCode,
     creditorName: options.creditorName ?? 'Hans Becker',
   })
+
   const { caseId } = await harness.opener.openCase(paymentId)
+
   await claim(harness)
+
   return { caseId, paymentId, amount }
 }
 
@@ -132,6 +137,7 @@ async function insertFailedPayment(harness: Harness, options: FailedPayment): Pr
   const id = randomUUID()
   const customer = options.stablecoin ? CUSTOMER_USDC : CUSTOMER_EUR
   const suffix = options.stablecoin ? 'stable' : 'sepa'
+
   await harness.db
     .insertInto('payments')
     .values({
@@ -148,6 +154,7 @@ async function insertFailedPayment(harness: Harness, options: FailedPayment): Pr
       created_at: OPENED_AT,
     })
     .execute()
+
   await harness.db
     .insertInto('payment_events')
     .values({
@@ -158,8 +165,11 @@ async function insertFailedPayment(harness: Harness, options: FailedPayment): Pr
       occurred_at: OPENED_AT,
     })
     .execute()
+
   const paymentId = paymentIdSchema.parse(id)
+
   await postHoldAndFailure(harness, paymentId, { customer, suffix, amount: options.amount })
+
   return paymentId
 }
 
@@ -169,14 +179,17 @@ async function postHoldAndFailure(
   move: { readonly customer: string; readonly suffix: string; readonly amount: bigint },
 ): Promise<void> {
   const money = { amount: toMinorUnits(move.amount), currency: move.suffix === 'sepa' ? Currency.Eur : Currency.Usdc }
+
   const transfer = (from: string, to: string): LedgerEntry[] =>
     transferEntries({ from: accountIdSchema.parse(from), to: accountIdSchema.parse(to) }, money)
+
   await harness.ledger.post({
     entries: transfer(move.customer, `holds_${move.suffix}`),
     idempotencyKey: LedgerKey.hold(paymentId),
     reason: LedgerReason.PaymentHold,
     reference: { paymentId },
   })
+
   await harness.ledger.post({
     entries: transfer(`holds_${move.suffix}`, `suspense_${move.suffix}`),
     idempotencyKey: LedgerKey.fail(paymentId),
@@ -200,7 +213,9 @@ export async function changeEvidence(
   change: (evidence: EvidenceBundle) => EvidenceBundle,
 ): Promise<void> {
   const record = await harness.cases.findCase(caseId)
+
   if (record === undefined) throw new Error('case missing')
+
   await harness.db
     .updateTable('cases')
     .set({ evidence: z.encode(evidenceBundleSchema, change(record.evidence)) })
@@ -232,19 +247,23 @@ export async function submitStored(
   request: { readonly caseId: CaseId; readonly proposal: Proposal; readonly author: ProposalAuthor },
 ): Promise<ProposalId> {
   const result = await submit(harness, request)
+
   if (result.type !== 'proposalStored') throw new Error(`Expected a stored proposal, got ${JSON.stringify(result)}`)
+
   return result.proposalId
 }
 
 /** The ledger transactions a reason produced, with their entries. */
 export async function transactionsOf(harness: Harness, reason: LedgerReason): Promise<readonly LedgerTransaction[]> {
   const all = await harness.ledger.listTransactions({ limit: 1_000 })
+
   return all.filter((transaction) => transaction.reason === reason)
 }
 
 /** The agent escalates the case, so a reviewer can propose a fix for it. */
 export async function escalateCase(harness: Harness, caseId: CaseId): Promise<void> {
   const escalate = proposal({ action: 'escalate', params: { reason: 'Needs a reviewer' } })
+
   await submit(harness, { caseId, proposal: escalate, author: AGENT_AUTHOR })
 }
 
@@ -256,6 +275,8 @@ export function submit(harness: Harness, request: SubmitProposalRequest): Promis
 /** The dry-run entries of an open proposal. */
 export async function previewEntries(harness: Harness, proposalId: ProposalId): Promise<readonly LedgerEntry[]> {
   const preview = await harness.gateway.preview(proposalId)
+
   if (preview.type === 'proposalInvalidated') throw new Error(preview.reason)
+
   return preview.entries
 }

@@ -16,6 +16,7 @@ export async function signIn(
   await page.getByRole('radio', { name: login.role }).check()
   await page.getByLabel('Display name').fill(login.name)
   await page.getByRole('button', { name: 'Sign in' }).click()
+
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
 }
 
@@ -28,6 +29,7 @@ export async function signIn(
 export async function reloadUntilVisible(page: Page, locator: ReturnType<Page['locator']>): Promise<void> {
   await expect(async () => {
     await page.reload()
+
     await expect(locator).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: CASES_APPEAR_TIMEOUT_MS, intervals: [1_000] })
 }

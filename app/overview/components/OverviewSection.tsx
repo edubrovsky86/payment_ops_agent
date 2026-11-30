@@ -13,6 +13,7 @@ import { SuspenseIndicator } from './SuspenseIndicator'
 export async function OverviewSection() {
   const client = await getServerApiClient()
   const [session, overview] = await Promise.all([client.getSession(), settleCall(() => client.getOverview())])
+
   if (overview.type === 'failed') return <ErrorState message={overview.message} />
   const hidden = hiddenComplianceCases(overview.value, session.role)
 

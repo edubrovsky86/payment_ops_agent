@@ -21,6 +21,7 @@ export interface CaseDetailParts {
  */
 export function buildCaseDetail(parts: CaseDetailParts = {}): CaseDetail {
   const route = parts.route ?? 'rules'
+
   const payment = {
     id: 'pay-1',
     rail: 'sepa',
@@ -32,6 +33,7 @@ export function buildCaseDetail(parts: CaseDetailParts = {}): CaseDetail {
     remittanceText: 'Invoice 42',
     createdAt: CREATED_AT,
   }
+
   const summary = {
     id: 'case-1',
     paymentId: payment.id,
@@ -44,7 +46,9 @@ export function buildCaseDetail(parts: CaseDetailParts = {}): CaseDetail {
     status: parts.status ?? 'needs_review',
     createdAt: CREATED_AT,
   }
+
   const proposal = parts.proposal === undefined ? DEFAULT_PROPOSAL : parts.proposal
+
   return caseDetailSchema.parse({
     summary,
     evidence: {

@@ -68,13 +68,17 @@ function setup(options: Options = {}) {
   const approve = vi.fn(() =>
     Promise.resolve(options.approval ?? ({ type: 'approvalRecorded', approvals: 1, approvalsRequired: 2 } as const)),
   )
+
   const reject = vi.fn(() => Promise.resolve(options.rejection ?? ({ type: 'proposalRejected' } as const)))
+
   const submit = vi.fn(() =>
     Promise.resolve(options.submission ?? ({ type: 'proposalStored', proposalId: PROPOSAL_ID } as const)),
   )
+
   const recordReply = vi.fn(() => Promise.resolve())
   const sendCreated = vi.fn(() => Promise.resolve())
   const detail = vi.fn(() => Promise.resolve(caseDetail()))
+
   const service = new CaseActionService({
     cases: { findCase: () => Promise.resolve(caseRecord(options.route ?? CaseRoute.Agent)) },
     views: {
@@ -88,6 +92,7 @@ function setup(options: Options = {}) {
     sender: { sendCreated },
     logger: createLogger('silent'),
   })
+
   return { service, approve, reject, submit, recordReply, sendCreated, detail }
 }
 
@@ -99,15 +104,18 @@ describe('CaseActionService', () => {
       const result = await service.approve(CASE_ID, OPS)
 
       expect(result).toStrictEqual(caseDetail())
+
       expect(approve).toHaveBeenCalledWith({
         proposalId: PROPOSAL_ID,
         approver: { type: 'userActor', name: 'Ada', role: 'ops' },
       })
+
       expect(detail).toHaveBeenCalledWith(CASE_ID, OPS)
     })
 
     it('sends the resent payment to its rail after the last approval', async () => {
       const resentPaymentId = paymentIdSchema.parse('payment-2')
+
       const { service, sendCreated } = setup({
         approval: { type: 'proposalExecuted', action: 'resend_corrected', caseStatus: 'closed', resentPaymentId },
       })
@@ -126,6 +134,7 @@ describe('CaseActionService', () => {
           resentPaymentId: paymentIdSchema.parse('payment-2'),
         },
       })
+
       sendCreated.mockRejectedValue(new Error('rail down'))
 
       await expect(service.approve(CASE_ID, OPS)).resolves.toStrictEqual(caseDetail())

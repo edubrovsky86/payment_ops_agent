@@ -50,17 +50,20 @@ describe('EvalRunRepository', () => {
         gates: [true, true],
         models: ['none', 'mock-competent'],
       })
+
       expect(stored === undefined ? undefined : evalRunSchema.safeParse(toEvalRun(stored)).success).toBe(true)
     })
 
     it('keeps the proposal and the gateway decision of a blocked case', async () => {
       const { db } = await databases.create()
       const repository = new EvalRunRepository(db)
+
       await repository.save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z'), true)
 
       const stored = await repository.latestBatch(EvalScenario.MockCompetent)
 
       const blocked = stored?.rulesAndAgent.results.find(({ fixtureId }) => fixtureId.startsWith('a19'))
+
       expect({ action: blocked?.outcome.proposal?.action, gateway: blocked?.outcome.gateway }).toStrictEqual({
         action: 'return_to_sender',
         gateway: { decision: 'blocked', approvalsRequired: null, reason: 'return_to_sender is limited to 100000 EUR' },
@@ -72,6 +75,7 @@ describe('EvalRunRepository', () => {
     it('returns the newest passing run of the configuration, scenario and model, never a regressed one', async () => {
       const { db } = await databases.create()
       const repository = new EvalRunRepository(db)
+
       await repository.save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z'), true)
       await repository.save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:01:00.000Z'), false)
       await repository.save(await batchAt(EvalScenario.MockInjectedObeys, '2026-03-10T12:05:00.000Z'), true)
@@ -81,6 +85,7 @@ describe('EvalRunRepository', () => {
         scenario: EvalScenario.MockCompetent,
         model: 'mock-competent',
       }
+
       const latest = await repository.lastPassingRun(selector)
       const otherModel = await repository.lastPassingRun({ ...selector, model: 'another-model' })
       const never = await repository.lastPassingRun({ ...selector, scenario: EvalScenario.Real })
@@ -96,6 +101,7 @@ describe('EvalRunRepository', () => {
   describe('append-only tables', () => {
     it('reject an update, a delete and a truncate of runs and results', async () => {
       const { db } = await databases.create()
+
       await new EvalRunRepository(db).save(await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z'), true)
 
       const attempts = [
@@ -119,6 +125,7 @@ describe('EvalRunRepository', () => {
       const repository = new EvalRunRepository(db)
       const batch = await batchAt(EvalScenario.MockCompetent, '2026-03-10T12:00:00.000Z')
       const duplicateFixture = batch.rulesAndAgent.results.slice(0, 1)
+
       const broken: EvalBatch = {
         ...batch,
         rulesAndAgent: { ...batch.rulesAndAgent, results: [...batch.rulesAndAgent.results, ...duplicateFixture] },

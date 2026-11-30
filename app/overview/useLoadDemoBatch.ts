@@ -39,24 +39,29 @@ export function useLoadDemoBatch(): LoadDemoBatch {
   useEffect(() => {
     if (state.type !== 'loaded') return
     let refreshes = 0
+
     const timer = setInterval(() => {
       refreshes += 1
       router.refresh()
       if (refreshes >= REFRESH_COUNT) clearInterval(timer)
     }, REFRESH_INTERVAL_MS)
+
     return () => clearInterval(timer)
   }, [state.type, router])
 
   useEffect(() => {
     if (!coolingDown) return
     const timer = setTimeout(() => setCoolingDown(false), COOLDOWN_AFTER_LOAD_MS)
+
     return () => clearTimeout(timer)
   }, [coolingDown])
 
   const load = useCallback((): void => {
     const current = nextAttempt(attempt.current, '', () => crypto.randomUUID())
+
     attempt.current = current
     dispatch({ type: 'started' })
+
     client
       .loadDemoBatch({ batchId: current.key })
       .then((result) => {
@@ -68,6 +73,7 @@ export function useLoadDemoBatch(): LoadDemoBatch {
       .catch((error: unknown) => {
         attempt.current = afterFailure(current, error)
         const message = describeError(error)
+
         dispatch(
           error instanceof ApiError && error.status === STATUS_CONFLICT
             ? { type: 'refused', message }
