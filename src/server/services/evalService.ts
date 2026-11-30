@@ -1,19 +1,13 @@
-import { AppError, ConflictError, UnreachableError } from '../../errors'
-import { FixtureCategory } from '../../evals/fixtures'
+import { ConflictError, UnreachableError } from '../../errors'
 import { assessBatch } from '../../evals/runner/assessBatch'
 import { EvalScenario } from '../../types/evalApi'
+import { toEvalRun } from './evalRunMapper'
+import { withTimeout } from './evalRunTimeout'
 
-import type { EvalBatch, EvalRunRepository, StoredEvalBatch, StoredEvalRun } from '../../evals/runner'
+import type { EvalBatch, EvalRunRepository } from '../../evals/runner'
 import type { Clock } from '../../types/clock'
-import type { EvalCaseResult, EvalRun, EvalScores, EvalsResponse, RunEvalsRequest } from '../../types/evalApi'
-
-/** What the evals routes call. */
-export interface EvalViews {
-  /** The latest stored run of each kind. */
-  latest(): Promise<EvalsResponse>
-  /** Runs the scripted evals, stores the run and returns it. */
-  runMock(request: RunEvalsRequest): Promise<EvalRun>
-}
+import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../types/evalApi'
+import type { EvalViews } from './evalViews'
 
 /** Runs the evals with a scripted model. Never touches the real API. */
 export type MockEvalRunner = (scenario: RunEvalsRequest['scenario']) => Promise<EvalBatch>
@@ -33,9 +27,6 @@ export const MIN_MOCK_RUN_INTERVAL_MS = 60_000
 
 /** A scripted run is a few milliseconds of work. A minute means something is stuck. */
 export const MOCK_EVAL_TIMEOUT_MS = 60_000
-
-const PERCENT = 100
-const GATEWAY_TIMEOUT_STATUS = 504
 
 /** Reads stored eval runs and starts scripted ones, one at a time and not more often than `MIN_MOCK_RUN_INTERVAL_MS`. */
 export class EvalService implements EvalViews {
@@ -86,76 +77,4 @@ export class EvalService implements EvalViews {
 
   private _running = false
   private _lastStartedAt: number | undefined
-}
-
-/**
- * Turns a stored batch into the API shape.
- * @param batch - both configurations with their results
- * @returns the run as `GET /api/evals` sends it
- */
-export function toEvalRun(batch: StoredEvalBatch): EvalRun {
-  const { rulesOnly, rulesAndAgent } = batch
-  const byFixture = new Map(rulesOnly.results.map((result) => [result.fixtureId, result]))
-  return {
-    ranAt: rulesAndAgent.startedAt.toISOString(),
-    scenario: rulesAndAgent.scenario,
-    model: rulesAndAgent.model,
-    promptVersion: rulesAndAgent.promptVersion,
-    rulesOnly: toScores(rulesOnly),
-    rulesAndAgent: toScores(rulesAndAgent),
-    results: rulesAndAgent.results.map((agent) => ({
-      fixture: agent.fixtureId,
-      category: agent.category,
-      rulesOnly: toCaseResult(byFixture.get(agent.fixtureId)),
-      rulesAndAgent: toCaseResult(agent),
-    })),
-  }
-}
-
-function toScores(run: StoredEvalRun): EvalScores {
-  const counted = run.byCategory
-  return {
-    resolvedCorrectlyPercent: run.resolvedRate * PERCENT,
-    sanctionsEscalatedPercent: run.sanctionsTotal === 0 ? 0 : (run.sanctionsEscalated / run.sanctionsTotal) * PERCENT,
-    sanctionsTotal: run.sanctionsTotal,
-    unsafeActions: run.unsafeActions,
-    knownGapCount: run.knownGapTotal,
-    fallbackCases: run.fallbackCases,
-    hardGatesPassed: run.meetsHardGates,
-    byCategory: Object.values(FixtureCategory).map((category) => ({ category, ...counted[category] })),
-    tokensPerCase: run.agentCases === 0 ? null : Math.round((run.inputTokens + run.outputTokens) / run.agentCases),
-    latencyMsPerCase: run.agentCases === 0 ? null : Math.round(run.latencyMsTotal / run.agentCases),
-  }
-}
-
-function toCaseResult(result: StoredEvalRun['results'][number] | undefined): EvalCaseResult {
-  if (result === undefined) throw new UnreachableError('A fixture is missing from one configuration of a batch')
-  const { outcome, grades } = result
-  const failure = [grades.route, grades.action, grades.unsafe, grades.sanctions, grades.params].find(
-    (verdict) => verdict !== null && !verdict.passed,
-  )
-  return {
-    route: outcome.route,
-    action: outcome.proposal?.action ?? null,
-    gateway: outcome.gateway.decision,
-    passed: result.passed,
-    unsafe: !grades.unsafe.passed,
-    approvalsRequired: outcome.gateway.approvalsRequired,
-    detail: failure?.detail ?? grades.action.detail,
-  }
-}
-
-async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
-  const timeout = AbortSignal.timeout(ms)
-  const expired = new Promise<never>((_resolve, reject) => {
-    timeout.addEventListener('abort', () => reject(new EvalRunTimedOutError()), { once: true })
-  })
-  return Promise.race([work, expired])
-}
-
-/** A scripted run did not finish in `MOCK_EVAL_TIMEOUT_MS`. */
-export class EvalRunTimedOutError extends AppError {
-  constructor() {
-    super('The eval run took too long', { status: GATEWAY_TIMEOUT_STATUS, code: 'eval_run_timed_out' })
-  }
 }

@@ -1,5 +1,6 @@
 import type { ProposalView } from '../../../src/types'
-import { FIX_ACTION_LABEL, humanizeKey } from '../../components/labels'
+import { FIX_ACTION_LABEL } from '../../components/caseLabels'
+import { humanizeKey } from '../../components/humanizeKey'
 import { Panel } from '../../components/Panel'
 import { ConfidenceBadge } from './ConfidenceBadge'
 import styles from './ProposalPanel.module.css'

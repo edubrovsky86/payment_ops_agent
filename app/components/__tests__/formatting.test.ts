@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { formatAge, formatTimestamp } from '../formatTime'
-import { humanizeKey } from '../labels'
+import { humanizeKey } from '../humanizeKey'
 
 const now = new Date('2026-03-02T10:15:00.000Z')
 

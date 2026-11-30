@@ -1,6 +1,6 @@
 import type { OverviewResponse } from '../../../src/types'
 import { MoneyText } from '../../components/MoneyText'
-import { RAIL_LABEL } from '../../components/labels'
+import { RAIL_LABEL } from '../../components/ledgerLabels'
 import styles from './SuspenseBalanceCard.module.css'
 
 /** The suspense balance of one rail. */

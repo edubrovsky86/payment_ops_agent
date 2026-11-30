@@ -6,7 +6,7 @@ import { parseInput } from './requestParsing'
 import { requireReviewer } from './routeRoles'
 
 import type { Router } from 'express'
-import type { EvalViews } from '../services/evalService'
+import type { EvalViews } from '../services/evalViews'
 
 /** `GET /api/evals`: the latest stored runs. `POST /api/evals/run`: runs the scripted evals, never the real model. */
 export function createEvalRoutes(evals: EvalViews): Router {

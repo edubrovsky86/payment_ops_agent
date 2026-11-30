@@ -1,5 +1,5 @@
 import type { Confidence } from '../../../src/types'
-import { CONFIDENCE_LABEL } from '../../components/labels'
+import { CONFIDENCE_LABEL } from '../../components/caseLabels'
 import styles from './ConfidenceBadge.module.css'
 
 /** How sure the proposal's author is, as text. */

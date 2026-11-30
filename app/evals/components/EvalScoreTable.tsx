@@ -1,4 +1,4 @@
-import { EVAL_COLUMN_HEADING } from '../evalLabels'
+import { EVAL_COLUMN_HEADING } from '../evalResultLabels'
 import { buildScoreRows } from '../evalScoreRows'
 import { HardGateBadge } from './HardGateBadge'
 import styles from './EvalScoreTable.module.css'

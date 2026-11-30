@@ -21,7 +21,7 @@ import type { AuditViews } from './services/auditViewService'
 import type { CaseActions } from './services/caseActionService'
 import type { CaseReader } from './services/caseQueryService'
 import type { DemoBatchLoader } from './services/demoBatchService'
-import type { EvalViews } from './services/evalService'
+import type { EvalViews } from './services/evalViews'
 import type { LedgerViews } from './services/ledgerViewService'
 import type { OverviewReader } from './services/overviewService'
 

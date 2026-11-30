@@ -1,6 +1,6 @@
 import type { EvidenceBundle } from '../../../src/types'
 import { formatTimestamp } from '../../components/formatTime'
-import { RAIL_LABEL } from '../../components/labels'
+import { RAIL_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
 import { Panel } from '../../components/Panel'
 import styles from './EvidencePanel.module.css'

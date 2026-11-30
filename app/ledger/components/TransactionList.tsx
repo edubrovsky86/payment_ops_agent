@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 import type { TransactionView } from '../../../src/types'
 import { formatTimestamp } from '../../components/formatTime'
-import { LEDGER_REASON_LABEL } from '../../components/labels'
+import { LEDGER_REASON_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
 import styles from './TransactionList.module.css'
 

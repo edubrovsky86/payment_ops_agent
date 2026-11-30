@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { Role } from '../../src/types'
-import { ROLE_LABEL } from '../components/labels'
+import { ROLE_LABEL } from '../components/roleLabels'
 import { DEFAULT_LOGIN_ROLE } from './loginState'
 import styles from './LoginForm.module.css'
 import { useLogin } from './useLogin'
