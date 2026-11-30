@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { LedgerReason } from '../../types/ledgerReason'
 import { accountIdSchema, paymentIdSchema } from '../../types/entityIds'
-import { Currency, toMinorUnits } from '../../types/money'
+import { Currency } from '../../types/currency'
+import { toMinorUnits } from '../../types/minorUnits'
 import { AccountRole } from '../accountRole'
 import { POSTING_PLANS, PostingStep, transferEntries } from '../paymentPostings'
 

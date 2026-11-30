@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { CaseRoute } from './caseRoute'
 import { accountIdSchema, caseIdSchema } from './entityIds'
-import { currencySchema } from './money'
+import { currencySchema } from './currency'
 import { paymentEventSchema, paymentSchema } from './payment'
 import { reasonCodeSchema } from '../rails/reasonCodes'
 

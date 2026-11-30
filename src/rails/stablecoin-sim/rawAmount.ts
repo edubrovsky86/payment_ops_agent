@@ -1,8 +1,9 @@
 import { ValidationError } from '../../errors'
-import { CURRENCY_SCALE, toMinorUnits } from '../../types/money'
+import { CURRENCY_SCALE } from '../../types/currency'
+import { toMinorUnits } from '../../types/minorUnits'
 import { STABLECOIN_CURRENCY } from './stablecoinNetwork'
 
-import type { MinorUnits } from '../../types/money'
+import type { MinorUnits } from '../../types/minorUnits'
 
 const DECIMAL_BASE = 10n
 const LEDGER_DECIMALS = CURRENCY_SCALE[STABLECOIN_CURRENCY]

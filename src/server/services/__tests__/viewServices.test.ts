@@ -10,7 +10,7 @@ import { caseIdSchema, accountIdSchema, paymentIdSchema, transactionIdSchema } f
 import { CaseRoute } from '../../../types/caseRoute'
 import { CaseStatus } from '../../../types/caseStatus'
 import { AccountKind } from '../../../types/accountKind'
-import { toMinorUnits } from '../../../types/money'
+import { toMinorUnits } from '../../../types/minorUnits'
 import { LedgerReason } from '../../../types/ledgerReason'
 
 import type { CaseRecord } from '../../../cases/caseRecord'

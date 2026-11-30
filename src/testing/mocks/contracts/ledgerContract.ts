@@ -8,7 +8,8 @@ import { caseIdSchema } from '../../../types/entityIds'
 import type { AccountId } from '../../../types/entityIds'
 import { transactionIdSchema } from '../../../types/entityIds'
 import { ConflictError } from '../../../errors'
-import { Currency, toMinorUnits } from '../../../types/money'
+import { Currency } from '../../../types/currency'
+import { toMinorUnits } from '../../../types/minorUnits'
 
 const HUNDRED_EUR = 10_000n
 const SIXTY_EUR = 6_000n

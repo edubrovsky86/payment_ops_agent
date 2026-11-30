@@ -6,7 +6,7 @@ import { NotFoundError } from '../../../errors'
 import { CaseRoute } from '../../../types/caseRoute'
 import { CaseStatus } from '../../../types/caseStatus'
 import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../types/entityIds'
-import { toMinorUnits } from '../../../types/money'
+import { toMinorUnits } from '../../../types/minorUnits'
 import { proposalSchema } from '../../../types/proposal'
 import { ProposalStatus } from '../../../types/proposalStatus'
 

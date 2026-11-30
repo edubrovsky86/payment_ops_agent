@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { createApp } from '../../createApp'
 import { CASE_ID, mockAppServices, sessionCookie } from '../../__tests__/mockAppServices'
 import { accountIdSchema, transactionIdSchema } from '../../../types/entityIds'
-import { toMinorUnits } from '../../../types/money'
+import { toMinorUnits } from '../../../types/minorUnits'
 
 import type { RequestHandler } from 'express'
 import { vi } from 'vitest'

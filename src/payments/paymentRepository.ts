@@ -7,7 +7,8 @@ import { PaymentStatus } from '../types/paymentStatus'
 import { RailName } from '../types/railName'
 import { partySchema } from '../types/payment'
 import { accountIdSchema, paymentIdSchema } from '../types/entityIds'
-import { currencySchema, toMinorUnits } from '../types/money'
+import { currencySchema } from '../types/currency'
+import { toMinorUnits } from '../types/minorUnits'
 import { PaymentNotFoundError } from './paymentErrors'
 import { parseRailEvent, serializeRailEvent } from './railEventPayload'
 
@@ -17,7 +18,7 @@ import type { Database } from '../db'
 import type { LedgerWriter } from '../ledger/ledgerWriter'
 import type { RailEvent } from '../rails/railEvent'
 import type { AccountId, PaymentId, RailEventId } from '../types/entityIds'
-import type { MinorUnits } from '../types/money'
+import type { MinorUnits } from '../types/minorUnits'
 import type {
   CreatePaymentRequest,
   NewPaymentEvent,

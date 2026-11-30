@@ -3,7 +3,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { createCaseRouter } from '../../../src/case-processor/caseProcessorWiring'
 import { AGENT_NOT_CONFIGURED_REASON } from '../../../src/cases/caseRoutingService'
 import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../src/types/caseActionApi'
-import { toMinorUnits } from '../../../src/types/money'
+import { toMinorUnits } from '../../../src/types/minorUnits'
 import { createLogger } from '../../../src/logger'
 import { mockTextResponse } from '../../../src/testing/mocks/mockLlmClient'
 import {

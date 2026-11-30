@@ -36,7 +36,7 @@ Terms are in the order a payment meets them.
 | `EUR` | 2 | 0.01 EUR (1 cent) | ISO 4217 |
 | `USDC` | 6 | 0.000001 USDC | Not an ISO code. The scale is the token contract's decimals |
 
-- The table matches `CURRENCY_SCALE` in `src/types/money.ts` (EUR 2, USDC 6). That constant is the one place that holds the scales, and `formatMoney` and the amount parsers read it. Change a scale here and there together, and never in one place only.
+- The table matches `CURRENCY_SCALE` in `src/types/currency.ts` (EUR 2, USDC 6). That constant is the one place that holds the scales, and `formatMoney` and the amount parsers read it. Change a scale here and there together, and never in one place only.
 - Amounts are `bigint` minor units of their currency (`MinorUnits`). 1 cent of USDC is 10,000 units.
 - Every account has one currency. Every ledger transaction has one currency, equal to its accounts' currency. There is no foreign exchange, so no posting and no fix can change the currency.
 - One formatting function turns minor units into display text using the scale.

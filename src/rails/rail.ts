@@ -1,7 +1,8 @@
 import type { RailName } from '../types/railName'
 import type { Party } from '../types/payment'
 import type { PaymentId } from '../types/entityIds'
-import type { Currency, MinorUnits } from '../types/money'
+import type { Currency } from '../types/currency'
+import type { MinorUnits } from '../types/minorUnits'
 import type { RailEvent } from './railEvent'
 
 /** A payment rail. A simulator today, a real rail later, with the same interface. */

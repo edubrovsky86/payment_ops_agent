@@ -1,6 +1,6 @@
 import { LedgerKey } from '../ledger/ledgerKey'
 import { LedgerReason } from '../types/ledgerReason'
-import { toMinorUnits } from '../types/money'
+import { toMinorUnits } from '../types/minorUnits'
 import { AccountRole } from './accountRole'
 
 import type { LedgerEntry } from '../ledger/ledgerTypes'

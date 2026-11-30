@@ -4,7 +4,8 @@ import { isoDateSchema } from './apiFields'
 import { AccountKind } from './accountKind'
 import { accountIdSchema, caseIdSchema, transactionIdSchema } from './entityIds'
 import { LedgerReason } from './ledgerReason'
-import { currencySchema, minorUnitsSchema } from './money'
+import { currencySchema } from './currency'
+import { minorUnitsSchema } from './minorUnits'
 
 /** One entry of a ledger transaction or of a dry run, with the account named instead of identified. */
 export const previewEntrySchema = z.object({

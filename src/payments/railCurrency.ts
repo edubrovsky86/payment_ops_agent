@@ -1,5 +1,5 @@
 import { RailName } from '../types/railName'
-import { Currency } from '../types/money'
+import { Currency } from '../types/currency'
 
 /** The currency each rail moves. There is no foreign exchange, so a payment's currency is its rail's. */
 export const RAIL_CURRENCY = {

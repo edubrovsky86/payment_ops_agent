@@ -1,13 +1,13 @@
 import { PaymentNotFoundError } from '../paymentErrors'
 import { PaymentStatus } from '../../types/paymentStatus'
 import { paymentIdSchema } from '../../types/entityIds'
-import { toMinorUnits } from '../../types/money'
+import { toMinorUnits } from '../../types/minorUnits'
 
 import type { LedgerReader } from '../../ledger/ledgerReader'
 import type { LedgerWriter } from '../../ledger/ledgerWriter'
 import type { RailEvent } from '../../rails/railEvent'
 import type { AccountId, PaymentId, RailEventId } from '../../types/entityIds'
-import type { MinorUnits } from '../../types/money'
+import type { MinorUnits } from '../../types/minorUnits'
 import type {
   CreatePaymentRequest,
   NewPaymentEvent,

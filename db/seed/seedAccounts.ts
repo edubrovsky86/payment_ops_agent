@@ -1,9 +1,9 @@
 import { AccountKind } from '../../src/types/accountKind'
-import { Currency } from '../../src/types/money'
+import { Currency } from '../../src/types/currency'
 
 import type { Database } from '../../src/db'
 import type { AccountKind as AccountKindType } from '../../src/types/accountKind'
-import type { Currency as CurrencyType } from '../../src/types/money'
+import type { Currency as CurrencyType } from '../../src/types/currency'
 
 /** An account the seed creates. */
 export interface SeedAccount {

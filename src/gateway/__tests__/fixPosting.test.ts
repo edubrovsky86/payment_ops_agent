@@ -4,7 +4,7 @@ import { evidenceFixture } from './evidenceFixture'
 import { planFixPosting } from '../fixPosting'
 import { FixAction } from '../../types/fixAction'
 import { LedgerReason } from '../../types/ledgerReason'
-import { toMinorUnits } from '../../types/money'
+import { toMinorUnits } from '../../types/minorUnits'
 import { RailName } from '../../types/railName'
 import { accountIdSchema } from '../../types/entityIds'
 

@@ -1,5 +1,6 @@
 import { accountIdSchema } from '../../types/entityIds'
-import { Currency, parseMoney } from '../../types/money'
+import { Currency } from '../../types/currency'
+import { parseMoney } from '../../types/parseMoney'
 import { RailName } from '../../types/railName'
 
 import type { CreatePaymentRequest } from '../../payments/paymentStore'

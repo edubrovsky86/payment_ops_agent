@@ -6,7 +6,7 @@ import { SepaReasonCode, StablecoinReasonCode } from '../../rails/reasonCodes'
 import { Confidence } from '../../types/confidence'
 import { EvalScenario } from '../../types/evalApi'
 import { FixAction } from '../../types/fixAction'
-import { CURRENCY_SCALE } from '../../types/money'
+import { CURRENCY_SCALE } from '../../types/currency'
 import { LlmStopReason } from '../../agent/llmClient'
 
 import type { LlmResponse } from '../../agent/llmClient'

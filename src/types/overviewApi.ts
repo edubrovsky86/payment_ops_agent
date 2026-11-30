@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
 import { CaseStatus } from './caseStatus'
-import { currencySchema, minorUnitsSchema } from './money'
+import { currencySchema } from './currency'
+import { minorUnitsSchema } from './minorUnits'
 import { RailName } from './railName'
 
 /** Response of `GET /api/overview`. */

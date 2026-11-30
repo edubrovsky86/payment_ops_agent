@@ -15,7 +15,7 @@ import { LedgerReason } from '../../types/ledgerReason'
 import type { AccountId, TransactionId } from '../../types/entityIds'
 import { transactionIdSchema } from '../../types/entityIds'
 import type { Money } from '../../types/money'
-import { toMinorUnits } from '../../types/money'
+import { toMinorUnits } from '../../types/minorUnits'
 import { attempt } from './attempt'
 
 const MIN_ENTRIES = 2

@@ -2,7 +2,7 @@ import { CaseRoute } from '../../types/caseRoute'
 import { evidenceBundleSchema } from '../../types/evidenceBundle'
 import { PaymentStatus } from '../../types/paymentStatus'
 import { RailName } from '../../types/railName'
-import { Currency } from '../../types/money'
+import { Currency } from '../../types/currency'
 
 import type { EvidenceBundle } from '../../types/evidenceBundle'
 

@@ -1,11 +1,12 @@
 import { LedgerRepository } from '../../src/ledger/ledgerRepository'
 import { accountIdSchema } from '../../src/types/entityIds'
 import { LedgerReason } from '../../src/types/ledgerReason'
-import { Currency, toMinorUnits } from '../../src/types/money'
+import { Currency } from '../../src/types/currency'
+import { toMinorUnits } from '../../src/types/minorUnits'
 import { CUSTOMER_ACCOUNTS, FUNDING_ACCOUNTS } from './seedAccounts'
 
 import type { Database } from '../../src/db'
-import type { MinorUnits } from '../../src/types/money'
+import type { MinorUnits } from '../../src/types/minorUnits'
 
 /** What each demo customer starts with: 10,000,000 EUR (scale 2) or 10,000,000 USDC (scale 6), enough for many demo batches. */
 const OPENING_BALANCE: Record<Currency, MinorUnits> = {

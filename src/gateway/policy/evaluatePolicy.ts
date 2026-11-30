@@ -4,11 +4,11 @@ import { FixAction } from '../../types/fixAction'
 import { PaymentStatus } from '../../types/paymentStatus'
 import { ProposalSource } from '../../types/proposalSource'
 import { Role } from '../../types/role'
-import { CURRENCY_SCALE } from '../../types/money'
+import { CURRENCY_SCALE } from '../../types/currency'
 import type { ApprovalCheck, PolicyBlocked, PolicyDecision } from './policyDecision'
 import type { ApprovalRequest, PolicyActor, PolicyRequest } from './policyRequest'
 import type { EvidenceBundle } from '../../types/evidenceBundle'
-import type { Currency } from '../../types/money'
+import type { Currency } from '../../types/currency'
 import type { Proposal } from '../../types/proposal'
 
 /** Largest `return_to_sender`, in major units of the payment currency. Returns send money back where it came from, which is low risk. Above this the proposal is blocked and the case is escalated. */

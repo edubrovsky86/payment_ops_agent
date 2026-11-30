@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { PaymentStatus } from './paymentStatus'
 import { RailName } from './railName'
 import { paymentIdSchema, railEventIdSchema } from './entityIds'
-import { currencySchema, positiveMinorUnitsSchema } from './money'
+import { currencySchema } from './currency'
+import { positiveMinorUnitsSchema } from './minorUnits'
 import { reasonCodeSchema } from '../rails/reasonCodes'
 
 /** The payment event types: every state change and every rail message. */

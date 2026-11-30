@@ -5,7 +5,7 @@ import { CaseRoute } from '../../types/caseRoute'
 import { FixAction } from '../../types/fixAction'
 import { RailName } from '../../types/railName'
 import { evidenceBundleSchema } from '../../types/evidenceBundle'
-import { Currency } from '../../types/money'
+import { Currency } from '../../types/currency'
 
 /** How hard a fixture is, matching the categories in docs/plan.md (Phase 6). */
 export const FixtureCategory = {
