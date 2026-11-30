@@ -1,0 +1,94 @@
+import { randomUUID } from 'node:crypto'
+
+import { PROMPT_VERSION } from '../../agent'
+import { EvalConfig } from '../../types/evalApi'
+import { gradeFixture, scoreRun } from '../graders'
+import { FixturePipeline } from './fixturePipeline'
+
+import type { EvalScenario } from '../../types/evalApi'
+import type { Clock } from '../../types/clock'
+import type { EvalFixture } from '../fixtures'
+import type { AgentProvider } from './agentProvider'
+import type { ConfigRun, EvalBatch, FixtureResult, RunUsage } from './evalRunResult'
+import type { RouteDecider } from './fixturePipeline'
+
+/** Fixtures a real-model run works on at once. Few, so a run stays inside the provider's rate limits. */
+export const REAL_MODEL_CONCURRENCY = 4
+
+/** What a run needs. */
+export interface EvalRunnerSetup {
+  readonly fixtures: readonly EvalFixture[]
+  readonly scenario: EvalScenario
+  readonly agent: AgentProvider
+  readonly clock: Clock
+  /** Fixtures run at the same time. Defaults to one at a time, which keeps a mock run simple to follow. */
+  readonly concurrency?: number
+  /** Replaces the system's router. Tests pass a broken one to prove the gates notice. */
+  readonly decideRoute?: RouteDecider
+}
+
+/**
+ * Runs every fixture twice through the pipeline: with the agent switched off (the rules-only baseline, where
+ * agent-route cases are escalated) and with it on.
+ * @param setup - the fixtures, the model and the clock
+ * @returns both configurations with their scores
+ */
+export async function runEvals(setup: EvalRunnerSetup): Promise<EvalBatch> {
+  const rulesOnly = await runConfig(setup, EvalConfig.RulesOnly)
+  const rulesAndAgent = await runConfig(setup, EvalConfig.RulesAndAgent)
+  return {
+    batchId: randomUUID(),
+    scenario: setup.scenario,
+    model: setup.agent.model,
+    promptVersion: PROMPT_VERSION,
+    rulesOnly,
+    rulesAndAgent,
+  }
+}
+
+async function runConfig(setup: EvalRunnerSetup, config: EvalConfig): Promise<ConfigRun> {
+  const startedAt = setup.clock.now()
+  const pipeline =
+    config === EvalConfig.RulesOnly
+      ? new FixturePipeline(undefined, setup.decideRoute)
+      : new FixturePipeline((fixture) => setup.agent.session(fixture), setup.decideRoute)
+  const results = await mapInParallel(setup.fixtures, setup.concurrency ?? 1, async (fixture) => {
+    const run = await pipeline.run(fixture)
+    return { fixture, run, grade: gradeFixture(fixture, run.outcome) }
+  })
+  return {
+    config,
+    startedAt,
+    results,
+    score: scoreRun(
+      results.map((result) => result.grade),
+      setup.fixtures,
+    ),
+    usage: addUsage(results),
+  }
+}
+
+function addUsage(results: readonly FixtureResult[]): RunUsage {
+  let usage: RunUsage = { inputTokens: 0, outputTokens: 0, latencyMsTotal: 0, agentCases: 0 }
+  for (const { run } of results) {
+    if (run.usage === null) continue
+    usage = {
+      inputTokens: usage.inputTokens + run.usage.inputTokens,
+      outputTokens: usage.outputTokens + run.usage.outputTokens,
+      latencyMsTotal: usage.latencyMsTotal + run.usage.latencyMs,
+      agentCases: usage.agentCases + 1,
+    }
+  }
+  return usage
+}
+
+/** Maps in input order with at most `limit` calls in flight. The workers share one iterator, so each item is taken once. */
+async function mapInParallel<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = []
+  const queue = items.entries()
+  const worker = async (): Promise<void> => {
+    for (const [index, item] of queue) results[index] = await work(item)
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return results
+}

@@ -29,6 +29,7 @@ export default defineConfig({
         'src/testing/mocks/**',
         'src/**/*Repository.ts',
         'src/server/serverMain.ts',
+        'src/evals/runner/evalsMain.ts',
       ],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },

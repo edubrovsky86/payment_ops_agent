@@ -1,0 +1,38 @@
+import { createAnthropicLlmClient } from '../../agent/llm'
+import { loadEnv } from '../../config/env'
+import { createDatabase, createPool } from '../../db'
+import { createLogger } from '../../logger'
+import { createSystemClock } from '../../types/clock'
+import { createClientAgentProvider } from './agentProvider'
+import { EvalRunRepository } from './evalRunRepository'
+import { ExitCode, parseEvalsArgs, runEvalsCommand } from './evalsCommand'
+
+import type { AgentProvider } from './agentProvider'
+import type { EvalsCommand } from './evalsCommand'
+
+const env = loadEnv()
+const logger = createLogger(env.LOG_LEVEL)
+const pool = createPool(env.DATABASE_URL)
+const apiKey = env.ANTHROPIC_API_KEY
+
+const command: EvalsCommand = {
+  repository: new EvalRunRepository(createDatabase(pool)),
+  clock: createSystemClock(),
+  logger,
+  agentModel: env.LLM_AGENT_MODEL,
+  evalModel: env.LLM_EVAL_MODEL,
+  write: (text) => process.stdout.write(`${text}\n`),
+  realProvider:
+    apiKey === undefined
+      ? undefined
+      : (model): AgentProvider => createClientAgentProvider(createAnthropicLlmClient({ apiKey, model }), model, logger),
+}
+
+try {
+  process.exitCode = await runEvalsCommand(command, parseEvalsArgs(process.argv.slice(2)))
+} catch (error) {
+  logger.error({ err: error }, 'The eval run failed')
+  process.exitCode = ExitCode.Unusable
+} finally {
+  await pool.end()
+}

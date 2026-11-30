@@ -20,6 +20,7 @@
     "type-check": "npm run css:types && tsc --noEmit",
     "db:types": "kysely-codegen --dialect postgres --out-file src/db/schema.ts",
     "case-processor": "tsx --env-file-if-exists=.env src/case-processor/caseProcessorMain.ts",
+    "evals": "tsx --env-file-if-exists=.env src/evals/runner/evalsMain.ts",
     "db:migrate": "tsx --env-file-if-exists=.env db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env db/seed/seedDatabase.ts",
     "css:types": "tcm app --silent",
