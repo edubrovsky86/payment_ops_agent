@@ -1,0 +1,118 @@
+import path from 'node:path'
+
+import { CaseOpenerRepository } from '../cases/caseOpenerRepository'
+import { CaseRepository } from '../cases/caseRepository'
+import { CaseViewRepository } from '../cases/caseViewRepository'
+import { CustomerReplyRepository } from '../cases/customerReplyRepository'
+import { GatewayService } from '../gateway'
+import { LedgerRepository } from '../ledger/ledgerRepository'
+import {
+  PaymentPoster,
+  PaymentRecovery,
+  PaymentRepository,
+  PaymentService,
+  RailEventHandler,
+  ResendPaymentRepository,
+} from '../payments'
+import { loadScenarioFile } from '../rails/sepa-sim/sepaScenario'
+import { SepaSimRail } from '../rails/sepa-sim/sepaSimRail'
+import { loadStablecoinScenario, StablecoinSim } from '../rails/stablecoin-sim'
+import { createSystemClock } from '../types/clock'
+import { DeliveryTicker } from './deliveryTicker'
+import { CaseActionService } from './services/caseActionService'
+import { CaseQueryService } from './services/caseQueryService'
+import { StoredPaymentSender } from './services/createdPaymentSender'
+import { AuditViewService } from './services/auditViewService'
+import { LedgerViewService } from './services/ledgerViewService'
+import { OverviewService } from './services/overviewService'
+
+import type { AuthConfig } from '../auth'
+import type { Database } from '../db'
+import type { Logger } from '../logger'
+import type { AppServices } from './createApp'
+
+const SCENARIOS_DIR = path.join(import.meta.dirname, '../../scenarios')
+/** The SEPA scenario the demo runs: every reason code, a cut-off refusal and a return (docs/domain.md). */
+const SEPA_SCENARIO_FILE = path.join(SCENARIOS_DIR, 'sepa', 'demo.json')
+const STABLECOIN_SCENARIO_FILE = path.join(SCENARIOS_DIR, 'stablecoin', 'default.json')
+
+/** What the web process is built from. */
+export interface ServerWiringOptions {
+  readonly db: Database
+  readonly logger: Logger
+  readonly auth: AuthConfig
+}
+
+/** The services the app needs, and the background work of the web process. */
+export interface ServerWiring {
+  readonly services: AppServices
+  /** Subscribes to the rails and starts the delivery ticker. */
+  start(): void
+  /** Stops the ticker, stops listening to the rails and waits for the events being applied. */
+  stop(): Promise<void>
+}
+
+/**
+ * Builds the web process: the ledger, the payment service over the simulated rails (scenarios from `scenarios/`),
+ * the rail event handler that opens a case for each failed payment, the gateway reviewer, payment recovery and the
+ * ticker that delivers the simulators' events.
+ * @param options - the database, the logger and the auth config
+ * @returns the app services, and `start` and `stop` for the background work
+ */
+export async function createServerWiring(options: ServerWiringOptions): Promise<ServerWiring> {
+  const { db, logger } = options
+  const clock = createSystemClock()
+  const ledger = new LedgerRepository(db)
+  const store = new PaymentRepository(db, ledger)
+  const poster = new PaymentPoster(ledger)
+  const sepa = new SepaSimRail({ clock, scenario: await loadScenarioFile(SEPA_SCENARIO_FILE) })
+  const stablecoin = new StablecoinSim({ clock, scenario: await loadStablecoinScenario(STABLECOIN_SCENARIO_FILE) })
+  const rails = [sepa, stablecoin]
+  const caseOpener = new CaseOpenerRepository(db, clock)
+  const payments = new PaymentService({ store, poster, accounts: ledger, rails, clock, logger })
+  const handler = new RailEventHandler({ store, poster, caseOpener, rails, logger })
+  const recovery = new PaymentRecovery({
+    store,
+    submitter: payments,
+    replayer: handler,
+    caseOpener,
+    clock,
+    logger,
+  })
+  const gateway = new GatewayService({ db, ledger, accounts: ledger, resendPayments: new ResendPaymentRepository() })
+  const cases = new CaseRepository(db)
+  const views = new CaseViewRepository(db)
+  const details = new CaseQueryService({ cases, views, reviewer: gateway, accounts: ledger })
+  const ticker = new DeliveryTicker({ rails, recovery, logger })
+  let stopListening: (() => void) | undefined
+  return {
+    services: {
+      logger,
+      auth: options.auth,
+      overview: new OverviewService(cases, ledger),
+      cases: details,
+      caseActions: new CaseActionService({
+        cases,
+        views,
+        reviewer: gateway,
+        submitter: gateway,
+        replies: new CustomerReplyRepository(db, clock),
+        details,
+        sender: new StoredPaymentSender(store, payments),
+        logger,
+      }),
+      payments,
+      ledger: new LedgerViewService(ledger),
+      audit: new AuditViewService(views),
+    },
+    start: (): void => {
+      stopListening = handler.start()
+      ticker.start()
+    },
+    stop: async (): Promise<void> => {
+      await ticker.stop()
+      stopListening?.()
+      await handler.drain()
+    },
+  }
+}

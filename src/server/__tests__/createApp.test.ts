@@ -5,12 +5,13 @@ import { createLogger } from '../../logger'
 import { signSession } from '../../auth'
 import { NotFoundError } from '../../errors'
 import { createApp } from '../createApp'
+import { mockAppServices } from './mockAppServices'
 
 import type { RequestHandler } from 'express'
 
 const logger = createLogger('silent')
 const secret = 'x'.repeat(32)
-const services = { logger, auth: { sessionSecret: secret, secureCookie: false } }
+const services = mockAppServices({ logger, auth: { sessionSecret: secret, secureCookie: false } })
 const signedIn = `session=${signSession({ role: 'ops', displayName: 'Ada' }, secret)}`
 const nextHandler: RequestHandler = (_req, res) => {
   res.send('next page')

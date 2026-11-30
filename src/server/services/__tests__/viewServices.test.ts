@@ -1,0 +1,204 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { AuditViewService } from '../auditViewService'
+import { LedgerViewService } from '../ledgerViewService'
+import { OverviewService } from '../overviewService'
+import { toCaseSummary } from '../caseSummary'
+import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
+import { caseIdSchema, accountIdSchema, paymentIdSchema, transactionIdSchema } from '../../../types/entityIds'
+import { CaseRoute } from '../../../types/caseRoute'
+import { CaseStatus } from '../../../types/caseStatus'
+import { AccountKind } from '../../../types/accountKind'
+import { toMinorUnits } from '../../../types/money'
+import { LedgerReason } from '../../../types/ledgerReason'
+
+import type { CaseRecord } from '../../../cases/caseRecord'
+import type { LedgerAccount, LedgerTransaction } from '../../../ledger/ledgerTypes'
+
+const OPS = { role: 'ops', displayName: 'Ada' } as const
+const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const
+const SUSPENSE = accountIdSchema.parse('suspense_sepa')
+const CUSTOMER = accountIdSchema.parse('acme')
+
+const ACCOUNTS: readonly LedgerAccount[] = [
+  { id: SUSPENSE, name: 'suspense_sepa', kind: AccountKind.System, currency: 'EUR' },
+  { id: CUSTOMER, name: 'Acme', kind: AccountKind.Customer, currency: 'EUR' },
+]
+
+describe('toCaseSummary', () => {
+  it('builds the queue row from the case record', () => {
+    const record: CaseRecord = {
+      id: caseIdSchema.parse('case-1'),
+      paymentId: paymentIdSchema.parse('abcdef123456'),
+      status: CaseStatus.NeedsReview,
+      route: CaseRoute.Rules,
+      evidence: { ...evidenceFixture(), failureReasonCode: 'AC04' },
+      attempts: 1,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    }
+
+    expect(toCaseSummary(record)).toStrictEqual({
+      id: 'case-1',
+      paymentId: 'abcdef123456',
+      reference: 'PAY-ABCDEF12',
+      rail: 'sepa',
+      amount: 10_000n,
+      currency: 'EUR',
+      reasonCode: 'AC04',
+      route: 'rules',
+      status: 'needs_review',
+      createdAt: '2026-01-01T10:00:00.000Z',
+    })
+  })
+})
+
+describe('OverviewService', () => {
+  describe('overview', () => {
+    function build(): { service: OverviewService; countByStatus: ReturnType<typeof vi.fn> } {
+      const countByStatus = vi.fn(() =>
+        Promise.resolve({ new: 1, processing: 0, needs_review: 2, awaiting_info: 0, escalated: 3, closed: 4 }),
+      )
+      const service = new OverviewService(
+        { countByStatus, countByRoute: () => Promise.resolve(3) },
+        {
+          getAccountByName: (name) =>
+            Promise.resolve({
+              ...ACCOUNTS[0]!,
+              name,
+              id: accountIdSchema.parse(name),
+              currency: name.endsWith('sepa') ? 'EUR' : 'USDC',
+            }),
+          getBalance: (id) =>
+            Promise.resolve({
+              amount: toMinorUnits(id.endsWith('sepa') ? 500n : 7n),
+              currency: id.endsWith('sepa') ? 'EUR' : 'USDC',
+            }),
+        },
+      )
+      return { service, countByStatus }
+    }
+
+    it('reports suspense per rail and all counts to compliance', async () => {
+      const { service, countByStatus } = build()
+
+      const overview = await service.overview(COMPLIANCE)
+
+      expect(overview).toStrictEqual({
+        suspense: [
+          { rail: 'sepa', currency: 'EUR', balance: 500n },
+          { rail: 'stablecoin', currency: 'USDC', balance: 7n },
+        ],
+        caseCounts: { new: 1, processing: 0, needs_review: 2, awaiting_info: 0, escalated: 3, closed: 4 },
+        complianceCaseCount: 3,
+      })
+      expect(countByStatus).toHaveBeenCalledWith({})
+    })
+
+    it('leaves compliance cases out of the counts for ops', async () => {
+      const { service, countByStatus } = build()
+
+      await service.overview(OPS)
+
+      expect(countByStatus).toHaveBeenCalledWith({ excludeRoute: 'compliance' })
+    })
+  })
+})
+
+describe('LedgerViewService', () => {
+  const tx = (id: string, caseId: string | undefined): LedgerTransaction => ({
+    id: transactionIdSchema.parse(id),
+    idempotencyKey: id,
+    reason: LedgerReason.FixReturnToSender,
+    reversesId: null,
+    reference: caseId === undefined ? {} : { caseId: caseIdSchema.parse(caseId) },
+    createdAt: new Date('2026-01-01T10:00:00.000Z'),
+    entries: [
+      { accountId: SUSPENSE, amount: toMinorUnits(-100n), currency: 'EUR' },
+      { accountId: CUSTOMER, amount: toMinorUnits(100n), currency: 'EUR' },
+    ],
+  })
+  const service = new LedgerViewService({
+    listAccounts: () => Promise.resolve(ACCOUNTS),
+    getBalance: (id) => Promise.resolve({ amount: toMinorUnits(id === SUSPENSE ? 100n : 0n), currency: 'EUR' }),
+    listTransactions: () => Promise.resolve([tx('tx-1', 'case-1'), tx('tx-2', undefined)]),
+  })
+
+  describe('accounts', () => {
+    it('lists every account with its balance', async () => {
+      expect(await service.accounts()).toStrictEqual({
+        accounts: [
+          { id: SUSPENSE, name: 'suspense_sepa', kind: 'system', currency: 'EUR', balance: 100n },
+          { id: CUSTOMER, name: 'Acme', kind: 'customer', currency: 'EUR', balance: 0n },
+        ],
+      })
+    })
+  })
+
+  describe('transactions', () => {
+    it('names the accounts of each entry and links the case', async () => {
+      const { transactions } = await service.transactions({})
+
+      expect(
+        transactions.map((view) => [view.id, view.caseId, view.entries.map((entry) => entry.accountName)]),
+      ).toStrictEqual([
+        ['tx-1', 'case-1', ['suspense_sepa', 'Acme']],
+        ['tx-2', null, ['suspense_sepa', 'Acme']],
+      ])
+    })
+
+    it('keeps the transactions of one case when asked', async () => {
+      const { transactions } = await service.transactions({ caseId: caseIdSchema.parse('case-1') })
+
+      expect(transactions.map((view) => view.id)).toStrictEqual(['tx-1'])
+    })
+  })
+})
+
+describe('AuditViewService', () => {
+  describe('list', () => {
+    it('maps the rows and leaves compliance cases out for ops', async () => {
+      const listAudit = vi.fn(() =>
+        Promise.resolve([
+          {
+            id: 'a1',
+            at: new Date('2026-01-01T10:00:00.000Z'),
+            caseId: caseIdSchema.parse('case-1'),
+            actor: 'agent',
+            event: 'proposal_submitted',
+            action: 'return_to_sender' as const,
+            decision: 'allowed' as const,
+            reason: 'within limit',
+            reference: null,
+          },
+        ]),
+      )
+
+      const result = await new AuditViewService({ listAudit }).list({ decision: 'allowed' }, OPS)
+
+      expect(result).toStrictEqual({
+        rows: [
+          {
+            id: 'a1',
+            at: '2026-01-01T10:00:00.000Z',
+            caseId: 'case-1',
+            reference: null,
+            event: 'proposal_submitted',
+            action: 'return_to_sender',
+            decision: 'allowed',
+            reason: 'within limit',
+          },
+        ],
+      })
+      expect(listAudit).toHaveBeenCalledWith({ decision: 'allowed', excludeRoute: 'compliance' })
+    })
+
+    it('does not filter by route for compliance', async () => {
+      const listAudit = vi.fn(() => Promise.resolve([]))
+
+      await new AuditViewService({ listAudit }).list({}, COMPLIANCE)
+
+      expect(listAudit).toHaveBeenCalledWith({})
+    })
+  })
+})

@@ -5,6 +5,7 @@ import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 
 import { createApp } from '../../server/createApp'
+import { mockAppServices } from '../../server/__tests__/mockAppServices'
 import { errorHandler } from '../../server/middleware/errorHandler'
 import { requestContext } from '../../server/middleware/requestContext'
 import { createLogger } from '../../logger'
@@ -21,7 +22,7 @@ const ada = { role: 'ops', displayName: 'Ada' } as const
 const validCookie = `${SESSION_COOKIE_NAME}=${signSession(ada, secret)}`
 
 function buildApp(secureCookie = false): ReturnType<typeof createApp> {
-  return createApp({ logger, auth: { sessionSecret: secret, secureCookie } }, nextHandler)
+  return createApp(mockAppServices({ logger, auth: { sessionSecret: secret, secureCookie } }), nextHandler)
 }
 
 /** An app with one compliance-only route, to test `requireRole` behind the session middleware. */

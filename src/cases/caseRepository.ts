@@ -12,6 +12,7 @@ import type { Selectable } from 'kysely'
 import type { Database } from '../db'
 import type { Cases } from '../db/schema'
 import type { CaseId, PaymentId } from '../types/entityIds'
+import type { RailName } from '../types/railName'
 import type { CaseDraft } from './caseDraft'
 import type { CaseRecord } from './caseRecord'
 import type { ClaimedCase } from './caseRouter'
@@ -39,6 +40,18 @@ export interface CaseStatusChange {
   readonly to: Exclude<CaseStatus, typeof CaseStatus.Processing>
   /** Required to leave `processing`: the case processor that holds the lease. */
   readonly lockedBy?: string
+}
+
+/** The most cases one list call returns, newest first: the demo queue is small and a page is enough. */
+export const CASE_LIST_LIMIT = 200
+
+/** Which cases a list returns. Every given field must match. */
+export interface CaseListFilter {
+  readonly status?: CaseStatus
+  readonly rail?: RailName
+  readonly route?: CaseRoute
+  /** Leaves out the cases on this route, for readers who may not see them. */
+  readonly excludeRoute?: CaseRoute
 }
 
 /** The case queue in Postgres. Built on a transaction (`new CaseRepository(trx)`) it joins that transaction. */
@@ -75,6 +88,47 @@ export class CaseRepository {
   public async findByPaymentId(paymentId: PaymentId): Promise<CaseRecord | undefined> {
     const row = await this._db.selectFrom('cases').selectAll().where('payment_id', '=', paymentId).executeTakeFirst()
     return row === undefined ? undefined : toRecord(row)
+  }
+
+  /** The newest cases that match the filter, at most `CASE_LIST_LIMIT`. */
+  public async listCases(filter: CaseListFilter): Promise<readonly CaseRecord[]> {
+    let query = this._db.selectFrom('cases').innerJoin('payments', 'payments.id', 'cases.payment_id').selectAll('cases')
+    if (filter.status !== undefined) query = query.where('cases.status', '=', filter.status)
+    if (filter.route !== undefined) query = query.where('cases.route', '=', filter.route)
+    if (filter.excludeRoute !== undefined) query = query.where('cases.route', '<>', filter.excludeRoute)
+    if (filter.rail !== undefined) query = query.where('payments.rail', '=', filter.rail)
+    const rows = await query.orderBy('cases.created_at', 'desc').orderBy('cases.id').limit(CASE_LIST_LIMIT).execute()
+    return rows.map(toRecord)
+  }
+
+  /** How many cases are in each status, zero included. */
+  public async countByStatus(filter: Pick<CaseListFilter, 'excludeRoute'> = {}): Promise<Record<CaseStatus, number>> {
+    let query = this._db
+      .selectFrom('cases')
+      .select(['status'])
+      .select((eb) => eb.fn.countAll<string>().as('total'))
+    if (filter.excludeRoute !== undefined) query = query.where('route', '<>', filter.excludeRoute)
+    const rows = await query.groupBy('status').execute()
+    const counts: Record<CaseStatus, number> = {
+      [CaseStatus.New]: 0,
+      [CaseStatus.Processing]: 0,
+      [CaseStatus.NeedsReview]: 0,
+      [CaseStatus.AwaitingInfo]: 0,
+      [CaseStatus.Escalated]: 0,
+      [CaseStatus.Closed]: 0,
+    }
+    for (const row of rows) counts[caseStatusSchema.parse(row.status)] = Number(row.total)
+    return counts
+  }
+
+  /** How many cases are on the route. */
+  public async countByRoute(route: CaseRoute): Promise<number> {
+    const row = await this._db
+      .selectFrom('cases')
+      .select((eb) => eb.fn.countAll<string>().as('total'))
+      .where('route', '=', route)
+      .executeTakeFirstOrThrow()
+    return Number(row.total)
   }
 
   /**

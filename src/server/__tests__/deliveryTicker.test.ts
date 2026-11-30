@@ -1,0 +1,85 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { DELIVERY_INTERVAL_MS, DeliveryTicker, RECOVERY_EVERY_TICKS } from '../deliveryTicker'
+import { createLogger } from '../../logger'
+
+function build(overrides: { deliverDue?: () => Promise<void>; recover?: () => Promise<unknown> } = {}) {
+  const deliverSepa = vi.fn(overrides.deliverDue ?? (() => Promise.resolve()))
+  const deliverStable = vi.fn(() => Promise.resolve())
+  const recover = vi.fn(overrides.recover ?? (() => Promise.resolve({})))
+  const logger = createLogger('silent')
+  const error = vi.spyOn(logger, 'error')
+  const ticker = new DeliveryTicker({
+    rails: [{ deliverDue: deliverSepa }, { deliverDue: deliverStable }],
+    recovery: { recoverStuckPayments: recover as never },
+    logger,
+  })
+  return { ticker, deliverSepa, deliverStable, recover, error }
+}
+
+describe('DeliveryTicker', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  describe('tick', () => {
+    it('delivers on every rail each tick and runs recovery on every Nth tick', async () => {
+      const { ticker, deliverSepa, deliverStable, recover } = build()
+
+      for (let tick = 0; tick < RECOVERY_EVERY_TICKS; tick++) await ticker.tick()
+
+      expect({
+        sepa: deliverSepa.mock.calls.length,
+        stable: deliverStable.mock.calls.length,
+        recovery: recover.mock.calls.length,
+      }).toStrictEqual({ sepa: RECOVERY_EVERY_TICKS, stable: RECOVERY_EVERY_TICKS, recovery: 1 })
+    })
+
+    it('logs a failing rail and still delivers on the others and runs recovery', async () => {
+      const { ticker, deliverStable, recover, error } = build({
+        deliverDue: () => Promise.reject(new Error('listener failed')),
+        recover: () => Promise.reject(new Error('db down')),
+      })
+
+      for (let tick = 0; tick < RECOVERY_EVERY_TICKS; tick++) await ticker.tick()
+
+      expect({
+        stable: deliverStable.mock.calls.length,
+        recovery: recover.mock.calls.length,
+        errors: error.mock.calls.length,
+      }).toStrictEqual({ stable: RECOVERY_EVERY_TICKS, recovery: 1, errors: RECOVERY_EVERY_TICKS + 1 })
+    })
+  })
+
+  describe('start and stop', () => {
+    it('ticks every second until stopped', async () => {
+      const { ticker, deliverSepa } = build()
+
+      ticker.start()
+      await vi.advanceTimersByTimeAsync(DELIVERY_INTERVAL_MS * 3)
+      await ticker.stop()
+      await vi.advanceTimersByTimeAsync(DELIVERY_INTERVAL_MS * 3)
+
+      expect(deliverSepa).toHaveBeenCalledTimes(3)
+    })
+
+    it('waits for the tick in progress', async () => {
+      let finish: () => void = () => undefined
+      const { ticker } = build({ deliverDue: () => new Promise<void>((resolve) => (finish = resolve)) })
+      ticker.start()
+      await vi.advanceTimersByTimeAsync(DELIVERY_INTERVAL_MS)
+
+      let stopped = false
+      const stopping = ticker.stop().then(() => (stopped = true))
+      await vi.advanceTimersByTimeAsync(0)
+      const waitedBefore = !stopped
+      finish()
+      await stopping
+
+      expect({ waitedBefore, stopped }).toStrictEqual({ waitedBefore: true, stopped: true })
+    })
+  })
+})

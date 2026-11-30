@@ -1,0 +1,106 @@
+import { vi } from 'vitest'
+
+import { SESSION_COOKIE_NAME, signSession } from '../../auth'
+import { createLogger } from '../../logger'
+import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
+import { CaseRoute } from '../../types/caseRoute'
+import { CaseStatus } from '../../types/caseStatus'
+import { caseIdSchema, paymentIdSchema } from '../../types/entityIds'
+import { toMinorUnits } from '../../types/money'
+import { PaymentStatus } from '../../types/paymentStatus'
+import { RailName } from '../../types/railName'
+import { Role } from '../../types/role'
+
+import type { PaymentRecord } from '../../payments/paymentStore'
+import type { CaseDetail } from '../../types/caseDetailApi'
+import type { CaseSummary } from '../../types/caseListApi'
+import type { AppServices } from '../createApp'
+
+export const SESSION_SECRET = 'x'.repeat(32)
+export const CASE_ID = caseIdSchema.parse('case-1')
+export const PAYMENT_ID = paymentIdSchema.parse('payment-1')
+
+/** A case summary with the values of `evidenceFixture`. */
+export function caseSummary(overrides: Partial<CaseSummary> = {}): CaseSummary {
+  return {
+    id: CASE_ID,
+    paymentId: PAYMENT_ID,
+    reference: 'PAY-PAYMENT-',
+    rail: RailName.Sepa,
+    amount: toMinorUnits(10_000n),
+    currency: 'EUR',
+    reasonCode: 'AC04',
+    route: CaseRoute.Rules,
+    status: CaseStatus.NeedsReview,
+    createdAt: '2026-01-01T10:00:00.000Z',
+    ...overrides,
+  }
+}
+
+/** A case waiting for approval, without a proposal. */
+export function caseDetail(): CaseDetail {
+  return {
+    summary: caseSummary(),
+    evidence: evidenceFixture(),
+    proposal: null,
+    ledgerPreview: null,
+    auditTrail: [{ at: '2026-01-01T10:00:00.000Z', description: 'system: case_opened (allowed): Case opened' }],
+  }
+}
+
+/** A payment as the service returns it. */
+export function paymentRecord(): PaymentRecord {
+  const { payment, debtorAccount } = evidenceFixture()
+  return {
+    ...payment,
+    status: PaymentStatus.Submitted,
+    idempotencyKey: 'key-1',
+    debitAccountId: debtorAccount.accountId,
+  }
+}
+
+/** App services whose every call is a `vi.fn` that returns a fixture. Pass overrides for the services a test drives. */
+export function mockAppServices(overrides: Partial<AppServices> = {}): AppServices {
+  return {
+    logger: createLogger('silent'),
+    auth: { sessionSecret: SESSION_SECRET, secureCookie: false },
+    overview: {
+      overview: vi.fn(() =>
+        Promise.resolve({
+          suspense: [{ rail: RailName.Sepa, currency: 'EUR' as const, balance: toMinorUnits(0n) }],
+          caseCounts: {
+            [CaseStatus.New]: 0,
+            [CaseStatus.Processing]: 0,
+            [CaseStatus.NeedsReview]: 1,
+            [CaseStatus.AwaitingInfo]: 0,
+            [CaseStatus.Escalated]: 0,
+            [CaseStatus.Closed]: 0,
+          },
+          complianceCaseCount: 0,
+        }),
+      ),
+    },
+    cases: {
+      list: vi.fn(() => Promise.resolve({ cases: [caseSummary()], hiddenComplianceCount: 0 })),
+      detail: vi.fn(() => Promise.resolve(caseDetail())),
+    },
+    caseActions: {
+      approve: vi.fn(() => Promise.resolve(caseDetail())),
+      reject: vi.fn(() => Promise.resolve(caseDetail())),
+      submitProposal: vi.fn(() => Promise.resolve(caseDetail())),
+      reply: vi.fn(() => Promise.resolve(caseDetail())),
+    },
+    payments: { createPayment: vi.fn(() => Promise.resolve(paymentRecord())) },
+    ledger: {
+      accounts: vi.fn(() => Promise.resolve({ accounts: [] })),
+      transactions: vi.fn(() => Promise.resolve({ transactions: [] })),
+    },
+    audit: { list: vi.fn(() => Promise.resolve({ rows: [] })) },
+    ...overrides,
+  }
+}
+
+/** The `Cookie` header of a signed-in user. */
+export function sessionCookie(role: Role = Role.Ops, displayName = 'Ada'): string {
+  return `${SESSION_COOKIE_NAME}=${signSession({ role, displayName }, SESSION_SECRET)}`
+}

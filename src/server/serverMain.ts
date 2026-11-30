@@ -6,6 +6,7 @@ import { loadEnv } from '../config/env'
 import { createDatabase, createPool } from '../db'
 import { createLogger } from '../logger'
 import { createApp } from './createApp'
+import { createServerWiring } from './serverWiring'
 
 import type { RequestHandler } from 'express'
 
@@ -29,12 +30,15 @@ async function main(): Promise<void> {
   await nextApp.prepare()
   const handleNext = nextApp.getRequestHandler()
   const nextHandler: RequestHandler = (req, res) => handleNext(req, res)
-  const app = createApp(
-    { logger, auth: { sessionSecret: env.SESSION_SECRET, secureCookie: env.NODE_ENV === 'production' } },
-    nextHandler,
-  )
+  const wiring = await createServerWiring({
+    db,
+    logger,
+    auth: { sessionSecret: env.SESSION_SECRET, secureCookie: env.NODE_ENV === 'production' },
+  })
+  const app = createApp(wiring.services, nextHandler)
 
   const server = http.createServer(app)
+  wiring.start()
   server.listen(env.PORT, () => logger.info({ port: env.PORT }, 'Server listening'))
 
   let shuttingDown = false
@@ -45,6 +49,7 @@ async function main(): Promise<void> {
     setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref()
     server.close(() => {
       void (async (): Promise<void> => {
+        await wiring.stop()
         await nextApp.close()
         await db.destroy()
         process.exit(0)
