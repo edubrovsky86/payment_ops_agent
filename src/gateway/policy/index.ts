@@ -1,3 +1,7 @@
+export * from './approvalCheck'
+export * from './approvalsRequired'
+export * from './blockCode'
 export * from './evaluatePolicy'
 export * from './policyDecision'
+export type * from './policyActor'
 export type * from './policyRequest'

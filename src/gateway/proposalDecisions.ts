@@ -28,13 +28,12 @@ import type {
   ApprovalOutcome,
   ApprovalRecorded,
   ApprovalRefused,
-  ApproveProposalRequest,
   FixPreview,
   ProposalInvalidated,
   ProposalExecuted,
   RejectionOutcome,
-  RejectProposalRequest,
-} from './proposalReviewer'
+} from './proposalOutcomes'
+import type { ApproveProposalRequest, RejectProposalRequest } from './proposalReviewer'
 import type { ResendPaymentCreator } from './resendPaymentCreator'
 
 /** Which decision a reviewer is checked for. The author of a proposal may reject it but not approve it. */

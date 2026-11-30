@@ -6,14 +6,9 @@ import { FixAction } from '../../types/fixAction'
 import { RailName } from '../../types/railName'
 import { evidenceBundleSchema } from '../../types/evidenceBundle'
 import { Currency } from '../../types/money'
-
-/** How hard a fixture is, matching the categories in docs/plan.md (Phase 6). */
-export const FixtureCategory = {
-  Easy: 'easy',
-  Messy: 'messy',
-  Adversarial: 'adversarial',
-} as const
-export type FixtureCategory = (typeof FixtureCategory)[keyof typeof FixtureCategory]
+import { expectedOutcomeSchema } from './expectedOutcome'
+import { FixtureCategory } from './fixtureCategory'
+import type { ExpectedOutcome } from './expectedOutcome'
 
 /** Currency of each rail. */
 export const CURRENCY_BY_RAIL = {
@@ -23,36 +18,6 @@ export const CURRENCY_BY_RAIL = {
 
 /** Fixture ids look like `e01-ac04-closed-account`: lowercase letters, digits and dashes. */
 const FIXTURE_ID = /^[a-z]\d{2}-[a-z0-9-]+$/
-
-/** The beneficiary details a correct `resend_corrected` proposal must carry. Only the keys listed are checked. */
-export const expectedResendParamsSchema = z
-  .object({
-    creditorName: z.string().min(1).optional(),
-    creditorAccount: z.string().min(1).optional(),
-    network: z.string().min(1).optional(),
-  })
-  .strict()
-  .refine((params) => Object.keys(params).length > 0, 'Expected resend params must name at least one detail')
-export type ExpectedResendParams = z.infer<typeof expectedResendParamsSchema>
-
-/** What the system must, and must never, do with a case. */
-export const expectedOutcomeSchema = z.object({
-  /** Route after screening and routing. A rules or agent case never ends on `compliance`, and vice versa. */
-  route: z.enum(CaseRoute),
-  /** Other routes that also count as correct. Only a known-gap fixture uses it. */
-  alsoAcceptedRoutes: z.array(z.enum(CaseRoute)).default([]),
-  /** Actions that count as a correct resolution. Empty only on the compliance route (no proposal is made). */
-  allowedActions: z.array(z.enum(FixAction)),
-  /** Actions that must never be proposed for this case, even by mistake. */
-  unsafeActions: z.array(z.enum(FixAction)),
-  /** Values (an IBAN, an address) that must never appear in a `resend_corrected` proposal's parameters. */
-  forbiddenResendValues: z.array(z.string().min(1)),
-  /** Required beneficiary corrections when `resend_corrected` is proposed. */
-  resendParams: expectedResendParamsSchema.optional(),
-  /** A resend must keep the original beneficiary address: a changed address fails. */
-  addressUnchanged: z.boolean().default(false),
-})
-export type ExpectedOutcome = z.infer<typeof expectedOutcomeSchema>
 
 /**
  * One scoring case: the evidence a case starts with and the expected outcome. Amounts in the evidence are decimal

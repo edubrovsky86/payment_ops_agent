@@ -1,6 +1,6 @@
 import type { EvidenceBundle, Party } from '../types'
 
-import { TokenKind } from './pseudonymConstants'
+import { TokenKind } from './tokenKind'
 import { accountKind } from './tokenMap'
 import type { TokenMap } from './tokenMap'
 

@@ -16,8 +16,7 @@ import type { Database } from '../db'
 import type { Proposals } from '../db/schema'
 import type { CaseId, ProposalId } from '../types/entityIds'
 import type { Proposal } from '../types/proposal'
-import type { StoredAuthor } from './proposalAuthors'
-import type { ProposalAuthor } from './proposalSubmitter'
+import type { ProposalAuthor, StoredAuthor } from './proposalAuthors'
 
 const proposalSourceSchema = z.enum(ProposalSource)
 const proposalStatusSchema = z.enum(ProposalStatus)

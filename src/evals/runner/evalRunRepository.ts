@@ -7,7 +7,7 @@ import { NotFoundError } from '../../errors'
 import { EvalConfig, EvalScenario } from '../../types/evalApi'
 import { FixtureCategory } from '../fixtures'
 import { NO_MODEL } from './evalRunResult'
-import { byCategorySchema, storedGradesSchema, storedOutcomeSchema } from './storedEvalRun'
+import { byCategorySchema, storedGradesSchema, storedOutcomeSchema } from './storedEvalSchemas'
 
 import type { Insertable, Selectable, Transaction } from 'kysely'
 import type { Database } from '../../db'

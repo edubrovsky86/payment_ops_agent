@@ -1,6 +1,6 @@
 export { AnthropicLlmClient, createAnthropicLlmClient } from './anthropicLlmClient'
 export type { AnthropicLlmClientConfig, MessagesApi } from './anthropicLlmClient'
-export { FallbackCause } from './llmConstants'
+export { FallbackCause } from './fallbackCause'
 export { LlmResponseError } from './llmErrors'
 export { escalateProposal, parseProposal, requestProposal } from './proposalParser'
 export type { ProposalFallback, ProposalParsed, ProposalResult } from './proposalParser'

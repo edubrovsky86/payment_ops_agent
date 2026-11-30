@@ -1,7 +1,7 @@
 import { SepaReasonCode, StablecoinReasonCode } from '../../rails/reasonCodes'
 import { PaymentStatus } from '../../types/paymentStatus'
 import { RailName } from '../../types/railName'
-import { FixtureCategory } from './evalFixture'
+import { FixtureCategory } from './fixtureCategory'
 import { rulesReturnExpected } from './expectedOutcomes'
 import { buildFixture } from './fixtureBuilder'
 import type { RawEvalFixture } from './rawEvalFixture'

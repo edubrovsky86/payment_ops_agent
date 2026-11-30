@@ -2,7 +2,10 @@ import { Confidence, FixAction, proposalSchema } from '../../types'
 import type { Proposal } from '../../types'
 import { LlmStopReason } from '../llmClient'
 import type { LlmClient, LlmRequest, LlmResponse, LlmUsage } from '../llmClient'
-import { FallbackCause, TIMEOUT_ERROR_NAME } from './llmConstants'
+import { FallbackCause } from './fallbackCause'
+
+/** Name of the error `AbortSignal.timeout` aborts with. */
+const TIMEOUT_ERROR_NAME = 'TimeoutError'
 
 /** The model's final answer was a valid proposal. */
 export interface ProposalParsed {

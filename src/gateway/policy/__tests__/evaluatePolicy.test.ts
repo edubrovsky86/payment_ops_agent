@@ -8,7 +8,8 @@ import {
   evaluateApproval,
   evaluateProposal,
 } from '../evaluatePolicy'
-import { ApprovalsRequired, BlockCode } from '../policyDecision'
+import { ApprovalsRequired } from '../approvalsRequired'
+import { BlockCode } from '../blockCode'
 import { CaseRoute } from '../../../types/caseRoute'
 import { Confidence } from '../../../types/confidence'
 import { FixAction } from '../../../types/fixAction'
@@ -19,7 +20,7 @@ import { Role } from '../../../types/role'
 import { evidenceBundleSchema } from '../../../types/evidenceBundle'
 import { CURRENCY_SCALE, Currency } from '../../../types/money'
 import { proposalSchema } from '../../../types/proposal'
-import type { PolicyActor, SystemActor, UserActor } from '../policyRequest'
+import type { PolicyActor, SystemActor, UserActor } from '../policyActor'
 import type { EvidenceBundle } from '../../../types/evidenceBundle'
 import type { Proposal } from '../../../types/proposal'
 

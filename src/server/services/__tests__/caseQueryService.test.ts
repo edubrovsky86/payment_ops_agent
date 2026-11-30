@@ -12,7 +12,7 @@ import { ProposalStatus } from '../../../types/proposalStatus'
 
 import type { CaseRecord } from '../../../cases/caseRecord'
 import type { ProposalSnapshot } from '../../../cases/caseViewRepository'
-import type { FixPreview, ProposalInvalidated } from '../../../gateway/proposalReviewer'
+import type { FixPreview, ProposalInvalidated } from '../../../gateway/proposalOutcomes'
 import type { EvidenceBundle } from '../../../types/evidenceBundle'
 
 const CASE_ID = caseIdSchema.parse('case-1')

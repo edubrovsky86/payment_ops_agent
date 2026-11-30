@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { FREE_TEXT_SCAN_MARGIN, MAX_FREE_TEXT_LENGTH, TRUNCATED_MARKER } from '../pseudonymConstants'
 import { detokenizeProposal } from '../detokenizeProposal'
 import { TokenNotAllowedError } from '../pseudonymErrors'
 import { TOKEN_PATTERN } from '../tokenFormat'
-import { buildTokenMap } from '../tokenMap'
+import { buildTokenMap, FREE_TEXT_SCAN_MARGIN, MAX_FREE_TEXT_LENGTH, TRUNCATED_MARKER } from '../tokenMap'
 import { tokenizeEvidence } from '../tokenizeEvidence'
 import { makeBundle } from './evidenceBundleFixture'
 import { compactFolded } from './identifierGenerators'

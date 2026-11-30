@@ -1,4 +1,6 @@
 export * from './gatewayService'
+export * from './proposalOutcomes'
 export * from './proposalReviewer'
 export * from './proposalSubmitter'
 export * from './resendPaymentCreator'
+export type { AgentAuthor, HumanAuthor, ProposalAuthor, RulesAuthor } from './proposalAuthors'

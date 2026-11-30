@@ -1,5 +1,4 @@
-import { IBAN_LENGTH_BY_COUNTRY } from './pseudonymConstants'
-import { isValidIban } from './identifierDetectors'
+import { IBAN_LENGTH_BY_COUNTRY, isValidIban } from './ibanValidation'
 
 const COUNTRY_CODE_LENGTH = 2
 const COUNTRY_CODE = /^[A-Za-z]{2}/

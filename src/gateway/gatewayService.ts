@@ -14,15 +14,8 @@ import type { LedgerWriter } from '../ledger/ledgerWriter'
 import type { ProposalId } from '../types/entityIds'
 import type { Transaction } from 'kysely'
 import type { DB } from '../db/schema'
-import type {
-  ApprovalOutcome,
-  ApproveProposalRequest,
-  FixPreview,
-  ProposalInvalidated,
-  ProposalReviewer,
-  RejectionOutcome,
-  RejectProposalRequest,
-} from './proposalReviewer'
+import type { ApprovalOutcome, FixPreview, ProposalInvalidated, RejectionOutcome } from './proposalOutcomes'
+import type { ApproveProposalRequest, ProposalReviewer, RejectProposalRequest } from './proposalReviewer'
 import type { ResendPaymentCreator } from './resendPaymentCreator'
 import type { ProposalSubmitter, SubmitProposalRequest, SubmittedProposal } from './proposalSubmitter'
 

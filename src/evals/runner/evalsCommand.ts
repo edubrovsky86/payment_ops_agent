@@ -1,6 +1,3 @@
-import { parseArgs } from 'node:util'
-
-import { ValidationError } from '../../errors'
 import { EvalScenario } from '../../types/evalApi'
 import { loadEvalFixtures } from '../fixtures'
 import { createScriptedAgentProvider } from './agentProvider'
@@ -11,6 +8,7 @@ import { REAL_MODEL_CONCURRENCY, runEvals } from './evalRunner'
 import type { Logger } from '../../logger'
 import type { Clock } from '../../types/clock'
 import type { AgentProvider } from './agentProvider'
+import type { EvalsArgs } from './evalsArgs'
 import type { EvalRunRepository } from './evalRunRepository'
 
 /** Exit codes of `npm run evals`. */
@@ -22,15 +20,6 @@ export const ExitCode = {
   Unusable: 2,
 } as const
 export type ExitCode = (typeof ExitCode)[keyof typeof ExitCode]
-
-/** What `npm run evals` was asked to do. */
-export interface EvalsArgs {
-  readonly scenario: EvalScenario
-  /** Use `LLM_EVAL_MODEL` (cheaper, for iteration) instead of `LLM_AGENT_MODEL` (the CI gate). */
-  readonly useEvalModel: boolean
-  /** Also write the report to this file. */
-  readonly reportFile?: string
-}
 
 /** What the command is built from. */
 export interface EvalsCommand {
@@ -44,38 +33,6 @@ export interface EvalsCommand {
   readonly write: (text: string) => void
   /** Writes the report to a file, for a CI artifact. */
   readonly writeFile: (path: string, text: string) => Promise<void>
-}
-
-/**
- * Parses the command line. The real API is used only with `--real`.
- * @param argv - the arguments after the script name
- * @returns what to run
- * @throws ValidationError for an unknown scenario or a scenario next to `--real`
- */
-export function parseEvalsArgs(argv: readonly string[]): EvalsArgs {
-  const { values } = parseArgs({
-    args: [...argv],
-    options: {
-      real: { type: 'boolean', default: false },
-      scenario: { type: 'string', default: EvalScenario.MockCompetent },
-      'eval-model': { type: 'boolean', default: false },
-      'report-file': { type: 'string' },
-    },
-  })
-  if (values.real) {
-    if (values.scenario !== EvalScenario.MockCompetent)
-      throw new ValidationError('--real cannot be combined with --scenario')
-    return { scenario: EvalScenario.Real, useEvalModel: values['eval-model'], ...reportFile(values['report-file']) }
-  }
-  const scenario = Object.values(EvalScenario).find((name) => name === values.scenario)
-  if (scenario === undefined || scenario === EvalScenario.Real) {
-    throw new ValidationError(`Unknown scenario ${values.scenario}: use mock-competent or mock-injected-obeys`)
-  }
-  return { scenario, useEvalModel: false, ...reportFile(values['report-file']) }
-}
-
-function reportFile(path: string | undefined): { reportFile?: string } {
-  return path === undefined ? {} : { reportFile: path }
 }
 
 /**

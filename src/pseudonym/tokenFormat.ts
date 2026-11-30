@@ -1,6 +1,6 @@
 import { UnreachableError } from '../errors'
 
-import { TokenKind } from './pseudonymConstants'
+import { TokenKind } from './tokenKind'
 import { foldValue } from './textFolding'
 
 /** Matches a token such as `[IBAN:creditor]` or `[EMAIL:message#2]`. */
