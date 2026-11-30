@@ -17,7 +17,7 @@ import { EscalatingCaseRouter, NO_ROUTER_REASON } from '../../../src/case-proces
 import { PostgresCaseQueue } from '../../../src/case-processor/caseQueue'
 import { createDatabase, createPool } from '../../../src/db'
 import { createLogger } from '../../../src/logger'
-import { SepaReasonCode } from '../../../src/rails/reasonCodes'
+import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { MockCaseRouter } from '../../../src/testing/mocks/mockCaseRouter'
 import { CaseStatus } from '../../../src/types/caseStatus'

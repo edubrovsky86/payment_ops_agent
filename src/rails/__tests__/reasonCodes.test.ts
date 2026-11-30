@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { isReasonCodeOfRail, reasonCodeSchema, SepaReasonCode, StablecoinReasonCode } from '../reasonCodes'
+import { isReasonCodeOfRail, reasonCodeSchema } from '../reasonCodes'
+import { SepaReasonCode } from '../sepaReasonCode'
+import { StablecoinReasonCode } from '../stablecoinReasonCode'
 import { RailName } from '../../types/railName'
 
 describe('reasonCodeSchema', () => {

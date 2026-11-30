@@ -6,7 +6,7 @@ import { PaymentStatus } from '../types/paymentStatus'
 import type { Transaction } from 'kysely'
 import type { DB } from '../db/schema'
 import type { PaymentId } from '../types/entityIds'
-import type { CreatePaymentRequest } from './paymentStore'
+import type { CreatePaymentRequest } from './paymentRecord'
 
 /**
  * Stores the payment of a `resend_corrected` fix, in the gateway's open transaction. It satisfies the gateway's

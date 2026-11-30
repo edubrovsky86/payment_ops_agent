@@ -126,7 +126,7 @@ The codes come from two ISO 20022 external code sets: `ExternalStatusReason1Code
 
 ### Stablecoin (the simulator's own codes, not a standard)
 
-Defined in `src/rails/reasonCodes.ts`. An invalid address is caught before broadcast, which makes the payment `rejected` with no case.
+Defined in `src/rails/stablecoinReasonCode.ts`. An invalid address is caught before broadcast, which makes the payment `rejected` with no case.
 
 | Code | Meaning | Route and fix |
 |---|---|---|

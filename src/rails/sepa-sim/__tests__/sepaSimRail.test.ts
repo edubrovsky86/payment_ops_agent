@@ -8,17 +8,12 @@ import { toMinorUnits } from '../../../types/minorUnits'
 import { MockClock } from '../../../testing/mocks/mockClock'
 import { describeRailContract } from '../../../testing/mocks/contracts/railContract'
 import type { RailContractFixture } from '../../../testing/mocks/contracts/railContract'
-import { SepaReasonCode } from '../../reasonCodes'
+import { SepaReasonCode } from '../../sepaReasonCode'
 import { RefusalReason } from '../../rail'
 import type { RailInstruction } from '../../rail'
 import type { RailEvent } from '../../railEvent'
-import {
-  DEFAULT_RETURN_DELAY_MS,
-  DEFAULT_SETTLE_DELAY_MS,
-  loadScenarioFile,
-  parseScenario,
-  SepaOutcomeType,
-} from '../sepaScenario'
+import { DEFAULT_RETURN_DELAY_MS, DEFAULT_SETTLE_DELAY_MS, SepaOutcomeType } from '../sepaOutcome'
+import { loadScenarioFile, parseScenario } from '../sepaScenarioFile'
 import type { SepaScenario } from '../sepaScenario'
 import { SepaSimRail } from '../sepaSimRail'
 

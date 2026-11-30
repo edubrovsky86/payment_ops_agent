@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ConflictError } from '../../../errors'
 import { REASON_CODES_BY_RAIL } from '../../../rails/reasonCodes'
-import { loadScenarioFile, outcomeFor } from '../../../rails/sepa-sim/sepaScenario'
+import { loadScenarioFile } from '../../../rails/sepa-sim/sepaScenarioFile'
+import { outcomeFor } from '../../../rails/sepa-sim/sepaScenario'
 import { loadStablecoinScenario } from '../../../rails/stablecoin-sim'
 import { planOutcome } from '../../../rails/stablecoin-sim/stablecoinOutcome'
 import { nameSimilarity, SANCTIONS_MATCH_THRESHOLD, screenPayment } from '../../../screening'
@@ -15,7 +16,7 @@ import { DEMO_PAYMENTS } from '../demoBatchPayments'
 import { DemoBatchService } from '../demoBatchService'
 import { MAX_OPEN_CASES, OpenCaseBudget } from '../openCaseBudget'
 
-import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/paymentStore'
+import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/paymentRecord'
 import type { RailInstruction } from '../../../rails/rail'
 
 const SCENARIOS_DIR = path.join(import.meta.dirname, '../../../../scenarios')

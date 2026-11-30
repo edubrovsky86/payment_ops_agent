@@ -1,4 +1,5 @@
-export { STABLECOIN_CONFIRMATIONS, StablecoinSim } from './stablecoinSim'
+export { StablecoinSim } from './stablecoinSim'
+export { STABLECOIN_CONFIRMATIONS } from './stablecoinConfirmations'
 export type { OnChainTransfer, StablecoinSimOptions } from './stablecoinSim'
 export { StablecoinNetwork } from './stablecoinNetwork'
 export { fromRawAmount, toRawAmount } from './rawAmount'

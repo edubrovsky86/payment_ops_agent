@@ -7,3 +7,4 @@ src/db/schema.ts
 *.md
 .vscode
 *.css.d.ts
+.claude

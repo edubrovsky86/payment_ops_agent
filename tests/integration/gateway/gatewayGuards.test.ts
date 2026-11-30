@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError, ValidationError } from '../../../src/errors'
 import { buildTokenMap } from '../../../src/pseudonym'
-import { SepaReasonCode } from '../../../src/rails/reasonCodes'
+import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
 import { AuditDecision } from '../../../src/types/auditDecision'
 import { CaseStatus } from '../../../src/types/caseStatus'
 import { accountIdSchema } from '../../../src/types/entityIds'

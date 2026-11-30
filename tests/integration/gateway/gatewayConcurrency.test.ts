@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError } from '../../../src/errors'
-import { SepaReasonCode } from '../../../src/rails/reasonCodes'
+import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
 import { CaseStatus } from '../../../src/types/caseStatus'
 import { LedgerReason } from '../../../src/types/ledgerReason'
 import {

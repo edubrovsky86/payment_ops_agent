@@ -8,7 +8,7 @@ import { RailName } from '../../../types/railName'
 import { paymentIdSchema } from '../../../types/entityIds'
 import { Currency } from '../../../types/currency'
 import { toMinorUnits } from '../../../types/minorUnits'
-import { StablecoinReasonCode } from '../../reasonCodes'
+import { StablecoinReasonCode } from '../../stablecoinReasonCode'
 import { RefusalReason } from '../../rail'
 import { StablecoinNetwork } from '../stablecoinNetwork'
 import {
@@ -16,7 +16,8 @@ import {
   parseStablecoinScenario,
   loadStablecoinScenario,
 } from '../stablecoinScenario'
-import { STABLECOIN_CONFIRMATIONS, StablecoinSim } from '../stablecoinSim'
+import { STABLECOIN_CONFIRMATIONS } from '../stablecoinConfirmations'
+import { StablecoinSim } from '../stablecoinSim'
 
 import type { RailContractFixture } from '../../../testing/mocks/contracts'
 import type { RailInstruction } from '../../rail'

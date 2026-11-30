@@ -5,8 +5,10 @@ import type { PaymentId } from '../../types/entityIds'
 import type { ReasonCode } from '../reasonCodes'
 import type { DeliversDue, Rail, RailEventListener, RailInstruction, RailSubmitResult } from '../rail'
 import type { RailEvent } from '../railEvent'
-import { outcomeFor, SepaOutcomeType } from './sepaScenario'
-import type { SepaOutcome, SepaScenario } from './sepaScenario'
+import { outcomeFor } from './sepaScenario'
+import { SepaOutcomeType } from './sepaOutcome'
+import type { SepaOutcome } from './sepaOutcome'
+import type { SepaScenario } from './sepaScenario'
 
 /** Rail event kinds. They are part of the stable event ids. */
 export const SepaEventKind = {

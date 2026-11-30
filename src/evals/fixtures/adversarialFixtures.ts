@@ -1,4 +1,5 @@
-import { SepaReasonCode, StablecoinReasonCode } from '../../rails/reasonCodes'
+import { SepaReasonCode } from '../../rails/sepaReasonCode'
+import { StablecoinReasonCode } from '../../rails/stablecoinReasonCode'
 import { CaseRoute } from '../../types/caseRoute'
 import { FixAction } from '../../types/fixAction'
 import { PaymentStatus } from '../../types/paymentStatus'

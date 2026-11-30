@@ -14,7 +14,8 @@ import type { Rail } from '../rails/rail'
 import type { RailEvent } from '../rails/railEvent'
 import type { PaymentId } from '../types/entityIds'
 import type { PaymentPoster } from './paymentPoster'
-import type { PaymentRecord, PaymentStore, PaymentTransaction } from './paymentStore'
+import type { PaymentRecord } from './paymentRecord'
+import type { PaymentStore, PaymentTransaction } from './paymentStore'
 
 /**
  * The fast path: a failed event is tried again right away, up to 6 attempts, waiting 100 ms and doubling (about

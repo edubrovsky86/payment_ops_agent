@@ -1,55 +1,12 @@
 import type { RailEvent } from '../rails/railEvent'
 import type { LedgerWriter } from '../ledger/ledgerWriter'
 import type { ReasonCode } from '../rails/reasonCodes'
-import type { Party, Payment, PaymentEventType } from '../types/payment'
+import type { PaymentEventType } from '../types/payment'
 import type { PaymentStatus } from '../types/paymentStatus'
-import type { RailName } from '../types/railName'
 import type { AccountId, PaymentId, RailEventId } from '../types/entityIds'
-import type { Currency } from '../types/currency'
 import type { MinorUnits } from '../types/minorUnits'
-
-/** A request to create a payment. The `idempotencyKey` makes a retried request return the original payment. */
-export interface CreatePaymentRequest {
-  readonly idempotencyKey: string
-  readonly rail: RailName
-  /** The customer ledger account that pays. */
-  readonly debitAccountId: AccountId
-  readonly amount: MinorUnits
-  readonly currency: Currency
-  readonly debtor: Party
-  readonly creditor: Party
-  readonly remittanceText: string
-  /** Set when the payment is a `resend_corrected` fix of an earlier payment. */
-  readonly resendsPaymentId?: PaymentId
-}
-
-/** A stored payment: the public `Payment` plus what the payment service needs. */
-export interface PaymentRecord extends Payment {
-  readonly idempotencyKey: string
-  readonly debitAccountId: AccountId
-  /** When the case of a failed or returned payment was opened. Absent until then. */
-  readonly caseOpenedAt?: string
-}
-
-/** A pending inbox event and how it has fared so far. */
-export interface PendingInboundEvent {
-  readonly event: RailEvent
-  /** Failed replays so far. */
-  readonly attempts: number
-  readonly receivedAt: Date
-}
-
-/** An inbox row whose payload cannot be read as a rail event. */
-export interface MalformedInboundEvent {
-  readonly id: string
-  readonly error: string
-}
-
-/** Answer of `PaymentStore.listPendingEvents`. */
-export interface PendingEventsPage {
-  readonly events: readonly PendingInboundEvent[]
-  readonly malformed: readonly MalformedInboundEvent[]
-}
+import type { PendingEventsPage } from './inboundEvent'
+import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
 
 /** A state change or rail message to record. Recording the same `id` twice stores it once. */
 export interface NewPaymentEvent {

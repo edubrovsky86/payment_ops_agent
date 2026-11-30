@@ -3,7 +3,7 @@ import { Currency } from '../../types/currency'
 import { parseMoney } from '../../types/parseMoney'
 import { RailName } from '../../types/railName'
 
-import type { CreatePaymentRequest } from '../../payments/paymentStore'
+import type { CreatePaymentRequest } from '../../payments/paymentRecord'
 import type { AccountId } from '../../types/entityIds'
 import type { Party } from '../../types/payment'
 

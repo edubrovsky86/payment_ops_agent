@@ -1,6 +1,9 @@
 import { paymentIdSchema } from '../../types/entityIds'
-import { REJECTION_AFTER_CONFIRMATIONS, STABLECOIN_CONFIRMATIONS } from '../../rails/stablecoin-sim/stablecoinSim'
-import { StablecoinReasonCode } from '../../rails/reasonCodes'
+import {
+  REJECTION_AFTER_CONFIRMATIONS,
+  STABLECOIN_CONFIRMATIONS,
+} from '../../rails/stablecoin-sim/stablecoinConfirmations'
+import { StablecoinReasonCode } from '../../rails/stablecoinReasonCode'
 
 import type { ChainReader, ChainTransfer } from './chainReader'
 import type { ChainTransferRepository } from './chainTransferRepository'

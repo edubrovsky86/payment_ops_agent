@@ -6,7 +6,7 @@ import type { LedgerTransaction } from '../ledger/ledgerTypes'
 import type { LedgerWriter } from '../ledger/ledgerWriter'
 import type { RailName } from '../types/railName'
 import type { AccountId } from '../types/entityIds'
-import type { PaymentRecord } from './paymentStore'
+import type { PaymentRecord } from './paymentRecord'
 import type { PostingStep } from './paymentPostings'
 
 /** The suffix of each rail's system accounts, as seeded (`holds_sepa`, `holds_stable`). */
