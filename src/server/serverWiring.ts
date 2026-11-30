@@ -29,6 +29,9 @@ import { OverviewService } from './services/overviewService'
 import type { AuthConfig } from '../auth'
 import type { Database } from '../db'
 import type { Logger } from '../logger'
+import type { SepaScenario } from '../rails/sepa-sim/sepaScenario'
+import type { StablecoinScenario } from '../rails/stablecoin-sim'
+import type { Clock } from '../types/clock'
 import type { AppServices } from './createApp'
 
 const SCENARIOS_DIR = path.join(import.meta.dirname, '../../scenarios')
@@ -41,11 +44,22 @@ export interface ServerWiringOptions {
   readonly db: Database
   readonly logger: Logger
   readonly auth: AuthConfig
+  /** Defaults to the system clock. Tests pass a mock clock to move the simulators' time. */
+  readonly clock?: Clock
+  /** Default to the demo scenario files in `scenarios/`. */
+  readonly scenarios?: {
+    readonly sepa: SepaScenario
+    readonly stablecoin: StablecoinScenario
+  }
 }
 
 /** The services the app needs, and the background work of the web process. */
 export interface ServerWiring {
   readonly services: AppServices
+  /** Delivers the simulators' due events and runs recovery on request, like the timer does. */
+  readonly ticker: Pick<DeliveryTicker, 'tick'>
+  /** Waits for the rail events being applied. */
+  readonly railEvents: Pick<RailEventHandler, 'drain'>
   /** Subscribes to the rails and starts the delivery ticker. */
   start(): void
   /** Stops the ticker, stops listening to the rails and waits for the events being applied. */
@@ -61,12 +75,13 @@ export interface ServerWiring {
  */
 export async function createServerWiring(options: ServerWiringOptions): Promise<ServerWiring> {
   const { db, logger } = options
-  const clock = createSystemClock()
+  const clock = options.clock ?? createSystemClock()
   const ledger = new LedgerRepository(db)
   const store = new PaymentRepository(db, ledger)
   const poster = new PaymentPoster(ledger)
-  const sepa = new SepaSimRail({ clock, scenario: await loadScenarioFile(SEPA_SCENARIO_FILE) })
-  const stablecoin = new StablecoinSim({ clock, scenario: await loadStablecoinScenario(STABLECOIN_SCENARIO_FILE) })
+  const scenarios = options.scenarios ?? (await loadDemoScenarios())
+  const sepa = new SepaSimRail({ clock, scenario: scenarios.sepa })
+  const stablecoin = new StablecoinSim({ clock, scenario: scenarios.stablecoin })
   const rails = [sepa, stablecoin]
   const caseOpener = new CaseOpenerRepository(db, clock)
   const payments = new PaymentService({ store, poster, accounts: ledger, rails, clock, logger })
@@ -86,6 +101,8 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
   const ticker = new DeliveryTicker({ rails, recovery, logger })
   let stopListening: (() => void) | undefined
   return {
+    ticker,
+    railEvents: handler,
     services: {
       logger,
       auth: options.auth,
@@ -114,5 +131,12 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
       stopListening?.()
       await handler.drain()
     },
+  }
+}
+
+async function loadDemoScenarios(): Promise<NonNullable<ServerWiringOptions['scenarios']>> {
+  return {
+    sepa: await loadScenarioFile(SEPA_SCENARIO_FILE),
+    stablecoin: await loadStablecoinScenario(STABLECOIN_SCENARIO_FILE),
   }
 }

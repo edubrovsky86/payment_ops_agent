@@ -1,0 +1,217 @@
+import { randomUUID } from 'node:crypto'
+
+import request from 'supertest'
+
+import { AgentLoop } from '../../../src/agent/agentLoop'
+import { CaseAgent } from '../../../src/agent/caseAgent'
+import { signSession, SESSION_COOKIE_NAME } from '../../../src/auth'
+import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
+import { PostgresCaseQueue } from '../../../src/case-processor/caseQueue'
+import { CASE_LEASE_MS } from '../../../src/cases/caseLimits'
+import { CaseRepository } from '../../../src/cases/caseRepository'
+import { CaseRoutingService } from '../../../src/cases/caseRoutingService'
+import { GatewayService } from '../../../src/gateway'
+import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
+import { createLogger } from '../../../src/logger'
+import { ResendPaymentRepository } from '../../../src/payments'
+import { SepaReasonCode } from '../../../src/rails/reasonCodes'
+import { parseScenario } from '../../../src/rails/sepa-sim/sepaScenario'
+import { parseStablecoinScenario } from '../../../src/rails/stablecoin-sim'
+import { createApp } from '../../../src/server/createApp'
+import { createServerWiring } from '../../../src/server/serverWiring'
+import { MockChainReader } from '../../../src/testing/mocks/mockChainReader'
+import { MockClock } from '../../../src/testing/mocks/mockClock'
+import { MockLlmCallLog } from '../../../src/testing/mocks/mockLlmCallLog'
+import { MockLlmClient } from '../../../src/testing/mocks/mockLlmClient'
+import { Currency } from '../../../src/types/money'
+import { LedgerReason } from '../../../src/types/ledgerReason'
+import { accountIdSchema } from '../../../src/types/entityIds'
+import { toMinorUnits } from '../../../src/types/money'
+import { RailName } from '../../../src/types/railName'
+import { Role } from '../../../src/types/role'
+import { TestDatabases } from '../ledger/testDatabase'
+
+import type { RequestHandler } from 'express'
+import type { LlmResponse } from '../../../src/agent/llmClient'
+import type { Database } from '../../../src/db'
+import type { ServerWiring } from '../../../src/server/serverWiring'
+import type { Session } from '../../../src/types/sessionApi'
+
+export const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
+export const databases = new TestDatabases(databaseUrl)
+
+export const SESSION_SECRET = 'wiring-test-secret-of-at-least-32-chars'
+export const CUSTOMER = 'acme_gmbh_eur'
+export const CUSTOMER_ACCOUNT_ID = accountIdSchema.parse(CUSTOMER)
+export const FUNDED = 100_000_000n
+export const CLOSED_ACCOUNT = 'DE00000000000000000004'
+export const BAD_IBAN_ACCOUNT = 'DE00000000000000000001'
+export const SANCTIONED_ACCOUNT = 'DE00000000000000000077'
+export const SANCTIONED_NAME = 'Viktor Andreyevich Morozov'
+export const CORRECTED_IBAN = 'DE89370400440532013000'
+const DEBTOR_IBAN = 'DE00000000000000000099'
+/** Moves the mock clock past every delay of the scenario. */
+const PAST_ALL_DELAYS_MS = 1_000_000
+const FUNDING_ACCOUNT = accountIdSchema.parse('cobalt_bv_eur')
+
+const sepaScenario = parseScenario({
+  name: 'wiring-test',
+  default: { type: 'settle' },
+  rules: [
+    {
+      match: { creditorAccount: CLOSED_ACCOUNT },
+      outcome: { type: 'reject', reasonCode: SepaReasonCode.ClosedAccount },
+    },
+    {
+      match: { creditorAccount: BAD_IBAN_ACCOUNT },
+      outcome: { type: 'reject', reasonCode: SepaReasonCode.IncorrectAccountNumber },
+    },
+    {
+      match: { creditorAccount: SANCTIONED_ACCOUNT },
+      outcome: { type: 'reject', reasonCode: SepaReasonCode.ClosedAccount },
+    },
+  ],
+})
+
+export const OPS_ANA: Session = { role: Role.Ops, displayName: 'Ana' }
+export const OPS_BEN: Session = { role: Role.Ops, displayName: 'Ben' }
+export const COMPLIANCE_DANA: Session = { role: Role.Compliance, displayName: 'Dana' }
+export const COMPLIANCE_EVE: Session = { role: Role.Compliance, displayName: 'Eve' }
+
+/** The system under test: the web wiring, the real case router with a scripted model, and the HTTP app. */
+export interface Harness {
+  readonly db: Database
+  readonly ledger: LedgerRepository
+  readonly clock: MockClock
+  readonly wiring: ServerWiring
+  readonly llm: MockLlmClient
+  readonly gateway: GatewayService
+  readonly api: ReturnType<typeof request>
+  /** A case processor built on the real router, as `worker`. */
+  processorFor(worker: string): CaseProcessor
+  /** The real router as `worker`, to call with a claim. */
+  routerFor(worker: string): CaseRoutingService
+  queueFor(worker: string): PostgresCaseQueue
+  stop(): Promise<void>
+}
+
+export function cookieOf(session: Session): string {
+  return `${SESSION_COOKIE_NAME}=${signSession(session, SESSION_SECRET)}`
+}
+
+export async function createHarness(modelResponses: readonly LlmResponse[] = []): Promise<Harness> {
+  const { db } = await databases.create()
+  const ledger = new LedgerRepository(db)
+  const clock = new MockClock(new Date())
+  const logger = createLogger('silent')
+  const wiring = await createServerWiring({
+    db,
+    logger,
+    clock,
+    auth: { sessionSecret: SESSION_SECRET, secureCookie: false },
+    scenarios: { sepa: sepaScenario, stablecoin: parseStablecoinScenario({}) },
+  })
+  wiring.start()
+  await fund(ledger)
+  const llm = new MockLlmClient(modelResponses)
+  const nextHandler: RequestHandler = (_req, res) => {
+    res.send('next page')
+  }
+  const gateway = new GatewayService({ db, ledger, accounts: ledger, resendPayments: new ResendPaymentRepository() })
+  const agent = new CaseAgent(new AgentLoop(llm, new MockLlmCallLog(), 'mock-model'), new MockChainReader(), logger)
+  const queueFor = (worker: string): PostgresCaseQueue =>
+    new PostgresCaseQueue(db, { workerId: worker, leaseMs: CASE_LEASE_MS })
+  const routerFor = (worker: string): CaseRoutingService =>
+    new CaseRoutingService({
+      cases: new CaseRepository(db),
+      submitter: gateway,
+      escalation: queueFor(worker),
+      logger,
+      proposer: agent,
+    })
+  return {
+    db,
+    ledger,
+    clock,
+    wiring,
+    llm,
+    gateway,
+    api: request(createApp(wiring.services, nextHandler)),
+    queueFor,
+    routerFor,
+    processorFor: (worker) => new CaseProcessor(queueFor(worker), routerFor(worker), logger),
+    stop: () => wiring.stop(),
+  }
+}
+
+async function fund(ledger: LedgerRepository): Promise<void> {
+  await ledger.post({
+    entries: [
+      { accountId: FUNDING_ACCOUNT, amount: toMinorUnits(-FUNDED), currency: Currency.Eur },
+      { accountId: CUSTOMER_ACCOUNT_ID, amount: toMinorUnits(FUNDED), currency: Currency.Eur },
+    ],
+    idempotencyKey: `fund:${CUSTOMER}`,
+    reason: LedgerReason.PaymentRelease,
+  })
+}
+
+/** Creates a SEPA payment through `POST /api/payments` and returns its id. */
+export async function createPayment(
+  harness: Harness,
+  options: { readonly creditorAccount: string; readonly amount: bigint; readonly creditorName?: string },
+): Promise<string> {
+  const res = await harness.api
+    .post('/api/payments')
+    .set('cookie', cookieOf(OPS_ANA))
+    .send({
+      idempotencyKey: randomUUID(),
+      rail: RailName.Sepa,
+      debitAccountId: CUSTOMER,
+      amount: options.amount.toString(),
+      currency: Currency.Eur,
+      debtor: { name: 'Acme GmbH', account: DEBTOR_IBAN },
+      creditor: { name: options.creditorName ?? 'Hans Becker', account: options.creditorAccount },
+      remittanceText: 'Invoice 42',
+    })
+  if (res.status !== 201) throw new Error(`Payment was not created: ${res.status} ${JSON.stringify(res.body)}`)
+  return String(res.body.id)
+}
+
+/** Lets the simulated rails deliver everything that is due and waits until the events are applied. */
+export async function deliverRailEvents(harness: Harness): Promise<void> {
+  harness.clock.advance(PAST_ALL_DELAYS_MS)
+  await harness.wiring.ticker.tick()
+  await harness.wiring.railEvents.drain()
+}
+
+/** Runs a case processor until the queue is empty. */
+export async function processAll(processor: CaseProcessor): Promise<number> {
+  let processed = 0
+  while (await processor.processNext()) processed += 1
+  return processed
+}
+
+export async function balanceOf(harness: Harness, accountName: string): Promise<bigint> {
+  return (await harness.ledger.getBalance(accountIdSchema.parse(accountName))).amount
+}
+
+/** The case of a payment, from the case table. */
+export async function caseOf(
+  harness: Harness,
+  paymentId: string,
+): Promise<{ readonly id: string; readonly status: string; readonly route: string }> {
+  return harness.db
+    .selectFrom('cases')
+    .select(['id', 'status', 'route'])
+    .where('payment_id', '=', paymentId)
+    .executeTakeFirstOrThrow()
+}
+
+export async function paymentStatusOf(harness: Harness, paymentId: string): Promise<string> {
+  const row = await harness.db
+    .selectFrom('payments')
+    .select('status')
+    .where('id', '=', paymentId)
+    .executeTakeFirstOrThrow()
+  return row.status
+}

@@ -1,0 +1,425 @@
+import { afterAll, afterEach, describe, expect, it } from 'vitest'
+
+import { createCaseRouter } from '../../../src/case-processor/caseProcessorWiring'
+import { AGENT_NOT_CONFIGURED_REASON } from '../../../src/cases/caseRoutingService'
+import { createLogger } from '../../../src/logger'
+import { mockTextResponse } from '../../../src/testing/mocks/mockLlmClient'
+import {
+  BAD_IBAN_ACCOUNT,
+  balanceOf,
+  caseOf,
+  CLOSED_ACCOUNT,
+  COMPLIANCE_DANA,
+  COMPLIANCE_EVE,
+  cookieOf,
+  CORRECTED_IBAN,
+  createHarness,
+  createPayment,
+  databases,
+  deliverRailEvents,
+  FUNDED,
+  OPS_ANA,
+  OPS_BEN,
+  paymentStatusOf,
+  processAll,
+  SANCTIONED_ACCOUNT,
+  SANCTIONED_NAME,
+} from './wiringHarness'
+
+import { caseIdSchema } from '../../../src/types/entityIds'
+
+import type { LlmResponse } from '../../../src/agent/llmClient'
+import type { Harness } from './wiringHarness'
+import type { Session } from '../../../src/types/sessionApi'
+
+const SMALL_AMOUNT = 10_000n
+/** At or above DUAL_APPROVAL_AMOUNT (10,000 EUR): two approvals. */
+const LARGE_AMOUNT = 1_200_000n
+const KEY = { idempotencyKey: 'k' }
+
+interface CaseListResponseBody {
+  readonly cases: readonly { readonly status: string; readonly route: string }[]
+  readonly hiddenComplianceCount: number
+}
+
+const harnesses: Harness[] = []
+afterEach(async () => {
+  for (const harness of harnesses.splice(0)) await harness.stop()
+})
+afterAll(() => databases.dropAll())
+
+async function start(...responses: LlmResponse[]): Promise<Harness> {
+  const harness = await createHarness(responses)
+  harnesses.push(harness)
+  return harness
+}
+
+function act(harness: Harness, session: Session, caseId: string, action: string, body: object = KEY) {
+  return harness.api.post(`/api/cases/${caseId}/${action}`).set('cookie', cookieOf(session)).send(body)
+}
+
+async function openCaseOf(harness: Harness, creditorAccount: string, amount: bigint, creditorName?: string) {
+  const paymentId = await createPayment(harness, { creditorAccount, amount, ...(creditorName ? { creditorName } : {}) })
+  await deliverRailEvents(harness)
+  return { paymentId, ...(await caseOf(harness, paymentId)) }
+}
+
+async function suspenseBalances(harness: Harness): Promise<bigint[]> {
+  return [await balanceOf(harness, 'suspense_sepa'), await balanceOf(harness, 'holds_sepa')]
+}
+
+describe('the system wired end to end', () => {
+  describe('a closed beneficiary account (AC04, a rule)', () => {
+    it('opens a case, gets a rules proposal, and an approval returns the money with suspense at zero', async () => {
+      const h = await start()
+      const { paymentId, id: caseId, route, status } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+      expect({ route, status, payment: await paymentStatusOf(h, paymentId) }).toStrictEqual({
+        route: 'rules',
+        status: 'new',
+        payment: 'failed',
+      })
+      expect(await suspenseBalances(h)).toStrictEqual([SMALL_AMOUNT, 0n])
+
+      await processAll(h.processorFor('worker-1'))
+      const proposed = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
+      const approved = await act(h, OPS_ANA, caseId, 'approve')
+
+      expect(proposed.body).toMatchObject({
+        summary: { status: 'needs_review', reasonCode: 'AC04', amount: '10000' },
+        proposal: { source: 'rules', status: 'open', approvalsRequired: 1 },
+        ledgerPreview: {
+          entries: [
+            { accountName: 'suspense_sepa', amount: '-10000', currency: 'EUR' },
+            { accountName: CUSTOMER_NAME, amount: '10000', currency: 'EUR' },
+          ],
+          policy: { type: 'policyAllowed', approvalsRequired: 1 },
+        },
+      })
+      expect(approved.body).toMatchObject({ summary: { status: 'closed' }, proposal: { status: 'approved' } })
+      expect({
+        customer: await balanceOf(h, 'acme_gmbh_eur'),
+        suspense: await suspenseBalances(h),
+        payment: await paymentStatusOf(h, paymentId),
+        llmCalls: h.llm.requests.length,
+      }).toStrictEqual({ customer: FUNDED, suspense: [0n, 0n], payment: 'resolved', llmCalls: 0 })
+    })
+
+    it('needs a second reviewer above the dual approval amount, and refuses a second approval by the same one', async () => {
+      const h = await start()
+      const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, LARGE_AMOUNT)
+      await processAll(h.processorFor('worker-1'))
+
+      const first = await act(h, OPS_ANA, caseId, 'approve')
+      const repeated = await act(h, OPS_ANA, caseId, 'approve')
+      const second = await act(h, OPS_BEN, caseId, 'approve')
+
+      expect({
+        first: [first.status, first.body.proposal.approvals.length, first.body.summary.status],
+        repeated: repeated.status,
+        second: [second.status, second.body.summary.status],
+        customer: await balanceOf(h, 'acme_gmbh_eur'),
+        suspense: await suspenseBalances(h),
+      }).toStrictEqual({
+        first: [200, 1, 'needs_review'],
+        repeated: 409,
+        second: [200, 'closed'],
+        customer: FUNDED,
+        suspense: [0n, 0n],
+      })
+    })
+
+    it('escalates on reject and lets a reviewer propose the next action', async () => {
+      const h = await start()
+      const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+      await processAll(h.processorFor('worker-1'))
+
+      const noNote = await act(h, OPS_ANA, caseId, 'reject', { ...KEY, note: ' ' })
+      const rejected = await act(h, OPS_ANA, caseId, 'reject', { ...KEY, note: 'Customer asked to wait' })
+
+      expect([
+        noNote.status,
+        rejected.status,
+        rejected.body.summary.status,
+        rejected.body.proposal.status,
+      ]).toStrictEqual([400, 200, 'escalated', 'rejected'])
+    })
+  })
+
+  describe('the case queue and overview', () => {
+    it('filters by status, rail and route, and counts every status', async () => {
+      const h = await start()
+      await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+      await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
+      await processAll(h.processorFor('worker-1'))
+      const get = async (query: string, session: Session): Promise<CaseListResponseBody> => {
+        const res = await h.api.get(`/api/cases${query}`).set('cookie', cookieOf(session))
+        return res.body as CaseListResponseBody
+      }
+
+      const review = await get('?status=needs_review&rail=sepa', COMPLIANCE_DANA)
+      const stablecoin = await get('?rail=stablecoin', COMPLIANCE_DANA)
+      const compliance = await get('?route=compliance', COMPLIANCE_DANA)
+      const complianceAsOps = await get('?route=compliance', OPS_ANA)
+      const overview = await h.api.get('/api/overview').set('cookie', cookieOf(COMPLIANCE_DANA))
+
+      expect({
+        review: review.cases.map((row) => row.status),
+        stablecoin: stablecoin.cases.length,
+        compliance: compliance.cases.map((row) => row.route),
+        complianceAsOps,
+        counts: overview.body.caseCounts,
+        suspense: overview.body.suspense,
+      }).toStrictEqual({
+        review: ['needs_review'],
+        stablecoin: 0,
+        compliance: ['compliance'],
+        complianceAsOps: { cases: [], hiddenComplianceCount: 1 },
+        counts: { new: 0, processing: 0, needs_review: 1, awaiting_info: 0, escalated: 1, closed: 0 },
+        suspense: [
+          { rail: 'sepa', currency: 'EUR', balance: String(SMALL_AMOUNT * 2n) },
+          { rail: 'stablecoin', currency: 'USDC', balance: '0' },
+        ],
+      })
+    })
+  })
+
+  describe('a wrong IBAN with the corrected one in a customer message (AC01, the agent)', () => {
+    it('asks the customer, runs again with the reply, and funds the resent payment from suspense', async () => {
+      const h = await start(
+        mockTextResponse(
+          JSON.stringify({
+            action: 'request_info',
+            params: { message: 'Please send the correct IBAN' },
+            confidence: 'medium',
+            reasoning: 'The IBAN was rejected as incorrect and no corrected one is known',
+            evidenceRefs: [],
+          }),
+        ),
+        mockTextResponse(
+          JSON.stringify({
+            action: 'resend_corrected',
+            params: { creditorAccount: '[IBAN:message#1]' },
+            confidence: 'high',
+            reasoning: 'The customer sent a corrected IBAN',
+            evidenceRefs: [],
+          }),
+        ),
+      )
+      const { paymentId, id: caseId } = await openCaseOf(h, BAD_IBAN_ACCOUNT, SMALL_AMOUNT)
+      const processor = h.processorFor('worker-1')
+
+      await processAll(processor)
+      const asked = await act(h, OPS_ANA, caseId, 'approve')
+      const early = await act(h, OPS_ANA, caseId, 'reply', { ...KEY, text: ' ' })
+      const replied = await act(h, OPS_ANA, caseId, 'reply', { ...KEY, text: `Please use ${CORRECTED_IBAN}` })
+      const duplicate = await act(h, OPS_ANA, caseId, 'reply', { ...KEY, text: 'again' })
+      await processAll(processor)
+      const proposed = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
+      const first = await act(h, OPS_ANA, caseId, 'approve')
+      const second = await act(h, OPS_BEN, caseId, 'approve')
+      await deliverRailEvents(h)
+
+      expect([asked.body.summary.status, early.status, replied.body.summary.status, duplicate.status]).toStrictEqual([
+        'awaiting_info',
+        400,
+        'new',
+        409,
+      ])
+      expect(proposed.body.proposal).toMatchObject({
+        source: 'agent',
+        model: 'mock-model',
+        proposal: { action: 'resend_corrected', params: { creditorAccount: CORRECTED_IBAN } },
+        approvalsRequired: 2,
+      })
+      expect([first.body.summary.status, second.body.summary.status]).toStrictEqual(['needs_review', 'closed'])
+      const resent = await h.db
+        .selectFrom('payments')
+        .select(['id', 'status', 'creditor', 'resends_payment_id'])
+        .where('resends_payment_id', '=', paymentId)
+        .executeTakeFirstOrThrow()
+      expect({
+        original: await paymentStatusOf(h, paymentId),
+        resent: [resent.status, resent.creditor],
+        suspense: await suspenseBalances(h),
+        railSettlement: await balanceOf(h, 'rail_settlement_sepa'),
+        customer: await balanceOf(h, 'acme_gmbh_eur'),
+      }).toStrictEqual({
+        original: 'resolved',
+        resent: ['settled', { name: 'Hans Becker', account: CORRECTED_IBAN }],
+        suspense: [0n, 0n],
+        railSettlement: SMALL_AMOUNT,
+        customer: FUNDED - SMALL_AMOUNT,
+      })
+      const transactions = await h.api.get(`/api/ledger/transactions?caseId=${caseId}`).set('cookie', cookieOf(OPS_ANA))
+      expect(transactions.body.transactions.map((tx: { reason: string }) => tx.reason)).toStrictEqual([
+        'fix_resend_corrected',
+      ])
+    })
+
+    it('blocks an agent resend on a network the rail does not know, and escalates the case', async () => {
+      const h = await start()
+      const { id: caseId } = await openCaseOf(h, BAD_IBAN_ACCOUNT, SMALL_AMOUNT)
+      const claimed = await h.queueFor('worker-1').claimNext()
+
+      const submitted = await h.gateway.submit({
+        caseId: caseIdSchema.parse(caseId),
+        proposal: {
+          action: 'resend_corrected',
+          params: { network: 'solana' },
+          confidence: 'high',
+          reasoning: 'Wrong network',
+          evidenceRefs: [],
+        },
+        author: { type: 'agentAuthor', model: 'mock-model', promptVersion: 'v1' },
+        lockedBy: claimed?.lockedBy ?? '',
+      })
+
+      const audit = await h.api.get('/api/audit?decision=blocked').set('cookie', cookieOf(OPS_ANA))
+      expect(submitted).toStrictEqual({
+        type: 'proposalBlocked',
+        reason: 'Agent parameter network is not a known network',
+      })
+      expect(audit.body.rows).toMatchObject([{ caseId, decision: 'blocked', action: 'resend_corrected' }])
+      expect((await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))).body.summary.status).toBe(
+        'escalated',
+      )
+    })
+
+    it('escalates with "agent not configured" when no model is configured', async () => {
+      const h = await start()
+      const { id: caseId } = await openCaseOf(h, BAD_IBAN_ACCOUNT, SMALL_AMOUNT)
+      const queue = h.queueFor('worker-1')
+      const router = createCaseRouter({
+        db: h.db,
+        escalator: queue,
+        logger: createLogger('silent'),
+        llm: { ANTHROPIC_API_KEY: undefined, LLM_AGENT_MODEL: 'model' },
+      })
+      const claimed = await queue.claimNext()
+
+      const outcome = claimed === undefined ? undefined : await router.routeCase(claimed)
+
+      const detail = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
+      expect({ outcome, status: detail.body.summary.status, llmCalls: h.llm.requests.length }).toStrictEqual({
+        outcome: { type: 'caseEscalated', reason: AGENT_NOT_CONFIGURED_REASON },
+        status: 'escalated',
+        llmCalls: 0,
+      })
+    })
+  })
+
+  describe('a sanctions near-match', () => {
+    it('goes to compliance: no rules or agent proposal, hidden from ops, handled by compliance reviewers', async () => {
+      const h = await start()
+      const { id: caseId, route, status } = await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
+
+      const processed = await processAll(h.processorFor('worker-1'))
+      const asOps = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
+      const approveAsOps = await act(h, OPS_ANA, caseId, 'approve')
+      const queueAsOps = await h.api.get('/api/cases').set('cookie', cookieOf(OPS_ANA))
+      const overviewAsOps = await h.api.get('/api/overview').set('cookie', cookieOf(OPS_ANA))
+      const auditAsOps = await h.api.get('/api/audit').set('cookie', cookieOf(OPS_ANA))
+      const auditAsCompliance = await h.api.get('/api/audit').set('cookie', cookieOf(COMPLIANCE_DANA))
+
+      expect({
+        route,
+        status,
+        processed,
+        proposals: await countProposals(h),
+        llmCalls: h.llm.requests.length,
+      }).toStrictEqual({
+        route: 'compliance',
+        status: 'escalated',
+        processed: 0,
+        proposals: 0,
+        llmCalls: 0,
+      })
+      expect([asOps.status, approveAsOps.status]).toStrictEqual([404, 404])
+      expect(queueAsOps.body).toStrictEqual({ cases: [], hiddenComplianceCount: 1 })
+      expect(overviewAsOps.body.caseCounts.escalated).toBe(0)
+      expect(overviewAsOps.body.complianceCaseCount).toBe(1)
+      expect([auditAsOps.body.rows.length, auditAsCompliance.body.rows.length > 0]).toStrictEqual([0, true])
+    })
+
+    it('is returned to the sender by a compliance reviewer proposal and a second compliance approval', async () => {
+      const h = await start()
+      const { id: caseId, paymentId } = await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
+      const proposal = {
+        action: 'return_to_sender',
+        params: {},
+        confidence: 'high',
+        reasoning: 'Compliance decided to return the funds',
+        evidenceRefs: [],
+      }
+
+      const asOps = await act(h, OPS_ANA, caseId, 'proposals', { ...KEY, proposal })
+      const proposed = await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal })
+      const byAuthor = await act(h, COMPLIANCE_DANA, caseId, 'approve')
+      const byOps = await act(h, OPS_BEN, caseId, 'approve')
+      const approved = await act(h, COMPLIANCE_EVE, caseId, 'approve')
+
+      expect([
+        asOps.status,
+        proposed.body.summary.status,
+        byAuthor.status,
+        byOps.status,
+        approved.body.summary.status,
+      ]).toStrictEqual([404, 'needs_review', 403, 404, 'closed'])
+      expect({
+        customer: await balanceOf(h, 'acme_gmbh_eur'),
+        suspense: await suspenseBalances(h),
+        payment: await paymentStatusOf(h, paymentId),
+      }).toStrictEqual({ customer: FUNDED, suspense: [0n, 0n], payment: 'resolved' })
+    })
+  })
+
+  describe('a case processor that lost its lease', () => {
+    it('is refused: nothing is written, and the current holder routes the case', async () => {
+      const h = await start()
+      const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+      const stale = await h.queueFor('worker-a').claimNext()
+      await h.db
+        .updateTable('cases')
+        .set({ lock_expires_at: new Date(0) })
+        .where('id', '=', caseId)
+        .execute()
+      const current = await h.queueFor('worker-b').claimNext()
+      if (stale === undefined || current === undefined) throw new Error('the case was not claimed')
+
+      const refused = await h.routerFor('worker-a').routeCase(stale)
+      const proposalsAfterRefusal = await countProposals(h)
+      const routed = await h.routerFor('worker-b').routeCase(current)
+
+      expect({
+        refused,
+        proposalsAfterRefusal,
+        routed: routed.type,
+        status: (await caseOf(h, await paymentOf(h, caseId))).status,
+      }).toStrictEqual({
+        refused: { type: 'caseLeaseLost' },
+        proposalsAfterRefusal: 0,
+        routed: 'caseProposed',
+        status: 'needs_review',
+      })
+    })
+  })
+})
+
+const CUSTOMER_NAME = 'acme_gmbh_eur'
+
+async function countProposals(harness: Harness): Promise<number> {
+  const row = await harness.db
+    .selectFrom('proposals')
+    .select((eb) => eb.fn.countAll<string>().as('total'))
+    .executeTakeFirstOrThrow()
+  return Number(row.total)
+}
+
+async function paymentOf(harness: Harness, caseId: string): Promise<string> {
+  const row = await harness.db
+    .selectFrom('cases')
+    .select('payment_id')
+    .where('id', '=', caseId)
+    .executeTakeFirstOrThrow()
+  return row.payment_id
+}

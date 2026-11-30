@@ -12,6 +12,7 @@ import { CaseRepository } from '../../../src/cases/caseRepository'
 import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
 import { runCaseProcessorLoop } from '../../../src/case-processor/caseProcessorLoop'
 import { installShutdown } from '../../../src/case-processor/caseProcessorShutdown'
+import { GatewayEvent } from '../../../src/gateway/gatewayAuditEvents'
 import { EscalatingCaseRouter, NO_ROUTER_REASON } from '../../../src/case-processor/escalatingCaseRouter'
 import { PostgresCaseQueue } from '../../../src/case-processor/caseQueue'
 import { createDatabase, createPool } from '../../../src/db'
@@ -330,7 +331,7 @@ describe('case processor against Postgres', () => {
   })
 
   describe('the real process', () => {
-    it('escalates a case with the placeholder router, then exits 0 on SIGTERM after closing its pool', async () => {
+    it('routes a case with the real router (a rule proposal), then exits 0 on SIGTERM after closing its pool', async () => {
       const { url, db, openCase } = await setup()
       const caseId = await openCase()
       const child = spawn(
@@ -359,7 +360,7 @@ describe('case processor against Postgres', () => {
               .select(['status', 'locked_by'])
               .where('id', '=', caseId)
               .executeTakeFirst()
-            expect(row?.status).toBe(CaseStatus.Escalated)
+            expect(row?.status).toBe(CaseStatus.NeedsReview)
           },
           { timeout: SHUTDOWN_WAIT_MS, interval: 200 },
         )
@@ -367,8 +368,7 @@ describe('case processor against Postgres', () => {
 
         expect(await exit).toBe(0)
         const audit = await new AuditLogRepository(db).listForCase(caseId)
-        expect(audit.at(-1)).toMatchObject({ event: 'case_escalated', reason: NO_ROUTER_REASON })
-        expect(audit.at(-1)?.actor).toMatch(/^case-processor-/)
+        expect(audit.at(-1)).toMatchObject({ event: GatewayEvent.ProposalSubmitted, actor: 'rules' })
       } finally {
         child.kill('SIGKILL')
       }
