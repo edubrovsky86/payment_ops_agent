@@ -24,6 +24,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env db/seed/seedDatabase.ts",
     "css:types": "tcm app --silent",
+    "load": "k6 run tests/load/readOnlyJourney.js",
     "prepare": "husky"
   },
   "dependencies": {

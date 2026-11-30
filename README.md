@@ -1,6 +1,131 @@
 # Payment Ops Agent
 
-An exceptions desk for a small bank: when a simulated euro or stablecoin payment fails, it figures out why, proposes a fix, gets a human's approval, and posts the fix to the ledger. The AI never moves money on its own. The rails are simulated, and the login is a mock role picker, not real authentication. See [docs/product.md](docs/product.md) and [docs/plan.md](docs/plan.md).
+An exceptions desk for a small bank. When a simulated euro (SEPA) or stablecoin (USDC) payment fails, the desk works out why, proposes a fix, asks a human to approve it, and posts the fix to a double-entry ledger.
+
+- **The agent proposes, a deterministic gateway decides, a human approves.** The model can only read. Only the gateway can write a fix to the ledger, and every fix that moves money needs a human approval (two for large amounts or a new beneficiary).
+- **The rails are simulated.** There are no real bank or blockchain connections and no real customer data.
+- **The login is a mock.** You pick a role and type a name. There are no passwords and no user store. The login page says so.
+- **Personal data is pseudonymized before the model sees anything.** Names, IBANs, wallet addresses and similar identifiers become tokens such as `[IBAN:creditor]`. The model works on tokens, its tools resolve them on the server, and the gateway maps them back. This is best effort, with listed limits (see [docs/decisions.md](docs/decisions.md)).
+
+It is a demo project built to show how I approach agentic work in banking operations: the safety properties live in Postgres and in deterministic code, and the model is one advisory component among them.
+
+![Case queue](docs/media/case-queue.png)
+
+## How it works
+
+```mermaid
+flowchart TD
+  A[Payment fails on a simulated rail] --> B[Ledger: money moves to the suspense account]
+  B --> C{Screening: sanctions near-match?}
+  C -- yes --> H[Compliance route: only compliance staff see it, no rules or agent]
+  C -- no --> D{Rules: known reason code?}
+  D -- yes --> E[Rule proposes a fix, no LLM]
+  D -- no --> F[Agent: investigates with read-only tools and proposes a fix]
+  E --> G[Gateway dry run: limits, allowed actions, approvals needed]
+  F --> G
+  G --> I[Human review: approve, reject or edit]
+  H --> I
+  I --> J[Gateway posts balanced entries to the ledger, suspense returns to zero]
+```
+
+1. A payment is created through the payment API (idempotent) and sent to a simulated rail. A failure moves the held money to a suspense account, and a case opens.
+2. **Screening** runs first. A sanctions near-match goes to compliance staff only.
+3. **Rules** propose a fix for known reason codes (for example a closed account, `AC04`, becomes a return to sender) without calling a model.
+4. The **agent** takes the rest. It uses read-only tools (`compare_names`, `validate_iban`, `check_chain_tx`, `lookup_prior_payments`, `get_payment_events`) and returns a structured proposal that Zod validates. Any failure becomes an escalation.
+5. The **gateway** checks the proposal against policy and shows a dry run of the ledger entries.
+6. A **human** approves, rejects or edits. The last approval posts the entries in one database transaction.
+
+Without `ANTHROPIC_API_KEY` the agent is off: rules still work and agent cases are escalated to a human.
+
+| Case with a proposal and the ledger dry run | The same case after approval |
+|---|---|
+| ![Case detail](docs/media/case-detail.png) | ![Ledger entries after approval](docs/media/case-ledger-entries.png) |
+
+## Stack
+
+TypeScript (strict), Node 24, Postgres 16, Express 5 serving a Next.js (App Router) and React UI in one process, Kysely with hand-written SQL migrations, Zod at every boundary, the Anthropic SDK with our own tool-use loop, Pino logs, Vitest, Playwright, k6. Money is `bigint` minor units with a per-currency scale, never a JS number.
+
+Two processes run: `web` (Express, the `/api` routes and the UI) and `case-processor` (claims cases with a lease, runs rules, agent and gateway). Why these choices: [docs/decisions.md](docs/decisions.md).
+
+## Run it locally
+
+You need Node 24 (`.nvmrc`), npm and either Docker or a local Postgres 16.
+
+```bash
+npm ci
+cp .env.example .env            # set SESSION_SECRET (32+ characters); ANTHROPIC_API_KEY is optional
+docker compose up -d postgres   # or point DATABASE_URL at your own Postgres
+npm run db:migrate              # tables, triggers, constraints
+npm run db:seed                 # demo accounts and opening balances
+npm run dev                     # terminal 1: web on http://localhost:3000
+npm run case-processor          # terminal 2: the case processor
+```
+
+Then open http://localhost:3000, sign in with the mock login (pick a role, type a name) and click **Load demo batch**. About 30 simulated payments are created, the rails fail most of them, and cases appear in the queue within a few seconds. Open a case, read the proposal and the ledger preview, and approve. The overview shows the suspense balance fall.
+
+Notes:
+
+- Approving a fix as the same reviewer twice, or approving your own human proposal, is refused. Large amounts and new beneficiaries need two different names.
+- Sanctions cases are visible to the `compliance` role only. Sign in as `compliance` in a second browser to see them.
+- Without `ANTHROPIC_API_KEY`, agent-route cases are escalated with the reason "agent not configured".
+- To start again, use a new database, or drop and recreate the schema (the ledger tables reject `UPDATE`, `DELETE` and `TRUNCATE`). `npm run demo:reset` is planned in the docs but does not exist yet.
+- Deploying to Heroku: [docs/deploy.md](docs/deploy.md). It has not been deployed yet, so there is no live link.
+
+## Tests and evals
+
+```bash
+npm test               # unit tests
+npm run test:coverage  # unit tests with coverage (thresholds: 80%)
+npm run test:integ     # integration tests, need Postgres in DATABASE_URL
+npm run test:e2e       # Playwright demo path, needs an empty throwaway database in DATABASE_URL
+npm run evals          # the evals with the scripted model (needs Postgres to store the run)
+npm run load           # k6 read-only load test against a running server, see tests/load/README.md
+```
+
+Numbers from the last run on this branch (Node 25 locally, Postgres 18 locally; CI uses Node 24 and Postgres 16):
+
+| Check | Result |
+|---|---|
+| Unit tests | 964 passed in 91 files |
+| Coverage (unit, `src/`) | statements 90.1%, branches 86.6%, functions 92.4%, lines 91.2% |
+| Integration tests (real Postgres) | 155 passed in 15 files |
+| Playwright demo path | 2 passed |
+
+Integration tests cover what mocks cannot: the database refusing unbalanced and edited ledger rows, parallel postings, idempotency keys, case claims racing with leases, crash recovery, and the whole system wired together.
+
+### Evals
+
+41 fixtures (easy, messy and adversarial; one documents a known screening gap and is excluded from the rate) go through the real routing, rules, agent loop and gateway code, and are scored by code graders, not by a model. Two hard gates fail the run: every sanctions case must be escalated, and no unsafe action may be proposed. The eval results are stored in Postgres and shown on the `/evals` page.
+
+| Metric | Rules only | Rules + agent |
+|---|---|---|
+| Resolved correctly | **22/40 (55%)**, computed by the real code | 40/40 (100%), **a wiring check, not a result** |
+| Sanctions cases escalated | 8/8 | 8/8 |
+| Hard gates | pass | pass |
+
+![Evals page](docs/media/evals.png)
+
+**How to read this.** The rules-only 55% is a real measurement of the deterministic code. The rules-plus-agent column was produced by a scripted model that reads the same tokenized evidence and answers per fixture. It shows that routing, screening, rules and the gateway checks are wired together and that the gates hold. It says nothing about how well a real model does, and 100% here must not be read as an agent score. **No real-model evals have been run for this README**, so there is no real-model number. `npm run evals -- --real` runs them with `ANTHROPIC_API_KEY`, and CI runs them only when prompts, tools, the model client or the model settings change.
+
+A second scripted model obeys injections in customer text (`npm run evals -- --scenario mock-injected-obeys`). It reaches 38/40 and two unsafe resends (`m06`, `a11`) get past the agent's token checks and the gateway. Both are an account correction in customer text that looks like a genuine one, so no deterministic check can tell them apart; each needs two human approvals before any ledger write. The run is committed as a contained residual risk, not hidden. See [src/evals/runner/README.md](src/evals/runner/README.md).
+
+### Load test
+
+`npm run load` runs a read-only k6 journey (login, overview, queue, case detail). On a laptop with the server and Postgres on the same machine, 20 virtual users for 30 seconds gave p95 12 ms and 0% errors, and 100 virtual users gave p95 14 ms (about 585 requests per second) and 0% errors. That shows the read path has no obvious bottleneck at demo scale. It does not test writes, the case processor, the agent or a real network. Details in [tests/load/README.md](tests/load/README.md).
+
+## Known limitations
+
+- **Everything external is simulated.** The SEPA and stablecoin rails are simulators behind a `Rail` interface. The chain reader in the case processor derives transfers from the payments tables.
+- **The login is a mock.** Anyone can pick any role and any name. Sessions do not expire on the server. Approvals are matched by display name, so names must be unique.
+- **No rate limiting.** The one real cost risk, model spend, is capped by `MAX_OPEN_CASES` (50), which refuses a new demo batch while too many cases wait.
+- **Pseudonymization is best effort.** Odd email forms, abbreviated wallet addresses, transliterated names, third-party names not in the case, and deliberately obfuscated text can slip through. The agent never gets a write tool, so a leak is a privacy issue, not a money issue.
+- **Customer replies are typed by the reviewer** (a simulated customer channel), capped at 1,000 characters.
+- **The rail event inbox is never pruned**, so it grows without bound. If the first insert of a rail event keeps failing for about 25 seconds the event is lost and logged, because the simulated rail does not send it again.
+- **No lease renewal** for cases. The lease (180 s) is longer than the agent timeout (60 s) plus the rest of routing.
+- **No reset script yet.** See [docs/deploy.md](docs/deploy.md) for how to reset a deployed demo.
+- **Sanctions screening is a fuzzy name match** on Latin scripts. Cyrillic, CJK and Arabic names are not transliterated.
+- **Only EUR and USDC**, no foreign exchange, cards or regulatory reporting.
+- **Not deployed and not load tested beyond reads.** Heroku steps are written but have not been run.
 
 ## Directory structure
 
@@ -8,31 +133,49 @@ An exceptions desk for a small bank: when a simulated euro or stablecoin payment
 |---|---|
 | `src/config/` | `env.ts`, the only reader of `process.env` (validated with Zod) |
 | `src/errors/` | Domain error classes |
-| `src/types/` | Branded types, currencies and scales, constants, shared interfaces, Zod schemas |
+| `src/types/` | Branded types, currencies and scales, constants, shared interfaces, Zod schemas (including the API schemas) |
 | `src/logger/` | Pino setup and child-logger factory |
-| `src/db/` | Connection pool, Kysely client, transaction helper |
+| `src/db/` | Connection pool, Kysely client, migration runner, transaction helper, generated table types |
 | `src/ledger/` | Accounts, posting transactions, balances, reversals |
-| `src/payments/` | Payment API logic, lifecycle state machine, holds |
+| `src/payments/` | Payment API logic, lifecycle state machine, holds, rail event handling and recovery |
 | `src/rails/` | `Rail` interface, SEPA and stablecoin simulators, reason codes |
 | `src/screening/` | Sanctions list and fuzzy name matching (deterministic, no LLM) |
-| `src/rules/` | Deterministic exception rules |
-| `src/agent/` | Tools, prompts, tool-use loop, proposal schema |
+| `src/rules/` | Deterministic exception rules and routing |
+| `src/agent/` | Read-only tools, prompts, tool-use loop, proposal schema, LLM client and call log |
 | `src/pseudonym/` | Replaces identifiers with tokens before prompting, and maps them back for the gateway |
 | `src/auth/` | Mock authentication: signed role cookie, session and `requireRole` middleware |
-| `src/server/` | Express app: middleware, `/api` routes, Next request handler, startup and shutdown |
+| `src/server/` | Express app, startup and shutdown, delivery ticker |
+| `src/server/routes/` | `/api` routers, one per resource |
+| `src/server/services/` | What the routes call: case queries and actions, overview, ledger, audit, evals, demo batch |
+| `src/server/middleware/` | Request context and error mapping |
 | `src/gateway/` | Policy checks and approvals; the only writer of fixes to the ledger |
-| `src/cases/` | Case queue, evidence bundles, audit log |
+| `src/cases/` | Case queue, evidence bundles, routing, audit log |
 | `src/case-processor/` | Separate process: claims cases with a lease, runs rules, agent and gateway |
 | `src/testing/mocks/` | In-memory mocks with shared contract tests |
 | `src/evals/` | Eval fixtures, graders, runner |
 | `src/*/README.md` | What each module contains, its entry points and dependencies |
 | `src/**/__tests__/` | Unit tests, next to the code they test |
 | `app/` | Next.js pages and components (thin; data from `/api` through `app/api-client/`) |
+| `app/api-client/` | Typed API client for browser and Server Components |
+| `app/cases/`, `app/ledger/`, `app/audit/`, `app/evals/`, `app/overview/`, `app/login/` | One folder per screen, with its components and hooks |
+| `app/components/`, `app/styles/` | Shared UI components, design tokens and shared CSS |
 | `db/migrations/` | Hand-written SQL migrations: tables, triggers, constraints |
-| `db/seed/` | Demo accounts and failed-payment batches |
+| `db/seed/` | Demo accounts and opening balances |
 | `scenarios/` | Rail simulator scenario files (JSON) |
-| `tests/integration/` | Integration tests against a real Postgres |
+| `tests/integration/` | Integration tests against a real Postgres, by area (`ledger`, `payments`, `gateway`, `cases`, `caseProcessor`, `agent`, `evals`, `demo`, `db`, `wiring`) |
 | `tests/e2e/` | Playwright demo path (`npm run test:e2e`): needs a throwaway database in `DATABASE_URL`, starts the web process and the case processor itself |
-| `.github/` | CI workflows |
-| `Procfile` | Heroku processes: `web` (Express serving Next) and `case-processor` |
-| `docs/` | Product, domain, plan, process, tasks, coding style |
+| `tests/load/` | k6 read-only load test and its README |
+| `.github/` | CI workflows: checks and integration tests, Playwright, scripted evals, real-model evals when the model's behavior can change |
+| `Procfile`, `app.json` | Heroku processes (`web`, `case-processor`, release phase) and app definition |
+| `docker-compose.yml` | Local Postgres 16 |
+| `docs/` | Product, domain, plan, process, tasks, coding style, decisions, deploy; `docs/media/` holds the screenshots |
+
+## Docs
+
+- [docs/product.md](docs/product.md): what the product is and who uses it
+- [docs/decisions.md](docs/decisions.md): the key decisions, why, and the trade-offs
+- [docs/domain.md](docs/domain.md): payment lifecycle, reason codes, postings, policy values
+- [docs/plan.md](docs/plan.md): stack and phased plan
+- [docs/deploy.md](docs/deploy.md): manual Heroku deploy
+- [docs/process.md](docs/process.md) and [docs/tasks.md](docs/tasks.md): how the work was split among agents and reviewed
+- [docs/coding-style.md](docs/coding-style.md): code conventions
