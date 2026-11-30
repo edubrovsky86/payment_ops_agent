@@ -138,5 +138,5 @@ The key decisions behind the project, each with why it was made and what it cost
 - Real authentication and rate limiting. Model spend is capped by `MAX_OPEN_CASES` on every way of creating a payment (`POST /api/payments` and the demo batch) instead, and `POST /api/evals/run` (scripted model only) allows one run a minute per process.
 - Foreign exchange, cards, regulatory reporting, actual sanctions handling (freezing, reporting).
 - Redux or any global store, Server Actions, Next route handlers.
-- A reset button. Reset is an operator action (and the script is still to be written, see [deploy.md](deploy.md)).
+- A reset button. Reset is an operator script (`npm run demo:reset`, needs `DEMO_RESET_ALLOWED=true`, see [deploy.md](deploy.md)).
 - Automatic approval of rule fixes, lease renewal, inbox pruning, and a real-model result in the README.

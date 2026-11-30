@@ -35,7 +35,7 @@ Payment fails on the rail (simulated SEPA or stablecoin)
 | Payment API | Creates payments. Sending the same request twice moves money once |
 | Rail simulator | Pretends to be SEPA and a stablecoin network. Settles or fails payments with real reason codes (AC01, AC04, AM04…) according to scenarios you define |
 | Rules engine | Proposes fixes for the easy, known cases with no LLM. A human still approves them |
-| Agent | Handles the messy cases with tools such as `get_payment`, `lookup_account`, `screen_name`, `check_chain_tx` and `read_customer_message`, then proposes an action and writes its reasoning |
+| Agent | Handles the messy cases with tools such as `compare_names`, `validate_iban`, `check_chain_tx`, `lookup_prior_payments` and `get_payment_events`, then proposes an action and writes its reasoning |
 | Policy gateway | The only path to the ledger. Enforces limits, required approvals and allowed actions, and logs every attempt |
 | Review UI | A queue of cases: the evidence, the proposed fix, and approve/reject buttons |
 | Evals | About 30 realistic cases, scored for rules alone versus rules plus agent, with sanctions cases required to pass every time |

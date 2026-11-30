@@ -30,7 +30,7 @@ export default defineConfig([
     extends: [tseslint.configs.disableTypeChecked],
   },
 
-  // Project rules. Each one backs a rule in AGENTS.md.
+  // Project rules. Each one backs one of the project coding rules.
   {
     files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}', 'db/**/*.ts'],
     plugins: { tsdoc },

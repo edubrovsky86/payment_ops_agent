@@ -65,6 +65,7 @@ Then open http://localhost:3000, sign in with the mock login (pick a role, type 
 
 Notes:
 
+- `.env.example` points `DATABASE_URL` at `localhost:5432` (the Docker Compose database). If you already run your own Postgres on that port, change `DATABASE_URL` first: `npm run demo:reset` drops the whole schema and the integration and e2e tests create and drop databases there.
 - Approving a fix as the same reviewer twice, or approving your own human proposal, is refused. Large amounts and new beneficiaries need two different names.
 - Sanctions cases are visible to the `compliance` role only. Sign in as `compliance` in a second browser to see them.
 - Without `ANTHROPIC_API_KEY`, agent-route cases are escalated with the reason "agent not configured".
@@ -122,7 +123,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 - **Customer replies are typed by the reviewer** (a simulated customer channel), capped at 1,000 characters.
 - **The rail event inbox is never pruned**, so it grows without bound. If the first insert of a rail event keeps failing for about 25 seconds the event is lost and logged, because the simulated rail does not send it again.
 - **No lease renewal** for cases. The lease (180 s) is longer than the agent timeout (60 s) plus the rest of routing.
-- **No reset script yet.** See [docs/deploy.md](docs/deploy.md) for how to reset a deployed demo.
+- **Reset is an operator script, not a button.** `DEMO_RESET_ALLOWED=true npm run demo:reset` drops the schema and seeds again (see [docs/deploy.md](docs/deploy.md)).
 - **Sanctions screening is a fuzzy name match** on Latin scripts. Cyrillic, CJK and Arabic names are not transliterated.
 - **Only EUR and USDC**, no foreign exchange, cards or regulatory reporting.
 - **Not deployed and not load tested beyond reads.** Heroku steps are written but have not been run.
@@ -151,7 +152,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 | `src/gateway/` | Policy checks and approvals; the only writer of fixes to the ledger |
 | `src/cases/` | Case queue, evidence bundles, routing, audit log |
 | `src/case-processor/` | Separate process: claims cases with a lease, runs rules, agent and gateway |
-| `src/testing/mocks/` | In-memory mocks with shared contract tests |
+| `src/testing/` | Test support: in-memory mocks (`mocks/`) with shared contract tests (`mocks/contracts/`) |
 | `src/evals/` | Eval fixtures, graders, runner |
 | `src/*/README.md` | What each module contains, its entry points and dependencies |
 | `src/**/__tests__/` | Unit tests, next to the code they test |

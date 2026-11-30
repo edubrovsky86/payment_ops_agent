@@ -151,7 +151,7 @@ Both rails therefore differ in where risk sits. For SEPA, the risk is in the min
 
 ## Policy values
 
-Business thresholds are constants with a comment saying why (AGENTS.md section 7). Amounts are in major units of the payment's currency (EUR or USDC).
+Business thresholds are constants with a comment saying why (project coding rules). Amounts are in major units of the payment's currency (EUR or USDC).
 
 | Constant | Value | Why |
 |---|---|---|

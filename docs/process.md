@@ -18,7 +18,7 @@ The eval agent and the reviewer must not be the agent that wrote the code under 
 
 1. **Task definition.** Each task in `tasks.md` names its owner paths, the contracts it builds against, what it depends on, and its done criteria.
 2. **Isolated workspace.** One git worktree and one branch per task (`task/<id>-<name>`). Agents never share a working directory.
-3. **Build with tests.** The implementer writes unit tests next to the code (`__tests__/`) and integration tests in `tests/integration/` where [TESTING.md](../TESTING.md) requires them. It follows [AGENTS.md](../AGENTS.md).
+3. **Build with tests.** The implementer writes unit tests next to the code (`__tests__/`) and integration tests in `tests/integration/` where the project testing guidelines require them. It follows the project coding rules.
 4. **Self-check.** `npm run build && npm run type-check && npm run lint && npm run format:check && npm run test:coverage` pass. Integration tests pass if the task has any.
 5. **Handoff.** The implementer reports: what was built, what contract it relies on or changed, anything left open. It does not edit `tasks.md`.
 6. **Review.** The reviewer reads the diff against the checklist below. Findings go back to the implementer. A task is mergeable when the reviewer has no open findings.
@@ -42,9 +42,9 @@ It checks:
 - **Task scope:** the diff matches the task and touches only the owned paths.
 - **Money and ledger:** no JS floats for money, balanced entries, append-only, idempotency keys, atomic transactions.
 - **LLM rules:** Zod-validated output, scrubbed input, advisory only, timeouts and fallbacks, prompts and tokens logged.
-- **Code rules in AGENTS.md:** injected dependencies, no module-level singletons, no magic strings, explicit return types, custom errors, no `console.log`, parameterized SQL.
-- **Tests:** they exist, follow TESTING.md, assert on behavior, and cover the failure paths, not only the happy path.
-- **Security:** authentication and rate limiting on routes, no secrets in the repo, no sensitive data in logs.
+- **Project coding rules:** injected dependencies, no module-level singletons, no magic strings, explicit return types, custom errors, no `console.log`, parameterized SQL.
+- **Tests:** they exist, follow the project testing guidelines, assert on behavior, and cover the failure paths, not only the happy path.
+- **Security:** authentication on routes, no secrets in the repo, no sensitive data in logs.
 
 The reviewer writes findings with file and line, ranked by severity. It does not fix them.
 

@@ -39,10 +39,11 @@ heroku config:set ANTHROPIC_API_KEY=<your key>
 Notes:
 
 - `SESSION_SECRET` must be at least 32 characters. `openssl rand -hex 32` gives 64. It signs the mock-login cookie. Changing it signs everyone out.
+- The `essential-0` Postgres plan allows 20 connections. Each process (web and case processor) opens a pool of up to 10 (`POOL_MAX` in `src/db/createPool.ts`, not configurable), and a release or reset command opens another, so the limit is tight while a release runs next to the two dynos. Run `demo:reset` while traffic is idle, and do not scale the dynos beyond one each on this plan.
 - `PGSSLMODE=no-verify` is needed because Heroku Postgres requires TLS with a certificate that Node does not verify by default, and `createPool` sets no `ssl` option. The `pg` driver reads `PGSSLMODE` (checked in `node_modules/pg/lib/connection-parameters.js`). `app.json` lists it too.
 - `PORT` is set by Heroku. The server reads it from `src/config/env.ts`.
 - Without `ANTHROPIC_API_KEY` the agent is off. Rules still work, and agent-route cases are escalated with the reason "agent not configured". With a key, every case on the agent route calls the model, so spend is capped by `MAX_OPEN_CASES` (50 open cases, counting payments that may still become a case), which refuses new payments from both `POST /api/payments` and the demo batch button. `POST /api/evals/run` never calls the real model and allows one run a minute per process.
-- `DEMO_RESET_ALLOWED` stays `false`. It is read by the config, but no script uses it yet (see Reset below).
+- `DEMO_RESET_ALLOWED` stays `false`. `npm run demo:reset` refuses to run unless it is `true`, so set it only for the reset (see Reset below).
 
 ## 3. Deploy
 
