@@ -4,6 +4,7 @@ import { createSessionRouter, pageGuard, requireSession, sessionMiddleware } fro
 import { NotFoundError } from '../errors'
 import { errorHandler } from './middleware/errorHandler'
 import { requestContext } from './middleware/requestContext'
+import { securityHeaders } from './middleware/securityHeaders'
 import { createAuditRoutes } from './routes/auditRoutes'
 import { createCaseRoutes } from './routes/caseRoutes'
 import { createDemoRoutes } from './routes/demoRoutes'
@@ -39,7 +40,7 @@ export interface AppServices {
 }
 
 /**
- * Builds the Express app. Order matters: request context, session, page guard, then `/api`, then Next.js for everything else,
+ * Builds the Express app. Order matters: request context, security headers (HSTS follows `auth.secureCookie`, which is on in production), session, page guard, then `/api`, then Next.js for everything else,
  * then the error handler.
  * @param nextHandler - Next.js request handler, or a dummy in tests
  */
@@ -48,6 +49,7 @@ export function createApp(services: AppServices, nextHandler: RequestHandler): E
   app.disable('x-powered-by')
   app.set('case sensitive routing', true)
   app.use(requestContext(services.logger))
+  app.use(securityHeaders({ hsts: services.auth.secureCookie }))
   app.use(sessionMiddleware(services.auth.sessionSecret))
   app.use(pageGuard())
   app.use('/api', createApiRouter(services))
