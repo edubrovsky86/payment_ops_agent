@@ -5,7 +5,7 @@ import { formatAge } from '../../components/formatTime'
 import { RAIL_LABEL, ROUTE_LABEL } from '../../components/labels'
 import { MoneyText } from '../../components/MoneyText'
 import { StatusBadge } from '../../components/StatusBadge'
-import styles from './CaseTable.module.css'
+import styles from '../../components/DataTable.module.css'
 
 /** Props of `CaseTable`. `now` is passed in so the table renders the same for the same input. */
 interface CaseTableProps {

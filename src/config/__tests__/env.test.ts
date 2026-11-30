@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { loadEnv } from '../env'
+import { internalApiBaseUrl, loadEnv } from '../env'
 
 const valid = { DATABASE_URL: 'postgres://x', SESSION_SECRET: 's'.repeat(32) }
 
@@ -30,5 +30,11 @@ describe('loadEnv', () => {
 
   it('rejects a short session secret', () => {
     expect(() => loadEnv({ ...valid, SESSION_SECRET: 'short' })).toThrow(/SESSION_SECRET/)
+  })
+})
+
+describe('internalApiBaseUrl', () => {
+  it('points at the loopback address and the configured port', () => {
+    expect(internalApiBaseUrl(loadEnv({ ...valid, PORT: '4100' }))).toBe('http://127.0.0.1:4100')
   })
 })

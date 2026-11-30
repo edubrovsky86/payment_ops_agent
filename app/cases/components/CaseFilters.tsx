@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { CaseRoute, CaseStatus, RailName, type CaseListQuery } from '../../../src/types'
 import { CASE_STATUS_LABEL, RAIL_LABEL, ROUTE_LABEL } from '../../components/labels'
 import styles from './CaseFilters.module.css'
-import { FilterSelect } from './FilterSelect'
+import { FilterSelect } from '../../components/FilterSelect'
 
 const CASE_STATUS_OPTIONS = Object.values(CaseStatus).map((value) => ({ value, label: CASE_STATUS_LABEL[value] }))
 const RAIL_OPTIONS = Object.values(RailName).map((value) => ({ value, label: RAIL_LABEL[value] }))

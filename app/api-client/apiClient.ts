@@ -1,22 +1,36 @@
-import type { z } from 'zod'
+import { z } from 'zod'
 
 import {
+  accountsResponseSchema,
+  auditResponseSchema,
   caseDetailSchema,
   caseListResponseSchema,
   errorBodySchema,
+  loadDemoBatchResponseSchema,
+  overviewResponseSchema,
   sessionSchema,
+  transactionsResponseSchema,
+  type AccountsResponse,
   type ApproveRequest,
+  type AuditQuery,
+  type AuditResponse,
   type CaseDetail,
   type CaseId,
   type CaseListQuery,
   type CaseListResponse,
+  type CustomerReplyRequest,
+  type LoadDemoBatchRequest,
+  type LoadDemoBatchResponse,
   type LoginRequest,
+  type OverviewResponse,
   type RejectRequest,
   type Session,
+  type SubmitProposalRequest,
+  type TransactionsResponse,
 } from '../../src/types'
 import { ApiError, UNKNOWN_ERROR_CODE } from './ApiError'
 
-/** The `fetch` the client calls. Injected so tests and fixture mode can replace it. */
+/** The `fetch` the client calls. Injected so tests can replace it. */
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>
 
 /** Everything the UI reads or writes through `/api`. Responses are parsed with the shared Zod schemas. */
@@ -27,6 +41,18 @@ export interface ApiClient {
   getCase(id: CaseId): Promise<CaseDetail>
   approveCase(id: CaseId, request: ApproveRequest): Promise<CaseDetail>
   rejectCase(id: CaseId, request: RejectRequest): Promise<CaseDetail>
+  /** A human edit of the proposal, or the fix for an escalated case. */
+  submitProposal(id: CaseId, request: SubmitProposalRequest): Promise<CaseDetail>
+  /** The customer's answer to a request for information. */
+  replyToCase(id: CaseId, request: CustomerReplyRequest): Promise<CaseDetail>
+  getOverview(): Promise<OverviewResponse>
+  getAccounts(): Promise<AccountsResponse>
+  /** The newest ledger transactions, or only those a case posted. */
+  getTransactions(query: { readonly caseId?: CaseId }): Promise<TransactionsResponse>
+  getAudit(query: AuditQuery): Promise<AuditResponse>
+  loadDemoBatch(request: LoadDemoBatchRequest): Promise<LoadDemoBatchResponse>
+  /** Ends the session. */
+  logout(): Promise<void>
 }
 
 /** Options of `createApiClient`. `cookie` is the incoming `cookie` header, forwarded when rendering on the server. */
@@ -38,7 +64,7 @@ export interface ApiClientOptions {
   readonly timeoutMs?: number
 }
 
-const HttpMethod = { Get: 'GET', Post: 'POST' } as const
+const HttpMethod = { Get: 'GET', Post: 'POST', Delete: 'DELETE' } as const
 type HttpMethod = (typeof HttpMethod)[keyof typeof HttpMethod]
 
 /** No call may wait forever. */
@@ -70,6 +96,26 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       request({ method: HttpMethod.Post, path: `${casePath(id)}/approve`, schema: caseDetailSchema, body }),
     rejectCase: (id, body) =>
       request({ method: HttpMethod.Post, path: `${casePath(id)}/reject`, schema: caseDetailSchema, body }),
+    submitProposal: (id, body) =>
+      request({ method: HttpMethod.Post, path: `${casePath(id)}/proposals`, schema: caseDetailSchema, body }),
+    replyToCase: (id, body) =>
+      request({ method: HttpMethod.Post, path: `${casePath(id)}/reply`, schema: caseDetailSchema, body }),
+    getOverview: () => request({ method: HttpMethod.Get, path: '/api/overview', schema: overviewResponseSchema }),
+    getAccounts: () =>
+      request({ method: HttpMethod.Get, path: '/api/ledger/accounts', schema: accountsResponseSchema }),
+    getTransactions: (query) =>
+      request({
+        method: HttpMethod.Get,
+        path: `/api/ledger/transactions${toQueryString(query)}`,
+        schema: transactionsResponseSchema,
+      }),
+    getAudit: (query) =>
+      request({ method: HttpMethod.Get, path: `/api/audit${toQueryString(query)}`, schema: auditResponseSchema }),
+    loadDemoBatch: (body) =>
+      request({ method: HttpMethod.Post, path: '/api/demo/batch', schema: loadDemoBatchResponseSchema, body }),
+    logout: async () => {
+      await request({ method: HttpMethod.Delete, path: '/api/session', schema: z.null() })
+    },
   }
 }
 
@@ -96,7 +142,7 @@ function toApiError(status: number, payload: unknown): ApiError {
   return new ApiError(status, UNKNOWN_ERROR_CODE, `Request failed with status ${status}`)
 }
 
-function toQueryString(query: CaseListQuery): string {
+function toQueryString(query: Readonly<Record<string, string | undefined>>): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query)) {
     if (value) params.set(key, value)

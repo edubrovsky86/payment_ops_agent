@@ -1,0 +1,22 @@
+import { getServerApiClient } from '../../api-client/serverApiClient'
+import { settleCall } from '../../api-client/settleCall'
+import { EmptyState } from '../../components/EmptyState'
+import { ErrorState } from '../../components/ErrorState'
+import { Panel } from '../../components/Panel'
+import { AccountsTable } from './AccountsTable'
+
+/** Loads the accounts and their balances. */
+export async function AccountsSection() {
+  const result = await settleCall(async () => (await getServerApiClient()).getAccounts())
+  return (
+    <Panel title="Accounts">
+      {result.type === 'failed' ? (
+        <ErrorState message={result.message} />
+      ) : result.value.accounts.length === 0 ? (
+        <EmptyState message="No accounts yet." />
+      ) : (
+        <AccountsTable accounts={result.value.accounts} />
+      )}
+    </Panel>
+  )
+}

@@ -1,0 +1,13 @@
+.neutral {
+  composes: mutedText from '../../styles/shared.module.css';
+}
+
+.good {
+  color: var(--color-success-text);
+  font-weight: 600;
+}
+
+.bad {
+  color: var(--color-danger-text);
+  font-weight: 600;
+}

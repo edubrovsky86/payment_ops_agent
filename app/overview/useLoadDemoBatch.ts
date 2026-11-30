@@ -1,0 +1,68 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useCallback, useEffect, useReducer, useRef } from 'react'
+
+import { ApiError, describeError } from '../api-client/ApiError'
+import { useApiClient } from '../api-client/useApiClient'
+import { afterFailure, nextAttempt, type DecisionAttempt } from '../api-client/idempotencyKeys'
+import { demoBatchReducer, IDLE_DEMO_BATCH, type DemoBatchState } from './demoBatchState'
+
+/** The guard answers 409 while too many cases are `new` or `processing`. */
+const STATUS_CONFLICT = 409
+/** The rails answer a few seconds after the payments are created, so the page refreshes a while to show the cases. */
+const REFRESH_INTERVAL_MS = 3_000
+const REFRESH_COUNT = 10
+
+/** State and action of the "Load demo batch" button. */
+export interface LoadDemoBatch {
+  readonly state: DemoBatchState
+  readonly load: () => void
+}
+
+/**
+ * Loads the demo batch. A retry after a failure that may not have reached the server sends the same batch id, so
+ * the payments are created once. After a success the page refreshes for a while so the new cases show up.
+ * @returns the state and the load action
+ */
+export function useLoadDemoBatch(): LoadDemoBatch {
+  const client = useApiClient()
+  const router = useRouter()
+  const [state, dispatch] = useReducer(demoBatchReducer, IDLE_DEMO_BATCH)
+  const attempt = useRef<DecisionAttempt | null>(null)
+
+  useEffect(() => {
+    if (state.type !== 'loaded') return
+    let refreshes = 0
+    const timer = setInterval(() => {
+      refreshes += 1
+      router.refresh()
+      if (refreshes >= REFRESH_COUNT) clearInterval(timer)
+    }, REFRESH_INTERVAL_MS)
+    return () => clearInterval(timer)
+  }, [state.type, router])
+
+  const load = useCallback((): void => {
+    const current = nextAttempt(attempt.current, '', () => crypto.randomUUID())
+    attempt.current = current
+    dispatch({ type: 'started' })
+    client
+      .loadDemoBatch({ batchId: current.key })
+      .then((result) => {
+        attempt.current = null
+        dispatch({ type: 'succeeded', result })
+        router.refresh()
+      })
+      .catch((error: unknown) => {
+        attempt.current = afterFailure(current, error)
+        const message = describeError(error)
+        dispatch(
+          error instanceof ApiError && error.status === STATUS_CONFLICT
+            ? { type: 'refused', message }
+            : { type: 'failed', message },
+        )
+      })
+  }, [client, router])
+
+  return { state, load }
+}

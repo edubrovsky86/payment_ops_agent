@@ -3,19 +3,19 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+import type { Role } from '../../src/types'
 import styles from './NavBar.module.css'
+import { isCurrentSection, navLinksFor } from './navLinks'
 
-const NAV_LINKS = [{ href: '/cases', label: 'Cases' }] as const
-
-/** Main navigation. The link of the current section is marked with `aria-current`. */
-export function NavBar() {
+/** Main navigation for the signed-in role. The link of the current section is marked with `aria-current`. */
+export function NavBar({ role }: { role: Role }) {
   const pathname = usePathname()
   return (
     <nav aria-label="Main">
       <ul className={styles.list}>
-        {NAV_LINKS.map((link) => (
+        {navLinksFor(role).map((link) => (
           <li key={link.href}>
-            <Link href={link.href} aria-current={pathname.startsWith(link.href) ? 'page' : undefined}>
+            <Link href={link.href} aria-current={isCurrentSection(link.href, pathname) ? 'page' : undefined}>
               {link.label}
             </Link>
           </li>

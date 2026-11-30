@@ -1,0 +1,40 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+
+import { MAX_CUSTOMER_REPLY_LENGTH, type CaseId } from '../../../src/types'
+import { useCustomerReply } from '../useCustomerReply'
+import styles from './CustomerReplyForm.module.css'
+
+/** Enter the customer's answer to the request for information. It is a simulated customer channel: the reviewer types the reply. */
+export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
+  const [text, setText] = useState('')
+  const { state, send } = useCustomerReply(caseId)
+  const busy = state.type === 'submitting' || state.type === 'decided'
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    send(text.trim())
+  }
+
+  return (
+    <form className={styles.form} aria-label="Customer reply" onSubmit={onSubmit}>
+      <h2 className={styles.title}>Customer reply</h2>
+      <label className={styles.field}>
+        Reply from the customer (simulated channel)
+        <textarea
+          value={text}
+          rows={3}
+          maxLength={MAX_CUSTOMER_REPLY_LENGTH}
+          disabled={busy}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </label>
+      <button type="submit" className={styles.send} disabled={busy || text.trim() === ''}>
+        Send reply
+      </button>
+      {state.type === 'decided' ? <p role="status">Reply recorded. The case goes back to the queue.</p> : null}
+      {state.type === 'failed' ? <p role="alert">{state.message}</p> : null}
+    </form>
+  )
+}

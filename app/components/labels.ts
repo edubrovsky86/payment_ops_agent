@@ -1,4 +1,14 @@
-import { CaseRoute, CaseStatus, Confidence, FixAction, RailName, Role } from '../../src/types'
+import {
+  AccountKind,
+  AuditDecision,
+  CaseRoute,
+  CaseStatus,
+  Confidence,
+  FixAction,
+  LedgerReason,
+  RailName,
+  Role,
+} from '../../src/types'
 
 /** Display text of each value the UI shows. Records keyed by the enum-like objects stay exhaustive. */
 export const CASE_STATUS_LABEL: Record<CaseStatus, string> = {
@@ -37,6 +47,27 @@ export const FIX_ACTION_LABEL: Record<FixAction, string> = {
   [FixAction.ResendCorrected]: 'Resend with corrections',
   [FixAction.RequestInfo]: 'Request information',
   [FixAction.Escalate]: 'Escalate',
+}
+
+export const LEDGER_REASON_LABEL: Record<LedgerReason, string> = {
+  [LedgerReason.PaymentHold]: 'Payment hold',
+  [LedgerReason.PaymentRelease]: 'Payment release',
+  [LedgerReason.PaymentSettle]: 'Payment settled',
+  [LedgerReason.PaymentFail]: 'Payment failed',
+  [LedgerReason.PaymentReturn]: 'Payment returned',
+  [LedgerReason.FixReturnToSender]: 'Fix: return to sender',
+  [LedgerReason.FixResendCorrected]: 'Fix: resend corrected',
+  [LedgerReason.Reversal]: 'Reversal',
+}
+
+export const AUDIT_DECISION_LABEL: Record<AuditDecision, string> = {
+  [AuditDecision.Allowed]: 'Allowed',
+  [AuditDecision.Blocked]: 'Blocked',
+}
+
+export const ACCOUNT_KIND_LABEL: Record<AccountKind, string> = {
+  [AccountKind.Customer]: 'Customer',
+  [AccountKind.System]: 'System',
 }
 
 /**

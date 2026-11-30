@@ -14,10 +14,10 @@ export interface LoginForm {
   readonly signIn: (request: LoginRequest) => void
 }
 
-const AFTER_LOGIN_PATH = '/cases'
+const AFTER_LOGIN_PATH = '/'
 
 /**
- * Signs in with `POST /api/session` (a mock login) and moves on to the case queue.
+ * Signs in with `POST /api/session` (a mock login) and moves on to the overview.
  * This is the one call that goes to the real API in every mode.
  * @returns the form state and the sign-in action
  */

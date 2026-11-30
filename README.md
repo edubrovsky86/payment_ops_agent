@@ -32,6 +32,7 @@ An exceptions desk for a small bank: when a simulated euro or stablecoin payment
 | `db/seed/` | Demo accounts and failed-payment batches |
 | `scenarios/` | Rail simulator scenario files (JSON) |
 | `tests/integration/` | Integration tests against a real Postgres |
+| `tests/e2e/` | Playwright demo path (`npm run test:e2e`): needs a throwaway database in `DATABASE_URL`, starts the web process and the case processor itself |
 | `.github/` | CI workflows |
 | `Procfile` | Heroku processes: `web` (Express serving Next) and `case-processor` |
 | `docs/` | Product, domain, plan, process, tasks, coding style |

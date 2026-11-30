@@ -29,3 +29,13 @@ export type Env = z.infer<typeof envSchema>
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   return envSchema.parse(source)
 }
+
+/**
+ * Where the server calls its own `/api` from Server Components. The Express server serves Next.js in the same
+ * process, so this is the loopback address and the port the server listens on, never a host from a request.
+ * @param env - validated configuration
+ * @returns for example `http://127.0.0.1:3000`
+ */
+export function internalApiBaseUrl(env: Pick<Env, 'PORT'>): string {
+  return `http://127.0.0.1:${env.PORT}`
+}

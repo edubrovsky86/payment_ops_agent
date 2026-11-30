@@ -1,0 +1,39 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  composes: panel from '../../styles/shared.module.css';
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-block: 0 var(--space-2);
+}
+
+.meta {
+  composes: mutedText from '../../styles/shared.module.css';
+}
+
+.entries {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    max-inline-size: 28rem;
+  }
+}

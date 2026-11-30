@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { caseIdSchema } from '../../../src/types'
-import { createFixtureApiClient } from '../../api-client/fixtureApiClient'
 import { parseCaseFilters } from '../caseFilters'
 import { IDLE_REVIEW_DECISION, reviewDecisionReducer } from '../reviewDecisionState'
 import { countApprovals, getReviewAvailability } from '../reviewAvailability'
-
-const client = createFixtureApiClient()
+import { buildCaseDetail } from './caseDetailData'
 
 describe('parseCaseFilters', () => {
   it('keeps valid filters and ignores empty ones', () => {
@@ -23,35 +20,39 @@ describe('parseCaseFilters', () => {
 })
 
 describe('getReviewAvailability', () => {
-  it('allows approving when the policy allows it', async () => {
-    const detail = await client.getCase(caseIdSchema.parse('case-1043'))
-    expect(getReviewAvailability(detail)).toEqual({ type: 'reviewable', approveBlockedReason: null })
+  it('allows approving when the policy allows it', () => {
+    expect(getReviewAvailability(buildCaseDetail())).toEqual({ type: 'reviewable', approveBlockedReason: null })
   })
 
-  it('blocks approving with the policy reason', async () => {
-    const detail = await client.getCase(caseIdSchema.parse('case-1042'))
+  it('blocks approving with the policy reason', () => {
+    const detail = buildCaseDetail({ policy: { type: 'policyBlocked', reason: 'Amount is above the return limit' } })
     expect(getReviewAvailability(detail)).toEqual({
       type: 'reviewable',
-      approveBlockedReason: 'Amount is above the single-approval limit: a second reviewer is needed',
+      approveBlockedReason: 'Amount is above the return limit',
     })
   })
 
-  it('offers nothing without an open proposal', async () => {
-    const detail = await client.getCase(caseIdSchema.parse('case-1051'))
-    expect(getReviewAvailability(detail)).toEqual({ type: 'noOpenProposal' })
+  it('offers nothing without an open proposal', () => {
+    expect(getReviewAvailability(buildCaseDetail({ proposal: null, status: 'escalated' }))).toEqual({
+      type: 'noOpenProposal',
+    })
+    expect(getReviewAvailability(buildCaseDetail({ proposalStatus: 'superseded' }))).toEqual({ type: 'noOpenProposal' })
   })
 })
 
 describe('countApprovals', () => {
-  it('counts approvals only', async () => {
-    const detail = await client.getCase(caseIdSchema.parse('case-1043'))
-    expect(countApprovals(detail.proposal!)).toBe(0)
+  it('counts approvals only', () => {
+    const approvals = [
+      { reviewer: 'Ana', decision: 'approve', note: null, at: '2026-03-02T10:05:00.000Z' },
+      { reviewer: 'Ben', decision: 'reject', note: 'no', at: '2026-03-02T10:06:00.000Z' },
+    ]
+    expect(countApprovals(buildCaseDetail({ approvals, approvalsRequired: 2 }).proposal!)).toBe(1)
   })
 })
 
 describe('reviewDecisionReducer', () => {
-  it('moves from idle through submitting to decided and then stays decided', async () => {
-    const detail = await client.getCase(caseIdSchema.parse('case-1043'))
+  it('moves from idle through submitting to decided and then stays decided', () => {
+    const detail = buildCaseDetail()
     const submitting = reviewDecisionReducer(IDLE_REVIEW_DECISION, { type: 'submitted' })
     const decided = reviewDecisionReducer(submitting, { type: 'succeeded', detail })
     expect(submitting).toEqual({ type: 'submitting' })

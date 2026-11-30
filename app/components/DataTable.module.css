@@ -1,0 +1,11 @@
+.table {
+  composes: dataTable from '../styles/shared.module.css';
+}
+
+.caption {
+  composes: visuallyHidden from '../styles/shared.module.css';
+}
+
+.amount {
+  text-align: end;
+}
