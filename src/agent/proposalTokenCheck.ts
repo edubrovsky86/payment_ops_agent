@@ -1,4 +1,5 @@
 import { isValidIban, isWalletAddress, TokenKind, UnknownTokenError } from '../pseudonym'
+import { SepaReasonCode, StablecoinReasonCode } from '../rails/reasonCodes'
 import { StablecoinNetwork } from '../rails/stablecoin-sim'
 import { Confidence, FixAction } from '../types'
 import type { TokenMap } from '../pseudonym'
@@ -9,11 +10,22 @@ export const TokenViolation = {
   NotTokens: 'proposal not made of tokens',
   AccountNotFromCustomer: 'proposed account does not come from a customer message',
   AccountNotValid: 'proposed account is not a valid IBAN or wallet address',
+  ParamNotForReasonCode: 'resend parameter does not fit the failure reason code',
 } as const
 export type TokenViolation = (typeof TokenViolation)[keyof typeof TokenViolation]
 
 const NAME_KINDS: readonly TokenKind[] = [TokenKind.Name]
 const ACCOUNT_KINDS: readonly TokenKind[] = [TokenKind.Iban, TokenKind.Wallet, TokenKind.Account]
+/**
+ * The one beneficiary detail a resend may correct for each reason code: a wrong IBAN is fixed by the account, a
+ * name mismatch by the name, a wrong network by the network. Any other code, or any other detail, escalates, so a
+ * customer message cannot make the model change more than the failure needs.
+ */
+const RESEND_PARAM_BY_REASON_CODE: Readonly<Record<string, 'creditorName' | 'creditorAccount' | 'network'>> = {
+  [SepaReasonCode.IncorrectAccountNumber]: 'creditorAccount',
+  [SepaReasonCode.NameMismatch]: 'creditorName',
+  [StablecoinReasonCode.WrongNetwork]: 'network',
+}
 const NETWORKS: readonly string[] = Object.values(StablecoinNetwork)
 
 /**
@@ -31,7 +43,21 @@ export function findTokenViolation(
   tokenized: EvidenceBundle,
 ): TokenViolation | undefined {
   if (proposal.action !== FixAction.ResendCorrected) return undefined
-  const { creditorName, creditorAccount, network } = proposal.params
+  const violation = findTokenFormViolation(proposal.params, tokens, tokenized)
+  if (violation !== undefined) return violation
+  return paramsFitReasonCode(proposal.params, failureCodeOf(tokenized))
+    ? undefined
+    : TokenViolation.ParamNotForReasonCode
+}
+
+type ResendParams = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>['params']
+
+function findTokenFormViolation(
+  params: ResendParams,
+  tokens: TokenMap,
+  tokenized: EvidenceBundle,
+): TokenViolation | undefined {
+  const { creditorName, creditorAccount, network } = params
   if (creditorName !== undefined && !isTokenOfKind(tokens, creditorName, NAME_KINDS)) return TokenViolation.NotTokens
   if (network !== undefined && !NETWORKS.includes(network)) return TokenViolation.NotTokens
   if (creditorAccount === undefined) return undefined
@@ -55,6 +81,17 @@ export function violationProposal(violation: TokenViolation): Proposal {
     reasoning: `Escalated by the agent's own checks: ${violation}.`,
     evidenceRefs: [],
   }
+}
+
+function paramsFitReasonCode(params: Record<string, string | undefined>, code: string | undefined): boolean {
+  const allowed = code === undefined ? undefined : RESEND_PARAM_BY_REASON_CODE[code]
+  const given = Object.entries(params).filter(([, value]) => value !== undefined)
+  return allowed !== undefined && given.every(([key]) => key === allowed)
+}
+
+function failureCodeOf(evidence: EvidenceBundle): string | undefined {
+  if (evidence.failureReasonCode !== undefined) return evidence.failureReasonCode
+  return [...evidence.events].reverse().find((event) => event.reasonCode !== undefined)?.reasonCode
 }
 
 function isTokenOfKind(tokens: TokenMap, value: string, kinds: readonly TokenKind[]): boolean {

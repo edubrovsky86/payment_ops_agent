@@ -24,6 +24,7 @@ describe('createServerWiring', () => {
         'caseActions',
         'cases',
         'demo',
+        'evals',
         'ledger',
         'logger',
         'overview',

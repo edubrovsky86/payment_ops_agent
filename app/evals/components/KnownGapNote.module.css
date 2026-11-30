@@ -1,0 +1,4 @@
+.note {
+  composes: mutedText from '../../styles/shared.module.css';
+  margin-block: 0;
+}

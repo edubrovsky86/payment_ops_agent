@@ -1,0 +1,8 @@
+.line {
+  margin-block: 0 var(--space-2);
+}
+
+.list {
+  margin-block: var(--space-2) 0;
+  padding-inline-start: var(--space-5);
+}

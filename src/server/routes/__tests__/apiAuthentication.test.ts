@@ -24,6 +24,8 @@ const ENDPOINTS = [
   ['get', '/api/ledger/accounts'],
   ['get', '/api/ledger/transactions'],
   ['get', '/api/audit'],
+  ['get', '/api/evals'],
+  ['post', '/api/evals/run'],
 ] as const
 
 describe('the /api routes', () => {
