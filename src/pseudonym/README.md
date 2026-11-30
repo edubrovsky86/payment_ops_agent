@@ -13,6 +13,6 @@ Rules enforced:
 - Structured numeric fields (amounts, dates, ids, reason codes) pass through, and a party's `network` is a bounded slug that still goes through the free-text scan.
 - Detokenizing accepts tokens only where they belong (a name token for the creditor name; IBAN, wallet or account tokens for the creditor account); anything else throws `TokenNotAllowedError` or `UnknownTokenError`, which the gateway turns into an escalation.
 
-The detection is best effort (see docs/plan.md for the known limits, for example transliterated names, obfuscated emails and abbreviated addresses).
+The detection is best effort (see docs/decisions.md for the accepted limits, for example transliterated names, obfuscated emails and abbreviated addresses).
 
 Depends on: cases (`EvidenceBundle`), rails (`Party`), errors.
