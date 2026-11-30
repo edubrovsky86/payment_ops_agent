@@ -39,7 +39,7 @@ heroku config:set ANTHROPIC_API_KEY=<your key>
 Notes:
 
 - `SESSION_SECRET` must be at least 32 characters. `openssl rand -hex 32` gives 64. It signs the mock-login cookie. Changing it signs everyone out.
-- `PGSSLMODE=no-verify` is needed because Heroku Postgres requires TLS with a certificate that Node does not verify by default, and `createPool` sets no `ssl` option. The `pg` driver reads `PGSSLMODE` (checked in `node_modules/pg/lib/connection-parameters.js`). `app.json` does not list this variable, so it is easy to miss.
+- `PGSSLMODE=no-verify` is needed because Heroku Postgres requires TLS with a certificate that Node does not verify by default, and `createPool` sets no `ssl` option. The `pg` driver reads `PGSSLMODE` (checked in `node_modules/pg/lib/connection-parameters.js`). `app.json` lists it too.
 - `PORT` is set by Heroku. The server reads it from `src/config/env.ts`.
 - Without `ANTHROPIC_API_KEY` the agent is off. Rules still work, and agent-route cases are escalated with the reason "agent not configured". With a key, every case on the agent route calls the model, so spend is capped only by `MAX_OPEN_CASES` (50 open cases) on the demo batch button.
 - `DEMO_RESET_ALLOWED` stays `false`. It is read by the config, but no script uses it yet (see Reset below).
