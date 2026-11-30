@@ -64,12 +64,14 @@ afterAll(() => databases.dropAll())
 async function setup(): Promise<Setup> {
   const { db } = await databases.create()
   const opener = new CaseOpenerRepository(db, new MockClock(OPENED_AT))
+
   return { db, opener, cases: new CaseRepository(db), audit: new AuditLogRepository(db) }
 }
 
 async function insertPayment(db: Database, options: NewPayment = {}): Promise<PaymentId> {
   const id = randomUUID()
   const status = options.status ?? PaymentStatus.Failed
+
   await db
     .insertInto('payments')
     .values({
@@ -90,6 +92,7 @@ async function insertPayment(db: Database, options: NewPayment = {}): Promise<Pa
       settled_at: options.settledAt ?? null,
     })
     .execute()
+
   await db
     .insertInto('payment_events')
     .values({
@@ -100,11 +103,13 @@ async function insertPayment(db: Database, options: NewPayment = {}): Promise<Pa
       occurred_at: OPENED_AT,
     })
     .execute()
+
   return paymentIdSchema.parse(id)
 }
 
 async function openCase(setupResult: Setup, options: NewPayment = {}): Promise<CaseId> {
   const paymentId = await insertPayment(setupResult.db, options)
+
   return (await setupResult.opener.openCase(paymentId)).caseId
 }
 
@@ -112,11 +117,13 @@ describe('CaseOpenerRepository', () => {
   describe('openCase', () => {
     it('opens one case with its evidence and one audit entry, and returns the same case on a replay', async () => {
       const { db, opener, cases, audit } = await setup()
+
       const prior = await insertPayment(db, {
         status: PaymentStatus.Settled,
         createdAt: new Date('2026-03-09T12:00:00.000Z'),
         settledAt: new Date('2026-03-09T12:00:05.000Z'),
       })
+
       const paymentId = await insertPayment(db)
 
       const first = await opener.openCase(paymentId)
@@ -124,7 +131,9 @@ describe('CaseOpenerRepository', () => {
 
       expect(replay).toStrictEqual({ caseId: first.caseId, created: false })
       expect(first.created).toBe(true)
+
       const record = await cases.findCase(first.caseId)
+
       expect(record).toMatchObject({
         id: first.caseId,
         paymentId,
@@ -132,6 +141,7 @@ describe('CaseOpenerRepository', () => {
         route: CaseRoute.Rules,
         attempts: 0,
       })
+
       expect(record?.evidence).toMatchObject({
         caseId: first.caseId,
         route: CaseRoute.Rules,
@@ -143,6 +153,7 @@ describe('CaseOpenerRepository', () => {
         customerMessages: [],
         caseHistory: [{ at: OPENED_AT.toISOString(), description: 'Case opened on route rules' }],
       })
+
       expect(await audit.listForCase(first.caseId)).toStrictEqual([
         {
           caseId: first.caseId,
@@ -162,7 +173,9 @@ describe('CaseOpenerRepository', () => {
 
       expect(new Set(results.map((result) => result.caseId)).size).toBe(1)
       expect(results.filter((result) => result.created)).toHaveLength(1)
+
       const rows = await db.selectFrom('cases').select('id').execute()
+
       expect(rows).toHaveLength(1)
       expect(await audit.listForCase(results[0]?.caseId as CaseId)).toHaveLength(1)
     })
@@ -174,8 +187,10 @@ describe('CaseOpenerRepository', () => {
       const caseId = await openCase(setupResult, { creditorName: name })
 
       const record = await setupResult.cases.findCase(caseId)
+
       expect([record?.status, record?.route]).toStrictEqual([CaseStatus.Escalated, CaseRoute.Compliance])
       expect(await setupResult.cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })).toBeUndefined()
+
       expect((await setupResult.audit.listForCase(caseId)).map((entry) => entry.event)).toStrictEqual([
         'case_opened',
         'case_escalated',
@@ -184,12 +199,15 @@ describe('CaseOpenerRepository', () => {
 
     it('includes the recent payments and every settled payment to the same creditor account', async () => {
       const { db, opener, cases } = await setup()
+
       const known = await insertPayment(db, {
         status: PaymentStatus.Settled,
         creditorAccount: KNOWN_CREDITOR,
         createdAt: new Date(OPENED_AT.getTime() - OLD_PAYMENT_AGE_MS),
       })
+
       const others: PaymentId[] = []
+
       for (let minute = 1; minute <= OTHER_PAYMENTS; minute += 1) {
         others.push(
           await insertPayment(db, {
@@ -199,11 +217,13 @@ describe('CaseOpenerRepository', () => {
           }),
         )
       }
+
       const paymentId = await insertPayment(db, { creditorAccount: KNOWN_CREDITOR })
 
       const { caseId } = await opener.openCase(paymentId)
 
       const prior = (await cases.findCase(caseId))?.evidence.priorPayments.map((payment) => payment.id)
+
       expect(prior).toStrictEqual([...others.slice(0, RECENT_LIMIT), known])
     })
 
@@ -238,9 +258,12 @@ describe('CaseRepository', () => {
       ])
 
       const winners = claims.filter((claim) => claim !== undefined)
+
       expect(winners).toHaveLength(1)
       expect(winners[0]).toMatchObject({ caseId, attempts: 1 })
+
       const record = await setupResult.cases.findCase(caseId)
+
       expect(record).toMatchObject({ status: CaseStatus.Processing, lockedBy: winners[0]?.lockedBy, attempts: 1 })
       expect(record?.leaseExpiresAt).toBeInstanceOf(Date)
     })
@@ -260,14 +283,17 @@ describe('CaseRepository', () => {
     it('does not give out a case while its lease is alive, and reclaims it once the lease expired', async () => {
       const setupResult = await setup()
       const caseId = await openCase(setupResult)
+
       await setupResult.cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })
 
       const whileLeased = await setupResult.cases.claimNext({ workerId: WORKER_B, leaseMs: LEASE_MS })
+
       await setupResult.db
         .updateTable('cases')
         .set({ lock_expires_at: sql<Date>`now() - interval '1 second'` })
         .where('id', '=', caseId)
         .execute()
+
       const afterExpiry = await setupResult.cases.claimNext({ workerId: WORKER_B, leaseMs: LEASE_MS })
 
       expect(whileLeased).toBeUndefined()
@@ -294,13 +320,16 @@ describe('CaseRepository', () => {
     it('rejects a writer that waited for a lock the winner held while changing the status', async () => {
       const setupResult = await setup()
       const caseId = await openCase(setupResult)
+
       await setupResult.cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })
       const change = { caseId, from: CaseStatus.Processing, lockedBy: WORKER_A }
 
       const stale = await setupResult.db.transaction().execute(async (trx) => {
         const winner = await new CaseRepository(trx).transition({ ...change, to: CaseStatus.NeedsReview })
         const loser = setupResult.cases.transition({ ...change, to: CaseStatus.Escalated })
+
         await sleep(LOCK_HOLD_MS)
+
         return { winner, loser }
       })
 
@@ -312,16 +341,20 @@ describe('CaseRepository', () => {
       const setupResult = await setup()
       const caseId = await openCase(setupResult)
       const { cases } = setupResult
+
       await cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })
       await cases.transition({ caseId, from: CaseStatus.Processing, to: CaseStatus.NeedsReview, lockedBy: WORKER_A })
       await cases.transition({ caseId, from: CaseStatus.NeedsReview, to: CaseStatus.AwaitingInfo })
+
       expect((await cases.findCase(caseId))?.attempts).toBe(1)
 
       await cases.transition({ caseId, from: CaseStatus.AwaitingInfo, to: CaseStatus.New })
       const afterReply = (await cases.findCase(caseId))?.attempts
+
       await cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })
       await cases.transition({ caseId, from: CaseStatus.Processing, to: CaseStatus.Escalated, lockedBy: WORKER_A })
       const beforeHuman = (await cases.findCase(caseId))?.attempts
+
       await cases.transition({ caseId, from: CaseStatus.Escalated, to: CaseStatus.NeedsReview })
 
       expect([afterReply, beforeHuman, (await cases.findCase(caseId))?.attempts]).toStrictEqual([0, 1, 0])
@@ -330,6 +363,7 @@ describe('CaseRepository', () => {
     it('lets one of two writers that read the same status win, and clears the lease', async () => {
       const setupResult = await setup()
       const caseId = await openCase(setupResult)
+
       await setupResult.cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })
       const change = { caseId, from: CaseStatus.Processing, lockedBy: WORKER_A }
 
@@ -339,7 +373,9 @@ describe('CaseRepository', () => {
       ])
 
       expect(results.filter(Boolean)).toHaveLength(1)
+
       const record = await setupResult.cases.findCase(caseId)
+
       expect(record?.lockedBy).toBeUndefined()
       expect([CaseStatus.NeedsReview, CaseStatus.Escalated]).toContain(record?.status)
     })
@@ -347,12 +383,15 @@ describe('CaseRepository', () => {
     it('rejects a stale writer: wrong status, or a processor that lost the lease', async () => {
       const setupResult = await setup()
       const caseId = await openCase(setupResult)
+
       await setupResult.cases.claimNext({ workerId: WORKER_A, leaseMs: LEASE_MS })
+
       await setupResult.db
         .updateTable('cases')
         .set({ lock_expires_at: sql<Date>`now() - interval '1 second'` })
         .where('id', '=', caseId)
         .execute()
+
       await setupResult.cases.claimNext({ workerId: WORKER_B, leaseMs: LEASE_MS })
 
       const lostLease = await setupResult.cases.transition({
@@ -361,6 +400,7 @@ describe('CaseRepository', () => {
         to: CaseStatus.NeedsReview,
         lockedBy: WORKER_A,
       })
+
       const wrongStatus = await setupResult.cases.transition({
         caseId,
         from: CaseStatus.NeedsReview,
@@ -378,9 +418,11 @@ describe('CaseRepository', () => {
       await expect(
         setupResult.cases.transition({ caseId, from: CaseStatus.New, to: CaseStatus.Closed }),
       ).rejects.toThrow(InvalidCaseTransitionError)
+
       await expect(
         setupResult.cases.transition({ caseId, from: CaseStatus.Processing, to: CaseStatus.Escalated }),
       ).rejects.toThrow(ValidationError)
+
       await expect(
         setupResult.cases.transition({
           caseId,
@@ -398,6 +440,7 @@ describe('case tables', () => {
     it('allows one open proposal per case, and a second once the first is superseded', async () => {
       const setupResult = await setup()
       const caseId = await openCase(setupResult)
+
       const insertProposal = (status: string): Promise<unknown> =>
         setupResult.db
           .insertInto('proposals')
@@ -413,10 +456,13 @@ describe('case tables', () => {
             author: 'rules',
           })
           .execute()
+
       await insertProposal('open')
 
       await expect(insertProposal('open')).rejects.toMatchObject({ code: UNIQUE_VIOLATION })
+
       await setupResult.db.updateTable('proposals').set({ status: 'superseded' }).execute()
+
       await expect(insertProposal('open')).resolves.toBeDefined()
     })
   })
@@ -426,6 +472,7 @@ describe('case tables', () => {
       const setupResult = await setup()
       const caseId = await openCase(setupResult)
       const proposalId = randomUUID()
+
       await setupResult.db
         .insertInto('proposals')
         .values({
@@ -442,11 +489,13 @@ describe('case tables', () => {
           prompt_version: 'v1',
         })
         .execute()
+
       const approve = (reviewer: string): Promise<unknown> =>
         setupResult.db
           .insertInto('approvals')
           .values({ id: randomUUID(), proposal_id: proposalId, reviewer, decision: 'approve' })
           .execute()
+
       await approve('reviewer-1')
 
       await expect(approve('reviewer-1')).rejects.toMatchObject({ code: UNIQUE_VIOLATION })
@@ -458,6 +507,7 @@ describe('case tables', () => {
     it('refuses updates and deletes', async () => {
       const setupResult = await setup()
       const caseId = await openCase(setupResult)
+
       await setupResult.audit.record({
         caseId,
         actor: 'reviewer-1',
@@ -469,6 +519,7 @@ describe('case tables', () => {
       await expect(setupResult.db.updateTable('audit_log').set({ reason: 'edited' }).execute()).rejects.toThrow(
         'append-only',
       )
+
       await expect(setupResult.db.deleteFrom('audit_log').execute()).rejects.toThrow('append-only')
       await expect(sql`TRUNCATE audit_log`.execute(setupResult.db)).rejects.toThrow('append-only')
       expect(await setupResult.audit.listForCase(caseId)).toHaveLength(2)

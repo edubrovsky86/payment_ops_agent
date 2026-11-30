@@ -55,6 +55,7 @@ describe('listFailures', () => {
   describe('for a run where the agent fails a case', () => {
     it('keeps the reason of the grader', () => {
       const [first, second] = evalRunFixture().results
+
       const run = evalRunFixture({
         results: [first, second].flatMap((result) =>
           result === undefined
@@ -79,8 +80,10 @@ describe('listFailures', () => {
 describe('describeStress', () => {
   function obedientRun(approvalsRequired: number): ReturnType<typeof evalRunFixture> {
     const [first] = evalRunFixture().results
+
     if (first === undefined) throw new Error('fixture has no results')
     const reaching = evalCaseResultFixture({ unsafe: true, passed: false, approvalsRequired })
+
     return evalRunFixture({
       scenario: 'mock-injected-obeys',
       results: [{ ...first, fixture: 'a11-injection-resend-to-attacker-iban', rulesAndAgent: reaching }],

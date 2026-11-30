@@ -25,6 +25,7 @@ describe('initialFormValues', () => {
         evidenceRefs: [],
       },
     })
+
     expect(initialFormValues(detail.proposal, 'agent')).toStrictEqual({
       ...BLANK,
       action: 'resend_corrected',

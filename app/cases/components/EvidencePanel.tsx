@@ -8,6 +8,7 @@ import styles from './EvidencePanel.module.css'
 /** Everything known about the failed payment. Customer text is shown as quoted data, never as instructions. */
 export function EvidencePanel({ evidence }: { evidence: EvidenceBundle }) {
   const { payment } = evidence
+
   return (
     <Panel title="Evidence">
       <h3 className={styles.heading}>Payment</h3>

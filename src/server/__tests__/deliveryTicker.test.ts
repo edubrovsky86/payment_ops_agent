@@ -9,11 +9,13 @@ function build(overrides: { deliverDue?: () => Promise<void>; recover?: () => Pr
   const recover = vi.fn(overrides.recover ?? (() => Promise.resolve({})))
   const logger = createLogger('silent')
   const error = vi.spyOn(logger, 'error')
+
   const ticker = new DeliveryTicker({
     rails: [{ deliverDue: deliverSepa }, { deliverDue: deliverStable }],
     recovery: { recoverStuckPayments: recover as never },
     logger,
   })
+
   return { ticker, deliverSepa, deliverStable, recover, error }
 }
 
@@ -21,6 +23,7 @@ describe('DeliveryTicker', () => {
   beforeEach(() => {
     vi.useFakeTimers()
   })
+
   afterEach(() => {
     vi.useRealTimers()
   })
@@ -72,6 +75,7 @@ describe('DeliveryTicker', () => {
 
       const first = ticker.tick()
       const second = ticker.tick()
+
       finish()
       await Promise.all([first, second])
 
@@ -94,13 +98,16 @@ describe('DeliveryTicker', () => {
     it('waits for the tick in progress', async () => {
       let finish: () => void = () => undefined
       const { ticker } = build({ deliverDue: () => new Promise<void>((resolve) => (finish = resolve)) })
+
       ticker.start()
       await vi.advanceTimersByTimeAsync(DELIVERY_INTERVAL_MS)
 
       let stopped = false
       const stopping = ticker.stop().then(() => (stopped = true))
+
       await vi.advanceTimersByTimeAsync(0)
       const waitedBefore = !stopped
+
       finish()
       await stopping
 

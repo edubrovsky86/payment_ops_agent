@@ -41,17 +41,22 @@ function paymentBody(key: string): Record<string, unknown> {
 
 async function start(): Promise<ReturnType<typeof request>> {
   const { db } = await databases.create()
+
   await seedFunding(db)
+
   const wiring = await createServerWiring({
     db,
     logger: createLogger('silent'),
     clock: new MockClock(new Date()),
     auth: { sessionSecret: SESSION_SECRET, secureCookie: false },
   })
+
   wirings.push(wiring)
+
   const nextHandler: RequestHandler = (_req, res) => {
     res.send('next page')
   }
+
   return request(createApp(wiring.services, nextHandler))
 }
 
@@ -65,6 +70,7 @@ describe('POST /api/payments with the open case budget', () => {
         .post('/api/payments')
         .set('cookie', COOKIE)
         .send(paymentBody(`pay-${i}`))
+
       statuses.push(res.status)
     }
 
@@ -76,6 +82,7 @@ describe('POST /api/payments with the open case budget', () => {
 
   it('answers a replay of an existing payment with 200 while the budget is used up', async () => {
     const api = await start()
+
     for (let i = 0; i < MAX_OPEN_CASES; i += 1) {
       await api
         .post('/api/payments')

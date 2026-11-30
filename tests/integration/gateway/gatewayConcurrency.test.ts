@@ -38,6 +38,7 @@ describe('GatewayService under concurrent decisions', () => {
 
       const executed = results.filter((r) => r.status === 'fulfilled' && r.value.type === 'proposalExecuted')
       const conflicts = results.filter((r) => r.status === 'rejected' && r.reason instanceof ConflictError)
+
       expect([executed.length, conflicts.length]).toStrictEqual([1, 1])
       expect(await transactionsOf(h, LedgerReason.FixReturnToSender)).toHaveLength(1)
       expect(await balanceOf(h, 'suspense_sepa')).toBe(0n)
@@ -47,16 +48,19 @@ describe('GatewayService under concurrent decisions', () => {
   describe('when many reviewers approve a two-approval proposal at once', () => {
     it('records exactly two approvals, posts once and conflicts the rest', async () => {
       const h = await createHarness()
+
       const { caseId } = await openClaimedCase(h, {
         reasonCode: SepaReasonCode.ClosedAccount,
         amountMajor: DUAL_APPROVAL_MAJOR,
       })
+
       const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
       const approvers = Array.from({ length: REVIEWERS }, (_, i) => reviewer(`Reviewer ${i}`))
 
       const results = await Promise.allSettled(approvers.map((approver) => h.gateway.approve({ proposalId, approver })))
 
       const types = results.map((r) => (r.status === 'fulfilled' ? r.value.type : 'conflict'))
+
       expect(types.filter((type) => type === 'approvalRecorded')).toHaveLength(1)
       expect(types.filter((type) => type === 'proposalExecuted')).toHaveLength(1)
       expect(types.filter((type) => type === 'conflict')).toHaveLength(REVIEWERS - 2)
@@ -78,8 +82,10 @@ describe('GatewayService under concurrent decisions', () => {
       ])
 
       expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+
       const status = (await h.cases.findCase(caseId))?.status
       const posted = await transactionsOf(h, LedgerReason.FixReturnToSender)
+
       expect([status, posted.length]).toStrictEqual(
         status === CaseStatus.Closed ? [CaseStatus.Closed, 1] : [CaseStatus.Escalated, 0],
       )

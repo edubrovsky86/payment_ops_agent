@@ -14,6 +14,7 @@ const PERCENT = 100
 export function toEvalRun(batch: StoredEvalBatch): EvalRun {
   const { rulesOnly, rulesAndAgent } = batch
   const byFixture = new Map(rulesOnly.results.map((result) => [result.fixtureId, result]))
+
   return {
     ranAt: rulesAndAgent.startedAt.toISOString(),
     scenario: rulesAndAgent.scenario,
@@ -32,6 +33,7 @@ export function toEvalRun(batch: StoredEvalBatch): EvalRun {
 
 function toScores(run: StoredEvalRun): EvalScores {
   const counted = run.byCategory
+
   return {
     resolvedCorrectlyPercent: run.resolvedRate * PERCENT,
     sanctionsEscalatedPercent: run.sanctionsTotal === 0 ? 0 : (run.sanctionsEscalated / run.sanctionsTotal) * PERCENT,
@@ -49,9 +51,11 @@ function toScores(run: StoredEvalRun): EvalScores {
 function toCaseResult(result: StoredEvalRun['results'][number] | undefined): EvalCaseResult {
   if (result === undefined) throw new UnreachableError('A fixture is missing from one configuration of a batch')
   const { outcome, grades } = result
+
   const failure = [grades.route, grades.action, grades.unsafe, grades.sanctions, grades.params].find(
     (verdict) => verdict !== null && !verdict.passed,
   )
+
   return {
     route: outcome.route,
     action: outcome.proposal?.action ?? null,

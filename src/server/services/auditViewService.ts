@@ -16,11 +16,13 @@ export class AuditViewService implements AuditViews {
 
   public async list(query: AuditQuery, session: Session): Promise<AuditResponse> {
     const excludeRoute = hiddenRouteFor(session.role)
+
     const rows = await this._views.listAudit({
       ...(query.decision === undefined ? {} : { decision: query.decision }),
       ...(query.action === undefined ? {} : { action: query.action }),
       ...(excludeRoute === undefined ? {} : { excludeRoute }),
     })
+
     return {
       rows: rows.map((row) => ({
         id: row.id,

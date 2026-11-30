@@ -266,6 +266,7 @@ export const DEMO_PAYMENTS: readonly DemoPayment[] = [
 
 function toSepaPayment(spec: SepaSpec): DemoPayment {
   const creditor = { name: spec.creditorName, account: SEPA_CREDITOR_ACCOUNT[spec.outcome] }
+
   return toPayment({ spec, creditor, rail: RailName.Sepa, currency: Currency.Eur })
 }
 
@@ -284,6 +285,7 @@ function toPayment({ spec, creditor, rail, currency }: PaymentParts): DemoPaymen
   const payer = PAYERS[spec.payer]
   const debitAccountId: AccountId = accountIdSchema.parse(payer.account)
   const remittanceText = 'remittanceText' in spec ? spec.remittanceText : undefined
+
   return {
     id: spec.id,
     request: {

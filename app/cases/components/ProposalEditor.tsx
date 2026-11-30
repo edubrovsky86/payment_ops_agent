@@ -24,18 +24,23 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
   const { state, submit } = useProposalEdit(caseId)
   const busy = state.type === 'submitting' || state.type === 'decided'
   const change = (patch: Partial<ProposalFormValues>): void => setValues({ ...values, ...patch })
+
   const changeAction = (value: string): void => {
     const action = editableActionSchema.safeParse(value)
+
     if (action.success) change({ action: action.data })
   }
+
   const changeConfidence = (value: string): void => {
     const confidence = confidenceSchema.safeParse(value)
+
     if (confidence.success) change({ confidence: confidence.data })
   }
 
   const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
     const result = buildProposal(values)
+
     if (result.type === 'invalidProposal') return setProblem(result.message)
     setProblem(null)
     submit(result.proposal)
@@ -104,6 +109,7 @@ function ProposalParams({ values, disabled, onChange }: ProposalParamsProps) {
       </label>
     )
   }
+
   if (values.action === FixAction.ResendCorrected) {
     return (
       <>
@@ -137,5 +143,6 @@ function ProposalParams({ values, disabled, onChange }: ProposalParamsProps) {
       </>
     )
   }
+
   return null
 }

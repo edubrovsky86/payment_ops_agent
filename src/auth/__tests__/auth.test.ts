@@ -28,17 +28,22 @@ function buildApp(secureCookie = false): ReturnType<typeof createApp> {
 /** An app with one compliance-only route, to test `requireRole` behind the session middleware. */
 function buildAppWithGuardedRoute(): Express {
   const app = express()
+
   app.use(requestContext(logger))
   app.use(sessionMiddleware(secret))
+
   app.get('/guarded', requireRole('compliance'), (_req, res) => {
     res.json({ ok: true })
   })
+
   app.use(errorHandler)
+
   return app
 }
 
 function tamper(cookie: string, change: (payload: string, signature: string) => string): string {
   const [payload = '', signature = ''] = cookie.slice(SESSION_COOKIE_NAME.length + 1).split('.')
+
   return `${SESSION_COOKIE_NAME}=${change(payload, signature)}`
 }
 
@@ -100,7 +105,9 @@ describe('auth middleware', () => {
   describe('path handling', () => {
     it('sets req.session on /api paths that look like files', async () => {
       const app = express()
+
       app.use(sessionMiddleware(secret))
+
       app.get('/api/x.json', (req, res) => {
         res.json(req.session)
       })
@@ -183,6 +190,7 @@ describe('session routes', () => {
         status: 200,
         body: { role: 'compliance', displayName: 'Cy' },
       })
+
       expect(setCookie).toMatch(/^session=[\w-]+\.[\w-]+;/)
       expect(setCookie).toContain('HttpOnly')
       expect(setCookie).toContain('SameSite=Lax')

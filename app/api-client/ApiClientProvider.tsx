@@ -11,5 +11,6 @@ export const ApiClientContext = createContext<ApiClient | null>(null)
 /** Provides the API client to client components: real `fetch` against the same origin. */
 export function ApiClientProvider({ children }: { children: ReactNode }) {
   const [client] = useState(createBrowserApiClient)
+
   return <ApiClientContext value={client}>{children}</ApiClientContext>
 }

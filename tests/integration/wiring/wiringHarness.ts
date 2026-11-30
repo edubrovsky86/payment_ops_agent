@@ -107,6 +107,7 @@ export async function createHarness(
   const ledger = new LedgerRepository(db)
   const clock = new MockClock(new Date())
   const logger = createLogger('silent')
+
   const wiring = await createServerWiring({
     db,
     logger,
@@ -114,17 +115,22 @@ export async function createHarness(
     auth: { sessionSecret: SESSION_SECRET, secureCookie: false },
     scenarios: { sepa: sepaScenario, stablecoin: parseStablecoinScenario(stablecoinScenario) },
   })
+
   wiring.start()
   await fund(ledger)
   await fundUsdc(ledger)
   const llm = new MockLlmClient(modelResponses)
+
   const nextHandler: RequestHandler = (_req, res) => {
     res.send('next page')
   }
+
   const gateway = new GatewayService({ db, ledger, accounts: ledger, resendPayments: new ResendPaymentRepository() })
   const agent = new CaseAgent(new AgentLoop(llm, new MockLlmCallLog(), 'mock-model'), new MockChainReader(), logger)
+
   const queueFor = (worker: string): PostgresCaseQueue =>
     new PostgresCaseQueue(db, { workerId: worker, leaseMs: CASE_LEASE_MS })
+
   const routerFor = (worker: string): CaseRoutingService =>
     new CaseRoutingService({
       cases: new CaseRepository(db),
@@ -133,6 +139,7 @@ export async function createHarness(
       logger,
       proposer: agent,
     })
+
   return {
     db,
     ledger,
@@ -188,7 +195,9 @@ export async function createStablecoinPayment(
       creditor: { name: 'Hans Becker', account: options.address, network: options.network },
       remittanceText: 'Invoice 7',
     })
+
   if (res.status !== 201) throw new Error(`Payment was not created: ${res.status} ${JSON.stringify(res.body)}`)
+
   return String(res.body.id)
 }
 
@@ -210,7 +219,9 @@ export async function createPayment(
       creditor: { name: options.creditorName ?? 'Hans Becker', account: options.creditorAccount },
       remittanceText: 'Invoice 42',
     })
+
   if (res.status !== 201) throw new Error(`Payment was not created: ${res.status} ${JSON.stringify(res.body)}`)
+
   return String(res.body.id)
 }
 
@@ -224,7 +235,9 @@ export async function deliverRailEvents(harness: Harness): Promise<void> {
 /** Runs a case processor until the queue is empty. */
 export async function processAll(processor: CaseProcessor): Promise<number> {
   let processed = 0
+
   while (await processor.processNext()) processed += 1
+
   return processed
 }
 
@@ -250,5 +263,6 @@ export async function paymentStatusOf(harness: Harness, paymentId: string): Prom
     .select('status')
     .where('id', '=', paymentId)
     .executeTakeFirstOrThrow()
+
   return row.status
 }

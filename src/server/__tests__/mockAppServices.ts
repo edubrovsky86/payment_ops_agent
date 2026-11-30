@@ -52,6 +52,7 @@ export function caseDetail(): CaseDetail {
 /** A payment as the service returns it. */
 export function paymentRecord(): PaymentRecord {
   const { payment, debtorAccount } = evidenceFixture()
+
   return {
     ...payment,
     status: PaymentStatus.Submitted,

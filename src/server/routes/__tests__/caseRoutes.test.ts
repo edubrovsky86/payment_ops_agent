@@ -37,6 +37,7 @@ describe('/api/cases', () => {
         first: res.body.cases[0].amount,
         hidden: res.body.hiddenComplianceCount,
       }).toStrictEqual({ status: 200, first: '10000', hidden: 0 })
+
       expect(services.cases.list).toHaveBeenCalledWith({ status: 'needs_review', rail: 'sepa' }, ADA)
     })
 
@@ -59,6 +60,7 @@ describe('/api/cases', () => {
 
     it('answers 404 when the service does not find the case for this role', async () => {
       const services = mockAppServices()
+
       vi.mocked(services.cases.detail).mockRejectedValue(new NotFoundError('Case not found'))
 
       const res = await api(services).get(`/api/cases/${CASE_ID}`).set('cookie', sessionCookie())
@@ -80,6 +82,7 @@ describe('/api/cases', () => {
         status: 200,
         id: caseDetail().summary.id,
       })
+
       expect(services.caseActions.approve).toHaveBeenCalledWith(CASE_ID, { role: 'compliance', displayName: 'Dana' })
     })
 
@@ -94,6 +97,7 @@ describe('/api/cases', () => {
       [new ConflictError('The case moved on'), 409],
     ])('maps %s to %i', async (error, status) => {
       const services = mockAppServices()
+
       vi.mocked(services.caseActions.approve).mockRejectedValue(error)
 
       const res = await api(services).post(`/api/cases/${CASE_ID}/approve`).set('cookie', sessionCookie()).send(KEY)
@@ -155,6 +159,7 @@ describe('/api/cases', () => {
         .send({ ...KEY, text: 'The correct IBAN is DE89 3704 0044 0532 0130 00' })
 
       expect(res.status).toBe(200)
+
       expect(services.caseActions.reply).toHaveBeenCalledWith(
         CASE_ID,
         ADA,

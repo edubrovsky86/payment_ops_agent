@@ -27,6 +27,7 @@ export class OpenCaseBudget {
   public async assertRoom(): Promise<void> {
     const [counts, inFlight] = await Promise.all([this._cases.countByStatus(), this._payments.countInFlight()])
     const open = counts[CaseStatus.New] + counts[CaseStatus.Processing] + inFlight
+
     if (open >= MAX_OPEN_CASES) {
       throw new ConflictError(
         `${open} cases and payments are still waiting for the rails or the case processor (limit ${MAX_OPEN_CASES}). Wait a moment, then try again.`,

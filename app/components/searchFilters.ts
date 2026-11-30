@@ -14,10 +14,14 @@ export function parseSearchFilters<S extends z.ZodType>(
   searchParams: SearchParams,
 ): z.output<S> | Record<string, never> {
   const candidate: Record<string, string> = {}
+
   for (const [key, value] of Object.entries(searchParams)) {
     const first = Array.isArray(value) ? value[0] : value
+
     if (first) candidate[key] = first
   }
+
   const parsed = schema.safeParse(candidate)
+
   return parsed.success ? parsed.data : {}
 }

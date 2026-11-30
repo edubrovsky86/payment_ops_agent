@@ -19,6 +19,7 @@ describe('buildProposal', () => {
 
   it('sends only the corrected details of a resend', () => {
     const result = buildProposal({ ...BLANK, action: 'resend_corrected', creditorName: ' J. Smith ', network: '' })
+
     expect(result).toMatchObject({ type: 'validProposal', proposal: { params: { creditorName: 'J. Smith' } } })
   })
 

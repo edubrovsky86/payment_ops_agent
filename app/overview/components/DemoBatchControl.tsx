@@ -7,6 +7,7 @@ import styles from './DemoBatchControl.module.css'
 /** The "Load demo batch" button, its progress and the message of the open-case guard. */
 export function DemoBatchControl() {
   const { state, load, disabled } = useLoadDemoBatch()
+
   return (
     <div className={styles.control}>
       <button type="button" className={styles.button} disabled={disabled} onClick={load}>

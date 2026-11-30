@@ -20,7 +20,9 @@ export function buildProposal(values: ProposalFormValues): ProposalFormResult {
     reasoning: values.reasoning.trim(),
     evidenceRefs: [],
   })
+
   if (parsed.success) return { type: 'validProposal', proposal: parsed.data }
+
   return { type: 'invalidProposal', message: describeProblem(values) }
 }
 
@@ -43,15 +45,18 @@ function paramsOf(values: ProposalFormValues): Record<string, string> {
 
 function nonEmpty(fields: Record<string, string>): Record<string, string> {
   const result: Record<string, string> = {}
+
   for (const [key, value] of Object.entries(fields)) {
     if (value.trim() !== '') result[key] = value.trim()
   }
+
   return result
 }
 
 function describeProblem(values: ProposalFormValues): string {
   if (values.reasoning.trim() === '') return 'Say why this fix is right.'
   if (values.action === FixAction.RequestInfo) return 'Write the message to the customer.'
+
   return 'Correct at least one detail: the name, the account or the network.'
 }
 

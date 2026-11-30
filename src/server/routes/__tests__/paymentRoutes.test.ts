@@ -37,6 +37,7 @@ describe('POST /api/payments', () => {
         amount: '10000',
         state: 'submitted',
       })
+
       expect(services.payments.createPaymentOutcome).toHaveBeenCalledWith(
         expect.objectContaining({
           idempotencyKey: 'pay-1',
@@ -50,6 +51,7 @@ describe('POST /api/payments', () => {
   describe('when the idempotency key created the payment before', () => {
     it('answers 200 with the same payment', async () => {
       const services = mockAppServices()
+
       vi.mocked(services.payments.createPaymentOutcome).mockResolvedValue({ payment: paymentRecord(), created: false })
 
       const res = await request(createApp(services, nextHandler))
@@ -91,6 +93,7 @@ describe('POST /api/payments', () => {
   describe('when the account cannot cover the payment', () => {
     it('answers 400 with the domain error', async () => {
       const services = mockAppServices()
+
       vi.mocked(services.payments.createPaymentOutcome).mockRejectedValue(new InsufficientFundsError('Balance 0'))
 
       const res = await request(createApp(services, nextHandler))

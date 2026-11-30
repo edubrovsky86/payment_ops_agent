@@ -9,6 +9,7 @@ import { parseCaseFilters, type SearchParams } from './caseFilters'
 
 export default async function CasesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const filters = parseCaseFilters(await searchParams)
+
   return (
     <AppShell>
       <PageHeader title="Cases" />

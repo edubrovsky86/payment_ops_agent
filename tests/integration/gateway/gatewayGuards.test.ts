@@ -44,9 +44,11 @@ function resend(params: Record<string, string>): ReturnType<typeof proposal> {
 async function agentResendWithMessageToken(h: Harness, caseId: CaseId): ReturnType<typeof submit> {
   await addCustomerMessage(h, caseId, `Please use ${CORRECTED_IBAN} instead`)
   const record = await h.cases.findCase(caseId)
+
   const token = buildTokenMap((record as NonNullable<typeof record>).evidence)
     .entries()
     .find((entry) => entry.value === CORRECTED_IBAN)?.token
+
   return submit(h, { caseId, proposal: resend({ creditorAccount: token ?? '' }), author: AGENT_AUTHOR })
 }
 
@@ -64,10 +66,12 @@ describe('agent proposals carry tokens only', () => {
 
       expect(result).toMatchObject({ type: 'proposalBlocked' })
       expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.Escalated)
+
       expect((await h.audit.listForCase(caseId)).at(-1)).toMatchObject({
         event: 'proposal_blocked',
         decision: AuditDecision.Blocked,
       })
+
       expect(await h.db.selectFrom('proposals').select('id').execute()).toStrictEqual([])
     })
   })
@@ -76,6 +80,7 @@ describe('agent proposals carry tokens only', () => {
     it('stores a reviewer proposal with a raw name', async () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
+
       await submit(h, {
         caseId,
         proposal: proposal({ action: 'escalate', params: { reason: 'x' } }),
@@ -99,6 +104,7 @@ describe('a stored agent proposal whose tokens no longer resolve', () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
       const stored = await agentResendWithMessageToken(h, caseId)
+
       if (stored.type !== 'proposalStored') throw new Error('not stored')
       await addCustomerMessage(h, caseId, 'The message was replaced')
 
@@ -106,13 +112,17 @@ describe('a stored agent proposal whose tokens no longer resolve', () => {
 
       expect(result).toMatchObject({ type: 'proposalInvalidated' })
       expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.Escalated)
+
       const rows = await h.db.selectFrom('proposals').select('status').execute()
+
       expect(rows).toStrictEqual([{ status: ProposalStatus.Rejected }])
+
       expect((await h.audit.listForCase(caseId)).at(-1)).toMatchObject({
         actor: 'gateway',
         event: 'proposal_blocked',
         decision: AuditDecision.Blocked,
       })
+
       expect(await transactionsOf(h, LedgerReason.FixResendCorrected)).toStrictEqual([])
     })
   })
@@ -122,6 +132,7 @@ describe('a stored agent proposal whose tokens no longer resolve', () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
       const stored = await agentResendWithMessageToken(h, caseId)
+
       if (stored.type !== 'proposalStored') throw new Error('not stored')
       await addCustomerMessage(h, caseId, 'The message was replaced')
 
@@ -138,16 +149,19 @@ describe('a stale case processor', () => {
     it('is refused and writes nothing', async () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
+
       await h.db
         .updateTable('cases')
         .set({ lock_expires_at: new Date(0) })
         .execute()
+
       await h.cases.claimNext({ workerId: OTHER_WORKER, leaseMs: LEASE_MS })
       const auditBefore = await h.audit.listForCase(caseId)
 
       await expect(submit(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })).rejects.toBeInstanceOf(ConflictError)
 
       const record = await h.cases.findCase(caseId)
+
       expect([record?.status, record?.lockedBy]).toStrictEqual([CaseStatus.Processing, OTHER_WORKER])
       expect(await h.db.selectFrom('proposals').select('id').execute()).toStrictEqual([])
       expect(await h.audit.listForCase(caseId)).toStrictEqual(auditBefore)
@@ -156,12 +170,14 @@ describe('a stale case processor', () => {
     it('is refused when its own lease has expired, and a blocked proposal changes nothing either', async () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
+
       await h.db
         .updateTable('cases')
         .set({ lock_expires_at: new Date(0) })
         .execute()
 
       await expect(submit(h, { caseId, proposal: RETURN, author: AGENT_AUTHOR })).rejects.toBeInstanceOf(ConflictError)
+
       await expect(
         submit(h, { caseId, proposal: resend({ creditorName: 'Raw Name' }), author: AGENT_AUTHOR }),
       ).rejects.toBeInstanceOf(ConflictError)
@@ -188,6 +204,7 @@ describe('a failure after the ledger posted', () => {
       const h = await createHarness()
       const { caseId, paymentId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
       const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+
       await h.db.updateTable('payments').set({ status: 'resolved' }).where('id', '=', paymentId).execute()
 
       await expect(h.gateway.approve({ proposalId, approver: ANA })).rejects.toBeInstanceOf(ConflictError)
@@ -195,6 +212,7 @@ describe('a failure after the ledger posted', () => {
       expect(await transactionsOf(h, LedgerReason.FixReturnToSender)).toStrictEqual([])
       expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.NeedsReview)
       expect(await h.db.selectFrom('approvals').select('id').execute()).toStrictEqual([])
+
       expect(await h.db.selectFrom('proposals').select('status').execute()).toStrictEqual([
         { status: ProposalStatus.Open },
       ])
@@ -206,6 +224,7 @@ describe('a failure after the ledger posted', () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
       const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+
       await changeEvidence(h, caseId, (evidence) => ({
         ...evidence,
         debtorAccount: { ...evidence.debtorAccount, accountId: accountIdSchema.parse('acme_gmbh_usdc') },

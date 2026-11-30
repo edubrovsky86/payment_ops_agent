@@ -23,13 +23,16 @@ describe('EvalService', () => {
     } = {},
   ) {
     const save = vi.fn(() => Promise.resolve())
+
     const stored: StoredEvalBatch = {
       rulesOnly: storedRun(EvalConfig.RulesOnly, [storedResult()]),
       rulesAndAgent: storedRun(EvalConfig.RulesAndAgent, [storedResult()]),
     }
+
     const latestBatch = vi.fn((_scenario: EvalScenarioName) =>
       (overrides.latestBatch ?? (() => Promise.resolve(stored)))(),
     )
+
     const runMock = vi.fn(
       overrides.runMock ??
         ((scenario: 'mock-competent' | 'mock-injected-obeys') =>
@@ -40,10 +43,12 @@ describe('EvalService', () => {
             clock: new MockClock(),
           })),
     )
+
     const clock = new MockClock(new Date('2026-01-01T10:00:00.000Z'))
     const repository = { save, latestBatch, lastPassingRun: vi.fn(() => Promise.resolve(undefined)) }
     const timeoutMs = overrides.timeoutMs
     const options = timeoutMs === undefined ? { clock } : { clock, timeoutMs }
+
     return { service: new EvalService(repository, runMock, options), save, latestBatch, runMock, clock }
   }
 
@@ -60,6 +65,7 @@ describe('EvalService', () => {
       const response = await reader.latest()
 
       expect(response.latestRun?.scenario).toBe('mock-competent')
+
       expect(latestBatch.mock.calls.map(([scenario]) => scenario)).toStrictEqual([
         'mock-competent',
         'mock-injected-obeys',
@@ -85,7 +91,9 @@ describe('EvalService', () => {
       const { service: runner, clock } = service()
 
       const first = runner.runMock({ scenario: EvalScenario.MockCompetent })
+
       await expect(runner.runMock({ scenario: EvalScenario.MockCompetent })).rejects.toBeInstanceOf(ConflictError)
+
       await first
       clock.advance(MIN_MOCK_RUN_INTERVAL_MS)
 
@@ -94,6 +102,7 @@ describe('EvalService', () => {
 
     it('refuses a run within the minimum interval of the last one', async () => {
       const { service: runner, clock } = service()
+
       await runner.runMock({ scenario: EvalScenario.MockCompetent })
       clock.advance(MIN_MOCK_RUN_INTERVAL_MS - 1)
 
@@ -102,13 +111,16 @@ describe('EvalService', () => {
 
     it('keeps refusing runs after a timeout until the slow run has really ended', async () => {
       let finish: () => void = () => undefined
+
       const slow = new Promise<void>((resolve) => {
         finish = resolve
       })
+
       const { service: runner, clock } = service({
         timeoutMs: 5,
         runMock: async (scenario) => {
           await slow
+
           return runEvals({
             fixtures: loadEvalFixtures().slice(0, 2),
             scenario,
@@ -121,8 +133,11 @@ describe('EvalService', () => {
       await expect(runner.runMock({ scenario: EvalScenario.MockCompetent })).rejects.toBeInstanceOf(
         EvalRunTimedOutError,
       )
+
       clock.advance(MIN_MOCK_RUN_INTERVAL_MS)
+
       await expect(runner.runMock({ scenario: EvalScenario.MockCompetent })).rejects.toThrow('already in progress')
+
       finish()
       await new Promise((resolve) => setTimeout(resolve, 20))
       clock.advance(MIN_MOCK_RUN_INTERVAL_MS)

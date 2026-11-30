@@ -27,13 +27,16 @@ export class DemoBatchService implements DemoBatchLoader {
     await this._budget.assertRoom()
     const batchId = request.batchId ?? randomUUID()
     let paymentsCreated = 0
+
     for (const demo of DEMO_PAYMENTS) {
       const { created } = await this._payments.createPaymentOutcome({
         ...demo.request,
         idempotencyKey: `demo:${batchId}:${demo.id}`,
       })
+
       if (created) paymentsCreated += 1
     }
+
     return { batchId, paymentsCreated }
   }
 }

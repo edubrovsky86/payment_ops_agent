@@ -9,6 +9,7 @@ import { RoleBadge } from './RoleBadge'
 /** The frame of every signed-in screen: top bar with navigation, the signed-in role and sign out, then the content. */
 export async function AppShell({ children }: { children: ReactNode }) {
   const session = await (await getServerApiClient()).getSession()
+
   return (
     <div className={styles.shell}>
       <header className={styles.topBar}>

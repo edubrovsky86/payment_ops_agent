@@ -10,6 +10,7 @@ import { isCurrentSection, navLinksFor } from './navLinks'
 /** Main navigation for the signed-in role. The link of the current section is marked with `aria-current`. */
 export function NavBar({ role }: { role: Role }) {
   const pathname = usePathname()
+
   return (
     <nav aria-label="Main">
       <ul className={styles.list}>

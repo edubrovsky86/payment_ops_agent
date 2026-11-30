@@ -14,7 +14,9 @@ import type { Session } from '../../types/sessionApi'
  */
 export function parseInput<S extends z.ZodType>(schema: S, data: unknown): z.output<S> {
   const parsed = schema.safeParse(data)
+
   if (!parsed.success) throw new ValidationError(describeIssues(parsed.error), { cause: parsed.error })
+
   return parsed.data
 }
 

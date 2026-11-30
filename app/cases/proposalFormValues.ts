@@ -41,9 +41,12 @@ export function initialFormValues(view: ProposalView | null, route: CaseRoute): 
     network: '',
     message: '',
   }
+
   const proposal = view?.proposal
+
   if (proposal === undefined || proposal.action === FixAction.Escalate) return empty
   const base = { ...empty, action: proposal.action, confidence: proposal.confidence, reasoning: proposal.reasoning }
+
   switch (proposal.action) {
     case FixAction.ReturnToSender:
       return base

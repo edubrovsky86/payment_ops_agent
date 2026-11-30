@@ -132,6 +132,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 
 async function send<T>(options: ApiClientOptions, spec: RequestSpec<T>): Promise<T> {
   const headers = new Headers({ accept: 'application/json' })
+
   if (spec.body !== undefined) headers.set('content-type', 'application/json')
   if (options.cookie) headers.set('cookie', options.cookie)
 
@@ -142,22 +143,30 @@ async function send<T>(options: ApiClientOptions, spec: RequestSpec<T>): Promise
     signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
     ...(spec.body === undefined ? {} : { body: JSON.stringify(spec.body) }),
   })
+
   const payload: unknown = await response.json().catch(() => null)
+
   if (!response.ok) throw toApiError(response.status, payload)
+
   return spec.schema.parse(payload)
 }
 
 function toApiError(status: number, payload: unknown): ApiError {
   const body = errorBodySchema.safeParse(payload)
+
   if (body.success) return new ApiError(status, body.data.error.code, body.data.error.message)
+
   return new ApiError(status, UNKNOWN_ERROR_CODE, `Request failed with status ${status}`)
 }
 
 function toQueryString(query: Readonly<Record<string, string | undefined>>): string {
   const params = new URLSearchParams()
+
   for (const [key, value] of Object.entries(query)) {
     if (value) params.set(key, value)
   }
+
   const text = params.toString()
+
   return text ? `?${text}` : ''
 }

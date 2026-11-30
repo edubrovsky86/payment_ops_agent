@@ -25,6 +25,7 @@ export function useRunMockEvals(): RunMockEvalsState {
   const run = (): void => {
     setError(null)
     setRequesting(true)
+
     client
       .runEvals({ scenario: EvalScenario.MockCompetent })
       .then(() => startTransition(() => router.refresh()))

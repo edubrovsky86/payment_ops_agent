@@ -76,6 +76,7 @@ describe('createApp', () => {
       const boom: RequestHandler = () => {
         throw new Error('secret detail')
       }
+
       const res = await request(createApp(services, boom)).get('/page').set('cookie', signedIn)
 
       expect({ status: res.status, message: res.body.error.message }).toStrictEqual({
@@ -88,6 +89,7 @@ describe('createApp', () => {
       const missing: RequestHandler = () => {
         throw new NotFoundError('nope')
       }
+
       const res = await request(createApp(services, missing)).get('/page').set('cookie', signedIn)
 
       expect(res.status).toBe(404)

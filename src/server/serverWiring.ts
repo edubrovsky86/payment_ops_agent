@@ -93,6 +93,7 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
   const caseOpener = new CaseOpenerRepository(db, clock)
   const payments = new PaymentService({ store, poster, accounts: ledger, rails, clock, logger })
   const handler = new RailEventHandler({ store, poster, caseOpener, rails, logger })
+
   const recovery = new PaymentRecovery({
     store,
     submitter: payments,
@@ -101,6 +102,7 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
     clock,
     logger,
   })
+
   const gateway = new GatewayService({ db, ledger, accounts: ledger, resendPayments: new ResendPaymentRepository() })
   const cases = new CaseRepository(db)
   const views = new CaseViewRepository(db)
@@ -108,6 +110,7 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
   const details = new CaseQueryService({ cases, views, reviewer: gateway, accounts: ledger })
   const ticker = new DeliveryTicker({ rails, recovery, logger })
   let stopListening: (() => void) | undefined
+
   return {
     ticker,
     railEvents: handler,

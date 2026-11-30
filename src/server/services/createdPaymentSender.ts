@@ -17,6 +17,7 @@ export class StoredPaymentSender implements CreatedPaymentSender {
 
   public async sendCreated(paymentId: PaymentId): Promise<void> {
     const payment = await this._store.findPayment(paymentId)
+
     if (payment !== undefined) await this._payments.submitCreated(payment)
   }
 }

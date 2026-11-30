@@ -27,20 +27,24 @@ describe('check_chain_tx through the case processor wiring', () => {
     const settled = { value: '' }
     const dropped = { value: '' }
     const h = await createHarness([], { addressNetworks: { [HOME_BASE_ADDRESS]: 'base' } })
+
     try {
       settled.value = await createStablecoinPayment(h, {
         address: SETTLING_ADDRESS,
         network: 'ethereum',
         amount: AMOUNT,
       })
+
       dropped.value = await createStablecoinPayment(h, {
         address: HOME_BASE_ADDRESS,
         network: 'ethereum',
         amount: AMOUNT,
       })
+
       await deliverRailEvents(h)
       const model = scriptedModel(settled.value, dropped.value)
       const queue = h.queueFor('worker-1')
+
       const router = createCaseRouter({
         db: h.db,
         escalator: queue,
@@ -52,6 +56,7 @@ describe('check_chain_tx through the case processor wiring', () => {
       await processAll(new CaseProcessor(queue, router, createLogger('silent')))
 
       expect((await caseOf(h, dropped.value)).status).toBe('needs_review')
+
       expect(toolResults(model.requests.at(-1)?.messages.flatMap((message) => message.content) ?? [])).toStrictEqual([
         { found: true, network: 'ethereum', confirmations: 1, final: false, confirmationsRequired: 3 },
         { found: true, network: 'ethereum', confirmations: 3, final: true, confirmationsRequired: 3 },

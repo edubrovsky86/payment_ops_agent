@@ -18,6 +18,7 @@ const BASE_HEADERS = {
 
 function appWith(secureCookie: boolean): ReturnType<typeof createApp> {
   const services = mockAppServices()
+
   return createApp(mockAppServices({ auth: { ...services.auth, secureCookie } }), nextHandler)
 }
 

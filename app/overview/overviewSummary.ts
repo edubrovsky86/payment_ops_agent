@@ -26,10 +26,14 @@ export type SuspenseSummary =
 export function summarizeSuspense(overview: OverviewResponse, role: Role): SuspenseSummary {
   const openCases = countOpenCases(overview)
   const suspenseIsZero = overview.suspense.every((entry) => entry.balance === 0n)
+
   if (suspenseIsZero)
     return openCases === 0 ? { type: 'suspenseCleared' } : { type: 'suspenseEmptyCasesOpen', openCases }
+
   const hiddenCases = hiddenComplianceCases(overview, role)
+
   if (openCases === 0 && hiddenCases === 0) return { type: 'suspenseUnexplained' }
+
   return { type: 'suspenseHeld', openCases }
 }
 

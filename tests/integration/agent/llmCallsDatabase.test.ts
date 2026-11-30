@@ -22,6 +22,7 @@ afterAll(() => databases.dropAll())
 
 async function insertCase(db: Database): Promise<CaseId> {
   const id = randomUUID()
+
   await db
     .insertInto('payments')
     .values({
@@ -37,10 +38,12 @@ async function insertCase(db: Database): Promise<CaseId> {
       remittance_text: 'Invoice 42',
     })
     .execute()
+
   await db
     .insertInto('cases')
     .values({ id: `case-${id}`, payment_id: id, status: 'processing', route: 'agent', evidence: {} })
     .execute()
+
   return caseIdSchema.parse(`case-${id}`)
 }
 
@@ -71,7 +74,9 @@ describe('LlmCallRepository', () => {
       await repository.record(entry(caseId, {}))
 
       const calls = await repository.listForCase(caseId)
+
       expect(calls).toHaveLength(2)
+
       expect(calls[1]).toStrictEqual({
         model: 'mock-model',
         promptVersion: 'case-agent-test',
@@ -89,6 +94,7 @@ describe('LlmCallRepository', () => {
       const { db } = await databases.create()
       const caseId = await insertCase(db)
       const repository = new LlmCallRepository(db)
+
       const failed: LlmCallEntry = {
         caseId,
         promptVersion: 'case-agent-test',
@@ -118,6 +124,7 @@ describe('LlmCallRepository', () => {
     it('is append-only: update, delete and truncate are refused', async () => {
       const { db } = await databases.create()
       const caseId = await insertCase(db)
+
       await new LlmCallRepository(db).record(entry(caseId, {}))
 
       await expect(db.updateTable('llm_calls').set({ model: 'other' }).execute()).rejects.toThrow(/append-only/)

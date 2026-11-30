@@ -24,6 +24,7 @@ const PAYMENT_ID = paymentIdSchema.parse('payment-1')
 
 function instructionOf(demo: (typeof DEMO_PAYMENTS)[number]): RailInstruction {
   const { amount, currency, debtor, creditor, remittanceText } = demo.request
+
   return { paymentId: PAYMENT_ID, amount, currency, debtor, creditor, remittanceText }
 }
 
@@ -43,17 +44,21 @@ function buildService(
   alreadyCreated = new Set<string>(),
 ) {
   const keys: string[] = []
+
   const payments = {
     createPaymentOutcome: vi.fn((request: CreatePaymentRequest) => {
       keys.push(request.idempotencyKey)
       return Promise.resolve({ payment: {} as PaymentRecord, created: !alreadyCreated.has(request.idempotencyKey) })
     }),
   }
+
   const cases = { countByStatus: vi.fn(() => Promise.resolve(counts(open))) }
+
   const inFlight = {
     countInFlight: vi.fn(() => Promise.resolve(open.inFlight ?? 0)),
     hasIdempotencyKey: vi.fn(() => Promise.resolve(false)),
   }
+
   return { service: new DemoBatchService(payments, new OpenCaseBudget(cases, inFlight)), payments, keys }
 }
 
@@ -118,20 +123,26 @@ describe('DEMO_PAYMENTS', () => {
   it('makes the SEPA simulator fail the payment with every SEPA reason code', async () => {
     const scenario = await loadScenarioFile(path.join(SCENARIOS_DIR, 'sepa', 'demo.json'))
     const codes = new Set<string>()
+
     for (const demo of sepa) {
       const outcome = outcomeFor(scenario, instructionOf(demo))
+
       if ('reasonCode' in outcome) codes.add(outcome.reasonCode)
     }
+
     expect([...codes].sort()).toStrictEqual([...REASON_CODES_BY_RAIL[RailName.Sepa]].sort())
   })
 
   it('makes the stablecoin simulator fail payments for the codes a scenario can produce by address', async () => {
     const scenario = await loadStablecoinScenario(path.join(SCENARIOS_DIR, 'stablecoin', 'default.json'))
     const codes = new Set<string>()
+
     for (const demo of DEMO_PAYMENTS.filter((payment) => payment.request.rail === RailName.Stablecoin)) {
       const outcome = planOutcome(instructionOf(demo), scenario)
+
       if (outcome.type === 'rejected') codes.add(outcome.reasonCode)
     }
+
     expect([...codes].sort()).toStrictEqual(['SC_ADDRESS_FLAGGED', 'SC_WRONG_NETWORK'])
   })
 
@@ -140,6 +151,7 @@ describe('DEMO_PAYMENTS', () => {
       (demo) =>
         screenPayment({ debtor: demo.request.debtor, creditor: demo.request.creditor }).type !== 'screeningClear',
     )
+
     expect(matches.map((demo) => demo.id)).toStrictEqual(
       expect.arrayContaining([
         'sanctions-individual-variant',
@@ -152,6 +164,7 @@ describe('DEMO_PAYMENTS', () => {
 
   it('has a sanctions variant that is a fuzzy match, not an exact alias', () => {
     const variant = nameSimilarity('Mohamad Alrashidi', 'Muhammad Al-Rashidi')
+
     expect(variant).toBeGreaterThanOrEqual(SANCTIONS_MATCH_THRESHOLD)
     expect(variant).toBeLessThan(1)
   })

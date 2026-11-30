@@ -4,6 +4,7 @@ import styles from './SuspenseIndicator.module.css'
 /** Says whether suspense is empty when every case is closed, which is how the books should end. */
 export function SuspenseIndicator({ summary }: { summary: SuspenseSummary }) {
   const { text, className } = describe(summary)
+
   return (
     <p role="status" className={className} data-testid="suspense-indicator">
       {text}

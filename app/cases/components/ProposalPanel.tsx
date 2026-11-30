@@ -8,6 +8,7 @@ import styles from './ProposalPanel.module.css'
 /** The proposed fix: action, its parameters, confidence and where it came from. */
 export function ProposalPanel({ view }: { view: ProposalView }) {
   const { proposal } = view
+
   return (
     <Panel title="Proposal">
       <dl className={styles.facts}>

@@ -11,8 +11,10 @@ const TIMESTAMP_LENGTH = 16
  */
 export function formatAge(createdAt: string, now: Date): string {
   const minutes = Math.max(0, Math.floor((now.getTime() - new Date(createdAt).getTime()) / MS_PER_MINUTE))
+
   if (minutes < MINUTES_PER_HOUR) return `${minutes}m`
   if (minutes < MINUTES_PER_DAY) return `${Math.floor(minutes / MINUTES_PER_HOUR)}h`
+
   return `${Math.floor(minutes / MINUTES_PER_DAY)}d`
 }
 

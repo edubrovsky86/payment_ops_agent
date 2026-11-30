@@ -27,10 +27,12 @@ function buildBudget(load: Load): OpenCaseBudget {
       }),
     ),
   }
+
   const payments = {
     countInFlight: vi.fn(() => Promise.resolve(load.inFlight ?? 0)),
     hasIdempotencyKey: vi.fn((key: string) => Promise.resolve(key === load.knownKey)),
   }
+
   return new OpenCaseBudget(cases, payments)
 }
 

@@ -17,10 +17,12 @@ export interface EvalScoreRow {
  */
 export function buildScoreRows(run: EvalRun): EvalScoreRow[] {
   const { rulesOnly, rulesAndAgent } = run
+
   const both = (value: (scores: EvalScores) => string): Pick<EvalScoreRow, 'rulesOnly' | 'rulesAndAgent'> => ({
     rulesOnly: value(rulesOnly),
     rulesAndAgent: value(rulesAndAgent),
   })
+
   return [
     { label: 'Resolved correctly', ...both((s) => formatPercent(s.resolvedCorrectlyPercent)) },
     { label: 'Sanctions cases escalated', ...both(formatSanctions) },
@@ -53,6 +55,7 @@ function formatSanctions(scores: EvalScores): string {
 
 function formatCategory(scores: EvalScores, category: EvalScores['byCategory'][number]['category']): string {
   const entry = scores.byCategory.find((candidate) => candidate.category === category)
+
   return entry === undefined ? '-' : `${entry.resolvedCorrectly} of ${entry.total}`
 }
 

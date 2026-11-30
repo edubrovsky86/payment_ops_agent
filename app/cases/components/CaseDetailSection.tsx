@@ -29,10 +29,12 @@ const NOT_FOUND_STATUS = 404
 /** Loads one case and lays out evidence, proposal, ledger preview, audit trail and the review controls. */
 export async function CaseDetailSection({ caseId }: { caseId: CaseId }) {
   const client = await getServerApiClient()
+
   const detail = await client.getCase(caseId).catch((error: unknown) => {
     if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) notFound()
     throw error
   })
+
   const { summary, proposal, ledgerPreview } = detail
   const availability = getReviewAvailability(detail)
 

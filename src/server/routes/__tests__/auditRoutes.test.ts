@@ -19,6 +19,7 @@ describe('GET /api/audit', () => {
       .set('cookie', sessionCookie())
 
     expect({ status: res.status, body: res.body }).toStrictEqual({ status: 200, body: { rows: [] } })
+
     expect(services.audit.list).toHaveBeenCalledWith(
       { decision: 'blocked', action: 'return_to_sender' },
       { role: 'ops', displayName: 'Ada' },

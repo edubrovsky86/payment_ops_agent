@@ -17,6 +17,7 @@ describe('/api/ledger', () => {
   describe('GET /accounts', () => {
     it('returns the accounts with balances as strings', async () => {
       const services = mockAppServices()
+
       vi.mocked(services.ledger.accounts).mockResolvedValue({
         accounts: [
           {
@@ -43,6 +44,7 @@ describe('/api/ledger', () => {
   describe('GET /transactions', () => {
     it('returns the transactions, optionally of one case', async () => {
       const services = mockAppServices()
+
       vi.mocked(services.ledger.transactions).mockResolvedValue({
         transactions: [
           {
@@ -64,6 +66,7 @@ describe('/api/ledger', () => {
         status: 200,
         amount: '-100',
       })
+
       expect(services.ledger.transactions).toHaveBeenCalledWith(
         { caseId: CASE_ID },
         { role: 'ops', displayName: 'Ada' },

@@ -11,6 +11,7 @@ import styles from './EvalsSection.module.css'
  */
 export async function EvalsSection() {
   const { latestRun, injectedRun, realRun } = await (await getServerApiClient()).getEvals()
+
   return (
     <div className={styles.stack}>
       <RunMockEvalsButton />

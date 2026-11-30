@@ -26,6 +26,7 @@ describe('getReviewAvailability', () => {
 
   it('blocks approving with the policy reason', () => {
     const detail = buildCaseDetail({ policy: { type: 'policyBlocked', reason: 'Amount is above the return limit' } })
+
     expect(getReviewAvailability(detail)).toEqual({
       type: 'reviewable',
       approveBlockedReason: 'Amount is above the return limit',
@@ -36,6 +37,7 @@ describe('getReviewAvailability', () => {
     expect(getReviewAvailability(buildCaseDetail({ proposal: null, status: 'escalated' }))).toEqual({
       type: 'noOpenProposal',
     })
+
     expect(getReviewAvailability(buildCaseDetail({ proposalStatus: 'superseded' }))).toEqual({ type: 'noOpenProposal' })
   })
 })
@@ -46,6 +48,7 @@ describe('countApprovals', () => {
       { reviewer: 'Ana', decision: 'approve', note: null, at: '2026-03-02T10:05:00.000Z' },
       { reviewer: 'Ben', decision: 'reject', note: 'no', at: '2026-03-02T10:06:00.000Z' },
     ]
+
     expect(countApprovals(buildCaseDetail({ approvals, approvalsRequired: 2 }).proposal!)).toBe(1)
   })
 })
@@ -55,6 +58,7 @@ describe('reviewDecisionReducer', () => {
     const detail = buildCaseDetail()
     const submitting = reviewDecisionReducer(IDLE_REVIEW_DECISION, { type: 'submitted' })
     const decided = reviewDecisionReducer(submitting, { type: 'succeeded', detail })
+
     expect(submitting).toEqual({ type: 'submitting' })
     expect(decided).toEqual({ type: 'decided', detail })
     expect(reviewDecisionReducer(decided, { type: 'failed', message: 'late' })).toBe(decided)
@@ -62,6 +66,7 @@ describe('reviewDecisionReducer', () => {
 
   it('records a failure and allows a new attempt', () => {
     const failed = reviewDecisionReducer({ type: 'submitting' }, { type: 'failed', message: 'nope' })
+
     expect(failed).toEqual({ type: 'failed', message: 'nope' })
     expect(reviewDecisionReducer(failed, { type: 'submitted' })).toEqual({ type: 'submitting' })
   })

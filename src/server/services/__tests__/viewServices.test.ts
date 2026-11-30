@@ -65,6 +65,7 @@ describe('OverviewService', () => {
       const countByStatus = vi.fn(() =>
         Promise.resolve({ new: 1, processing: 0, needs_review: 2, awaiting_info: 0, escalated: 3, closed: 4 }),
       )
+
       const service = new OverviewService(
         { countByStatus, countByRoute: () => Promise.resolve(3) },
         {
@@ -82,6 +83,7 @@ describe('OverviewService', () => {
             }),
         },
       )
+
       return { service, countByStatus }
     }
 
@@ -98,6 +100,7 @@ describe('OverviewService', () => {
         caseCounts: { new: 1, processing: 0, needs_review: 2, awaiting_info: 0, escalated: 3, closed: 4 },
         complianceCaseCount: 3,
       })
+
       expect(countByStatus).toHaveBeenCalledWith({})
     })
 
@@ -124,9 +127,11 @@ describe('LedgerViewService', () => {
       { accountId: CUSTOMER, amount: toMinorUnits(100n), currency: 'EUR' },
     ],
   })
+
   const listTransactions = vi.fn((_options: ListTransactionsOptions) =>
     Promise.resolve([tx('tx-1', 'case-1'), tx('tx-2', undefined)]),
   )
+
   const findCase = vi.fn((caseId: CaseId) =>
     Promise.resolve(
       caseId === 'hidden'
@@ -136,6 +141,7 @@ describe('LedgerViewService', () => {
           : caseRecord(),
     ),
   )
+
   const service = new LedgerViewService(
     {
       listAccounts: () => Promise.resolve(ACCOUNTS),
@@ -166,6 +172,7 @@ describe('LedgerViewService', () => {
         ['tx-1', 'case-1', ['suspense_sepa', 'Acme']],
         ['tx-2', null, ['suspense_sepa', 'Acme']],
       ])
+
       expect(listTransactions).toHaveBeenLastCalledWith({
         limit: LEDGER_TRANSACTION_LIMIT,
         excludeCaseRoute: 'compliance',
@@ -219,6 +226,7 @@ describe('AuditViewService', () => {
           },
         ],
       })
+
       expect(listAudit).toHaveBeenCalledWith({ decision: 'allowed', excludeRoute: 'compliance' })
     })
 

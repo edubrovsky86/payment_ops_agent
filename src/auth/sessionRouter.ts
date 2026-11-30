@@ -18,11 +18,14 @@ export function createSessionRouter(config: AuthConfig): Router {
 
   router.post('/', (req, res) => {
     const parsed = loginRequestSchema.safeParse(req.body)
+
     if (!parsed.success) throw new ValidationError('Invalid login request', { cause: parsed.error })
+
     res.cookie(SESSION_COOKIE_NAME, signSession(parsed.data, config.sessionSecret), {
       ...cookieOptions,
       maxAge: SESSION_MAX_AGE_MS,
     })
+
     res.json(parsed.data)
   })
 

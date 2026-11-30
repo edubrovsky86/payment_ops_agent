@@ -16,6 +16,7 @@ export class MockResendPaymentCreator implements ResendPaymentCreator {
 
   public async createResend(request: CreatePaymentRequest, trx: Transaction<DB>): Promise<PaymentId> {
     this.requests.push(request)
+
     const row = await trx
       .insertInto('payments')
       .values({
@@ -34,13 +35,16 @@ export class MockResendPaymentCreator implements ResendPaymentCreator {
       .onConflict((oc) => oc.column('idempotency_key').doNothing())
       .returning('id')
       .executeTakeFirst()
+
     if (this.failWith) throw this.failWith
     if (row) return paymentIdSchema.parse(row.id)
+
     const existing = await trx
       .selectFrom('payments')
       .select('id')
       .where('idempotency_key', '=', request.idempotencyKey)
       .executeTakeFirstOrThrow()
+
     return paymentIdSchema.parse(existing.id)
   }
 }

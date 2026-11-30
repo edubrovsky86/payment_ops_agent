@@ -18,11 +18,15 @@ interface SeenRequest {
 /** A mock `fetch` that answers every request with `respond` and records what it was asked. */
 function mockFetch(respond: (url: string) => Response): { fetch: FetchLike; seen: SeenRequest[] } {
   const seen: SeenRequest[] = []
+
   const fetch: FetchLike = (url, init) => {
     const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
+
     seen.push({ url, method: init.method ?? 'GET', cookie: new Headers(init.headers).get('cookie'), body })
+
     return Promise.resolve(respond(url))
   }
+
   return { fetch, seen }
 }
 
@@ -58,20 +62,25 @@ describe('createApiClient', () => {
     it('sends each call to its route with its body and forwards the cookie', async () => {
       const { fetch, seen } = mockFetch((url) => {
         if (url.includes('/api/cases?')) return Response.json({ cases: [], hiddenComplianceCount: 0 })
+
         if (url.includes('/overview'))
           return Response.json({
             suspense: [],
             caseCounts: { new: 1, processing: 0, needs_review: 0, awaiting_info: 0, escalated: 0, closed: 0 },
             complianceCaseCount: 0,
           })
+
         if (url.includes('/ledger/accounts')) return Response.json({ accounts: [] })
         if (url.includes('/ledger/transactions')) return Response.json({ transactions: [] })
         if (url.includes('/audit')) return Response.json({ rows: [] })
         if (url.includes('/demo/batch')) return Response.json({ batchId: 'b1', paymentsCreated: 30 })
         if (url.includes('/session')) return new Response(null, { status: 204 })
+
         return Response.json(wireCaseDetail())
       })
+
       const client = createApiClient({ fetch, baseUrl: 'http://api.test', cookie: 'session=abc' })
+
       const proposal = proposalSchema.parse({
         action: 'return_to_sender',
         params: {},
@@ -105,6 +114,7 @@ describe('createApiClient', () => {
         'POST http://api.test/api/demo/batch session=abc',
         'DELETE http://api.test/api/session session=abc',
       ])
+
       expect(seen.slice(1, 5).map((request) => request.body)).toStrictEqual([
         { idempotencyKey: 'k1' },
         { idempotencyKey: 'k2', note: 'wrong name' },
@@ -128,6 +138,7 @@ describe('createApiClient', () => {
 
     it('throws an ApiError with a generic code when the body is not an error body', async () => {
       const { fetch } = mockFetch(() => new Response('oops', { status: 502 }))
+
       await expect(createApiClient({ fetch, baseUrl: '' }).getSession()).rejects.toMatchObject({
         status: 502,
         code: 'unknown_error',
@@ -138,6 +149,7 @@ describe('createApiClient', () => {
   describe('when the API answers with a body that breaks the contract', () => {
     it('rejects instead of returning unchecked data', async () => {
       const { fetch } = mockFetch(() => Response.json({ role: 'admin', displayName: 'X' }))
+
       await expect(createApiClient({ fetch, baseUrl: '' }).getSession()).rejects.toThrow()
     })
   })
@@ -148,7 +160,9 @@ describe('createApiClient', () => {
         new Promise((_resolve, reject) => {
           init.signal?.addEventListener('abort', () => reject(new Error('aborted', { cause: init.signal?.reason })))
         })
+
       const client = createApiClient({ fetch: hangs, baseUrl: '', timeoutMs: 20 })
+
       await expect(client.getSession()).rejects.toMatchObject({ cause: { name: 'TimeoutError' } })
     })
   })
@@ -165,6 +179,7 @@ describe('settleCall', () => {
   it('turns a result into loaded data and a failure into the message to show', async () => {
     const loaded = await settleCall(() => Promise.resolve(42))
     const failed = await settleCall(() => Promise.reject(new ApiError(500, 'internal_error', 'Internal error')))
+
     expect([loaded, failed]).toStrictEqual([
       { type: 'loaded', value: 42 },
       { type: 'failed', message: 'Internal error' },

@@ -18,6 +18,7 @@ describe('nextAttempt', () => {
 
   it('reuses the key for an identical retry after a network failure', () => {
     const failed = afterFailure(first, new TypeError('network'))
+
     expect(nextAttempt(failed, 'note a', newKey)).toBe(failed)
   })
 
@@ -33,6 +34,7 @@ describe('nextAttempt', () => {
 
   it('makes a new key when the request content changed', () => {
     const failed = afterFailure(first, new TypeError('network'))
+
     expect(nextAttempt(failed, 'note b', () => 'fresh')).toEqual({
       key: 'fresh',
       fingerprint: 'note b',
@@ -42,11 +44,13 @@ describe('nextAttempt', () => {
 
   it('makes a new key after a definitive 4xx answer', () => {
     const refused = afterFailure(first, new ApiError(409, 'conflict', 'x'))
+
     expect(nextAttempt(refused, 'note a', () => 'fresh').key).toBe('fresh')
   })
 
   it('makes a new key for an approve that is attempted again with the same fingerprint', () => {
     const refused = afterFailure({ key: 'k0', fingerprint: '', retryable: false }, new ApiError(400, 'x', 'x'))
+
     expect(nextAttempt(refused, '', () => 'fresh').key).toBe('fresh')
   })
 })

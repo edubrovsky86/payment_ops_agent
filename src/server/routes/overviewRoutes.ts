@@ -12,9 +12,12 @@ import type { OverviewReader } from '../services/overviewService'
 /** `GET /api/overview`: suspense balances and case counts. */
 export function createOverviewRoutes(overview: OverviewReader): Router {
   const router = express.Router()
+
   router.use(requireReviewer())
+
   router.get('/', async (req, res) => {
     res.json(z.encode(overviewResponseSchema, await overview.overview(sessionOf(req))))
   })
+
   return router
 }

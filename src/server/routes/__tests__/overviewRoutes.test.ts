@@ -28,6 +28,7 @@ describe('GET /api/overview', () => {
           complianceCaseCount: 0,
         },
       })
+
       expect(services.overview.overview).toHaveBeenCalledWith({ role: 'compliance', displayName: 'Dana' })
     })
   })

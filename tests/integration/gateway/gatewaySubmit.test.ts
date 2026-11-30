@@ -50,7 +50,9 @@ describe('GatewayService.submit', () => {
       expect(result).toMatchObject({ type: 'proposalStored' })
       expect(await statusOf(h, caseId)).toBe(CaseStatus.NeedsReview)
       expect(await proposalRows(h)).toMatchObject([{ status: ProposalStatus.Open }])
+
       const audit = await h.audit.listForCase(caseId)
+
       expect(audit.at(-1)).toMatchObject({
         actor: 'rules',
         event: 'proposal_submitted',
@@ -65,22 +67,30 @@ describe('GatewayService.submit', () => {
     it('stores the tokens, not the real values, and the dry run shows the real posting', async () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
+
       await addCustomerMessage(h, caseId, `Please use ${CORRECTED_IBAN} instead`)
       const evidence = (await h.cases.findCase(caseId))?.evidence
+
       if (!evidence) throw new Error('missing evidence')
+
       const token = buildTokenMap(evidence)
         .entries()
         .find((entry) => entry.value === CORRECTED_IBAN)?.token
+
       const resend = proposal({ action: 'resend_corrected', params: { creditorAccount: token } })
 
       const result = await submit(h, { caseId, proposal: resend, author: AGENT_AUTHOR })
 
       expect(result).toMatchObject({ type: 'proposalStored' })
       expect(await proposalRows(h)).toMatchObject([{ params: { creditorAccount: token } }])
+
       const row = await h.db.selectFrom('proposals').select(['model', 'prompt_version', 'author']).executeTakeFirst()
+
       expect(row).toStrictEqual({ model: 'mock-model', prompt_version: 'v1', author: 'agent' })
+
       const { proposalId } = result as { proposalId: ProposalId }
       const previewed = await previewEntries(h, proposalId)
+
       expect(previewed.map((entry) => [entry.accountId, entry.amount])).toStrictEqual([
         ['suspense_sepa', -10_000n],
         ['holds_sepa', 10_000n],
@@ -99,6 +109,7 @@ describe('GatewayService.submit', () => {
       expect(result).toStrictEqual({ type: 'proposalBlocked', reason: `Unknown token ${NOT_A_REAL_TOKEN}` })
       expect(await statusOf(h, caseId)).toBe(CaseStatus.Escalated)
       expect(await proposalRows(h)).toStrictEqual([])
+
       expect((await h.audit.listForCase(caseId)).at(-1)).toMatchObject({
         event: 'proposal_blocked',
         decision: AuditDecision.Blocked,
@@ -126,6 +137,7 @@ describe('GatewayService.submit', () => {
 
       expect(result).toStrictEqual({ type: 'proposalBlocked', reason: 'return_to_sender is limited to 100000 EUR' })
       expect(await statusOf(h, caseId)).toBe(CaseStatus.Escalated)
+
       expect((await h.audit.listForCase(caseId)).at(-1)).toMatchObject({
         actor: 'agent',
         event: 'proposal_blocked',
@@ -159,10 +171,12 @@ describe('GatewayService.submit', () => {
       const edit = await submit(h, { caseId, proposal: info, author: humanAuthor(ANA) })
 
       expect([first.type, edit.type]).toStrictEqual(['proposalStored', 'proposalStored'])
+
       expect((await proposalRows(h)).map((row) => row.status)).toStrictEqual([
         ProposalStatus.Superseded,
         ProposalStatus.Open,
       ])
+
       expect(await statusOf(h, caseId)).toBe(CaseStatus.NeedsReview)
     })
   })
@@ -172,6 +186,7 @@ describe('GatewayService.submit', () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
       const escalate = proposal({ action: 'escalate', params: { reason: 'Unclear' } })
+
       await submit(h, { caseId, proposal: escalate, author: AGENT_AUTHOR })
 
       const result = await submit(h, { caseId, proposal: RETURN, author: humanAuthor(ANA) })
@@ -183,6 +198,7 @@ describe('GatewayService.submit', () => {
     it('keeps the case escalated when the human proposal is blocked', async () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h, { amountMajor: 100_001n })
+
       await submit(h, { caseId, proposal: RETURN, author: AGENT_AUTHOR })
 
       const result = await submit(h, { caseId, proposal: RETURN, author: humanAuthor(ANA) })
@@ -208,6 +224,7 @@ describe('GatewayService.submit', () => {
     it('refuses an agent proposal on a case that is not processing', async () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
+
       await submit(h, { caseId, proposal: RETURN, author: AGENT_AUTHOR })
 
       await expect(submit(h, { caseId, proposal: RETURN, author: AGENT_AUTHOR })).rejects.toBeInstanceOf(ConflictError)
