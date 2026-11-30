@@ -6,10 +6,10 @@ import styles from './DemoBatchControl.module.css'
 
 /** The "Load demo batch" button, its progress and the message of the open-case guard. */
 export function DemoBatchControl() {
-  const { state, load } = useLoadDemoBatch()
+  const { state, load, disabled } = useLoadDemoBatch()
   return (
     <div className={styles.control}>
-      <button type="button" className={styles.button} disabled={state.type === 'loading'} onClick={load}>
+      <button type="button" className={styles.button} disabled={disabled} onClick={load}>
         {state.type === 'loading' ? 'Loading demo batch…' : 'Load demo batch'}
       </button>
       <p className={styles.environment}>Demo environment: rails and data are simulated.</p>

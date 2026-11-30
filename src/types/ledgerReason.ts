@@ -8,5 +8,6 @@ export const LedgerReason = {
   FixReturnToSender: 'fix_return_to_sender',
   FixResendCorrected: 'fix_resend_corrected',
   Reversal: 'reversal',
+  Funding: 'funding',
 } as const
 export type LedgerReason = (typeof LedgerReason)[keyof typeof LedgerReason]

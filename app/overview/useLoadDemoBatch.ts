@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 
 import { ApiError, describeError } from '../api-client/ApiError'
 import { useApiClient } from '../api-client/useApiClient'
@@ -13,11 +13,15 @@ const STATUS_CONFLICT = 409
 /** The rails answer a few seconds after the payments are created, so the page refreshes a while to show the cases. */
 const REFRESH_INTERVAL_MS = 3_000
 const REFRESH_COUNT = 10
+/** The button stays disabled this long after a success: the rails need a few seconds before the server's own guard sees the new cases. */
+const COOLDOWN_AFTER_LOAD_MS = 5_000
 
 /** State and action of the "Load demo batch" button. */
 export interface LoadDemoBatch {
   readonly state: DemoBatchState
   readonly load: () => void
+  /** True while a request is running and for `COOLDOWN_AFTER_LOAD_MS` after a success. */
+  readonly disabled: boolean
 }
 
 /**
@@ -30,6 +34,7 @@ export function useLoadDemoBatch(): LoadDemoBatch {
   const router = useRouter()
   const [state, dispatch] = useReducer(demoBatchReducer, IDLE_DEMO_BATCH)
   const attempt = useRef<DecisionAttempt | null>(null)
+  const [coolingDown, setCoolingDown] = useState(false)
 
   useEffect(() => {
     if (state.type !== 'loaded') return
@@ -42,6 +47,12 @@ export function useLoadDemoBatch(): LoadDemoBatch {
     return () => clearInterval(timer)
   }, [state.type, router])
 
+  useEffect(() => {
+    if (!coolingDown) return
+    const timer = setTimeout(() => setCoolingDown(false), COOLDOWN_AFTER_LOAD_MS)
+    return () => clearTimeout(timer)
+  }, [coolingDown])
+
   const load = useCallback((): void => {
     const current = nextAttempt(attempt.current, '', () => crypto.randomUUID())
     attempt.current = current
@@ -51,6 +62,7 @@ export function useLoadDemoBatch(): LoadDemoBatch {
       .then((result) => {
         attempt.current = null
         dispatch({ type: 'succeeded', result })
+        setCoolingDown(true)
         router.refresh()
       })
       .catch((error: unknown) => {
@@ -64,5 +76,5 @@ export function useLoadDemoBatch(): LoadDemoBatch {
       })
   }, [client, router])
 
-  return { state, load }
+  return { state, load, disabled: state.type === 'loading' || coolingDown }
 }

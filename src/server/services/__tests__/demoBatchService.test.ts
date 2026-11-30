@@ -7,7 +7,7 @@ import { REASON_CODES_BY_RAIL } from '../../../rails/reasonCodes'
 import { loadScenarioFile, outcomeFor } from '../../../rails/sepa-sim/sepaScenario'
 import { loadStablecoinScenario } from '../../../rails/stablecoin-sim'
 import { planOutcome } from '../../../rails/stablecoin-sim/stablecoinOutcome'
-import { screenPayment } from '../../../screening'
+import { nameSimilarity, SANCTIONS_MATCH_THRESHOLD, screenPayment } from '../../../screening'
 import { CaseStatus } from '../../../types/caseStatus'
 import { paymentIdSchema } from '../../../types/entityIds'
 import { RailName } from '../../../types/railName'
@@ -37,7 +37,10 @@ function counts(open: { new?: number; processing?: number }): Record<CaseStatus,
   }
 }
 
-function buildService(open: { new?: number; processing?: number }, alreadyCreated = new Set<string>()) {
+function buildService(
+  open: { new?: number; processing?: number; inFlight?: number },
+  alreadyCreated = new Set<string>(),
+) {
   const keys: string[] = []
   const payments = {
     createPaymentOutcome: vi.fn((request: CreatePaymentRequest) => {
@@ -46,7 +49,8 @@ function buildService(open: { new?: number; processing?: number }, alreadyCreate
     }),
   }
   const cases = { countByStatus: vi.fn(() => Promise.resolve(counts(open))) }
-  return { service: new DemoBatchService(payments, cases), payments, keys }
+  const inFlight = { countInFlight: vi.fn(() => Promise.resolve(open.inFlight ?? 0)) }
+  return { service: new DemoBatchService(payments, cases, inFlight), payments, keys }
 }
 
 describe('DemoBatchService', () => {
@@ -85,6 +89,13 @@ describe('DemoBatchService', () => {
 
         await expect(refused).rejects.toBeInstanceOf(ConflictError)
         await expect(refused).rejects.toThrow(/limit 50/)
+        expect(payments.createPaymentOutcome).not.toHaveBeenCalled()
+      })
+
+      it('also counts the demo payments still in flight', async () => {
+        const { service, payments } = buildService({ new: 10, inFlight: MAX_OPEN_CASES - 10 })
+
+        await expect(service.loadBatch({ batchId: 'b3' })).rejects.toBeInstanceOf(ConflictError)
         expect(payments.createPaymentOutcome).not.toHaveBeenCalled()
       })
     })
@@ -133,5 +144,11 @@ describe('DEMO_PAYMENTS', () => {
         'sanctioned-wallet',
       ]),
     )
+  })
+
+  it('has a sanctions variant that is a fuzzy match, not an exact alias', () => {
+    const variant = nameSimilarity('Mohamad Alrashidi', 'Muhammad Al-Rashidi')
+    expect(variant).toBeGreaterThanOrEqual(SANCTIONS_MATCH_THRESHOLD)
+    expect(variant).toBeLessThan(1)
   })
 })

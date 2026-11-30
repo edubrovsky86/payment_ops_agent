@@ -212,7 +212,7 @@ const SEPA_SPECS: readonly SepaSpec[] = [
     payer: 'bluebird',
     amount: '800.00',
     outcome: 'incorrectAccount',
-    creditorName: 'Mohammed al Rashidi',
+    creditorName: 'Mohamad Alrashidi',
   },
   { id: 'cutoff-missed-no-case', payer: 'acme', amount: '50.00', outcome: 'cutoffMissed', creditorName: 'Cafe Aurora' },
   { id: 'settles-no-case', payer: 'cobalt', amount: '400.00', outcome: 'settles', creditorName: 'Hotel Belvedere' },

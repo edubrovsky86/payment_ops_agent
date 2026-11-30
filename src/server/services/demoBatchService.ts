@@ -6,6 +6,7 @@ import { DEMO_PAYMENTS } from './demoBatchPayments'
 import { MAX_OPEN_CASES } from './demoBatchLimits'
 
 import type { CaseRepository } from '../../cases/caseRepository'
+import type { InFlightDemoPayments } from './demoPaymentRepository'
 import type { PaymentService } from '../../payments/paymentService'
 import type { LoadDemoBatchRequest, LoadDemoBatchResponse } from '../../types/demoApi'
 
@@ -14,7 +15,7 @@ export interface DemoBatchLoader {
   /**
    * Creates the demo payments through the payment service. The simulated rails fail most of them and the rail
    * events open the cases. Sending the same `batchId` again creates nothing twice.
-   * @throws ConflictError when `MAX_OPEN_CASES` cases are still `new` or `processing`
+   * @throws ConflictError when `MAX_OPEN_CASES` cases are `new` or `processing`, counting the demo payments that may still become a case
    */
   loadBatch(request: LoadDemoBatchRequest): Promise<LoadDemoBatchResponse>
 }
@@ -24,6 +25,7 @@ export class DemoBatchService implements DemoBatchLoader {
   constructor(
     private readonly _payments: Pick<PaymentService, 'createPaymentOutcome'>,
     private readonly _cases: Pick<CaseRepository, 'countByStatus'>,
+    private readonly _inFlight: InFlightDemoPayments,
   ) {}
 
   public async loadBatch(request: LoadDemoBatchRequest): Promise<LoadDemoBatchResponse> {
@@ -41,11 +43,11 @@ export class DemoBatchService implements DemoBatchLoader {
   }
 
   private async _assertRoomForCases(): Promise<void> {
-    const counts = await this._cases.countByStatus()
-    const open = counts[CaseStatus.New] + counts[CaseStatus.Processing]
+    const [counts, inFlight] = await Promise.all([this._cases.countByStatus(), this._inFlight.countInFlight()])
+    const open = counts[CaseStatus.New] + counts[CaseStatus.Processing] + inFlight
     if (open >= MAX_OPEN_CASES) {
       throw new ConflictError(
-        `${open} cases are still new or processing (limit ${MAX_OPEN_CASES}). Wait for the case processor to catch up, then load another batch.`,
+        `${open} cases and demo payments are still waiting for the rails or the case processor (limit ${MAX_OPEN_CASES}). Wait a moment, then load another batch.`,
       )
     }
   }

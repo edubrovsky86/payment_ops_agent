@@ -84,6 +84,7 @@ A balance check runs before the hold is posted, so a customer without enough fun
 | Fix `return_to_sender` | `suspense` → customer | `proposal:<id>:post` |
 | Fix `resend_corrected` | `suspense` → `holds` for a new payment (`resends_payment_id` points to the original), which then follows the normal lifecycle | `proposal:<id>:post` |
 | `request_info`, `escalate` | none | - |
+| Demo opening balance | `funding_sepa` or `funding_stable` → customer (reason `funding`, written by the seed only) | `seed:funding:<account>` |
 | Reversal of any posting | the opposite entries, `reverses_id` set | `reversal:<transaction id>` |
 
 ## Fix actions
@@ -118,6 +119,7 @@ The codes come from two ISO 20022 external code sets: `ExternalStatusReason1Code
 - **AM04 is about the paying side.** The official name and definition say funds available to cover the amount are insufficient, which in a real flow usually points to the debtor's account or the debtor's bank. Our customer-side balance check already runs before the hold, so the simulator uses AM04 for a rail-side liquidity rejection instead. The code and the fix are the same either way: the money goes back and the customer can pay again.
 - **AB05 is rejection only.** It is not in the return set, so the simulator emits it only on the `submitted` → `failed` path, never on `settled` → `returned`. All other SEPA codes in the table can appear on both paths.
 - **AC04 in real SEPA flows.** EPC guidance says some countries do not allow AC04 for data-protection reasons and use MS03 instead. The simulator ignores that restriction.
+- **Demo batch coverage.** The demo batch produces every SEPA code except the rules path of `DUPL`, plus `SC_WRONG_NETWORK` and `SC_ADDRESS_FLAGGED`. The rules-path `DUPL` (an identical earlier payment settled) and `SC_UNCONFIRMED` are covered by unit tests and the evals only.
 - **`DUPL` and `AM05`.** The return set also has `AM05` (Duplication). We use `DUPL` for both paths.
 - **`RR04` is generic.** The sanctions screen runs before any reason code, so a sanctions case never depends on RR04.
 - The codes above are a subset. The simulator does not emit the many other codes in these sets.
@@ -168,4 +170,4 @@ Business thresholds are constants with a comment saying why (AGENTS.md section 7
 | `CASE_LEASE_MS` | 180_000 | Longer than the agent timeout plus margin, so a healthy case processor never loses its lease |
 | `MAX_ATTEMPTS` | 3 | Two crashes on the same case means something is wrong with the case, not the process |
 | `CASE_POLL_INTERVAL_MS` | 2_000, plus up to 500 ms of jitter | Fast enough for the demo, light on the database |
-| `MAX_OPEN_CASES` | 50 | "Load demo batch" is refused while this many cases are `new` or `processing`. A batch is about 30 cases, so this caps LLM spend without rate limiting |
+| `MAX_OPEN_CASES` | 50 | "Load demo batch" is refused while this many cases are `new` or `processing`, counting demo payments that are not final and have no case yet (in flight at the rails). A batch is 30 payments and about 25 cases (19 for the case processor, 6 compliance cases that start `escalated`), so this caps LLM spend without rate limiting |

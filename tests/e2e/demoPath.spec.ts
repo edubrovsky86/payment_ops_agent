@@ -45,10 +45,11 @@ test.describe('demo path', () => {
     await expect(transactions.getByText(RULES_CASE_AMOUNT, { exact: true })).toBeVisible()
 
     await ops.getByRole('link', { name: 'Overview' }).click()
-    await expect(ops.getByTestId('suspense-indicator')).toBeVisible()
-    await expect(
-      ops.getByRole('group', { name: 'Cases by status' }).or(ops.getByLabel('Cases by status')),
-    ).toContainText('Closed')
+    await expect(ops.getByTestId('suspense-indicator')).toHaveText(
+      /^Suspense (holds money for \d+ open case\(s\)|is zero)/,
+    )
+    const closedCount = ops.getByLabel('Cases by status').locator('div').filter({ hasText: 'Closed' }).locator('dd')
+    await expect(closedCount).not.toHaveText('0')
 
     await ops.goto('/cases?status=needs_review&route=rules')
     const dualRow = ops

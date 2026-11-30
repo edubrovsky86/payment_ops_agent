@@ -15,8 +15,7 @@ const OPENING_BALANCE: Record<Currency, MinorUnits> = {
 
 /**
  * Gives every demo customer an opening balance through the ledger, taken from the funding account of its currency,
- * so the sum of all entries stays zero. Safe to run again: each posting has a fixed idempotency key. The ledger has
- * no reason of its own for funding, so the postings use `payment_release` (money released to the customer).
+ * so the sum of all entries stays zero. Safe to run again: each posting has a fixed idempotency key.
  * @param db - database client, after `seedAccounts`
  */
 export async function seedFunding(db: Database): Promise<void> {
@@ -25,7 +24,7 @@ export async function seedFunding(db: Database): Promise<void> {
     const amount = OPENING_BALANCE[account.currency]
     await ledger.post({
       idempotencyKey: `seed:funding:${account.id}`,
-      reason: LedgerReason.PaymentRelease,
+      reason: LedgerReason.Funding,
       entries: [
         {
           accountId: accountIdSchema.parse(FUNDING_ACCOUNTS[account.currency]),

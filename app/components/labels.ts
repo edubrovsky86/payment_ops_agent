@@ -58,6 +58,7 @@ export const LEDGER_REASON_LABEL: Record<LedgerReason, string> = {
   [LedgerReason.FixReturnToSender]: 'Fix: return to sender',
   [LedgerReason.FixResendCorrected]: 'Fix: resend corrected',
   [LedgerReason.Reversal]: 'Reversal',
+  [LedgerReason.Funding]: 'Funding (opening balance)',
 }
 
 export const AUDIT_DECISION_LABEL: Record<AuditDecision, string> = {

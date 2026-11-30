@@ -2,6 +2,7 @@ import type { AccountView } from '../../../src/types'
 import { ACCOUNT_KIND_LABEL } from '../../components/labels'
 import { MoneyText } from '../../components/MoneyText'
 import styles from '../../components/DataTable.module.css'
+import { accountDisplayName } from '../accountLabels'
 
 /** Every account with its balance, summed from the ledger entries. */
 export function AccountsTable({ accounts }: { accounts: readonly AccountView[] }) {
@@ -21,7 +22,7 @@ export function AccountsTable({ accounts }: { accounts: readonly AccountView[] }
       <tbody>
         {accounts.map((account) => (
           <tr key={account.id}>
-            <th scope="row">{account.name}</th>
+            <th scope="row">{accountDisplayName(account.name)}</th>
             <td>{ACCOUNT_KIND_LABEL[account.kind]}</td>
             <td>{account.currency}</td>
             <td className={styles.amount}>

@@ -20,9 +20,8 @@ const databases = new TestDatabases(databaseUrl)
 const SESSION_SECRET = 'demo-batch-test-secret-of-at-least-32-chars'
 const PAST_ALL_DELAYS_MS = 1_000_000
 const COOKIE = `${SESSION_COOKIE_NAME}=${signSession({ role: Role.Ops, displayName: 'Ana' }, SESSION_SECRET)}`
-/** Cases of one demo batch once the rails have answered, and how many of them wait for the case processor (the 6 compliance cases start escalated). */
+/** Cases of one demo batch once the rails have answered (6 of them are compliance cases that start escalated). */
 const CASES_PER_BATCH = 25
-const NEW_CASES_PER_BATCH = 19
 
 const wirings: ServerWiring[] = []
 afterEach(async () => {
@@ -108,14 +107,27 @@ describe('POST /api/demo/batch', () => {
       expect(payments.length).toBeLessThan(40)
     })
 
-    it('refuses a batch with 409 once MAX_OPEN_CASES cases are new or processing', async () => {
+    it('refuses a batch back to back while the first ones are still in flight at the rails', async () => {
+      const { api } = await start()
+      const load = (batchId: string) => api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId })
+
+      const statuses = [(await load('a')).status, (await load('b')).status, (await load('c')).status]
+
+      expect(statuses).toStrictEqual([200, 200, 409])
+    })
+
+    it('refuses a batch with 409 once the cases waiting for the case processor reach MAX_OPEN_CASES', async () => {
       const { api, settle } = await start()
+      const load = (batchId: string) => api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId })
 
-      for (const batchId of ['a', 'b', 'c']) await api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId })
+      const first = (await load('a')).status
+      const second = (await load('b')).status
       await settle()
-      const refused = await api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId: 'd' })
+      const third = (await load('c')).status
+      await settle()
+      const refused = await load('d')
 
-      expect(3 * NEW_CASES_PER_BATCH).toBeGreaterThanOrEqual(MAX_OPEN_CASES)
+      expect([first, second, third]).toStrictEqual([200, 200, 200])
       expect({ status: refused.status, message: refused.body.error.message }).toStrictEqual({
         status: 409,
         message: expect.stringContaining(`limit ${MAX_OPEN_CASES}`),
