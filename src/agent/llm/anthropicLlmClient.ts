@@ -19,8 +19,13 @@ import type {
   LlmStopReason as StopReasonValue,
   LlmToolDefinition,
 } from '../llmClient'
-import { MAX_OUTPUT_TOKENS, SDK_MAX_RETRIES } from './llmConstants'
 import { LlmResponseError } from './llmErrors'
+
+/** Longest reply the model may produce. A proposal or a tool call is a few hundred tokens. */
+const MAX_OUTPUT_TOKENS = 2_000
+
+/** The client never retries on its own: the caller's deadline covers the whole call and a failure escalates. */
+const SDK_MAX_RETRIES = 0
 
 /** The one SDK call this client makes, so tests can pass a mock. */
 export interface MessagesApi {

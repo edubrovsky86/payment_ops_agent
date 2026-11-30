@@ -5,7 +5,7 @@ import { CaseRoute } from '../../types/caseRoute'
 import { ProposalSource } from '../../types/proposalSource'
 import { Role } from '../../types/role'
 
-import type { ProposalAuthor } from '../proposalSubmitter'
+import type { ProposalAuthor } from '../proposalAuthors'
 
 const RULES: ProposalAuthor = { type: 'rulesAuthor' }
 const AGENT: ProposalAuthor = { type: 'agentAuthor', model: 'm', promptVersion: 'v1' }

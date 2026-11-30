@@ -1,18 +1,31 @@
 import type { EvidenceBundle, Party } from '../types'
 
-import {
-  FieldLabel,
-  FREE_TEXT_LABEL,
-  FREE_TEXT_SCAN_MARGIN,
-  MAX_FREE_TEXT_LENGTH,
-  REDACTED_LABEL,
-  TokenKind,
-  TRUNCATED_MARKER,
-} from './pseudonymConstants'
-import { detectSpans, isValidIban, isWalletAddress } from './identifierDetectors'
+import { detectSpans } from './detectSpans'
+import { isValidIban } from './ibanValidation'
 import { TokenNotAllowedError, UnknownTokenError } from './pseudonymErrors'
 import { canonicalValue, entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN } from './tokenFormat'
-import type { KnownLiteral } from './identifierDetectors'
+import { TokenKind } from './tokenKind'
+import { isWalletAddress } from './walletAddress'
+import type { KnownLiteral } from './detectedSpan'
+
+/** Label of tokens found in free text: `[IBAN:message#1]`. */
+const FREE_TEXT_LABEL = 'message'
+
+/** Longest free text handled per field. The rest is cut off, never passed on, and the cut is marked. */
+export const MAX_FREE_TEXT_LENGTH = 10_000
+/** Extra text scanned past the limit, longer than any identifier, so a cut never falls inside one. */
+export const FREE_TEXT_SCAN_MARGIN = 512
+export const TRUNCATED_MARKER = '[TRUNCATED]'
+
+/** Label of a detected value that has no entry in the token map (for example in a tool result). */
+const REDACTED_LABEL = 'redacted'
+
+/** Labels of the structured field tokens: `[NAME:debtor]`. */
+const FieldLabel = {
+  Debtor: 'debtor',
+  Creditor: 'creditor',
+  Holder: 'holder',
+} as const
 
 /** One token and the real value it stands for. */
 export interface TokenEntry {

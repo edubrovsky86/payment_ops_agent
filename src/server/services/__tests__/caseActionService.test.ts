@@ -13,7 +13,7 @@ import { proposalSchema } from '../../../types/proposal'
 
 import type { CaseRecord } from '../../../cases/caseRecord'
 import type { ProposalSnapshot } from '../../../cases/caseViewSnapshots'
-import type { ApprovalOutcome, RejectionOutcome } from '../../../gateway/proposalReviewer'
+import type { ApprovalOutcome, RejectionOutcome } from '../../../gateway/proposalOutcomes'
 import type { SubmittedProposal } from '../../../gateway/proposalSubmitter'
 
 const CASE_ID = caseIdSchema.parse('case-1')

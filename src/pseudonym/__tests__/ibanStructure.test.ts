@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildTokenMap, describeIban, UnknownTokenError } from '..'
-import { TokenKind } from '../pseudonymConstants'
+import { TokenKind } from '../tokenKind'
 import { makeBundle } from './evidenceBundleFixture'
 
 describe('describeIban', () => {

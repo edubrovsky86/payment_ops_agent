@@ -4,7 +4,29 @@ import { ProposalSource } from '../types/proposalSource'
 import { Role } from '../types/role'
 
 import type { PolicyActor } from './policy'
-import type { ProposalAuthor } from './proposalSubmitter'
+
+/** Where a proposal came from. The gateway stores it with the proposal. */
+export type ProposalAuthor = RulesAuthor | AgentAuthor | HumanAuthor
+
+/** A deterministic rule proposed the fix. */
+export interface RulesAuthor {
+  readonly type: 'rulesAuthor'
+}
+
+/** The agent proposed the fix. */
+export interface AgentAuthor {
+  readonly type: 'agentAuthor'
+  readonly model: string
+  readonly promptVersion: string
+}
+
+/** A reviewer edited a proposal or fixed an escalated case. */
+export interface HumanAuthor {
+  readonly type: 'humanAuthor'
+  readonly displayName: string
+  /** The reviewer's role: policy lets only `compliance` users propose on a compliance case. */
+  readonly role: Role
+}
 
 /** The `source` column value of a proposal's author. */
 export function sourceOf(author: ProposalAuthor): ProposalSource {

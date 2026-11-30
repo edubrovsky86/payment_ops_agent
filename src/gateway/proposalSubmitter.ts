@@ -1,29 +1,6 @@
 import type { CaseId, ProposalId } from '../types/entityIds'
-import type { Role } from '../types/role'
 import type { Proposal } from '../types/proposal'
-
-/** Where a proposal came from. The gateway stores it with the proposal. */
-export type ProposalAuthor = RulesAuthor | AgentAuthor | HumanAuthor
-
-/** A deterministic rule proposed the fix. */
-export interface RulesAuthor {
-  readonly type: 'rulesAuthor'
-}
-
-/** The agent proposed the fix. */
-export interface AgentAuthor {
-  readonly type: 'agentAuthor'
-  readonly model: string
-  readonly promptVersion: string
-}
-
-/** A reviewer edited a proposal or fixed an escalated case. */
-export interface HumanAuthor {
-  readonly type: 'humanAuthor'
-  readonly displayName: string
-  /** The reviewer's role: policy lets only `compliance` users propose on a compliance case. */
-  readonly role: Role
-}
+import type { ProposalAuthor } from './proposalAuthors'
 
 /** A proposal to put in front of the gateway. Parameters of an agent proposal hold tokens, not real values. */
 export interface SubmitProposalRequest {

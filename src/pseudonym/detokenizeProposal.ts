@@ -2,7 +2,7 @@ import { ValidationError } from '../errors'
 import { proposalSchema } from '../types'
 import type { Proposal } from '../types'
 
-import { TokenKind } from './pseudonymConstants'
+import { TokenKind } from './tokenKind'
 import type { TokenMap } from './tokenMap'
 
 const NAME_TOKENS: readonly TokenKind[] = [TokenKind.Name]

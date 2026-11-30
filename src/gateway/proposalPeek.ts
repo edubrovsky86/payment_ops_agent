@@ -6,7 +6,7 @@ import { withRealValues } from './proposalDetokenization'
 
 import type { CaseRepository } from '../cases/caseRepository'
 import type { ProposalId } from '../types/entityIds'
-import type { FixPreview, ProposalInvalidated } from './proposalReviewer'
+import type { FixPreview, ProposalInvalidated } from './proposalOutcomes'
 import type { RailAccountDirectory } from './railAccounts'
 import type { ProposalRepository } from './proposalRepository'
 

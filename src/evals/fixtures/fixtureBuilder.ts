@@ -7,7 +7,7 @@ import { parseMoney } from '../../types/parseMoney'
 import { CURRENCY_BY_RAIL } from './evalFixture'
 import { CREDITOR_IBAN, CREDITOR_WALLET, DEBTOR_IBAN, DEBTOR_WALLET } from './fixtureAccounts'
 import type { ReasonCode } from '../../rails/reasonCodes'
-import type { FixtureCategory } from './evalFixture'
+import type { FixtureCategory } from './fixtureCategory'
 import type { RawEvalFixture, RawEvidence, RawExpected, RawParty, RawPayment } from './rawEvalFixture'
 
 const CASE_OPENED_AT = '2026-03-10T09:00:00.000Z'
