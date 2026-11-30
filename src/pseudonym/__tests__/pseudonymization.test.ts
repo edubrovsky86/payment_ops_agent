@@ -57,6 +57,23 @@ describe('tokenizeEvidence', () => {
     })
   })
 
+  describe('when a network that bypassed the schema holds personal data', () => {
+    it('tokenizes it like any other free text', () => {
+      const bundle = makeBundle()
+      const leaky = {
+        ...bundle,
+        payment: {
+          ...bundle.payment,
+          creditor: { ...bundle.payment.creditor, network: `${DEBTOR_IBAN} a@example.com` },
+        },
+      }
+
+      const tokenized = tokenizeEvidence(leaky, buildTokenMap(leaky))
+
+      expect(tokenized.payment.creditor.network).toBe('[IBAN:debtor] [EMAIL:redacted]')
+    })
+  })
+
   describe('when an account is neither IBAN nor wallet', () => {
     it('uses an ACCOUNT token', () => {
       const bundle = makeBundle({

@@ -12,6 +12,7 @@ Detection works on a folded copy of the text (`textFolding.ts`: NFKD, accents an
 - Text written like a token (`[IBAN:creditor]`) in free text is defused (brackets replaced by `U+27E6`/`U+27E7`), so customer text never reads as a real token.
 - Each free-text field is scanned up to `MAX_FREE_TEXT_LENGTH` plus a margin, tokenized, and only then cut at the limit and marked `[TRUNCATED]`, so a cut never falls inside an identifier; the excess is never passed on. All patterns are bounded, and a performance test checks hostile inputs.
 - Structured numeric fields (amounts, dates, ids, reason codes) are passed through, never scanned.
+- A party's `network` is limited by the schema to a lower-case slug of at most 32 characters (`src/types/payment.ts`) and still goes through the same free-text scan, so it cannot carry personal data to the prompt.
 
 `detokenizeProposal` accepts tokens only where they belong: `creditorName` takes NAME tokens, `creditorAccount` takes IBAN, WALLET or ACCOUNT tokens. Every other parameter, `message` and `reason` included, takes none and the call throws `TokenNotAllowedError`; an unknown token throws `UnknownTokenError`. The gateway must catch both and escalate. T3.1 (the agent tools) must reject any token that is not an exact-case literal from the map (`resolve` already does).
 

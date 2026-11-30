@@ -19,11 +19,16 @@ export const PaymentEventType = {
 } as const
 export type PaymentEventType = (typeof PaymentEventType)[keyof typeof PaymentEventType]
 
+const MAX_NETWORK_LENGTH = 32
+
+/** A network is a short lower-case slug (`base`, `ethereum`), so it cannot carry personal data or instructions. */
+const NETWORK_PATTERN = /^[a-z0-9_-]+$/
+
 /** A debtor or creditor: a name and an IBAN or wallet address. */
 export const partySchema = z.object({
   name: z.string().min(1),
   account: z.string().min(1),
-  network: z.string().min(1).optional(),
+  network: z.string().max(MAX_NETWORK_LENGTH).regex(NETWORK_PATTERN).optional(),
 })
 export type Party = z.infer<typeof partySchema>
 

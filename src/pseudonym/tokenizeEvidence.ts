@@ -50,6 +50,6 @@ function tokenizeParty(party: Party, tokens: TokenMap): Party {
   return {
     name: tokens.tokenFor(TokenKind.Name, party.name),
     account: tokens.tokenFor(accountKind(party.account), party.account),
-    ...(party.network === undefined ? {} : { network: party.network }),
+    ...(party.network === undefined ? {} : { network: tokens.tokenizeText(party.network) }),
   }
 }
