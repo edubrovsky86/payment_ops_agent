@@ -26,11 +26,15 @@ export async function assessBatch(
   batch: EvalBatch,
 ): Promise<BatchAssessment> {
   const regressions: string[] = []
+
   for (const run of [batch.rulesOnly, batch.rulesAndAgent]) {
     const model = run.config === EvalConfig.RulesOnly ? NO_MODEL : batch.model
     const previous = await repository.lastPassingRun({ config: run.config, scenario: batch.scenario, model })
+
     regressions.push(...findRegressions(run, batch.scenario, previous))
   }
+
   const problems = batchProblems(batch)
+
   return { problems, regressions, passed: problems.length === 0 && regressions.length === 0 }
 }

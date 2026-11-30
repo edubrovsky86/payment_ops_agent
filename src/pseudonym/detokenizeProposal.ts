@@ -32,6 +32,7 @@ export function detokenizeProposal(proposal: Proposal, tokens: TokenMap): Propos
   const params = Object.fromEntries(
     Object.entries(proposal.params).map(([key, value]) => [key, detokenize(key, value, tokens)]),
   )
+
   const parsed = proposalSchema.safeParse({
     action: proposal.action,
     params,
@@ -39,7 +40,9 @@ export function detokenizeProposal(proposal: Proposal, tokens: TokenMap): Propos
     reasoning: proposal.reasoning,
     evidenceRefs: proposal.evidenceRefs,
   })
+
   if (!parsed.success) throw new ValidationError('Detokenized proposal is invalid', { cause: parsed.error })
+
   return parsed.data
 }
 

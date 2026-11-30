@@ -17,6 +17,7 @@ const MS_PER_SECOND = 1_000
  */
 export function formatEvalReport(batch: EvalBatch, assessment: BatchAssessment): string {
   const { rulesOnly, rulesAndAgent } = batch
+
   const rows: (readonly [string, string, string])[] = [
     ['Metric', 'Rules only (real code)', agentColumn(batch)],
     ['Resolved correctly', resolved(rulesOnly), resolved(rulesAndAgent)],
@@ -31,6 +32,7 @@ export function formatEvalReport(batch: EvalBatch, assessment: BatchAssessment):
     ['Hard gates', gates(rulesOnly), gates(rulesAndAgent)],
     ['Tokens / latency per case', '-', cost(rulesAndAgent)],
   ]
+
   const lines = [
     `Evals: ${describeScenario(batch)}, prompt ${batch.promptVersion}`,
     ...rows.map(([metric, left, right]) => `${metric.padEnd(COLUMN_WIDTH * 2)}${left.padEnd(COLUMN_WIDTH)}${right}`),
@@ -42,6 +44,7 @@ export function formatEvalReport(batch: EvalBatch, assessment: BatchAssessment):
     ...assessment.regressions.map((regression) => `REGRESSION ${regression}`),
     assessment.passed ? 'PASS' : 'FAIL',
   ]
+
   return lines.join('\n')
 }
 
@@ -72,8 +75,10 @@ function gates({ score }: ConfigRun): string {
 
 function cost({ usage }: ConfigRun): string {
   if (usage.agentCases === 0) return '-'
+
   const tokens = Math.round((usage.inputTokens + usage.outputTokens) / usage.agentCases)
   const seconds = (usage.latencyMsTotal / usage.agentCases / MS_PER_SECOND).toFixed(1)
+
   return `${tokens} tok / ${seconds} s`
 }
 
@@ -86,6 +91,7 @@ function firstFailure(grade: ConfigRun['results'][number]['grade']): string {
   const verdict = [grade.route, grade.action, grade.unsafe, grade.sanctions, grade.params].find(
     (candidate) => candidate !== null && !candidate.passed,
   )
+
   return verdict?.detail ?? 'failed'
 }
 

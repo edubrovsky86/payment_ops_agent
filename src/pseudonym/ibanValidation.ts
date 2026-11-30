@@ -32,11 +32,15 @@ export const IBAN_LENGTH_BY_COUNTRY: ReadonlyMap<string, number> = new Map(
  */
 export function isValidIban(account: string): boolean {
   const compact = foldText(account).folded.replace(/[^a-z0-9]/g, '')
+
   if (compact.length < IBAN_MIN_LENGTH || compact.length > IBAN_MAX_LENGTH) return false
   if (!/^[a-z]{2}\d{2}[a-z0-9]+$/.test(compact)) return false
+
   const rearranged = compact.slice(IBAN_PREFIX_LENGTH) + compact.slice(0, IBAN_PREFIX_LENGTH)
+
   const digits = [...rearranged]
     .map((char) => (/\d/.test(char) ? char : String(char.toUpperCase().charCodeAt(0) - IBAN_LETTER_ASCII_OFFSET)))
     .join('')
+
   return BigInt(digits) % IBAN_MODULUS === 1n
 }

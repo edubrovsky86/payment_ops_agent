@@ -15,6 +15,7 @@ export function makeBundle(
 ): EvidenceBundle {
   const debtor = overrides.debtor ?? { name: 'Anna Schmidt', account: DEBTOR_IBAN }
   const creditor = overrides.creditor ?? { name: 'Jean Dupont', account: CREDITOR_IBAN }
+
   return evidenceBundleSchema.parse({
     caseId: 'case-1',
     route: 'agent',

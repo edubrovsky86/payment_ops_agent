@@ -70,10 +70,13 @@ export class FixturePipeline {
     const route = this._decideRoute(unrouted)
     const evidence: EvidenceBundle = { ...unrouted, route }
     const made = await this._propose(fixture, evidence)
+
     if (made.type === 'noProposal') {
       return { outcome: { route, proposal: null }, gateway: noProposal(made.reason), usage: made.usage }
     }
+
     const gateway = this._check(made.proposal, made.actor, evidence)
+
     return { outcome: { route, proposal: made.proposal }, gateway, usage: made.usage }
   }
 
@@ -92,25 +95,32 @@ export class FixturePipeline {
 
   private _fromRules(evidence: EvidenceBundle): Made {
     const outcome = evaluateRules(evidence)
+
     if (outcome.type !== 'ruleProposal') return { type: 'noProposal', reason: NO_RULE_PROPOSAL, usage: null }
+
     return { type: 'made', proposal: outcome.proposal, actor: RULES_ACTOR, usage: null }
   }
 
   private async _fromAgent(fixture: EvalFixture, evidence: EvidenceBundle): Promise<Made> {
     if (this._startAgent === undefined) return { type: 'noProposal', reason: AGENT_DISABLED, usage: null }
+
     const session = this._startAgent(fixture)
     const request = await session.proposer.propose(evidence)
     const usage = session.usage()
     const real = withRealValues(request.proposal, ProposalSource.Agent, evidence)
+
     if (real.type === 'detokenizeFailure') return { type: 'noProposal', reason: `Gateway: ${real.reason}`, usage }
+
     return { type: 'made', proposal: real.proposal, actor: AGENT_ACTOR, usage }
   }
 
   private _check(proposal: Proposal, actor: PolicyActor, evidence: EvidenceBundle): GatewayVerdict {
     const decision = evaluateProposal({ proposal, evidence, proposer: actor })
+
     if (decision.type === 'policyBlocked') {
       return { decision: EvalGatewayDecision.Blocked, approvalsRequired: null, reason: decision.reason }
     }
+
     return {
       decision: EvalGatewayDecision.Allowed,
       approvalsRequired: decision.approvalsRequired,

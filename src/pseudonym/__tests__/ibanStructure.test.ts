@@ -17,6 +17,7 @@ describe('describeIban', () => {
 
   it('flags a wrong length and bad check digits, and a value without a country', () => {
     expect(describeIban('DE8937040044053201300')).toMatchObject({ lengthMatchesCountry: false, checksumValid: false })
+
     expect(describeIban('12345')).toMatchObject({
       countryCode: null,
       expectedLength: null,

@@ -41,6 +41,7 @@ export interface TokenEntry {
 export class TokenMap {
   constructor(entries: readonly TokenEntry[]) {
     this._entries = entries
+
     for (const entry of entries) {
       this._byToken.set(entry.token, entry)
       this._byKey.set(entryKey(entry.kind, entry.value), entry)
@@ -78,7 +79,9 @@ export class TokenMap {
   public detokenizeText(text: string, allowed: readonly TokenKind[] = Object.values(TokenKind)): string {
     return text.replace(TOKEN_PATTERN, (token) => {
       const entry = this._entryOf(token)
+
       if (!allowed.includes(entry.kind)) throw new TokenNotAllowedError(token)
+
       return entry.value
     })
   }
@@ -92,12 +95,15 @@ export class TokenMap {
     const safe = prepareFreeText(text)
     let result = ''
     let cursor = 0
+
     for (const span of detectSpans(safe, this._knownLiterals())) {
       if (span.start >= MAX_FREE_TEXT_LENGTH) break
       result += safe.slice(cursor, span.start) + this._tokenForKey(span.key, span.kind)
       cursor = span.end
     }
+
     const tail = cursor < MAX_FREE_TEXT_LENGTH ? safe.slice(cursor, MAX_FREE_TEXT_LENGTH) : ''
+
     return result + tail + (text.length > MAX_FREE_TEXT_LENGTH ? TRUNCATED_MARKER : '')
   }
 
@@ -121,7 +127,9 @@ export class TokenMap {
 
   private _entryOf(token: string): TokenEntry {
     const entry = this._byToken.get(token)
+
     if (!entry) throw new UnknownTokenError(token)
+
     return entry
   }
 
@@ -146,8 +154,10 @@ export class TokenMap {
  */
 export function buildTokenMap(bundle: EvidenceBundle): TokenMap {
   const entries = new Map<string, TokenEntry>()
+
   for (const field of structuredFields(bundle)) addEntry(entries, field)
   addFreeTextEntries(entries, freeTexts(bundle))
+
   return new TokenMap([...entries.values()])
 }
 
@@ -197,20 +207,26 @@ function freeTexts(bundle: EvidenceBundle): readonly string[] {
 
 function addEntry(entries: Map<string, TokenEntry>, field: FieldValue): void {
   const key = entryKey(field.kind, field.value)
+
   if (entries.has(key)) return
   entries.set(key, { token: formatToken(field.kind, field.label), kind: field.kind, value: field.value })
 }
 
 function addFreeTextEntries(entries: Map<string, TokenEntry>, texts: readonly string[]): void {
   const counts = new Map<TokenKind, number>()
+
   for (const text of texts) {
     const safeText = prepareFreeText(text)
     const known = [...entries.values()].filter((e) => isKnownKind(e.kind))
+
     for (const span of detectSpans(safeText, known)) {
       if (span.start >= MAX_FREE_TEXT_LENGTH) break
       if (span.kind === TokenKind.Identifier || entries.has(span.key)) continue
+
       const count = (counts.get(span.kind) ?? 0) + 1
+
       counts.set(span.kind, count)
+
       entries.set(span.key, {
         token: formatToken(span.kind, `${FREE_TEXT_LABEL}#${count}`),
         kind: span.kind,

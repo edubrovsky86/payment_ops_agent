@@ -20,12 +20,14 @@ const WRITE_WORDS = /post|write|update|submit|approve|resend|return|create|delet
 function toolboxFor(evidence: EvidenceBundle, chain: ChainReader = new MockChainReader()): AgentToolbox {
   const tokens = buildTokenMap(evidence)
   const tokenized = tokenizeEvidence(evidence, tokens)
+
   return new AgentToolbox(createCaseTools({ real: evidence, tokenized, tokens }, chain))
 }
 
 async function call(toolbox: AgentToolbox, name: string, input: unknown): Promise<{ isError: boolean; body: unknown }> {
   const use: LlmToolUse = { type: 'llmToolUse', id: 'u1', name, input }
   const result = await toolbox.run(use, AbortSignal.timeout(TEST_TIMEOUT_MS))
+
   return { isError: result.isError, body: result.isError ? result.content : JSON.parse(result.content) }
 }
 
@@ -43,6 +45,7 @@ describe('case tools', () => {
         'lookup_prior_payments',
         'get_payment_events',
       ])
+
       expect(names.filter((name) => WRITE_WORDS.test(name))).toStrictEqual([])
     })
 
@@ -80,6 +83,7 @@ describe('case tools', () => {
       expect(same).toStrictEqual({ isError: false, body: { similarity: 1 } })
       expect(different.body).toMatchObject({ similarity: expect.any(Number) })
       expect((different.body as { similarity: number }).similarity).toBeLessThan(0.7)
+
       expect(await call(toolbox, 'compare_names', { nameA: '[NAME:creditor]', nameB: '[IBAN:debtor]' })).toStrictEqual({
         isError: true,
         body: UNKNOWN_TOKEN_TEXT,
@@ -101,6 +105,7 @@ describe('case tools', () => {
         lengthMatchesCountry: true,
         checksumValid: true,
       })
+
       expect(malformed.body).toMatchObject({ countryCode: 'DE', checksumValid: false })
     })
 
@@ -135,6 +140,7 @@ describe('case tools', () => {
       const none = await call(toolbox, 'lookup_prior_payments', { creditorAccount: '[IBAN:debtor]' })
 
       const allPayments = (all.body as { payments: { id: string; creditor: { account: string } }[] }).payments
+
       expect(allPayments).toHaveLength(1)
       expect(allPayments[0]?.creditor.account).toBe('[ACCOUNT:creditor]')
       expect(same.body).toStrictEqual(all.body)
@@ -160,6 +166,7 @@ describe('case tools', () => {
       const hanging: ChainReader = { readTransfer: () => new Promise(() => undefined) }
       const controller = new AbortController()
       const toolbox = toolboxFor(evidence, hanging)
+
       const use: LlmToolUse = {
         type: 'llmToolUse',
         id: 'u1',
@@ -168,6 +175,7 @@ describe('case tools', () => {
       }
 
       const pending = toolbox.run(use, controller.signal)
+
       controller.abort()
 
       expect(await pending).toStrictEqual({
@@ -181,6 +189,7 @@ describe('case tools', () => {
     it('does not start when the run has already aborted', async () => {
       const chain = new MockChainReader()
       const evidence = fixtureEvidence('m11')
+
       const use: LlmToolUse = {
         type: 'llmToolUse',
         id: 'u1',
@@ -197,6 +206,7 @@ describe('case tools', () => {
   describe('a result that is too long', () => {
     it('is cut and marked', async () => {
       const evidence = fixtureEvidence('m01')
+
       const long: ChainReader = {
         readTransfer: () =>
           Promise.resolve({ network: 'x'.repeat(MAX_TOOL_RESULT_CHARS), confirmations: 1, final: false }),
@@ -219,6 +229,7 @@ describe('case tools', () => {
         const tokens = buildTokenMap(evidence)
         const toolbox = toolboxFor(evidence)
         const tokenList = tokens.entries().map((entry) => entry.token)
+
         const outputs = await Promise.all([
           ...tokenList.flatMap((token) => [
             call(toolbox, 'validate_iban', { iban: token }),
@@ -232,9 +243,11 @@ describe('case tools', () => {
 
         const text = JSON.stringify(outputs).toLowerCase()
         const fragments = tokens.entries().flatMap((entry) => fragmentsOf(entry.kind, entry.value))
+
         const leaks = fragments
           .filter((fragment) => text.includes(fragment))
           .map((fragment) => `${fixture.id}: ${fragment}`)
+
         expect(leaks).toStrictEqual([])
       }
     })
@@ -244,6 +257,8 @@ describe('case tools', () => {
 /** Whole values, plus each word of a name that is long enough not to match ordinary words of a result. */
 function fragmentsOf(kind: string, value: string): string[] {
   const whole = value.toLowerCase()
+
   if (kind !== 'NAME') return [whole]
+
   return [whole, ...whole.split(/[^a-z]+/).filter((word) => word.length >= MIN_NAME_WORD_LENGTH)]
 }

@@ -22,6 +22,7 @@ export function describeIban(value: string): IbanStructure {
   const compact = value.replace(NOT_ALPHANUMERIC, '')
   const country = COUNTRY_CODE.test(compact) ? compact.slice(0, COUNTRY_CODE_LENGTH).toUpperCase() : undefined
   const expectedLength = country === undefined ? undefined : IBAN_LENGTH_BY_COUNTRY.get(country.toLowerCase())
+
   return {
     countryCode: country ?? null,
     expectedLength: expectedLength ?? null,

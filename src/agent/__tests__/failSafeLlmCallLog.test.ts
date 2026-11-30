@@ -28,6 +28,7 @@ describe('FailSafeLlmCallLog', () => {
 
   it('swallows a failing write', async () => {
     const inner = new MockLlmCallLog()
+
     inner.failWith = new Error('down')
 
     await expect(new FailSafeLlmCallLog(inner, SILENT_LOGGER).record(entry)).resolves.toBeUndefined()

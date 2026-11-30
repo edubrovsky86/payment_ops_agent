@@ -24,16 +24,20 @@ const NAME_GENITIVE = 's?'
 export function findKnown(folded: string, literal: KnownLiteral): readonly FoldedSpan[] {
   const key = entryKey(literal.kind, literal.value)
   const patterns = literal.kind === TokenKind.Name ? namePatterns(literal.value) : accountPatterns(literal.value)
+
   return patterns.flatMap((pattern) => findAll(folded, pattern, literal.kind).map((span) => ({ ...span, key })))
 }
 
 /** The whole name (any separators, or none) and each word of it that is long enough. */
 function namePatterns(name: string): readonly RegExp[] {
   const words = nameWords(foldText(name).folded)
+
   if (words.length === 0) return []
+
   const spelledOut = nameWords(foldText(spellOutUmlauts(name)).folded)
   const variants = words.map((word, i) => wordVariants(word, spelledOut[i] ?? word))
   const single = variants.filter((_variant, i) => (words[i] ?? '').length >= NAME_WORD_MIN_LENGTH)
+
   return [...wordRuns(variants), ...single].map(
     (source) => new RegExp(`${LETTER_BEFORE}${source}${NAME_GENITIVE}${LETTER_AFTER}`, 'gu'),
   )
@@ -42,11 +46,13 @@ function namePatterns(name: string): readonly RegExp[] {
 /** Every run of two or more consecutive words, so a name is found without its first or last part. */
 function wordRuns(variants: readonly string[]): readonly string[] {
   const runs: string[] = []
+
   for (let start = 0; start < variants.length; start++) {
     for (let end = start + 2; end <= variants.length; end++) {
       runs.push(variants.slice(start, end).join(NAME_WORD_SEPARATOR))
     }
   }
+
   return variants.length === 1 ? variants : runs
 }
 
@@ -67,8 +73,11 @@ function wordVariants(word: string, spelledOut: string): string {
 /** The account with any separators between its characters, in any case. */
 function accountPatterns(account: string): readonly RegExp[] {
   const compact = foldText(account).folded.replace(/[^a-z0-9]/g, '')
+
   if (compact.length < ACCOUNT_LITERAL_MIN_LENGTH || compact.length > ACCOUNT_LITERAL_MAX_LENGTH) return []
+
   const source = [...compact].join(GAP)
+
   return [new RegExp(`${ALNUM_BEFORE}${source}${ALNUM_AFTER}`, 'gu')]
 }
 

@@ -41,6 +41,7 @@ type ResendProposal = Extract<Proposal, { action: typeof FixAction.ResendCorrect
  */
 export function evaluateProposal(request: PolicyRequest): PolicyDecision {
   const { proposal, evidence, proposer } = request
+
   return (
     checkRoute(proposal.action, evidence.route) ??
     checkProposer(proposal.action, evidence.route, proposer) ??
@@ -56,15 +57,19 @@ export function evaluateProposal(request: PolicyRequest): PolicyDecision {
  */
 export function evaluateApproval(request: ApprovalRequest): ApprovalCheck {
   const { action, route, proposer, approver } = request
+
   if (action === FixAction.Escalate) {
     return approvalBlocked(BlockCode.NoApprovalNeeded, 'An escalation needs no approval')
   }
+
   if (route === CaseRoute.Compliance && approver.role !== Role.Compliance) {
     return approvalBlocked(BlockCode.RoleNotPermitted, 'Compliance cases are approved by the compliance role only')
   }
+
   if (proposer.type === 'userActor' && normalizeName(proposer.name) === normalizeName(approver.name)) {
     return approvalBlocked(BlockCode.AuthorCannotApprove, 'The author of a proposal cannot approve it')
   }
+
   return { type: 'approvalAllowed' }
 }
 
@@ -100,12 +105,15 @@ function checkProposer(action: FixAction, route: CaseRoute, proposer: PolicyActo
   if (action === FixAction.Escalate && !isAgent(proposer)) {
     return blocked(BlockCode.EscalateAgentOnly, 'Only the agent can escalate')
   }
+
   if (!isProposerForRoute(proposer, route)) {
     return blocked(BlockCode.ProposerNotForRoute, `${describeActor(proposer)} cannot propose on route ${route}`)
   }
+
   if (route === CaseRoute.Compliance && !(proposer.type === 'userActor' && proposer.role === Role.Compliance)) {
     return blocked(BlockCode.RoleNotPermitted, 'Compliance cases are handled by the compliance role only')
   }
+
   return undefined
 }
 
@@ -126,16 +134,23 @@ function normalizeName(name: string): string {
 
 function checkResendImmutable(proposal: Proposal): PolicyBlocked | undefined {
   if (proposal.action !== FixAction.ResendCorrected) return undefined
+
   const changed = Object.keys(proposal.params).filter((key) => IMMUTABLE_RESEND_PARAMS.includes(key))
+
   if (changed.length === 0) return undefined
+
   return blocked(BlockCode.ResendChangesAmountOrCurrency, `A resend cannot change ${changed.join(' or ')}`)
 }
 
 function checkAmountLimit(action: FixAction, evidence: EvidenceBundle): PolicyBlocked | undefined {
   const limit = maxAmountMajor(action)
+
   if (limit === undefined) return undefined
+
   const { amount, currency } = evidence.payment
+
   if (amount <= majorToMinor(limit, currency)) return undefined
+
   return blocked(BlockCode.AmountAboveLimit, `${action} is limited to ${limit} ${currency}`)
 }
 
@@ -163,6 +178,7 @@ function isNewBeneficiary(proposal: ResendProposal, evidence: EvidenceBundle): b
   const { creditor, debtor, currency } = evidence.payment
   const account = proposal.params.creditorAccount ?? creditor.account
   const network = proposal.params.network ?? creditor.network
+
   return !evidence.priorPayments.some(
     (prior) =>
       prior.status === PaymentStatus.Settled &&

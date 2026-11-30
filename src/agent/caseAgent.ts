@@ -41,6 +41,7 @@ export class CaseAgent {
     const tokens = buildTokenMap(evidence)
     const tokenized = tokenizeEvidence(evidence, tokens)
     const toolbox = new AgentToolbox(createCaseTools({ real: evidence, tokenized, tokens }, this._chain))
+
     const result = await this._loop.run({
       caseId: evidence.caseId,
       promptVersion: PROMPT_VERSION,
@@ -48,14 +49,18 @@ export class CaseAgent {
       firstMessage: buildEvidenceMessage(tokenized),
       toolbox,
     })
+
     if (result.cause !== undefined) {
       this._logger.warn({ err: result.cause, caseId: evidence.caseId, outcome: result.outcome }, 'The agent fell back')
     }
+
     const violation = findTokenViolation(result.proposal, tokens, tokenized)
+
     if (violation !== undefined) {
       this._logger.warn({ caseId: evidence.caseId, violation }, 'The agent proposal broke the token rules, escalating')
       return this._request(evidence, violationProposal(violation), result.model)
     }
+
     return this._request(evidence, result.proposal, result.model)
   }
 

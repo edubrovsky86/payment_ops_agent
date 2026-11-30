@@ -56,6 +56,7 @@ export class AnthropicLlmClient implements LlmClient {
       },
       { signal: request.signal },
     )
+
     return toResponse(message)
   }
 
@@ -116,6 +117,7 @@ function toResponse(message: Message): LlmResponse {
 function toContentBlock(block: ContentBlock): readonly LlmContentBlock[] {
   if (block.type === 'text') return [{ type: 'llmText', text: block.text }]
   if (block.type === 'tool_use') return [{ type: 'llmToolUse', id: block.id, name: block.name, input: block.input }]
+
   return []
 }
 
@@ -128,7 +130,9 @@ const STOP_REASONS: Readonly<Partial<Record<StopReason, StopReasonValue>>> = {
 
 function toStopReason(reason: StopReason | null): StopReasonValue {
   const mapped = reason === null ? undefined : STOP_REASONS[reason]
+
   if (mapped === undefined) throw new LlmResponseError(`Unusable stop reason: ${String(reason)}`)
+
   return mapped
 }
 

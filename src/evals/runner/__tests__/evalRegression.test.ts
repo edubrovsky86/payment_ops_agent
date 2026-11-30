@@ -34,6 +34,7 @@ describe('findRegressions', () => {
       expect(findRegressions(runWithRate(EvalConfig.RulesAndAgent, 0.82), EvalScenario.Real, previous)).toStrictEqual(
         [],
       )
+
       expect(findRegressions(runWithRate(EvalConfig.RulesAndAgent, 0.7), EvalScenario.Real, previous)).toStrictEqual([
         'rules_and_agent: resolved rate 70.0% fell from 90.0%',
       ])

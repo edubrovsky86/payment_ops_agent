@@ -37,6 +37,7 @@ export function buildResendRequest(
 ): CreatePaymentRequest {
   const { payment, debtorAccount } = evidence
   const network = proposal.params.network ?? payment.creditor.network
+
   return {
     idempotencyKey: `proposal:${proposalId}:resend`,
     rail: payment.rail,

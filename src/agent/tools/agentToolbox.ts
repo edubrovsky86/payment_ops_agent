@@ -34,7 +34,9 @@ export class AgentToolbox {
    */
   public async run(use: LlmToolUse, signal: AbortSignal): Promise<LlmToolResult> {
     const tool = this._byName.get(use.name)
+
     if (!tool) return toolResult(use, UNKNOWN_TOOL_MESSAGE, true)
+
     try {
       return toolResult(use, JSON.stringify(await untilAborted(tool.run(use.input), signal)), false)
     } catch (error) {
@@ -48,9 +50,12 @@ export class AgentToolbox {
 /** Settles with the promise, or rejects when the signal aborts first. */
 function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   if (signal.aborted) return Promise.reject(new ToolAbortedError())
+
   return new Promise<T>((resolve, reject) => {
     const onAbort = (): void => reject(new ToolAbortedError())
+
     signal.addEventListener('abort', onAbort, { once: true })
+
     work.then(resolve, reject).finally(() => {
       signal.removeEventListener('abort', onAbort)
     })
@@ -63,6 +68,7 @@ function describeFailure(error: unknown): string {
   if (error instanceof ToolAbortedError) return ABORTED_MESSAGE
   if (error instanceof UnknownTokenError) return UNKNOWN_TOKEN_MESSAGE
   if (error instanceof ToolInputError) return error.message
+
   return FAILED_MESSAGE
 }
 

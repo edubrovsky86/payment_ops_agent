@@ -34,6 +34,7 @@ export function createCompareNamesTool(context: CaseToolContext): AgentTool {
         resolveToken(context, input.nameA, NAME_KINDS),
         resolveToken(context, input.nameB, NAME_KINDS),
       )
+
       return { similarity: Number(score.toFixed(SIMILARITY_DECIMALS)) }
     },
   })

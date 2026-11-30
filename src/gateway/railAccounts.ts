@@ -21,12 +21,16 @@ export class RailAccountDirectory {
   /** Reads the accounts. Does nothing once they are loaded. */
   public async load(): Promise<void> {
     if (this._accounts.size > 0) return
+
     const loaded = new Map<RailName, RailAccounts>()
+
     for (const [rail, suffix] of Object.entries(RAIL_ACCOUNT_SUFFIX) as [RailName, string][]) {
       const suspense = await this._reader.getAccountByName(`suspense_${suffix}`)
       const holds = await this._reader.getAccountByName(`holds_${suffix}`)
+
       loaded.set(rail, { suspense: suspense.id, holds: holds.id })
     }
+
     this._accounts = loaded
   }
 
@@ -38,7 +42,9 @@ export class RailAccountDirectory {
    */
   public forRail(rail: RailName): RailAccounts {
     const accounts = this._accounts.get(rail)
+
     if (!accounts) throw new Error('Rail accounts are not loaded: call load() before opening a transaction')
+
     return accounts
   }
 

@@ -60,6 +60,7 @@ export class GatewayService implements ProposalSubmitter, ProposalReviewer {
 
   public async peek(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
     await this._railAccounts.load()
+
     return peekProposal(
       {
         proposals: new ProposalRepository(this._deps.db),

@@ -21,9 +21,11 @@ function tokenizeMessage(text: string, overrides: Parameters<typeof makeBundle>[
 function leaksFragment(identifier: string, output: string): boolean {
   const left = compactFolded(output.replace(TOKEN_PATTERN, ''))
   const id = compactFolded(identifier)
+
   for (let i = 0; i + FRAGMENT_LENGTH <= id.length; i++) {
     if (left.includes(id.slice(i, i + FRAGMENT_LENGTH))) return true
   }
+
   return false
 }
 
@@ -45,6 +47,7 @@ describe('separators between the characters of an IBAN or card number', () => {
     'XX12 3456 7890 1234 5678',
   ])('redacts %s without leaving a fragment', (identifier) => {
     const output = tokenizeMessage(`before ${identifier} after`)
+
     expect(output).toMatch(/^before \[[A-Z]+:[a-z#0-9]+\] after$/)
     expect(leaksFragment(identifier, output)).toBe(false)
   })
@@ -67,6 +70,7 @@ describe('wallets of other chains and long identifiers', () => {
     'cosmos1syavy2npfyt9tcncdtsdzf7kny9lh777pahuux',
   ])('redacts %s whole', (identifier) => {
     const output = tokenizeMessage(`send to ${identifier} now`)
+
     expect(output).toMatch(/^send to \[[A-Z]+:[a-z#0-9]+\] now$/)
     expect(leaksFragment(identifier, output)).toBe(false)
   })
@@ -97,12 +101,14 @@ describe('emails and names', () => {
     const output = tokenizeMessage(`from ${written} today`, {
       debtor: { name: `Hans ${debtorName}`, account: 'ACC-1' },
     })
+
     expect(output).toMatch(/^from \[NAME:debtor\](?:'s)? today$/)
   })
 })
 
 describe('size and speed', () => {
   const HUGE = 100_000
+
   it.each([
     ['a'.repeat(HUGE)],
     ['1.'.repeat(HUGE / 2)],
@@ -112,12 +118,14 @@ describe('size and speed', () => {
     ['1 '.repeat(HUGE / 2)],
   ])('tokenizes a hostile text in under the limit', (text) => {
     const started = performance.now()
+
     tokenizeMessage(text)
     expect(performance.now() - started).toBeLessThan(PERFORMANCE_LIMIT_MS)
   })
 
   it('cuts text beyond the limit and marks the cut', () => {
     const output = tokenizeMessage(`${'x '.repeat(MAX_FREE_TEXT_LENGTH)}GB82WEST12345698765432`)
+
     expect(output.endsWith(TRUNCATED_MARKER)).toBe(true)
     expect(output).not.toContain('GB82')
   })
@@ -126,13 +134,16 @@ describe('size and speed', () => {
 describe('tokenizeEvidence pass-through', () => {
   it('keeps failureReasonCode and settledAt', () => {
     const base = makeBundle()
+
     const bundle = {
       ...base,
       failureReasonCode: 'AC04' as const,
       payment: { ...base.payment, settledAt: '2026-01-01T10:06:00.000Z' },
       priorPayments: [{ ...base.payment, settledAt: '2025-12-01T10:06:00.000Z' }],
     }
+
     const result = tokenizeEvidence(bundle, buildTokenMap(bundle))
+
     expect(result.failureReasonCode).toBe('AC04')
     expect(result.payment.settledAt).toBe('2026-01-01T10:06:00.000Z')
     expect(result.priorPayments[0]?.settledAt).toBe('2025-12-01T10:06:00.000Z')
@@ -142,6 +153,7 @@ describe('tokenizeEvidence pass-through', () => {
 describe('detokenizeProposal parameter names', () => {
   it.each(['constructor', '__proto__', 'toString'])('treats %s like any other free parameter', (name) => {
     const params = JSON.parse(`{"${name}": "[NAME:debtor]"}`) as Record<string, string>
+
     const proposal = {
       action: FixAction.Escalate,
       params,
@@ -149,6 +161,7 @@ describe('detokenizeProposal parameter names', () => {
       reasoning: 'r',
       evidenceRefs: [],
     } as unknown as Proposal
+
     expect(() => detokenizeProposal(proposal, buildTokenMap(makeBundle()))).toThrow(TokenNotAllowedError)
   })
 })
@@ -163,6 +176,7 @@ describe('identifiers written in groups', () => {
     'cosmos 1x3z2v epjd7f ncxjrk 0lehq7 xdqe3n 6dz',
   ])('redacts %s whole', (identifier) => {
     const output = tokenizeMessage(`send to ${identifier} now`)
+
     expect(output).toMatch(/^send to \[[A-Z]+:[a-z#0-9]+\] now$/)
     expect(leaksFragment(identifier, output)).toBe(false)
   })
@@ -192,7 +206,9 @@ describe('the cut at the text limit', () => {
     ['bc1 wallet', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq'],
     ['name', 'Anna Schmidt'],
   ]
+
   const offsets = [5, 10, 20, 1]
+
   it.each(identifiers.flatMap(([name, id]) => offsets.map((offset) => [name, id, offset] as const)))(
     'leaves no part of the %s %s when the cut is %d characters before its end',
     (_name, identifier, offset) => {
@@ -200,6 +216,7 @@ describe('the cut at the text limit', () => {
       const start = MAX_FREE_TEXT_LENGTH - identifier.length + offset
       const text = `${padding.slice(0, start)}${identifier} and more text`
       const output = tokenizeMessage(text)
+
       expect(output.endsWith(TRUNCATED_MARKER)).toBe(true)
       expect(leaksFragment(identifier, output.replace(/x /g, ''))).toBe(false)
     },

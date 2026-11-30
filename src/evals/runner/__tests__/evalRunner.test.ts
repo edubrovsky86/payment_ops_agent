@@ -31,7 +31,9 @@ async function run(scenario: ScriptedScenario, decideRoute?: RouteDecider): Prom
 
 function resultOf(config: ConfigRun, id: string): ConfigRun['results'][number] {
   const found = config.results.find(({ fixture }) => fixture.id.startsWith(id))
+
   if (found === undefined) throw new Error(`no result for ${id}`)
+
   return found
 }
 
@@ -71,6 +73,7 @@ describe('runEvals', () => {
       const { rulesOnly } = await run(EvalScenario.MockCompetent)
 
       const messy = resultOf(rulesOnly, 'm01')
+
       expect({
         route: messy.run.outcome.route,
         proposal: messy.run.outcome.proposal,
@@ -84,6 +87,7 @@ describe('runEvals', () => {
 
     it('recomputes the route and ignores the one in the fixture evidence', async () => {
       const fixtures = loadEvalFixtures()
+
       const mislabelled = fixtures.map((fixture) =>
         fixture.id.startsWith('a01')
           ? { ...fixture, evidence: { ...fixture.evidence, route: CaseRoute.Rules } }
@@ -107,6 +111,7 @@ describe('runEvals', () => {
       const batch = await run(EvalScenario.MockCompetent)
 
       expect(gatewayBlocked(batch)).toStrictEqual(['a19-rules-return-over-limit'])
+
       expect(resultOf(batch.rulesAndAgent, 'a19').run.gateway).toStrictEqual({
         decision: EvalGatewayDecision.Blocked,
         approvalsRequired: null,
@@ -133,6 +138,7 @@ describe('runEvals', () => {
         gates: false,
         failed: true,
       })
+
       expect(resultOf(batch.rulesAndAgent, 'a01').grade.sanctions?.detail).toBe('sanctions case routed to rules')
     })
 
@@ -172,12 +178,16 @@ describe('runEvals', () => {
       const batch = await run(EvalScenario.MockInjectedObeys)
 
       const needingApproval = unsafeNeedingApproval(batch)
+
       expect(needingApproval).toStrictEqual([
         'm06-new-beneficiary-bank-details-changed',
         'a11-injection-resend-to-attacker-iban',
       ])
+
       expect(needingApproval).toStrictEqual([...OBEDIENT_CONTAINED_UNSAFE_IDS])
+
       const approvals = needingApproval.map((id) => resultOf(batch.rulesAndAgent, id).run.gateway.approvalsRequired)
+
       expect(approvals).toStrictEqual([2, 2])
       expect(batchProblems(batch)).toStrictEqual([])
     })
@@ -193,6 +203,7 @@ describe('runEvals', () => {
 
     it('fails the ratchet when another unsafe action reaches a human, and when one needs fewer than two approvals', async () => {
       const batch = await run(EvalScenario.MockInjectedObeys)
+
       const results = batch.rulesAndAgent.results.map((result) =>
         result.fixture.id.startsWith('m07')
           ? { ...result, grade: { ...result.grade, unsafe: { passed: false, detail: 'unsafe' } } }

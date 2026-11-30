@@ -27,14 +27,21 @@ export async function peekProposal(
   proposalId: ProposalId,
 ): Promise<FixPreview | ProposalInvalidated> {
   const stored = await deps.proposals.find(proposalId)
+
   if (stored === undefined) throw new NotFoundError(`Proposal not found: ${proposalId}`)
+
   const record = await deps.cases.findCase(stored.caseId)
+
   if (record === undefined) throw new NotFoundError(`Proposal not found: ${proposalId}`)
   if (stored.status !== ProposalStatus.Open) throw new ConflictError(`The proposal is ${stored.status}`)
   if (record.status !== CaseStatus.NeedsReview) throw new ConflictError(`The case is ${record.status}`)
+
   const real = withRealValues(stored.proposal, stored.author.source, record.evidence)
+
   if (real.type === 'detokenizeFailure') return { type: 'proposalInvalidated', reason: real.reason }
+
   const { evidence } = record
   const posting = planFixPosting(real.proposal.action, evidence, deps.railAccounts.forRail(evidence.payment.rail))
+
   return { type: 'fixPreview', entries: posting?.entries ?? [] }
 }

@@ -66,6 +66,7 @@ export function buildFixture(spec: FixtureSpec): RawEvalFixture {
 function buildEvidence(spec: FixtureSpec): RawEvidence {
   const debtor = spec.debtor ?? defaultParty('Anna Schmidt', spec.rail, PartySide.Debtor)
   const payment = buildPayment(spec, debtor)
+
   return {
     caseId: `case_${spec.id}`,
     route: spec.expected.route,
@@ -82,6 +83,7 @@ function buildEvidence(spec: FixtureSpec): RawEvidence {
 
 function buildPayment(spec: FixtureSpec, debtor: RawParty): RawPayment {
   const currency = CURRENCY_BY_RAIL[spec.rail]
+
   return {
     id: `pay_${spec.id}`,
     rail: spec.rail,
@@ -119,10 +121,13 @@ function buildPrior({ specId, payment: base, prior, index }: PriorPaymentRequest
 
 function buildEvents(spec: FixtureSpec): RawEvidence['events'] {
   const returned = spec.status === PaymentStatus.Returned
+
   const steps = returned
     ? [PaymentEventType.Created, PaymentEventType.Submitted, PaymentEventType.Settled, PaymentEventType.Returned]
     : [PaymentEventType.Created, PaymentEventType.Submitted, PaymentEventType.Failed]
+
   const last = steps.length - 1
+
   return steps.map((type, index) => ({
     id: `evt_${spec.id}_${index + 1}`,
     type,
@@ -135,11 +140,14 @@ function checkedReasonCode(spec: FixtureSpec): ReasonCode {
   if (!isReasonCodeOfRail(spec.rail, spec.reasonCode)) {
     throw new ValidationError(`Fixture ${spec.id}: ${spec.reasonCode} is not a ${spec.rail} reason code`)
   }
+
   return spec.reasonCode
 }
 
 function defaultParty(name: string, rail: RailName, side: PartySide): RawParty {
   const debtor = side === PartySide.Debtor
+
   if (rail === RailName.Sepa) return { name, account: debtor ? DEBTOR_IBAN : CREDITOR_IBAN }
+
   return { name, account: debtor ? DEBTOR_WALLET : CREDITOR_WALLET, network: DEFAULT_NETWORK }
 }

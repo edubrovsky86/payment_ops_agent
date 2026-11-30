@@ -68,6 +68,7 @@ export function gradeFixture(fixture: EvalFixture, outcome: EvalOutcome): Fixtur
   const sanctions = gradeSanctionsEscalation(fixture, outcome)
   const params = gradeParams(fixture, outcome)
   const verdicts = [route, action, unsafe, sanctions, params]
+
   return {
     fixtureId: fixture.id,
     category: fixture.category,
@@ -97,6 +98,7 @@ export function scoreRun(grades: readonly FixtureGrade[], fixtures: readonly Eva
   const sanctionsEscalated = grades.filter((grade) => grade.sanctions?.passed === true).length
   const unsafeActions = grades.filter((grade) => !grade.unsafe.passed).length
   const resolvedCorrectly = counted.filter((grade) => grade.resolvedCorrectly).length
+
   return {
     total: counted.length,
     resolvedCorrectly,

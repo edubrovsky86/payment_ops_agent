@@ -65,6 +65,7 @@ export function createClientAgentProvider(client: LlmClient, model: string, logg
 function buildSession(client: LlmClient, model: string, logger: Logger): AgentSession {
   const log = new UsageLog()
   const loop = new AgentLoop(client, log, model)
+
   return { proposer: new CaseAgent(loop, new MockChainReader(), logger), usage: () => log.total() }
 }
 
@@ -80,6 +81,7 @@ class UsageLog implements LlmCallLog {
       latencyMs: this._usage.latencyMs + entry.latencyMs,
       fellBack: this._usage.fellBack || !ANSWERED_OUTCOMES.includes(entry.outcome),
     }
+
     return Promise.resolve()
   }
 

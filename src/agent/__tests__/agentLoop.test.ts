@@ -25,6 +25,7 @@ const SHORT_TIMEOUT_MS = 30
 function loopWith(responses: readonly LlmResponse[]): { loop: AgentLoop; client: MockLlmClient; log: MockLlmCallLog } {
   const client = new MockLlmClient(responses)
   const log = new MockLlmCallLog()
+
   return { loop: new AgentLoop(client, log, TEST_MODEL), client, log }
 }
 
@@ -39,9 +40,12 @@ describe('AgentLoop', () => {
       const result = await loop.run(buildRun(evidence))
 
       expect(result).toMatchObject({ proposal: RESEND, outcome: LlmCallOutcome.Proposal, model: TEST_MODEL, steps: 2 })
+
       const toolResult = client.requests[1]?.messages.at(-1)?.content[0]
+
       expect(toolResult).toMatchObject({ type: 'llmToolResult', toolUseId: 'use-validate_iban', isError: false })
       expect(log.entries.map((entry) => entry.outcome)).toStrictEqual([LlmCallOutcome.ToolUse, LlmCallOutcome.Proposal])
+
       expect(log.entries[0]).toMatchObject({
         caseId: evidence.caseId,
         model: TEST_MODEL,
@@ -49,6 +53,7 @@ describe('AgentLoop', () => {
         outputTokens: 20,
         stopReason: LlmStopReason.ToolUse,
       })
+
       expect(log.entries[0]?.scrubbedInput).toHaveLength(1)
       expect(log.entries[1]?.scrubbedInput).toMatchObject([{ role: 'user', content: [{ type: 'llmToolResult' }] }])
     })
@@ -71,13 +76,17 @@ describe('AgentLoop', () => {
         ...Array.from({ length: MAX_AGENT_STEPS - 1 }, () => toolUseResponse('get_payment_events', {})),
         mockTextResponse(proposalText(RESEND)),
       ]
+
       const { loop, client } = loopWith(responses)
 
       const result = await loop.run(buildRun(evidence))
 
       expect(result.outcome).toBe(LlmCallOutcome.Proposal)
+
       const lastMessage = client.requests.at(-1)?.messages.at(-1)
+
       expect(lastMessage?.content.at(-1)).toMatchObject({ type: 'llmText', text: expect.stringContaining('last step') })
+
       expect(client.requests[0]?.messages.at(-1)?.content.at(-1)).not.toMatchObject({
         type: 'llmText',
         text: expect.stringContaining('last step'),
@@ -94,11 +103,13 @@ describe('AgentLoop', () => {
           input: {},
         })),
       }
+
       const { loop, client } = loopWith([many, mockTextResponse(proposalText(RESEND))])
 
       await loop.run(buildRun(evidence))
 
       const results = client.requests[1]?.messages.at(-1)?.content ?? []
+
       expect(results.map((r) => r.type === 'llmToolResult' && r.isError)).toStrictEqual([
         ...Array(MAX_TOOL_CALLS_PER_RUN).fill(false),
         true,
@@ -125,6 +136,7 @@ describe('AgentLoop', () => {
             )
           }),
       }
+
       const log = new MockLlmCallLog()
 
       const result = await new AgentLoop(hangs, log, TEST_MODEL).run({
@@ -136,6 +148,7 @@ describe('AgentLoop', () => {
         proposal: escalateProposal(FallbackCause.Timeout),
         outcome: FallbackCause.Timeout,
       })
+
       expect(log.entries).toMatchObject([{ outcome: FallbackCause.Timeout, inputTokens: 0, model: TEST_MODEL }])
       expect(log.entries[0]).not.toHaveProperty('stopReason')
     })
@@ -144,6 +157,7 @@ describe('AgentLoop', () => {
   describe('when a tool hangs', () => {
     it('gives up at the deadline and escalates with a timeout', async () => {
       const hanging = { readTransfer: () => new Promise<never>(() => undefined) }
+
       const { loop } = loopWith([
         toolUseResponse('check_chain_tx', { paymentId: evidence.payment.id }),
         mockTextResponse(proposalText(RESEND)),
@@ -217,13 +231,16 @@ describe('AgentLoop', () => {
       const result = await loop.run(buildRun(evidence))
 
       expect(result.outcome).toBe(LlmCallOutcome.Proposal)
+
       const toolResult = client.requests[1]?.messages.at(-1)?.content[0]
+
       expect(toolResult).toMatchObject({ type: 'llmToolResult', isError: true })
       expect(JSON.stringify(toolResult)).not.toContain('DE02120300000000202051')
     })
 
     it('reports a failing tool without its error text', async () => {
       const chain = { readTransfer: () => Promise.reject(new Error('connection to 10.0.0.1 refused')) }
+
       const { loop, client } = loopWith([
         toolUseResponse('check_chain_tx', { paymentId: evidence.payment.id }),
         mockTextResponse(proposalText(RESEND)),
@@ -232,6 +249,7 @@ describe('AgentLoop', () => {
       await loop.run(buildRun(evidence, chain))
 
       const toolResult = client.requests[1]?.messages.at(-1)?.content[0]
+
       expect(toolResult).toMatchObject({ isError: true, content: 'The tool failed. Continue without it or escalate.' })
     })
   })
@@ -239,7 +257,9 @@ describe('AgentLoop', () => {
   describe('when the call log fails', () => {
     it('keeps going when the log is wrapped in a fail-safe', async () => {
       const inner = new MockLlmCallLog()
+
       inner.failWith = new Error('database down')
+
       const client = new MockLlmClient([mockTextResponse(proposalText(RESEND))])
 
       const result = await new AgentLoop(client, new FailSafeLlmCallLog(inner, SILENT_LOGGER), TEST_MODEL).run(

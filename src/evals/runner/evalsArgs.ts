@@ -28,15 +28,20 @@ export function parseEvalsArgs(argv: readonly string[]): EvalsArgs {
       'report-file': { type: 'string' },
     },
   })
+
   if (values.real) {
     if (values.scenario !== EvalScenario.MockCompetent)
       throw new ValidationError('--real cannot be combined with --scenario')
+
     return { scenario: EvalScenario.Real, useEvalModel: values['eval-model'], ...reportFile(values['report-file']) }
   }
+
   const scenario = Object.values(EvalScenario).find((name) => name === values.scenario)
+
   if (scenario === undefined || scenario === EvalScenario.Real) {
     throw new ValidationError(`Unknown scenario ${values.scenario}: use mock-competent or mock-injected-obeys`)
   }
+
   return { scenario, useEvalModel: false, ...reportFile(values['report-file']) }
 }
 

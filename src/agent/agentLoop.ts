@@ -76,25 +76,33 @@ export class AgentLoop {
     const signal = AbortSignal.timeout(limits.timeoutMs)
     const conversation: Conversation = { run, messages: [run.firstMessage], signal, toolCalls: 0 }
     let model = this.model
+
     for (let step = 1; step <= limits.maxSteps; step++) {
       if (step === limits.maxSteps) addLastStepNotice(conversation.messages)
+
       const call = await this._callModel(conversation)
+
       if (call.type === 'callFailed')
         return fallbackResult(call.cause, call.cause, { model, steps: step, error: call.error })
+
       model = call.response.model
       if (!isToolTurn(call.response)) return this._finish(conversation, call, { model, steps: step })
+
       if (step === limits.maxSteps) {
         await this._record(conversation, call, LlmCallOutcome.StepLimit)
         return fallbackResult(LlmCallOutcome.StepLimit, FallbackCause.NotFinished, { model, steps: step })
       }
+
       await this._record(conversation, call, LlmCallOutcome.ToolUse)
       conversation.messages.push(...(await this._toolTurn(conversation, call.response)))
     }
+
     return fallbackResult(LlmCallOutcome.StepLimit, FallbackCause.NotFinished, { model, steps: limits.maxSteps })
   }
 
   private async _callModel(conversation: Conversation): Promise<ModelCall> {
     const { run, messages, signal } = conversation
+
     const request: LlmRequest = {
       promptVersion: run.promptVersion,
       system: run.system,
@@ -102,37 +110,47 @@ export class AgentLoop {
       tools: run.toolbox.definitions(),
       signal,
     }
+
     const startedAt = performance.now()
+
     try {
       const response = await this._client.complete(request)
       return { type: 'modelAnswered', response, latencyMs: elapsedSince(startedAt) }
     } catch (error) {
       const cause = signal.aborted ? FallbackCause.Timeout : FallbackCause.CallFailed
       const call: ModelCall = { type: 'callFailed', cause, error, latencyMs: elapsedSince(startedAt) }
+
       await this._record(conversation, call, cause)
+
       return call
     }
   }
 
   private async _finish(conversation: Conversation, call: ModelAnswered, progress: Progress): Promise<AgentRunResult> {
     const parsed = parseProposal(call.response)
+
     await this._record(conversation, call, outcomeOf(parsed))
+
     if (parsed.type === 'proposalParsed') {
       return { proposal: parsed.proposal, outcome: LlmCallOutcome.Proposal, ...progress }
     }
+
     return fallbackResult(parsed.reason, parsed.reason, { ...progress, error: parsed.cause })
   }
 
   private async _toolTurn(conversation: Conversation, response: LlmResponse): Promise<readonly LlmMessage[]> {
     const results = []
+
     for (const use of response.content.filter(isToolUse)) {
       if (conversation.toolCalls >= MAX_TOOL_CALLS_PER_RUN) {
         results.push({ type: 'llmToolResult' as const, toolUseId: use.id, content: TOOL_LIMIT_MESSAGE, isError: true })
         continue
       }
+
       conversation.toolCalls++
       results.push(await conversation.run.toolbox.run(use, conversation.signal))
     }
+
     return [
       { role: LlmRole.Assistant, content: response.content },
       { role: LlmRole.User, content: results },
@@ -141,6 +159,7 @@ export class AgentLoop {
 
   private async _record({ run, messages }: Conversation, call: ModelCall, outcome: LlmCallOutcome): Promise<void> {
     const answered = call.type === 'modelAnswered' ? call.response : undefined
+
     await this._callLog.record({
       caseId: run.caseId,
       promptVersion: run.promptVersion,
@@ -218,7 +237,9 @@ function elapsedSince(startedAt: number): number {
  */
 function addLastStepNotice(messages: LlmMessage[]): void {
   const last = messages.at(-1)
+
   if (last?.role !== LlmRole.User) return
+
   messages[messages.length - 1] = {
     role: LlmRole.User,
     content: [...last.content, { type: 'llmText', text: LAST_STEP_NOTICE }],

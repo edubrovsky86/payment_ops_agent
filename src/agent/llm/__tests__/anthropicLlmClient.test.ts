@@ -24,12 +24,14 @@ function reply(overrides: Partial<Message>): Message {
 
 function clientReturning(message: Message): { client: AnthropicLlmClient; bodies: MessageCreateParamsNonStreaming[] } {
   const bodies: MessageCreateParamsNonStreaming[] = []
+
   const api = {
     create: (body: MessageCreateParamsNonStreaming): Promise<Message> => {
       bodies.push(body)
       return Promise.resolve(message)
     },
   }
+
   return { client: new AnthropicLlmClient(api, MODEL), bodies }
 }
 
@@ -52,7 +54,9 @@ describe('AnthropicLlmClient', () => {
   describe('complete', () => {
     it('maps the request to the Messages API', async () => {
       const { client, bodies } = clientReturning(reply({}))
+
       await client.complete(REQUEST)
+
       expect(bodies).toStrictEqual([
         {
           model: MODEL,
@@ -84,6 +88,7 @@ describe('AnthropicLlmClient', () => {
           stop_reason: 'tool_use',
         } as Partial<Message>),
       )
+
       expect(await client.complete(REQUEST)).toStrictEqual({
         content: [
           { type: 'llmText', text: 'looking' },
@@ -97,6 +102,7 @@ describe('AnthropicLlmClient', () => {
 
     it('passes the abort signal to the SDK', async () => {
       const signals: AbortSignal[] = []
+
       const api = {
         create: (
           _body: MessageCreateParamsNonStreaming,
@@ -106,6 +112,7 @@ describe('AnthropicLlmClient', () => {
           return Promise.resolve(reply({}))
         },
       }
+
       await new AnthropicLlmClient(api, MODEL).complete(REQUEST)
       expect(signals).toStrictEqual([REQUEST.signal])
     })

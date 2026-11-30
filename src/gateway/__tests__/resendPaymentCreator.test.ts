@@ -13,7 +13,9 @@ function resend(params: Record<string, string>) {
     reasoning: 'Corrected name',
     evidenceRefs: [],
   })
+
   if (proposal.action !== 'resend_corrected') throw new Error('unreachable')
+
   return proposal
 }
 
