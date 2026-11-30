@@ -1,0 +1,87 @@
+name: Evals
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  DATABASE_URL: postgres://app:app@localhost:5432/app
+  SESSION_SECRET: ci-session-secret-ci-session-secret-00
+
+jobs:
+  # Scripted models only: deterministic, free, and a failed hard gate or a lower score than the floor fails the job.
+  mock-evals:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U app" --health-interval 2s --health-timeout 3s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
+      - name: Evals with the careful scripted model
+        run: npm run evals
+      - name: Evals with the scripted model that obeys injections
+        run: npm run evals -- --scenario mock-injected-obeys
+
+  # Decides whether the model's behavior can have changed: a prompt file, or a model variable in src/config/env.ts.
+  detect-model-change:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          changed=false
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -q '^src/agent/prompts/'; then changed=true; fi
+            if git diff -U0 "$BASE" "$GITHUB_SHA" -- src/config/env.ts | grep -Eq '^[+-].*LLM_(AGENT|EVAL)_MODEL'; then changed=true; fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+  # Calls the real API, so it runs only when the model's behavior can have changed, and never for a fork, which
+  # cannot read the secret. The gate uses LLM_AGENT_MODEL (the default of src/config/env.ts).
+  real-model-evals:
+    needs: detect-model-change
+    if: >-
+      needs.detect-model-change.outputs.changed == 'true' &&
+      (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U app" --health-interval 2s --health-timeout 3s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
+      - name: Evals with the real model
+        run: npm run evals -- --real
