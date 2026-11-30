@@ -26,6 +26,7 @@ export function tokenizeEvidence(bundle: EvidenceBundle, tokens: TokenMap): Evid
     createdAt: p.createdAt,
     ...(p.settledAt === undefined ? {} : { settledAt: p.settledAt }),
   })
+
   return {
     caseId: bundle.caseId,
     route: bundle.route,

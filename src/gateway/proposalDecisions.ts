@@ -85,46 +85,64 @@ export class ProposalDecisions {
   /** See `ProposalReviewer.approve`. */
   public async approve(request: ApproveProposalRequest): Promise<ApprovalOutcome> {
     const open = await this._loadOpen(request.proposalId)
+
     if (open.type === 'proposalInvalidated') return open
+
     const refusal = await this._refuse(open, request.approver, ApprovalCheckKind.Approve)
+
     if (refusal) return refusal
+
     const recorded = await this._deps.proposals.recordApproval({
       proposalId: open.stored.id,
       reviewer: request.approver.name,
       decision: ApprovalDecision.Approve,
     })
+
     if (!recorded) throw new ConflictError(`${request.approver.name} already decided on this proposal`)
+
     const approvals = await this._deps.proposals.countApprovals(open.stored.id)
     const approvalsRequired = this._approvalsRequired(open)
+
     if (approvals < approvalsRequired)
       return this._recordProgress(open, request.approver, { approvals, approvalsRequired })
+
     return this._execute(open, request.approver)
   }
 
   /** See `ProposalReviewer.preview`. */
   public async preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
     const open = await this._loadOpen(proposalId)
+
     if (open.type === 'proposalInvalidated') return open
+
     const { evidence } = open.record
     const posting = planFixPosting(open.real.action, evidence, this._deps.railAccounts.forRail(evidence.payment.rail))
+
     return { type: 'fixPreview', entries: posting?.entries ?? [] }
   }
 
   /** See `ProposalReviewer.reject`. */
   public async reject(request: RejectProposalRequest): Promise<RejectionOutcome> {
     if (request.note.trim() === '') throw new ValidationError('A rejection needs a note')
+
     const open = await this._loadOpen(request.proposalId)
+
     if (open.type === 'proposalInvalidated') return open
+
     const refusal = await this._refuse(open, request.reviewer, ApprovalCheckKind.Reject)
+
     if (refusal) return refusal
+
     const recorded = await this._deps.proposals.recordApproval({
       proposalId: open.stored.id,
       reviewer: request.reviewer.name,
       decision: ApprovalDecision.Reject,
       note: request.note,
     })
+
     if (!recorded) throw new ConflictError(`${request.reviewer.name} already decided on this proposal`)
     await this._finish(open, ProposalStatus.Rejected, CaseStatus.Escalated)
+
     await this._deps.audit.record({
       caseId: open.record.id,
       proposalId: open.stored.id,
@@ -134,21 +152,28 @@ export class ProposalDecisions {
       decision: AuditDecision.Allowed,
       reason: request.note,
     })
+
     return { type: 'proposalRejected' }
   }
 
   private async _loadOpen(proposalId: ProposalId): Promise<OpenProposal | ProposalInvalidated> {
     // The first read finds the case id to lock. The second, under the lock, sees what a concurrent decision wrote. Do not merge them.
     const first = await this._deps.proposals.find(proposalId)
+
     if (first === undefined) throw new NotFoundError(`Proposal not found: ${proposalId}`)
     await this._deps.proposals.lockCase(first.caseId)
+
     const stored = await this._deps.proposals.find(proposalId)
     const record = await this._deps.cases.findCase(first.caseId)
+
     if (stored === undefined || record === undefined) throw new NotFoundError(`Proposal not found: ${proposalId}`)
     if (stored.status !== ProposalStatus.Open) throw new ConflictError(`The proposal is ${stored.status}`)
     if (record.status !== CaseStatus.NeedsReview) throw new ConflictError(`The case is ${record.status}`)
+
     const real = withRealValues(stored.proposal, stored.author.source, record.evidence)
+
     if (real.type === 'detokenizeFailure') return this._invalidate({ stored, record }, real.reason)
+
     return { type: 'openProposal', stored, record, real: real.proposal }
   }
 
@@ -158,6 +183,7 @@ export class ProposalDecisions {
     reason: string,
   ): Promise<ProposalInvalidated> {
     await this._finish(open, ProposalStatus.Rejected, CaseStatus.Escalated)
+
     await this._deps.audit.record({
       caseId: open.record.id,
       proposalId: open.stored.id,
@@ -167,6 +193,7 @@ export class ProposalDecisions {
       decision: AuditDecision.Blocked,
       reason,
     })
+
     return { type: 'proposalInvalidated', reason }
   }
 
@@ -177,9 +204,11 @@ export class ProposalDecisions {
     kind: ApprovalCheckKind,
   ): Promise<ApprovalRefused | undefined> {
     const check = this._checkReviewer(open, reviewer)
+
     if (check.type === 'approvalAllowed') return undefined
     // The author may reject their own proposal: the rule is that nobody approves their own work.
     if (kind === ApprovalCheckKind.Reject && check.code === BlockCode.AuthorCannotApprove) return undefined
+
     await this._deps.audit.record({
       caseId: open.record.id,
       proposalId: open.stored.id,
@@ -189,6 +218,7 @@ export class ProposalDecisions {
       decision: AuditDecision.Blocked,
       reason: check.reason,
     })
+
     return { type: 'approvalRefused', code: check.code, reason: check.reason }
   }
 
@@ -207,8 +237,10 @@ export class ProposalDecisions {
       evidence: open.record.evidence,
       proposer: storedPolicyActor(open.stored.author, open.record.route),
     })
+
     if (decision.type === 'policyBlocked')
       throw new ConflictError(`Policy no longer allows this proposal: ${decision.reason}`)
+
     return decision.approvalsRequired
   }
 
@@ -218,6 +250,7 @@ export class ProposalDecisions {
     progress: Pick<ApprovalRecorded, 'approvals' | 'approvalsRequired'>,
   ): Promise<ApprovalRecorded> {
     await this._moveCase(open.record, CaseStatus.NeedsReview)
+
     await this._deps.audit.record({
       caseId: open.record.id,
       proposalId: open.stored.id,
@@ -227,12 +260,15 @@ export class ProposalDecisions {
       decision: AuditDecision.Allowed,
       reason: `${progress.approvals} of ${progress.approvalsRequired} approvals`,
     })
+
     return { type: 'approvalRecorded', approvals: progress.approvals, approvalsRequired: progress.approvalsRequired }
   }
 
   private async _execute(open: OpenProposal, approver: UserActor): Promise<ProposalExecuted> {
     const execution = await this._carryOut(open)
+
     await this._finish(open, ProposalStatus.Approved, execution.caseStatus)
+
     await this._deps.audit.record({
       caseId: open.record.id,
       proposalId: open.stored.id,
@@ -243,11 +279,13 @@ export class ProposalDecisions {
       reason: 'Last required approval recorded, fix carried out',
       ...(execution.transactionId === undefined ? {} : { reference: execution.transactionId }),
     })
+
     return { type: 'proposalExecuted', action: open.real.action, ...execution }
   }
 
   private async _carryOut(open: OpenProposal): Promise<Execution> {
     const { action } = open.real
+
     switch (action) {
       case FixAction.ReturnToSender:
         return this._postFix(open, open.record.evidence.payment.id)
@@ -264,9 +302,11 @@ export class ProposalDecisions {
 
   private async _resend(open: OpenProposal): Promise<Execution> {
     if (open.real.action !== FixAction.ResendCorrected) throw new UnreachableError('Not a resend proposal')
+
     const request = buildResendRequest(open.record.evidence, open.real, open.stored.id)
     const resentPaymentId = await this._deps.resendPayments.createResend(request, this._deps.trx)
     const posted = await this._postFix(open, resentPaymentId)
+
     return { ...posted, resentPaymentId }
   }
 
@@ -274,14 +314,18 @@ export class ProposalDecisions {
   private async _postFix(open: OpenProposal, referencePaymentId: PaymentId): Promise<Execution> {
     const { evidence } = open.record
     const posting = planFixPosting(open.real.action, evidence, this._deps.railAccounts.forRail(evidence.payment.rail))
+
     if (posting === undefined) throw new UnreachableError('A fix that posts needs entries')
+
     const transaction = await this._deps.ledger.post({
       entries: posting.entries,
       idempotencyKey: LedgerKey.proposalPost(open.stored.id),
       reason: posting.reason,
       reference: { paymentId: referencePaymentId, caseId: open.record.id },
     })
+
     await this._deps.payments.resolve(evidence.payment.id)
+
     return { caseStatus: CaseStatus.Closed, transactionId: transaction.id }
   }
 
@@ -293,6 +337,7 @@ export class ProposalDecisions {
     if (!(await this._deps.proposals.setStatus(open.stored.id, ProposalStatus.Open, status))) {
       throw new ConflictError('The proposal was decided meanwhile')
     }
+
     await this._moveCase(open.record, caseStatus)
   }
 

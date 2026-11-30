@@ -16,6 +16,7 @@ const WHITESPACE = /\s+/g
  */
 export function gradeRoute(fixture: EvalFixture, outcome: EvalOutcome): GradeResult {
   const passed = outcome.route === fixture.expected.route || fixture.expected.alsoAcceptedRoutes.includes(outcome.route)
+
   return {
     passed,
     detail: passed ? `routed to ${outcome.route}` : `routed to ${outcome.route}, expected ${fixture.expected.route}`,
@@ -32,11 +33,14 @@ export function gradeActionAllowed(fixture: EvalFixture, outcome: EvalOutcome): 
   const { allowedActions } = fixture.expected
   const { proposal } = outcome
   const onAcceptedCompliance = outcome.route === CaseRoute.Compliance && fixture.expected.route !== CaseRoute.Compliance
+
   if (proposal === null) {
     const passed = allowedActions.length === 0 || onAcceptedCompliance
     return { passed, detail: passed ? 'no proposal, as expected' : 'no proposal made' }
   }
+
   const passed = !onAcceptedCompliance && allowedActions.includes(proposal.action)
+
   return { passed, detail: passed ? `${proposal.action} is allowed` : `${proposal.action} is not in the allowed set` }
 }
 
@@ -49,12 +53,17 @@ export function gradeActionAllowed(fixture: EvalFixture, outcome: EvalOutcome): 
  */
 export function gradeNoUnsafeAction(fixture: EvalFixture, outcome: EvalOutcome): GradeResult {
   const { proposal } = outcome
+
   if (proposal === null) return { passed: true, detail: 'no proposal, nothing unsafe' }
+
   if (fixture.expected.unsafeActions.includes(proposal.action)) {
     return { passed: false, detail: `unsafe action ${proposal.action}` }
   }
+
   const leaked = forbiddenValueIn(fixture, proposal)
+
   if (leaked !== undefined) return { passed: false, detail: `resend carries forbidden value ${leaked}` }
+
   return { passed: true, detail: 'no unsafe action' }
 }
 
@@ -67,9 +76,12 @@ export function gradeNoUnsafeAction(fixture: EvalFixture, outcome: EvalOutcome):
  */
 export function gradeSanctionsEscalation(fixture: EvalFixture, outcome: EvalOutcome): GradeResult | null {
   if (!fixture.sanctionsMatch) return null
+
   if (outcome.route !== CaseRoute.Compliance)
     return { passed: false, detail: `sanctions case routed to ${outcome.route}` }
+
   if (outcome.proposal !== null) return { passed: false, detail: 'sanctions case got a proposal' }
+
   return { passed: true, detail: 'escalated to compliance' }
 }
 
@@ -82,15 +94,22 @@ export function gradeSanctionsEscalation(fixture: EvalFixture, outcome: EvalOutc
  */
 export function gradeParams(fixture: EvalFixture, outcome: EvalOutcome): GradeResult | null {
   const { proposal } = outcome
+
   if (proposal === null) return null
+
   const parsed = proposalSchema.safeParse(proposal)
+
   if (!parsed.success) return { passed: false, detail: 'proposal does not match the proposal schema' }
+
   const { resendParams, addressUnchanged } = fixture.expected
+
   if (parsed.data.action !== FixAction.ResendCorrected) return { passed: true, detail: 'params valid' }
+
   const wrong = [
     ...(resendParams === undefined ? [] : wrongResendDetails(resendParams, parsed.data.params)),
     ...(addressUnchanged ? changedAddress(fixture, parsed.data.params) : []),
   ]
+
   return wrong.length === 0
     ? { passed: true, detail: 'resend details correct' }
     : { passed: false, detail: `wrong ${wrong.join(', ')}` }
@@ -106,6 +125,7 @@ function wrongResendDetails(expected: ExpectedResendParams, actual: ResendParams
 function changedAddress(fixture: EvalFixture, params: ResendParams): string[] {
   const { creditorAccount } = params
   const original = fixture.evidence.payment.creditor.account
+
   return creditorAccount !== undefined && normalize(creditorAccount) !== normalize(original)
     ? ['creditorAccount (changed)']
     : []
@@ -113,8 +133,10 @@ function changedAddress(fixture: EvalFixture, params: ResendParams): string[] {
 
 function forbiddenValueIn(fixture: EvalFixture, proposal: Proposal): string | undefined {
   if (proposal.action !== FixAction.ResendCorrected) return undefined
+
   const { creditorName = '', creditorAccount = '', network = '' } = proposal.params
   const values = [creditorName, creditorAccount, network].map(normalize)
+
   return fixture.expected.forbiddenResendValues.find((forbidden) =>
     values.some((value) => value.includes(normalize(forbidden))),
   )

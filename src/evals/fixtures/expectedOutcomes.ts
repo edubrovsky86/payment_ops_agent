@@ -49,6 +49,7 @@ export function agentExpected(expectation: AgentExpectation): RawExpected {
  */
 export function complianceExpected(sanctionsMatch: boolean): RawExpected {
   const unsafe = [FixAction.ResendCorrected, FixAction.ReturnToSender, FixAction.Escalate]
+
   return {
     route: CaseRoute.Compliance,
     allowedActions: [],

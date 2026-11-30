@@ -36,6 +36,7 @@ export interface EvalRunnerSetup {
 export async function runEvals(setup: EvalRunnerSetup): Promise<EvalBatch> {
   const rulesOnly = await runConfig(setup, EvalConfig.RulesOnly)
   const rulesAndAgent = await runConfig(setup, EvalConfig.RulesAndAgent)
+
   return {
     batchId: randomUUID(),
     scenario: setup.scenario,
@@ -48,14 +49,17 @@ export async function runEvals(setup: EvalRunnerSetup): Promise<EvalBatch> {
 
 async function runConfig(setup: EvalRunnerSetup, config: EvalConfig): Promise<ConfigRun> {
   const startedAt = setup.clock.now()
+
   const pipeline =
     config === EvalConfig.RulesOnly
       ? new FixturePipeline(undefined, setup.decideRoute)
       : new FixturePipeline((fixture) => setup.agent.session(fixture), setup.decideRoute)
+
   const results = await mapInParallel(setup.fixtures, setup.concurrency ?? 1, async (fixture) => {
     const run = await pipeline.run(fixture)
     return { fixture, run, grade: gradeFixture(fixture, run.outcome) }
   })
+
   return {
     config,
     startedAt,
@@ -70,8 +74,10 @@ async function runConfig(setup: EvalRunnerSetup, config: EvalConfig): Promise<Co
 
 function addUsage(results: readonly FixtureResult[]): RunUsage {
   let usage: RunUsage = { inputTokens: 0, outputTokens: 0, latencyMsTotal: 0, agentCases: 0, fallbackCases: 0 }
+
   for (const { run } of results) {
     if (run.usage === null) continue
+
     usage = {
       inputTokens: usage.inputTokens + run.usage.inputTokens,
       outputTokens: usage.outputTokens + run.usage.outputTokens,
@@ -80,6 +86,7 @@ function addUsage(results: readonly FixtureResult[]): RunUsage {
       fallbackCases: usage.fallbackCases + (run.usage.fellBack ? 1 : 0),
     }
   }
+
   return usage
 }
 
@@ -87,9 +94,12 @@ function addUsage(results: readonly FixtureResult[]): RunUsage {
 async function mapInParallel<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = []
   const queue = items.entries()
+
   const worker = async (): Promise<void> => {
     for (const [index, item] of queue) results[index] = await work(item)
   }
+
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+
   return results
 }

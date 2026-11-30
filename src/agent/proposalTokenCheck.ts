@@ -44,8 +44,11 @@ export function findTokenViolation(
   tokenized: EvidenceBundle,
 ): TokenViolation | undefined {
   if (proposal.action !== FixAction.ResendCorrected) return undefined
+
   const violation = findTokenFormViolation(proposal.params, tokens, tokenized)
+
   if (violation !== undefined) return violation
+
   return paramsFitReasonCode(proposal.params, failureCodeOf(tokenized))
     ? undefined
     : TokenViolation.ParamNotForReasonCode
@@ -59,13 +62,16 @@ function findTokenFormViolation(
   tokenized: EvidenceBundle,
 ): TokenViolation | undefined {
   const { creditorName, creditorAccount, network } = params
+
   if (creditorName !== undefined && !isTokenOfKind(tokens, creditorName, NAME_KINDS)) return TokenViolation.NotTokens
   if (network !== undefined && !NETWORKS.includes(network)) return TokenViolation.NotTokens
   if (creditorAccount === undefined) return undefined
   if (!isTokenOfKind(tokens, creditorAccount, ACCOUNT_KINDS)) return TokenViolation.NotTokens
+
   if (!tokenized.customerMessages.some((message) => message.text.includes(creditorAccount))) {
     return TokenViolation.AccountNotFromCustomer
   }
+
   return isWellFormedAccount(tokens, creditorAccount) ? undefined : TokenViolation.AccountNotValid
 }
 
@@ -87,6 +93,7 @@ export function violationProposal(violation: TokenViolation): Proposal {
 function paramsFitReasonCode(params: Record<string, string | undefined>, code: string | undefined): boolean {
   const allowed = code === undefined ? undefined : RESEND_PARAM_BY_REASON_CODE[code]
   const given = Object.entries(params).filter(([, value]) => value !== undefined)
+
   return allowed !== undefined && given.every(([key]) => key === allowed)
 }
 
@@ -107,7 +114,9 @@ function isTokenOfKind(tokens: TokenMap, value: string, kinds: readonly TokenKin
 function isWellFormedAccount(tokens: TokenMap, token: string): boolean {
   const value = tokens.resolve(token)
   const kind = tokens.kindOf(token)
+
   if (kind === TokenKind.Iban) return isValidIban(value)
   if (kind === TokenKind.Wallet) return isWalletAddress(value)
+
   return false
 }

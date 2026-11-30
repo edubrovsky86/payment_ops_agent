@@ -67,6 +67,7 @@ export function storedPolicyActor(author: StoredAuthor, route: CaseRoute): Polic
   if (author.source === ProposalSource.Human) {
     return { type: 'userActor', name: author.name, role: route === CaseRoute.Compliance ? Role.Compliance : Role.Ops }
   }
+
   return systemActor(author.source)
 }
 

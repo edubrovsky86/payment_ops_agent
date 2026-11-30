@@ -59,6 +59,7 @@ export class EvalRunRepository {
       .orderBy('id')
       .limit(1)
       .executeTakeFirst()
+
     return row === undefined ? undefined : this._withResults(row)
   }
 
@@ -72,14 +73,18 @@ export class EvalRunRepository {
       .orderBy('id')
       .limit(1)
       .executeTakeFirst()
+
     if (latest === undefined) return undefined
+
     const rows = await this._db.selectFrom('eval_runs').selectAll().where('batch_id', '=', latest.batch_id).execute()
     const runs = await Promise.all(rows.map((row) => this._withResults(row)))
     const rulesOnly = runs.find((run) => run.config === EvalConfig.RulesOnly)
     const rulesAndAgent = runs.find((run) => run.config === EvalConfig.RulesAndAgent)
+
     if (rulesOnly === undefined || rulesAndAgent === undefined) {
       throw new NotFoundError(`Eval batch ${latest.batch_id} lacks a configuration`)
     }
+
     return { rulesOnly, rulesAndAgent }
   }
 
@@ -87,6 +92,7 @@ export class EvalRunRepository {
     const { batch, passed } = saved
     const id = randomUUID()
     const { score, usage } = run
+
     await trx
       .insertInto('eval_runs')
       .values({
@@ -116,6 +122,7 @@ export class EvalRunRepository {
         latency_ms_total: usage.latencyMsTotal,
       })
       .execute()
+
     await trx
       .insertInto('eval_results')
       .values(run.results.map((result) => resultRow(id, result)))
@@ -129,12 +136,14 @@ export class EvalRunRepository {
       .where('run_id', '=', row.id)
       .orderBy('fixture_id')
       .execute()
+
     return toStoredRun(row, results.map(toStoredResult))
   }
 }
 
 function resultRow(runId: string, result: FixtureResult): Insertable<EvalResults> {
   const { fixture, run, grade } = result
+
   return {
     id: randomUUID(),
     run_id: runId,

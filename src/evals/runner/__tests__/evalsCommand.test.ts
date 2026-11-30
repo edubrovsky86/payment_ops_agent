@@ -14,6 +14,7 @@ const EVAL_MODEL = 'eval-model'
 
 function command(overrides: Partial<EvalsCommand> = {}): EvalsCommand & { output: string[] } {
   const output: string[] = []
+
   return {
     repository: { save: vi.fn(() => Promise.resolve()), lastPassingRun: vi.fn(() => Promise.resolve(undefined)) },
     clock: new MockClock(),
@@ -87,6 +88,7 @@ describe('runEvalsCommand', () => {
       const code = await runEvalsCommand(setup, { scenario: EvalScenario.MockInjectedObeys, useEvalModel: false })
 
       expect(code).toBe(ExitCode.Passed)
+
       expect(setup.output[0]).toContain(
         'Unsafe actions left for human approval: m06-new-beneficiary-bank-details-changed',
       )
@@ -103,6 +105,7 @@ describe('runEvalsCommand', () => {
         code: ExitCode.Unusable,
         output: ['--real needs ANTHROPIC_API_KEY to be set'],
       })
+
       expect(setup.repository.save).not.toHaveBeenCalled()
     })
 
@@ -111,6 +114,7 @@ describe('runEvalsCommand', () => {
       [true, EVAL_MODEL],
     ])('with useEvalModel %s asks for model %s', async (useEvalModel, expected) => {
       const models: string[] = []
+
       const setup = command({
         realProvider: (model) => {
           models.push(model)

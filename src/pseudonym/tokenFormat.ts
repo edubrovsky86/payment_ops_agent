@@ -66,6 +66,7 @@ export function canonicalValue(kind: TokenKind, written: string): string {
 
 function normalizeValue(kind: TokenKind, value: string): string {
   const folded = foldValue(value)
+
   switch (kind) {
     case TokenKind.Iban:
     case TokenKind.Wallet:

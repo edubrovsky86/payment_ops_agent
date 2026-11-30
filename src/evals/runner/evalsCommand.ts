@@ -43,10 +43,12 @@ export interface EvalsCommand {
  */
 export async function runEvalsCommand(command: EvalsCommand, args: EvalsArgs): Promise<ExitCode> {
   const agent = pickAgent(command, args)
+
   if (agent === undefined) {
     command.write('--real needs ANTHROPIC_API_KEY to be set')
     return ExitCode.Unusable
   }
+
   const batch = await runEvals({
     fixtures: loadEvalFixtures(),
     scenario: args.scenario,
@@ -54,11 +56,16 @@ export async function runEvalsCommand(command: EvalsCommand, args: EvalsArgs): P
     clock: command.clock,
     ...(args.scenario === EvalScenario.Real ? { concurrency: REAL_MODEL_CONCURRENCY } : {}),
   })
+
   const assessment = await assessBatch(command.repository, batch)
+
   await command.repository.save(batch, assessment.passed)
+
   const report = formatEvalReport(batch, assessment)
+
   command.write(report)
   if (args.reportFile !== undefined) await command.writeFile(args.reportFile, report)
+
   return assessment.passed ? ExitCode.Passed : ExitCode.Failed
 }
 
@@ -66,5 +73,6 @@ function pickAgent(command: EvalsCommand, args: EvalsArgs): AgentProvider | unde
   if (args.scenario === EvalScenario.Real) {
     return command.realProvider?.(args.useEvalModel ? command.evalModel : command.agentModel)
   }
+
   return createScriptedAgentProvider(args.scenario, command.logger)
 }

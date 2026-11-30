@@ -20,6 +20,7 @@ interface FixtureOptions {
 export function evidenceFixture(options: FixtureOptions = {}): EvidenceBundle {
   const rail = options.rail ?? RailName.Sepa
   const currency = rail === RailName.Sepa ? Currency.Eur : Currency.Usdc
+
   return evidenceBundleSchema.parse({
     caseId: 'case-1',
     route: options.route ?? CaseRoute.Agent,

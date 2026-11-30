@@ -32,16 +32,21 @@ export interface DetokenizeFailure {
  */
 export function withRealValues(proposal: Proposal, source: ProposalSource, evidence: EvidenceBundle): RealValues {
   if (source !== ProposalSource.Agent) return { type: 'proposalWithRealValues', proposal }
+
   const raw = rawIdentityParam(proposal)
+
   if (raw !== undefined) return { type: 'detokenizeFailure', reason: `Agent parameter ${raw} must be a token` }
+
   if (hasUnknownNetwork(proposal))
     return { type: 'detokenizeFailure', reason: 'Agent parameter network is not a known network' }
+
   try {
     return { type: 'proposalWithRealValues', proposal: detokenizeProposal(proposal, buildTokenMap(evidence)) }
   } catch (err) {
     if (err instanceof UnknownTokenError || err instanceof TokenNotAllowedError) {
       return { type: 'detokenizeFailure', reason: err.message }
     }
+
     throw err
   }
 }
@@ -55,9 +60,11 @@ const IDENTITY_PARAMS: readonly string[] = ['creditorName', 'creditorAccount']
 /** The first identity parameter of an agent resend that is not exactly one token. */
 function rawIdentityParam(proposal: Proposal): string | undefined {
   if (proposal.action !== FixAction.ResendCorrected) return undefined
+
   const entry = Object.entries(proposal.params).find(
     ([key, value]) => IDENTITY_PARAMS.includes(key) && value !== undefined && !WHOLE_TOKEN.test(value),
   )
+
   return entry?.[0]
 }
 
@@ -66,6 +73,8 @@ const KNOWN_NETWORKS: readonly string[] = Object.values(StablecoinNetwork)
 /** Whether an agent resend names a `network` the rail does not know. It has no token kind, so it is checked against this list. */
 function hasUnknownNetwork(proposal: Proposal): boolean {
   if (proposal.action !== FixAction.ResendCorrected) return false
+
   const { network } = proposal.params
+
   return network !== undefined && !KNOWN_NETWORKS.includes(network)
 }

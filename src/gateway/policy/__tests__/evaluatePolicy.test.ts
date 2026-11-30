@@ -101,6 +101,7 @@ function decide(p: Proposal, e: EvidenceBundle, proposer: PolicyActor = ANA_OPS)
 describe('evaluateProposal', () => {
   describe('allowed actions per route', () => {
     const resend = { creditorName: 'Bob Smith' }
+
     const cases: ReadonlyArray<[CaseRoute, FixAction, PolicyActor, boolean]> = [
       [CaseRoute.Rules, FixAction.ReturnToSender, RULES, true],
       [CaseRoute.Rules, FixAction.ResendCorrected, RULES, true],
@@ -115,6 +116,7 @@ describe('evaluateProposal', () => {
       [CaseRoute.Compliance, FixAction.ResendCorrected, CY_COMPLIANCE, false],
       [CaseRoute.Compliance, FixAction.Escalate, CY_COMPLIANCE, false],
     ]
+
     it.each(cases)('route %s, action %s, by %j gives allowed=%s', (route, action, proposer, isAllowed) => {
       const params =
         action === FixAction.ResendCorrected
@@ -124,7 +126,9 @@ describe('evaluateProposal', () => {
             : action === FixAction.Escalate
               ? { reason: 'why' }
               : {}
+
       const decision = decide(proposal(action, params), evidence({ route, prior: [settledTo(IBAN)] }), proposer)
+
       expect(decision.type === 'policyAllowed').toBe(isAllowed)
     })
 
@@ -134,6 +138,7 @@ describe('evaluateProposal', () => {
         evidence({ route: CaseRoute.Compliance }),
         CY_COMPLIANCE,
       )
+
       expect(decision).toStrictEqual({
         type: 'policyBlocked',
         code: BlockCode.ActionNotAllowedOnRoute,
@@ -146,11 +151,13 @@ describe('evaluateProposal', () => {
     it('blocks escalate by anyone but the agent', () => {
       const p = proposal(FixAction.Escalate, { reason: 'unclear' })
       const e = evidence({ route: CaseRoute.Agent })
+
       expect(decide(p, e, AGENT)).toStrictEqual({
         type: 'policyAllowed',
         approvalsRequired: ApprovalsRequired.None,
         reason: 'An escalation needs no approval',
       })
+
       for (const proposer of [RULES, ANA_OPS, CY_COMPLIANCE]) {
         expect(decide(p, e, proposer)).toMatchObject({ type: 'policyBlocked', code: BlockCode.EscalateAgentOnly })
       }
@@ -159,8 +166,10 @@ describe('evaluateProposal', () => {
     it('lets only the compliance role handle compliance cases', () => {
       const p = proposal(FixAction.ReturnToSender)
       const e = evidence({ route: CaseRoute.Compliance })
+
       expect(decide(p, e, CY_COMPLIANCE).type).toBe('policyAllowed')
       expect(decide(p, e, ANA_OPS)).toMatchObject({ type: 'policyBlocked', code: BlockCode.RoleNotPermitted })
+
       for (const proposer of [RULES, AGENT]) {
         expect(decide(p, e, proposer)).toMatchObject({ type: 'policyBlocked', code: BlockCode.ProposerNotForRoute })
       }
@@ -169,6 +178,7 @@ describe('evaluateProposal', () => {
     it('lets rules work route rules only and the agent route agent only', () => {
       const p = proposal(FixAction.RequestInfo, { message: 'hi' })
       const blockedForRoute = { type: 'policyBlocked', code: BlockCode.ProposerNotForRoute }
+
       expect(decide(p, evidence({ route: CaseRoute.Rules }), RULES).type).toBe('policyAllowed')
       expect(decide(p, evidence({ route: CaseRoute.Agent }), AGENT).type).toBe('policyAllowed')
       expect(decide(p, evidence({ route: CaseRoute.Agent }), RULES)).toMatchObject(blockedForRoute)
@@ -177,6 +187,7 @@ describe('evaluateProposal', () => {
 
     it('lets ops and compliance users propose on other routes', () => {
       const p = proposal(FixAction.RequestInfo, { message: 'IBAN please' })
+
       expect(decide(p, evidence({ route: CaseRoute.Agent }), ANA_OPS).type).toBe('policyAllowed')
       expect(decide(p, evidence({ route: CaseRoute.Rules }), CY_COMPLIANCE).type).toBe('policyAllowed')
     })
@@ -189,6 +200,7 @@ describe('evaluateProposal', () => {
           ...proposal(FixAction.ResendCorrected, { creditorName: 'X' }),
           params: { creditorName: 'X', [key]: '1' },
         } as Proposal
+
         expect(decide(p, evidence())).toStrictEqual({
           type: 'policyBlocked',
           code: BlockCode.ResendChangesAmountOrCurrency,
@@ -200,20 +212,24 @@ describe('evaluateProposal', () => {
 
   describe('amount limits at the boundary', () => {
     const currencies = [Currency.Eur, Currency.Usdc]
+
     const limits: ReadonlyArray<[FixAction, bigint, unknown]> = [
       [FixAction.ReturnToSender, MAX_RETURN_AMOUNT, {}],
       [FixAction.ResendCorrected, MAX_RESEND_AMOUNT, { creditorName: 'Bob' }],
     ]
+
     for (const currency of currencies) {
       for (const [action, limit, params] of limits) {
         const atLimit = major(limit, currency)
         const prior = [settledTo(IBAN, currency)]
+
         it.each([
           [atLimit - 1n, true],
           [atLimit, true],
           [atLimit + 1n, false],
         ])(`${action} in ${currency}: %s minor units allowed=%s`, (amount, isAllowed) => {
           const decision = decide(proposal(action, params), evidence({ amount, currency, prior }))
+
           expect(decision.type === 'policyAllowed').toBe(isAllowed)
           if (!isAllowed) expect(decision).toMatchObject({ code: BlockCode.AmountAboveLimit })
         })
@@ -227,10 +243,12 @@ describe('evaluateProposal', () => {
 
     it('reads the limit in the payment currency scale', () => {
       const wrongScale = major(MAX_RETURN_AMOUNT, Currency.Eur) + 1n
+
       const decision = decide(
         proposal(FixAction.ReturnToSender),
         evidence({ amount: wrongScale, currency: Currency.Usdc }),
       )
+
       expect(decision.type).toBe('policyAllowed')
     })
   })
@@ -239,6 +257,7 @@ describe('evaluateProposal', () => {
     for (const currency of [Currency.Eur, Currency.Usdc]) {
       const dual = major(DUAL_APPROVAL_AMOUNT, currency)
       const prior = [settledTo(IBAN, currency)]
+
       it.each([
         [FixAction.ReturnToSender, {}, dual - 1n, ApprovalsRequired.One],
         [FixAction.ReturnToSender, {}, dual, ApprovalsRequired.Two],
@@ -255,11 +274,13 @@ describe('evaluateProposal', () => {
 
     describe('resend to a new beneficiary', () => {
       const small = 100n
+
       const resend = (params: unknown, prior: readonly unknown[]): ReturnType<typeof decide> =>
         decide(proposal(FixAction.ResendCorrected, params), evidence({ amount: small, prior }))
 
       it('needs two approvals with no prior settled payment to the account', () => {
         expect(resend({ creditorName: 'Bob' }, [])).toMatchObject({ approvalsRequired: ApprovalsRequired.Two })
+
         expect(resend({ creditorName: 'Bob' }, [settledTo(OTHER_IBAN)])).toMatchObject({
           approvalsRequired: ApprovalsRequired.Two,
         })
@@ -268,6 +289,7 @@ describe('evaluateProposal', () => {
       it('ignores prior payments that did not settle or used another currency', () => {
         const failed = payment({ status: PaymentStatus.Failed })
         const usdc = settledTo(IBAN, Currency.Usdc)
+
         expect(resend({ creditorName: 'Bob' }, [failed, usdc])).toMatchObject({
           approvalsRequired: ApprovalsRequired.Two,
         })
@@ -275,6 +297,7 @@ describe('evaluateProposal', () => {
 
       it('ignores settled payments by another debtor to the same account', () => {
         const otherDebtor = payment({ status: PaymentStatus.Settled, debtor: 'GB29NWBK60161331926819' })
+
         expect(resend({ creditorName: 'Bob' }, [otherDebtor])).toMatchObject({
           approvalsRequired: ApprovalsRequired.Two,
         })
@@ -288,12 +311,15 @@ describe('evaluateProposal', () => {
 
       it('checks the corrected account, not the original', () => {
         const prior = [settledTo(IBAN)]
+
         expect(resend({ creditorAccount: OTHER_IBAN }, prior)).toMatchObject({
           approvalsRequired: ApprovalsRequired.Two,
         })
+
         expect(resend({ creditorAccount: IBAN }, [settledTo(OTHER_IBAN)])).toMatchObject({
           approvalsRequired: ApprovalsRequired.Two,
         })
+
         expect(resend({ creditorAccount: OTHER_IBAN }, [settledTo(OTHER_IBAN)])).toMatchObject({
           approvalsRequired: ApprovalsRequired.One,
         })
@@ -308,6 +334,7 @@ describe('evaluateProposal', () => {
 
     it('needs two approvals for a human resend of a large amount', () => {
       const e = evidence({ amount: major(DUAL_APPROVAL_AMOUNT, Currency.Eur), prior: [settledTo(IBAN)] })
+
       expect(decide(proposal(FixAction.ResendCorrected, { creditorName: 'Bob' }), e, ANA_OPS)).toMatchObject({
         type: 'policyAllowed',
         approvalsRequired: ApprovalsRequired.Two,
@@ -325,9 +352,12 @@ describe('evaluateProposal', () => {
             const e = evidence({ amount, currency, prior: [settledTo(IBAN, currency)] })
             const decision = decide(proposal(action, params), e)
             const limit = major(action === FixAction.ReturnToSender ? MAX_RETURN_AMOUNT : MAX_RESEND_AMOUNT, currency)
+
             if (amount > limit) return decision.type === 'policyBlocked'
+
             const expected =
               amount >= major(DUAL_APPROVAL_AMOUNT, currency) ? ApprovalsRequired.Two : ApprovalsRequired.One
+
             return decision.type === 'policyAllowed' && decision.approvalsRequired === expected
           },
         ),
@@ -349,6 +379,7 @@ describe('evaluateApproval', () => {
       code: BlockCode.AuthorCannotApprove,
       reason: 'The author of a proposal cannot approve it',
     })
+
     expect(evaluateApproval({ ...base, proposer: ANA_OPS, approver: BEN_OPS })).toStrictEqual({
       type: 'approvalAllowed',
     })
@@ -356,10 +387,12 @@ describe('evaluateApproval', () => {
 
   it('allows only the compliance role to approve on the compliance route', () => {
     const compliance = { ...base, route: CaseRoute.Compliance, proposer: CY_COMPLIANCE }
+
     expect(evaluateApproval({ ...compliance, approver: ANA_OPS })).toMatchObject({
       type: 'approvalBlocked',
       code: BlockCode.RoleNotPermitted,
     })
+
     expect(evaluateApproval({ ...compliance, approver: { ...CY_COMPLIANCE, name: 'Dee' } })).toStrictEqual({
       type: 'approvalAllowed',
     })
@@ -378,7 +411,9 @@ describe('evaluateApproval', () => {
 
   it('applies the compliance role rule to request_info', () => {
     const request = { ...base, action: FixAction.RequestInfo, route: CaseRoute.Compliance, proposer: CY_COMPLIANCE }
+
     expect(evaluateApproval({ ...request, approver: BEN_OPS })).toMatchObject({ code: BlockCode.RoleNotPermitted })
+
     expect(evaluateApproval({ ...request, approver: { ...CY_COMPLIANCE, name: 'Dee' } })).toStrictEqual({
       type: 'approvalAllowed',
     })

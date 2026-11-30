@@ -28,6 +28,7 @@ export function planFixPosting(
   const { payment, debtorAccount } = evidence
   const customerAccount = debtorAccount.accountId
   const money = { amount: payment.amount, currency: payment.currency }
+
   switch (action) {
     case FixAction.ReturnToSender:
       return {

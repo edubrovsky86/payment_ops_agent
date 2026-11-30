@@ -44,6 +44,7 @@ const EMAIL = new RegExp(
  */
 export function detectSpans(text: string, known: readonly KnownLiteral[]): readonly DetectedSpan[] {
   const view = foldText(text)
+
   const specific = [
     ...findIbans(view.folded),
     ...findAll(view.folded, EMAIL, TokenKind.Email),
@@ -54,8 +55,10 @@ export function detectSpans(text: string, known: readonly KnownLiteral[]): reado
     ...known.flatMap((literal) => findKnown(view.folded, literal)),
     ...findGroupedIdentifiers(view.folded),
   ]
+
   const found = [...specific, ...findLongIdentifiers(view.folded, specific)]
   const sorted = [...found].sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start))
+
   return merge(sorted).map((span) => toOriginal(span, view))
 }
 
@@ -66,8 +69,10 @@ function hasLetterAndDigit(folded: string, span: FoldedSpan): boolean {
 
 function merge(sorted: readonly FoldedSpan[]): readonly FoldedSpan[] {
   const merged: FoldedSpan[] = []
+
   for (const span of sorted) {
     const last = merged.at(-1)
+
     if (last && span.start < last.end) {
       merged[merged.length - 1] = {
         start: last.start,
@@ -79,12 +84,15 @@ function merge(sorted: readonly FoldedSpan[]): readonly FoldedSpan[] {
       merged.push(span)
     }
   }
+
   return merged
 }
 
 function toOriginal(span: FoldedSpan, view: FoldedText): DetectedSpan {
   const start = view.starts[span.start]
   const end = view.ends[span.end - 1]
+
   if (start === undefined || end === undefined) throw new UnreachableError('Span outside the folded text')
+
   return { start, end, kind: span.kind, key: span.key }
 }

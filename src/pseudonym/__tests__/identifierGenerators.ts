@@ -17,10 +17,12 @@ export const personName = fc.tuple(nameWord, nameWord).map(([first, last]) => ({
 /** The ways a name is written: full, reversed, hyphenated, joined, a single word, any case. */
 export function nameForms(name: { readonly first: string; readonly last: string }): fc.Arbitrary<string> {
   const title = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1)
+
   return fc.tuple(fc.constantFrom(...CASES), fc.nat(5)).map(([change, form]) => {
     const first = title(name.first)
     const last = title(name.last)
     const forms = [`${first} ${last}`, `${last}, ${first}`, `${first}-${last}`, `${first}${last}`, first, last]
+
     return change(forms[form] ?? first)
   })
 }
@@ -28,6 +30,7 @@ export function nameForms(name: { readonly first: string; readonly last: string 
 function checkDigits(country: string, bban: string): string {
   const letters = (s: string): string => [...s].map((c) => (/\d/.test(c) ? c : String(c.charCodeAt(0) - 55))).join('')
   const remainder = BigInt(letters(`${bban}${country}00`)) % 97n
+
   return String(98n - remainder).padStart(2, '0')
 }
 
@@ -54,11 +57,14 @@ export function ibanForms(compact: string): fc.Arbitrary<string> {
 
 const luhnDigit = (body: string): string => {
   let sum = 0
+
   for (let i = body.length - 1, double = true; i >= 0; i--, double = !double) {
     let d = Number(body[i])
+
     if (double) d = d > 4 ? d * 2 - 9 : d * 2
     sum += d
   }
+
   return String((10 - (sum % 10)) % 10)
 }
 

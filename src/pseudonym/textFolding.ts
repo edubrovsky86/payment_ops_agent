@@ -71,15 +71,19 @@ export function foldText(text: string): FoldedText {
   const starts: number[] = []
   const ends: number[] = []
   let offset = 0
+
   for (const char of text) {
     const next = offset + char.length
+
     for (const out of foldChar(char)) {
       folded += out
       starts.push(offset)
       ends.push(next)
     }
+
     offset = next
   }
+
   return { folded, starts, ends }
 }
 
@@ -94,16 +98,19 @@ export function foldValue(value: string): string {
 
 function foldChar(char: string): string {
   if (DECIMAL_DIGIT.test(char) && !ASCII_DIGIT.test(char)) return asciiDigit(char)
+
   const base = char
     .normalize('NFKD')
     .replace(/[\p{M}\p{Cf}]/gu, '')
     .toLowerCase()
+
   return [...base].map(foldSimpleChar).join('')
 }
 
 function foldSimpleChar(char: string): string {
   if (UNICODE_DASHES.test(char)) return '-'
   if (UNICODE_APOSTROPHES.test(char)) return "'"
+
   return LATIN_FOLDS[char] ?? CONFUSABLE_FOLDS[char] ?? DIGIT_LOOKALIKES[char] ?? char
 }
 
@@ -111,6 +118,8 @@ function foldSimpleChar(char: string): string {
 function asciiDigit(char: string): string {
   const codePoint = char.codePointAt(0) ?? 0
   let zero = codePoint
+
   while (DECIMAL_DIGIT.test(String.fromCodePoint(zero - 1))) zero--
+
   return String((codePoint - zero) % DIGITS_PER_BLOCK)
 }

@@ -42,6 +42,7 @@ export async function requestProposal(
   timeoutMs: number,
 ): Promise<ProposalResult> {
   const signal = AbortSignal.timeout(timeoutMs)
+
   try {
     const response = await client.complete({
       promptVersion: request.promptVersion,
@@ -50,6 +51,7 @@ export async function requestProposal(
       tools: request.tools,
       signal,
     })
+
     return parseProposal(response)
   } catch (cause) {
     const timedOut = signal.aborted && isTimeout(signal.reason)
@@ -65,15 +67,22 @@ export async function requestProposal(
  */
 export function parseProposal(response: LlmResponse): ProposalResult {
   if (response.stopReason !== LlmStopReason.EndTurn) return fallback(FallbackCause.NotFinished, { response })
+
   const text = response.content
     .flatMap((block) => (block.type === 'llmText' ? [block.text] : []))
     .join('')
     .trim()
+
   if (text === '') return fallback(FallbackCause.NoText, { response })
+
   const json = parseJson(text)
+
   if (!json.ok) return fallback(FallbackCause.InvalidJson, { response, cause: json.error })
+
   const parsed = proposalSchema.safeParse(json.value)
+
   if (!parsed.success) return fallback(FallbackCause.InvalidProposal, { response, cause: parsed.error })
+
   return { type: 'proposalParsed', proposal: parsed.data, response }
 }
 
@@ -109,6 +118,7 @@ interface FallbackDetails {
 
 function fallback(reason: FallbackCause, details: FallbackDetails = {}): ProposalFallback {
   const result: ProposalFallback = { type: 'proposalFallback', proposal: escalateProposal(reason), reason }
+
   return {
     ...result,
     ...(details.cause === undefined ? {} : { cause: details.cause }),

@@ -52,14 +52,18 @@ export function findGroupedIdentifiers(folded: string): readonly FoldedSpan[] {
     start: m.index,
     end: m.index + m[0].length,
   }))
+
   const spans: FoldedSpan[] = []
   let i = 0
+
   while (i < groups.length) {
     const run = equalSizeRun(folded, groups, i)
     const first = groups[i]
     const last = groups[run.last]
+
     if (first && last && run.count >= GROUPED_RUN_MIN_GROUPS && run.chars >= GROUPED_IDENTIFIER_MIN) {
       const text = folded.slice(first.start, last.end)
+
       if (/\d/.test(text))
         spans.push({
           start: first.start,
@@ -68,8 +72,10 @@ export function findGroupedIdentifiers(folded: string): readonly FoldedSpan[] {
           key: entryKey(TokenKind.Identifier, text),
         })
     }
+
     i = run.next
   }
+
   return spans
 }
 
@@ -85,21 +91,28 @@ function equalSizeRun(folded: string, groups: readonly Group[], from: number): E
   const first = groups[from]
   const text = folded.slice(first?.start, first?.end)
   const wordlike = size <= WORDLIKE_GROUP_MAX && !/\d/.test(text) && !BECH32_PREFIX_LIST.includes(text)
+
   if (size < GROUP_MIN_LENGTH || size > GROUP_MAX_LENGTH || wordlike)
     return { last: from, next: from + 1, count: 0, chars: 0 }
+
   let last = from
+
   while (isNextInGap(folded, groups, last) && lengthOf(groups, last + 1) === size) last++
+
   const next = last + 1
   const tailFits = isNextInGap(folded, groups, last) && isRunTail(folded, groups[next], size)
   const end = tailFits ? next : last
   const chars = groups.slice(from, end + 1).reduce((sum, g) => sum + g.end - g.start, 0)
+
   return { last: end, next: end + 1, count: end - from + 1, chars }
 }
 
 /** The last group of an address is shorter than the others. Without a digit it must be tiny, or it is a word. */
 function isRunTail(folded: string, group: Group | undefined, size: number): boolean {
   if (!group) return false
+
   const length = group.end - group.start
+
   return length < size && (length <= TAIL_WITHOUT_DIGIT_MAX || /\d/.test(folded.slice(group.start, group.end)))
 }
 
@@ -111,5 +124,6 @@ function lengthOf(groups: readonly Group[], index: number): number {
 function isNextInGap(folded: string, groups: readonly Group[], index: number): boolean {
   const here = groups[index]
   const next = groups[index + 1]
+
   return here !== undefined && next !== undefined && GROUP_GAP.test(folded.slice(here.end, next.start))
 }

@@ -25,7 +25,9 @@ export const SILENT_LOGGER: Logger = createLogger('silent')
 /** The evidence of the eval fixture whose id starts with `prefix`, such as `m01`. */
 export function fixtureEvidence(prefix: string): EvidenceBundle {
   const fixture = loadEvalFixtures().find((candidate) => candidate.id.startsWith(`${prefix}-`))
+
   if (!fixture) throw new Error(`No fixture ${prefix}`)
+
   return fixture.evidence
 }
 
@@ -58,6 +60,7 @@ export function buildHarness(responses: readonly LlmResponse[], chain = new Mock
   const client = new MockLlmClient(responses)
   const log = new MockLlmCallLog()
   const loop = new AgentLoop(client, log, TEST_MODEL)
+
   return { agent: new CaseAgent(loop, chain, SILENT_LOGGER), loop, client, log, chain }
 }
 
@@ -65,6 +68,7 @@ export function buildHarness(responses: readonly LlmResponse[], chain = new Mock
 export function buildRun(evidence: EvidenceBundle, chain: ChainReader = new MockChainReader()): AgentRun {
   const tokens = buildTokenMap(evidence)
   const tokenized = tokenizeEvidence(evidence, tokens)
+
   return {
     caseId: evidence.caseId,
     promptVersion: PROMPT_VERSION,

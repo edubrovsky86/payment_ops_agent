@@ -57,12 +57,14 @@ export class ProposalRepository {
       .where('locked_by', '=', lockedBy)
       .where('lock_expires_at', '>', sql<Date>`now()`)
       .executeTakeFirst()
+
     return row !== undefined
   }
 
   /** Stores a new open proposal. The case must not have another open one. */
   public async insertOpen(caseId: CaseId, proposal: Proposal, author: ProposalAuthor): Promise<ProposalId> {
     const id = proposalIdSchema.parse(randomUUID())
+
     await this._db
       .insertInto('proposals')
       .values({
@@ -80,6 +82,7 @@ export class ProposalRepository {
         prompt_version: author.type === 'agentAuthor' ? author.promptVersion : null,
       })
       .execute()
+
     return id
   }
 
@@ -110,6 +113,7 @@ export class ProposalRepository {
       .where('id', '=', proposalId)
       .where('status', '=', from)
       .executeTakeFirst()
+
     return result.numUpdatedRows > 0n
   }
 
@@ -130,6 +134,7 @@ export class ProposalRepository {
       .onConflict((oc) => oc.columns(['proposal_id', 'reviewer']).doNothing())
       .returning('id')
       .executeTakeFirst()
+
     return row !== undefined
   }
 
@@ -141,6 +146,7 @@ export class ProposalRepository {
       .where('proposal_id', '=', proposalId)
       .where('decision', '=', ApprovalDecision.Approve)
       .executeTakeFirstOrThrow()
+
     return Number(row.total)
   }
 }

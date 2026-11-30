@@ -37,10 +37,13 @@ export function defineTool<S extends z.ZodType>(spec: ToolSpec<S>): AgentTool {
     inputJsonSchema: z.toJSONSchema(spec.inputSchema),
     run: async (input): Promise<unknown> => {
       const parsed = spec.inputSchema.safeParse(input)
+
       if (!parsed.success) {
         throw new ToolInputError(`Invalid input: ${parsed.error.issues.map((issue) => issue.message).join('; ')}`)
       }
+
       const result: unknown = await spec.run(parsed.data)
+
       return result
     },
   }

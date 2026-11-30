@@ -15,7 +15,9 @@ import type { EvalFixture } from '../../fixtures'
 
 function fixtureOf(prefix: string): EvalFixture {
   const found = loadEvalFixtures().find(({ id }) => id.startsWith(prefix))
+
   if (found === undefined) throw new Error(`no fixture ${prefix}`)
+
   return found
 }
 

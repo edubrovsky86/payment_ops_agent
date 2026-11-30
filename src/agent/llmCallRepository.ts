@@ -49,6 +49,7 @@ export class LlmCallRepository implements LlmCallLog {
       .orderBy('created_at')
       .orderBy('id')
       .execute()
+
     return rows.map((row) => ({
       model: row.model,
       promptVersion: row.prompt_version,

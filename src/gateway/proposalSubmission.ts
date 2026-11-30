@@ -40,30 +40,42 @@ export class ProposalSubmission {
    */
   public async run(request: SubmitProposalRequest): Promise<SubmittedProposal> {
     const { caseId, proposal, author } = request
+
     await this._proposals.lockCase(caseId)
+
     const record = await this._loadCase(request)
+
     await this._assertLease(request)
+
     const real = withRealValues(proposal, sourceOf(author), record.evidence)
+
     if (real.type === 'detokenizeFailure') return this._block(record, request, real.reason)
+
     const decision = evaluateProposal({
       proposal: real.proposal,
       evidence: record.evidence,
       proposer: policyActorOf(author),
     })
+
     if (decision.type === 'policyBlocked') return this._block(record, request, decision.reason)
     if (real.proposal.action === FixAction.Escalate) return this._escalate(record, request, real.proposal)
+
     return this._store(record, request, decision)
   }
 
   private async _loadCase(request: SubmitProposalRequest): Promise<CaseRecord> {
     const record = await this._cases.findCase(request.caseId)
+
     if (record === undefined) throw new NotFoundError(`Case not found: ${request.caseId}`)
+
     const allowed =
       request.author.type === 'humanAuthor'
         ? HUMAN_PROPOSAL_STATUSES.includes(record.status)
         : record.status === CaseStatus.Processing
+
     if (!allowed)
       throw new ConflictError(`A ${record.status} case does not take a proposal from ${authorNameOf(request.author)}`)
+
     return record
   }
 
@@ -71,6 +83,7 @@ export class ProposalSubmission {
   private async _assertLease(request: SubmitProposalRequest): Promise<void> {
     if (request.author.type === 'humanAuthor') return
     if (request.lockedBy === undefined) throw new ValidationError('A rules or agent proposal needs lockedBy')
+
     if (!(await this._proposals.holdsLease(request.caseId, request.lockedBy))) {
       throw new ConflictError('The case processor no longer holds the lease on this case')
     }
@@ -85,7 +98,9 @@ export class ProposalSubmission {
       decision: AuditDecision.Blocked,
       reason,
     })
+
     if (request.author.type !== 'humanAuthor') await this._moveCase(record, CaseStatus.Escalated, request.lockedBy)
+
     return { type: 'proposalBlocked', reason }
   }
 
@@ -95,6 +110,7 @@ export class ProposalSubmission {
     proposal: Extract<Proposal, { action: typeof FixAction.Escalate }>,
   ): Promise<SubmittedProposal> {
     const reason = proposal.params.reason
+
     await this._audit.record({
       caseId: record.id,
       actor: authorNameOf(request.author),
@@ -103,7 +119,9 @@ export class ProposalSubmission {
       decision: AuditDecision.Allowed,
       reason,
     })
+
     await this._moveCase(record, CaseStatus.Escalated, request.lockedBy)
+
     return { type: 'caseEscalatedByProposal', reason }
   }
 
@@ -113,8 +131,11 @@ export class ProposalSubmission {
     decision: PolicyAllowed,
   ): Promise<SubmittedProposal> {
     await this._proposals.supersedeOpen(record.id)
+
     const proposalId = await this._proposals.insertOpen(record.id, request.proposal, request.author)
+
     await this._moveCase(record, CaseStatus.NeedsReview, request.lockedBy)
+
     await this._audit.record({
       caseId: record.id,
       proposalId,
@@ -124,6 +145,7 @@ export class ProposalSubmission {
       decision: AuditDecision.Allowed,
       reason: `${decision.reason}. Approvals required: ${decision.approvalsRequired}`,
     })
+
     return { type: 'proposalStored', proposalId }
   }
 
@@ -134,6 +156,7 @@ export class ProposalSubmission {
       to,
       ...(record.status === CaseStatus.Processing && lockedBy !== undefined ? { lockedBy } : {}),
     }
+
     if (!(await this._cases.transition(change)))
       throw new ConflictError('The case moved on while the proposal was checked')
   }

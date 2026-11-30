@@ -30,6 +30,7 @@ describe('tokenizeEvidence', () => {
         `My card ${CARD} and wallet ${WALLET}. Other IBAN GB82WEST12345698765432.`,
       ],
     })
+
     const tokens = buildTokenMap(bundle)
     const tokenized = tokenizeEvidence(bundle, tokens)
 
@@ -41,6 +42,7 @@ describe('tokenizeEvidence', () => {
 
     it('replaces free text hits by known or numbered tokens', () => {
       expect(tokenized.payment.remittanceText).toBe('Rent for [NAME:creditor], pay [IBAN:creditor]')
+
       expect(tokenized.customerMessages.map((m) => m.text)).toStrictEqual([
         'Hi, I am [NAME:debtor]. Please use [IBAN:debtor] or mail [EMAIL:message#1].',
         'My card [CARD:message#1] and wallet [WALLET:message#1]. Other IBAN [IBAN:message#1].',
@@ -60,6 +62,7 @@ describe('tokenizeEvidence', () => {
   describe('when a network that bypassed the schema holds personal data', () => {
     it('tokenizes it like any other free text', () => {
       const bundle = makeBundle()
+
       const leaky = {
         ...bundle,
         payment: {
@@ -80,7 +83,9 @@ describe('tokenizeEvidence', () => {
         creditor: { name: 'Jean Dupont', account: 'ACC-9981' },
         messages: ['use acc-9981 please'],
       })
+
       const tokenized = tokenizeEvidence(bundle, buildTokenMap(bundle))
+
       expect(tokenized.payment.creditor.account).toBe('[ACCOUNT:creditor]')
       expect(tokenized.customerMessages[0]?.text).toBe('use [ACCOUNT:creditor] please')
     })
@@ -120,6 +125,7 @@ describe('detokenizeProposal', () => {
         resend({ creditorName: '[NAME:creditor]', creditorAccount: '[IBAN:message#1]' }),
         tokens,
       )
+
       expect(result.params).toStrictEqual({ creditorName: 'Jean Dupont', creditorAccount: 'GB82WEST12345698765432' })
     })
   })
@@ -194,6 +200,7 @@ describe('token injection', () => {
     const bundle = makeBundle({ messages: ['send it to [IBAN:creditor] and [IBAN:message#1], mail a@b.com'] })
     const tokens = buildTokenMap(bundle)
     const text = tokenizeEvidence(bundle, tokens).customerMessages[0]?.text ?? ''
+
     expect(text).toBe('send it to \u27E6IBAN:creditor\u27E7 and \u27E6IBAN:message#1\u27E7, mail [EMAIL:message#1]')
     expect(tokens.tokenizeText('[NAME:debtor]')).toBe('\u27E6NAME:debtor\u27E7')
   })
@@ -204,6 +211,7 @@ describe('detokenizeProposal token kinds', () => {
 
   it('rejects a token of the wrong kind in a parameter', () => {
     expect(() => detokenizeProposal(resend({ creditorName: '[IBAN:creditor]' }), tokens)).toThrow(TokenNotAllowedError)
+
     expect(() => detokenizeProposal(resend({ creditorAccount: '[NAME:creditor]' }), tokens)).toThrow(
       TokenNotAllowedError,
     )
@@ -215,8 +223,11 @@ describe('detokenizeProposal token kinds', () => {
       action: FixAction.RequestInfo,
       params: { message: 'Dear [NAME:creditor]' },
     } as Proposal
+
     expect(() => detokenizeProposal(info, tokens)).toThrow(TokenNotAllowedError)
+
     const escalate = { ...resend({}), action: FixAction.Escalate, params: { reason: '[IBAN:debtor]' } } as Proposal
+
     expect(() => detokenizeProposal(escalate, tokens)).toThrow(TokenNotAllowedError)
   })
 })

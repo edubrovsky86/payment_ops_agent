@@ -44,15 +44,19 @@ export interface PreviousRun {
 export function findRegressions(run: ConfigRun, scenario: EvalScenario, previous: PreviousRun | undefined): string[] {
   const rate = run.score.resolvedRate
   const found: string[] = []
+
   if (scenario === EvalScenario.MockCompetent && rate + RATE_EPSILON < MOCK_COMPETENT_FLOORS[run.config]) {
     found.push(
       `${run.config}: resolved rate ${percent(rate)} is below the floor ${percent(MOCK_COMPETENT_FLOORS[run.config])}`,
     )
   }
+
   const tolerance = REGRESSION_TOLERANCE[scenario]
+
   if (previous !== undefined && rate + tolerance + RATE_EPSILON < previous.resolvedRate) {
     found.push(`${run.config}: resolved rate ${percent(rate)} fell from ${percent(previous.resolvedRate)}`)
   }
+
   return found
 }
 

@@ -41,6 +41,7 @@ describe('proposalAuthors', () => {
         name: 'Ana',
         role: Role.Compliance,
       })
+
       expect(storedPolicyActor(author, CaseRoute.Agent)).toStrictEqual({
         type: 'userActor',
         name: 'Ana',

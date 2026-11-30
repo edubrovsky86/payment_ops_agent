@@ -24,6 +24,7 @@ export function createCheckChainTxTool(context: CaseToolContext, chain: ChainRea
     context.real.payment.id,
     ...context.real.priorPayments.map((payment) => payment.id),
   ])
+
   return defineTool({
     name: CHECK_CHAIN_TX_TOOL,
     description:
@@ -32,8 +33,11 @@ export function createCheckChainTxTool(context: CaseToolContext, chain: ChainRea
     inputSchema,
     run: async (input) => {
       if (!knownIds.has(input.paymentId)) throw new ToolInputError('That payment id does not belong to this case')
+
       const transfer = await chain.readTransfer(input.paymentId)
+
       if (transfer === undefined) return { found: false }
+
       return {
         found: true,
         network: transfer.network,

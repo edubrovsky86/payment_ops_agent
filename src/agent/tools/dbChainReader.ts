@@ -20,10 +20,13 @@ export class DbChainReader implements ChainReader {
 
   public async readTransfer(paymentId: string): Promise<ChainTransfer | undefined> {
     const transfer = await this._transfers.findTransfer(paymentIdSchema.parse(paymentId))
+
     if (transfer === undefined || !transfer.broadcast) return undefined
+
     if (transfer.settled) {
       return { network: transfer.network, confirmations: STABLECOIN_CONFIRMATIONS, final: true }
     }
+
     return { network: transfer.network, confirmations: confirmationsOfRejection(transfer.rejectedWith), final: false }
   }
 }
@@ -31,6 +34,8 @@ export class DbChainReader implements ChainReader {
 /** Confirmations a rejected transaction had, or none while the payment is only accepted. */
 function confirmationsOfRejection(reasonCode: string | undefined): number {
   if (reasonCode === undefined) return 0
+
   const known = Object.values(StablecoinReasonCode).find((code) => code === reasonCode)
+
   return known === undefined ? 0 : REJECTION_AFTER_CONFIRMATIONS[known]
 }

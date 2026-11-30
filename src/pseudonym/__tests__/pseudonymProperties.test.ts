@@ -36,8 +36,10 @@ function visiblePieces(output: unknown): readonly string[] {
       .split(TOKEN_BREAK)
       .map((piece) => compactFolded(piece))
   }
+
   if (Array.isArray(output)) return output.flatMap((item: unknown) => visiblePieces(item))
   if (typeof output === 'object' && output !== null) return Object.values(output).flatMap(visiblePieces)
+
   return []
 }
 
@@ -73,6 +75,7 @@ describe('pseudonymizer properties', () => {
       fc.property(scenario, (x) => {
         const { s } = x
         const full = (n: { first: string; last: string }): string => `${n.first} ${n.last}`
+
         const message = [
           s.fill,
           ...x.debtorForms,
@@ -85,13 +88,16 @@ describe('pseudonymizer properties', () => {
           x.cardForm,
           x.badCardForm,
         ].join(' ')
+
         const bundle = makeBundle({
           debtor: { name: full(s.debtor), account: s.debtorIban },
           creditor: { name: full(s.creditor), account: s.creditorIban },
           remittanceText: `${x.creditorForm} ${x.creditorIbanForm}`,
           messages: [message],
         })
+
         const visible = visiblePieces(tokenizeEvidence(bundle, buildTokenMap(bundle)))
+
         const secrets = [
           s.debtorIban,
           s.creditorIban,
@@ -105,6 +111,7 @@ describe('pseudonymizer properties', () => {
           s.creditor.first,
           s.creditor.last,
         ]
+
         for (const secret of secrets) {
           for (const piece of visible) expect(piece).not.toContain(compactFolded(secret))
         }
@@ -116,11 +123,14 @@ describe('pseudonymizer properties', () => {
     fc.assert(
       fc.property(fc.tuple(personName, iban, iban), ([creditor, creditorIban, newIban]) => {
         const name = `${creditor.first} ${creditor.last}`
+
         const bundle = makeBundle({
           creditor: { name, account: creditorIban },
           messages: [`new account ${newIban}`],
         })
+
         const tokens = buildTokenMap(bundle)
+
         const proposal: Proposal = {
           action: FixAction.ResendCorrected,
           params: { creditorName: '[NAME:creditor]', creditorAccount: '[IBAN:message#1]' },
@@ -128,6 +138,7 @@ describe('pseudonymizer properties', () => {
           reasoning: 'r',
           evidenceRefs: [],
         }
+
         expect(detokenizeProposal(proposal, tokens).params).toStrictEqual({
           creditorName: name,
           creditorAccount: newIban,
@@ -141,6 +152,7 @@ describe('pseudonymizer properties', () => {
       fc.property(fc.tuple(iban, emailAddress, walletAddress, cardNumber), ([a, e, w, c]) => {
         const message = `${a} ${e} ${w} ${c}`
         const tokens = buildTokenMap(makeBundle({ messages: [message] }))
+
         expect(tokens.detokenizeText(tokens.tokenizeText(message))).toBe(message)
       }),
     )

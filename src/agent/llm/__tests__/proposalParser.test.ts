@@ -38,6 +38,7 @@ describe('parseProposal', () => {
   ])('when the text is %s', (_name, text, cause) => {
     it('falls back to escalate', () => {
       const result = parseProposal(mockTextResponse(text))
+
       expect(result.type === 'proposalFallback' && result.reason).toBe(cause)
       expect(result.proposal).toStrictEqual(escalateProposal(cause))
     })
@@ -49,6 +50,7 @@ describe('parseProposal stop reasons', () => {
     'escalates when the model stopped with %s',
     (stopReason) => {
       const response = { ...mockTextResponse(JSON.stringify(VALID)), stopReason }
+
       expect(parseProposal(response)).toStrictEqual({
         type: 'proposalFallback',
         proposal: escalateProposal(FallbackCause.NotFinished),
@@ -65,6 +67,7 @@ describe('requestProposal', () => {
     it('returns the proposal and passes a signal', async () => {
       const client = new MockLlmClient([mockTextResponse(JSON.stringify(VALID))])
       const result = await requestProposal(client, REQUEST, TIMEOUT_MS)
+
       expect(result.proposal).toStrictEqual(VALID)
       expect(client.requests[0]?.signal).toBeInstanceOf(AbortSignal)
     })
@@ -73,11 +76,13 @@ describe('requestProposal', () => {
   describe('when the call fails', () => {
     it('escalates', async () => {
       const result = await requestProposal(new MockLlmClient([]), REQUEST, TIMEOUT_MS)
+
       expect(result).toMatchObject({
         type: 'proposalFallback',
         proposal: escalateProposal(FallbackCause.CallFailed),
         reason: FallbackCause.CallFailed,
       })
+
       expect(result.type === 'proposalFallback' && result.cause).toBeInstanceOf(Error)
     })
   })
@@ -90,7 +95,9 @@ describe('requestProposal', () => {
             request.signal.addEventListener('abort', () => reject(new Error('aborted')))
           }),
       }
+
       const result = await requestProposal(slow, REQUEST, 10)
+
       expect(result.type === 'proposalFallback' && result.reason).toBe(FallbackCause.Timeout)
     })
   })

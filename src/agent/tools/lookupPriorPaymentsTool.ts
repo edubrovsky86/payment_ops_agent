@@ -37,9 +37,11 @@ export function createLookupPriorPaymentsTool(context: CaseToolContext): AgentTo
         input.creditorAccount === undefined
           ? undefined
           : compact(resolveToken(context, input.creditorAccount, ACCOUNT_KINDS))
+
       const payments = context.tokenized.priorPayments.filter(
         (_, i) => wanted === undefined || compact(context.real.priorPayments[i]?.creditor.account ?? '') === wanted,
       )
+
       return { payments: payments.map((payment) => z.encode(paymentSchema, payment)) }
     },
   })

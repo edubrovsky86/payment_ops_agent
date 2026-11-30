@@ -30,13 +30,17 @@ export class PaymentResolutionRepository {
       .where('id', '=', paymentId)
       .forUpdate()
       .executeTakeFirst()
+
     if (!row) throw new NotFoundError(`Payment not found: ${paymentId}`)
+
     const status = nextStatus(
       paymentStatusSchema.parse(row.status),
       PaymentTrigger.Resolve,
       railNameSchema.parse(row.rail),
     )
+
     await this._db.updateTable('payments').set({ status }).where('id', '=', paymentId).execute()
+
     await this._db
       .insertInto('payment_events')
       .values({
