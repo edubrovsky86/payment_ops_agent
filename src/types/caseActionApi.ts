@@ -5,6 +5,9 @@ import { caseDetailSchema } from './caseDetailApi'
 import { proposalSchema } from './proposal'
 import type { CaseDetail } from './caseDetailApi'
 
+/** Longest customer reply accepted. The reply reaches the agent prompt, so the cap limits what an injection can carry. */
+export const MAX_CUSTOMER_REPLY_LENGTH = 1_000
+
 /** Body of `POST /api/cases/:id/approve`. */
 export const approveRequestSchema = z.object({
   idempotencyKey: idempotencyKeySchema,
@@ -29,7 +32,7 @@ export type SubmitProposalRequest = z.infer<typeof submitProposalRequestSchema>
 /** Body of `POST /api/cases/:id/reply`: the customer's answer to a `request_info` (`awaiting_info` to `new`). */
 export const customerReplyRequestSchema = z.object({
   idempotencyKey: idempotencyKeySchema,
-  text: z.string().trim().min(1),
+  text: z.string().trim().min(1).max(MAX_CUSTOMER_REPLY_LENGTH),
 })
 export type CustomerReplyRequest = z.infer<typeof customerReplyRequestSchema>
 

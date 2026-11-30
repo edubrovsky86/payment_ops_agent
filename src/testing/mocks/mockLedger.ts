@@ -86,7 +86,12 @@ export class MockLedger implements LedgerWriter, LedgerReader {
   }
 
   public listTransactions(options: ListTransactionsOptions): Promise<readonly LedgerTransaction[]> {
-    return attempt(() => [...this._transactions].reverse().slice(0, options.limit))
+    return attempt(() =>
+      [...this._transactions]
+        .reverse()
+        .filter((tx) => options.caseId === undefined || tx.reference.caseId === options.caseId)
+        .slice(0, options.limit),
+    )
   }
 
   private _post(request: PostTransactionRequest, reversesId: TransactionId | null): LedgerTransaction {

@@ -112,7 +112,7 @@ export class CaseActionService implements CaseActions {
 
   public async reply(caseId: CaseId, session: Session, text: string): Promise<CaseDetail> {
     await this._visibleCase(caseId, session)
-    await this._deps.replies.recordReply(caseId, text)
+    await this._deps.replies.recordReply(caseId, { text, enteredBy: session.displayName })
     return this._deps.details.detail(caseId, session)
   }
 

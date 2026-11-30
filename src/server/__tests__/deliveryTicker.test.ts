@@ -54,6 +54,31 @@ describe('DeliveryTicker', () => {
     })
   })
 
+  describe('tick when something goes wrong', () => {
+    it('logs a delivery that throws synchronously instead of rejecting', async () => {
+      const { ticker, error } = build({
+        deliverDue: () => {
+          throw new Error('sync failure')
+        },
+      })
+
+      await expect(ticker.tick()).resolves.toBeUndefined()
+      expect(error).toHaveBeenCalled()
+    })
+
+    it('joins a tick in progress instead of starting another', async () => {
+      let finish: () => void = () => undefined
+      const { ticker, deliverSepa } = build({ deliverDue: () => new Promise<void>((resolve) => (finish = resolve)) })
+
+      const first = ticker.tick()
+      const second = ticker.tick()
+      finish()
+      await Promise.all([first, second])
+
+      expect(deliverSepa).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('start and stop', () => {
     it('ticks every second until stopped', async () => {
       const { ticker, deliverSepa } = build()

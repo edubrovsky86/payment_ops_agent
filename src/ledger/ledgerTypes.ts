@@ -1,4 +1,5 @@
 import type { AccountKind } from '../types/accountKind'
+import type { CaseRoute } from '../types/caseRoute'
 import type { AccountId, CaseId, PaymentId, TransactionId } from '../types/entityIds'
 import type { LedgerReason } from '../types/ledgerReason'
 import type { Currency, MinorUnits } from '../types/money'
@@ -20,6 +21,13 @@ export interface ReverseTransactionRequest {
 /** Options of `LedgerReader.listTransactions`. */
 export interface ListTransactionsOptions {
   readonly limit: number
+  /** Only the transactions that belong to this case. */
+  readonly caseId?: CaseId
+  /**
+   * Leaves out the transactions of cases on this route, whether they reference the case or only its payment (hold
+   * and failure postings). The mock ledger knows no cases, so it ignores this option.
+   */
+  readonly excludeCaseRoute?: CaseRoute
 }
 
 /** A posted transaction. Never changed or deleted. */

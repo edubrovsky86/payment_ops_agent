@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { AuditViewService } from '../auditViewService'
-import { LedgerViewService } from '../ledgerViewService'
+import { LEDGER_TRANSACTION_LIMIT, LedgerViewService } from '../ledgerViewService'
 import { OverviewService } from '../overviewService'
 import { toCaseSummary } from '../caseSummary'
 import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
+import { NotFoundError } from '../../../errors'
 import { caseIdSchema, accountIdSchema, paymentIdSchema, transactionIdSchema } from '../../../types/entityIds'
 import { CaseRoute } from '../../../types/caseRoute'
 import { CaseStatus } from '../../../types/caseStatus'
@@ -13,7 +14,8 @@ import { toMinorUnits } from '../../../types/money'
 import { LedgerReason } from '../../../types/ledgerReason'
 
 import type { CaseRecord } from '../../../cases/caseRecord'
-import type { LedgerAccount, LedgerTransaction } from '../../../ledger/ledgerTypes'
+import type { CaseId } from '../../../types/entityIds'
+import type { LedgerAccount, LedgerTransaction, ListTransactionsOptions } from '../../../ledger/ledgerTypes'
 
 const OPS = { role: 'ops', displayName: 'Ada' } as const
 const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const
@@ -25,18 +27,22 @@ const ACCOUNTS: readonly LedgerAccount[] = [
   { id: CUSTOMER, name: 'Acme', kind: AccountKind.Customer, currency: 'EUR' },
 ]
 
+function caseRecord(): CaseRecord {
+  return {
+    id: caseIdSchema.parse('case-1'),
+    paymentId: paymentIdSchema.parse('abcdef123456'),
+    status: CaseStatus.NeedsReview,
+    route: CaseRoute.Rules,
+    evidence: { ...evidenceFixture(), failureReasonCode: 'AC04' },
+    attempts: 1,
+    createdAt: new Date('2026-01-01T10:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+  }
+}
+
 describe('toCaseSummary', () => {
   it('builds the queue row from the case record', () => {
-    const record: CaseRecord = {
-      id: caseIdSchema.parse('case-1'),
-      paymentId: paymentIdSchema.parse('abcdef123456'),
-      status: CaseStatus.NeedsReview,
-      route: CaseRoute.Rules,
-      evidence: { ...evidenceFixture(), failureReasonCode: 'AC04' },
-      attempts: 1,
-      createdAt: new Date('2026-01-01T10:00:00.000Z'),
-      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
-    }
+    const record = caseRecord()
 
     expect(toCaseSummary(record)).toStrictEqual({
       id: 'case-1',
@@ -118,11 +124,26 @@ describe('LedgerViewService', () => {
       { accountId: CUSTOMER, amount: toMinorUnits(100n), currency: 'EUR' },
     ],
   })
-  const service = new LedgerViewService({
-    listAccounts: () => Promise.resolve(ACCOUNTS),
-    getBalance: (id) => Promise.resolve({ amount: toMinorUnits(id === SUSPENSE ? 100n : 0n), currency: 'EUR' }),
-    listTransactions: () => Promise.resolve([tx('tx-1', 'case-1'), tx('tx-2', undefined)]),
-  })
+  const listTransactions = vi.fn((_options: ListTransactionsOptions) =>
+    Promise.resolve([tx('tx-1', 'case-1'), tx('tx-2', undefined)]),
+  )
+  const findCase = vi.fn((caseId: CaseId) =>
+    Promise.resolve(
+      caseId === 'hidden'
+        ? { ...caseRecord(), route: CaseRoute.Compliance }
+        : caseId === 'missing'
+          ? undefined
+          : caseRecord(),
+    ),
+  )
+  const service = new LedgerViewService(
+    {
+      listAccounts: () => Promise.resolve(ACCOUNTS),
+      getBalance: (id) => Promise.resolve({ amount: toMinorUnits(id === SUSPENSE ? 100n : 0n), currency: 'EUR' }),
+      listTransactions,
+    },
+    { findCase },
+  )
 
   describe('accounts', () => {
     it('lists every account with its balance', async () => {
@@ -136,8 +157,8 @@ describe('LedgerViewService', () => {
   })
 
   describe('transactions', () => {
-    it('names the accounts of each entry and links the case', async () => {
-      const { transactions } = await service.transactions({})
+    it('names the accounts of each entry, links the case and hides compliance postings from ops', async () => {
+      const { transactions } = await service.transactions({}, OPS)
 
       expect(
         transactions.map((view) => [view.id, view.caseId, view.entries.map((entry) => entry.accountName)]),
@@ -145,12 +166,20 @@ describe('LedgerViewService', () => {
         ['tx-1', 'case-1', ['suspense_sepa', 'Acme']],
         ['tx-2', null, ['suspense_sepa', 'Acme']],
       ])
+      expect(listTransactions).toHaveBeenLastCalledWith({
+        limit: LEDGER_TRANSACTION_LIMIT,
+        excludeCaseRoute: 'compliance',
+      })
     })
 
-    it('keeps the transactions of one case when asked', async () => {
-      const { transactions } = await service.transactions({ caseId: caseIdSchema.parse('case-1') })
+    it('asks the ledger for one case and hides nothing from compliance', async () => {
+      await service.transactions({ caseId: caseIdSchema.parse('case-1') }, COMPLIANCE)
 
-      expect(transactions.map((view) => view.id)).toStrictEqual(['tx-1'])
+      expect(listTransactions).toHaveBeenLastCalledWith({ limit: LEDGER_TRANSACTION_LIMIT, caseId: 'case-1' })
+    })
+
+    it.each(['hidden', 'missing'])('is not found for the %s case seen by ops', async (caseId) => {
+      await expect(service.transactions({ caseId: caseIdSchema.parse(caseId) }, OPS)).rejects.toThrow(NotFoundError)
     })
   })
 })

@@ -99,7 +99,10 @@ export function cookieOf(session: Session): string {
   return `${SESSION_COOKIE_NAME}=${signSession(session, SESSION_SECRET)}`
 }
 
-export async function createHarness(modelResponses: readonly LlmResponse[] = []): Promise<Harness> {
+export async function createHarness(
+  modelResponses: readonly LlmResponse[] = [],
+  stablecoinScenario: Parameters<typeof parseStablecoinScenario>[0] = {},
+): Promise<Harness> {
   const { db } = await databases.create()
   const ledger = new LedgerRepository(db)
   const clock = new MockClock(new Date())
@@ -109,10 +112,11 @@ export async function createHarness(modelResponses: readonly LlmResponse[] = [])
     logger,
     clock,
     auth: { sessionSecret: SESSION_SECRET, secureCookie: false },
-    scenarios: { sepa: sepaScenario, stablecoin: parseStablecoinScenario({}) },
+    scenarios: { sepa: sepaScenario, stablecoin: parseStablecoinScenario(stablecoinScenario) },
   })
   wiring.start()
   await fund(ledger)
+  await fundUsdc(ledger)
   const llm = new MockLlmClient(modelResponses)
   const nextHandler: RequestHandler = (_req, res) => {
     res.send('next page')
@@ -153,6 +157,39 @@ async function fund(ledger: LedgerRepository): Promise<void> {
     idempotencyKey: `fund:${CUSTOMER}`,
     reason: LedgerReason.PaymentRelease,
   })
+}
+
+async function fundUsdc(ledger: LedgerRepository): Promise<void> {
+  await ledger.post({
+    entries: [
+      { accountId: accountIdSchema.parse('delta_labs_usdc'), amount: toMinorUnits(-FUNDED), currency: Currency.Usdc },
+      { accountId: accountIdSchema.parse('acme_gmbh_usdc'), amount: toMinorUnits(FUNDED), currency: Currency.Usdc },
+    ],
+    idempotencyKey: 'fund:acme_gmbh_usdc',
+    reason: LedgerReason.PaymentRelease,
+  })
+}
+
+/** Creates a stablecoin payment through `POST /api/payments` and returns its id. */
+export async function createStablecoinPayment(
+  harness: Harness,
+  options: { readonly address: string; readonly network: string; readonly amount: bigint },
+): Promise<string> {
+  const res = await harness.api
+    .post('/api/payments')
+    .set('cookie', cookieOf(OPS_ANA))
+    .send({
+      idempotencyKey: randomUUID(),
+      rail: RailName.Stablecoin,
+      debitAccountId: 'acme_gmbh_usdc',
+      amount: options.amount.toString(),
+      currency: Currency.Usdc,
+      debtor: { name: 'Acme GmbH', account: '0x2222222222222222222222222222222222222222', network: options.network },
+      creditor: { name: 'Hans Becker', account: options.address, network: options.network },
+      remittanceText: 'Invoice 7',
+    })
+  if (res.status !== 201) throw new Error(`Payment was not created: ${res.status} ${JSON.stringify(res.body)}`)
+  return String(res.body.id)
 }
 
 /** Creates a SEPA payment through `POST /api/payments` and returns its id. */

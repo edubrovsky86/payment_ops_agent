@@ -2,6 +2,8 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest'
 
 import { createCaseRouter } from '../../../src/case-processor/caseProcessorWiring'
 import { AGENT_NOT_CONFIGURED_REASON } from '../../../src/cases/caseRoutingService'
+import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../src/types/caseActionApi'
+import { toMinorUnits } from '../../../src/types/money'
 import { createLogger } from '../../../src/logger'
 import { mockTextResponse } from '../../../src/testing/mocks/mockLlmClient'
 import {
@@ -26,13 +28,15 @@ import {
   SANCTIONED_NAME,
 } from './wiringHarness'
 
-import { caseIdSchema } from '../../../src/types/entityIds'
+import { accountIdSchema, caseIdSchema } from '../../../src/types/entityIds'
 
 import type { LlmResponse } from '../../../src/agent/llmClient'
 import type { Harness } from './wiringHarness'
 import type { Session } from '../../../src/types/sessionApi'
 
 const SMALL_AMOUNT = 10_000n
+/** More than the 200 transactions the explorer lists. */
+const LEDGER_FILLER = 205
 /** At or above DUAL_APPROVAL_AMOUNT (10,000 EUR): two approvals. */
 const LARGE_AMOUNT = 1_200_000n
 const KEY = { idempotencyKey: 'k' }
@@ -370,6 +374,145 @@ describe('the system wired end to end', () => {
         suspense: await suspenseBalances(h),
         payment: await paymentStatusOf(h, paymentId),
       }).toStrictEqual({ customer: FUNDED, suspense: [0n, 0n], payment: 'resolved' })
+    })
+  })
+
+  describe('ledger visibility', () => {
+    it('hides the postings of a compliance case from ops, with and without ?caseId=, and shows them to compliance', async () => {
+      const h = await start()
+      await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+      const { id: caseId } = await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
+      const proposal = {
+        action: 'return_to_sender',
+        params: {},
+        confidence: 'high',
+        reasoning: 'Compliance decided to return the funds',
+        evidenceRefs: [],
+      }
+      await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal })
+      await act(h, COMPLIANCE_EVE, caseId, 'approve')
+      const reasons = async (path: string, session: Session): Promise<string[]> => {
+        const res = await h.api.get(path).set('cookie', cookieOf(session))
+        const body = res.body as { transactions?: { reason: string }[] }
+        return res.status === 200 ? (body.transactions ?? []).map((tx) => tx.reason) : [`status ${res.status}`]
+      }
+
+      const opsAll = await reasons('/api/ledger/transactions', OPS_ANA)
+      const opsCase = await reasons(`/api/ledger/transactions?caseId=${caseId}`, OPS_ANA)
+      const complianceAll = await reasons('/api/ledger/transactions', COMPLIANCE_DANA)
+      const complianceCase = await reasons(`/api/ledger/transactions?caseId=${caseId}`, COMPLIANCE_DANA)
+
+      expect({ opsAll: opsAll.sort(), opsCase, complianceAll: complianceAll.length, complianceCase }).toStrictEqual({
+        // the two funding postings and the control payment's hold and failure
+        opsAll: ['payment_fail', 'payment_hold', 'payment_release', 'payment_release'],
+        opsCase: ['status 404'],
+        complianceAll: 7,
+        complianceCase: ['fix_return_to_sender'],
+      })
+    })
+
+    it('finds the transactions of a case that is older than the newest 200 transactions', async () => {
+      const h = await start()
+      const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+      await processAll(h.processorFor('worker-1'))
+      await act(h, OPS_ANA, caseId, 'approve')
+      for (let index = 0; index < LEDGER_FILLER; index++) {
+        await h.ledger.post({
+          entries: [
+            { accountId: accountIdSchema.parse('cobalt_bv_eur'), amount: toMinorUnits(-1n), currency: 'EUR' },
+            { accountId: accountIdSchema.parse('bluebird_sas_eur'), amount: toMinorUnits(1n), currency: 'EUR' },
+          ],
+          idempotencyKey: `filler:${index}`,
+          reason: 'payment_release',
+        })
+      }
+
+      const res = await h.api.get(`/api/ledger/transactions?caseId=${caseId}`).set('cookie', cookieOf(OPS_ANA))
+
+      expect(res.body.transactions.map((tx: { reason: string }) => tx.reason)).toStrictEqual(['fix_return_to_sender'])
+    })
+  })
+
+  describe('reading a case', () => {
+    it('writes nothing, and reports an invalid stored proposal without escalating the case', async () => {
+      const h = await start()
+      const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
+      await processAll(h.processorFor('worker-1'))
+      await h.db
+        .updateTable('proposals')
+        .set({ source: 'agent', action: 'resend_corrected', params: { creditorAccount: '[IBAN:nobody]' } })
+        .where('case_id', '=', caseId)
+        .execute()
+      const snapshot = async (): Promise<unknown> => ({
+        cases: await h.db.selectFrom('cases').selectAll().where('id', '=', caseId).execute(),
+        proposals: await h.db.selectFrom('proposals').selectAll().execute(),
+        audit: await h.db.selectFrom('audit_log').select('id').execute(),
+      })
+      const before = await snapshot()
+
+      const first = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
+      const second = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
+
+      expect(await snapshot()).toStrictEqual(before)
+      expect([first.status, second.status, first.body.summary.status, first.body.proposal.status]).toStrictEqual([
+        200,
+        200,
+        'needs_review',
+        'open',
+      ])
+      expect(first.body.ledgerPreview).toStrictEqual({
+        entries: [],
+        policy: { type: 'policyBlocked', reason: expect.stringContaining('nobody') },
+      })
+    })
+  })
+
+  describe('the customer reply and payment replays', () => {
+    it('names who entered the reply and caps its length', async () => {
+      const h = await start(
+        mockTextResponse(
+          JSON.stringify({
+            action: 'request_info',
+            params: { message: 'Please send the correct IBAN' },
+            confidence: 'medium',
+            reasoning: 'No corrected IBAN is known',
+            evidenceRefs: [],
+          }),
+        ),
+      )
+      const { id: caseId } = await openCaseOf(h, BAD_IBAN_ACCOUNT, SMALL_AMOUNT)
+      await processAll(h.processorFor('worker-1'))
+      await act(h, OPS_ANA, caseId, 'approve')
+
+      const tooLong = await act(h, OPS_BEN, caseId, 'reply', {
+        ...KEY,
+        text: 'x'.repeat(MAX_CUSTOMER_REPLY_LENGTH + 1),
+      })
+      const accepted = await act(h, OPS_BEN, caseId, 'reply', { ...KEY, text: 'x'.repeat(MAX_CUSTOMER_REPLY_LENGTH) })
+
+      const audit = await h.api.get('/api/audit').set('cookie', cookieOf(OPS_ANA))
+      expect([tooLong.status, accepted.status]).toStrictEqual([400, 200])
+      expect(accepted.body.auditTrail.at(-1).description).toContain('customer reply entered by Ben')
+      expect(audit.body.rows.map((row: { event: string }) => row.event)).toContain('customer_replied')
+    })
+
+    it('answers 201 for a new payment and 200 when the same key comes again', async () => {
+      const h = await start()
+      const body = {
+        idempotencyKey: 'replayed',
+        rail: 'sepa',
+        debitAccountId: 'acme_gmbh_eur',
+        amount: '10000',
+        currency: 'EUR',
+        debtor: { name: 'Acme GmbH', account: 'DE00000000000000000099' },
+        creditor: { name: 'Hans Becker', account: 'DE00000000000000000050' },
+        remittanceText: 'Invoice 1',
+      }
+
+      const first = await h.api.post('/api/payments').set('cookie', cookieOf(OPS_ANA)).send(body)
+      const again = await h.api.post('/api/payments').set('cookie', cookieOf(OPS_ANA)).send(body)
+
+      expect([first.status, again.status, again.body.id]).toStrictEqual([201, 200, first.body.id])
     })
   })
 

@@ -243,7 +243,7 @@ Gateway first, then the agent on top of it.
 - Every attempt, allowed or blocked, goes to `audit_log`.
 
 **Agent** (`src/agent`):
-- Read-only tools: `get_payment`, `get_events`, `lookup_account`, `compare_names`, `screen_name`, `check_chain_tx`, `read_customer_message`, `get_case_history`. They take tokens, run on the real values server-side and return tokenized results. `compare_names` returns a similarity score, so the agent never needs a raw name.
+- Read-only tools: `get_payment`, `get_events`, `lookup_account`, `compare_names`, `screen_name`, `check_chain_tx`, `read_customer_message`, `get_case_history`. They take tokens, run on the real values server-side and return tokenized results. `compare_names` returns a similarity score, so the agent never needs a raw name. `check_chain_tx` reads the stablecoin transfer: the web process has the simulator, and the case processor derives the same answer from the payment tables (`DbChainReader`: network of the payment, settled means final, a rejection stops at its confirmations).
 - The agent only gets cases with route `agent`.
 - The final output is a `Proposal` validated by Zod: action, parameters, confidence, reasoning, evidence references. No free-form text is parsed.
 - Hard limits: maximum steps, timeout (`AbortSignal.timeout`), fallback to `escalate` on any failure.

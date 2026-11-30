@@ -38,6 +38,12 @@ export interface PaymentServiceDependencies {
   readonly railSubmitTimeoutMs?: number
 }
 
+/** A payment and whether the call stored it (false: the idempotency key had created it before). */
+export interface CreatedPayment {
+  readonly payment: PaymentRecord
+  readonly created: boolean
+}
+
 /** A payment event the service records itself, with the kind that makes its id stable. */
 interface InternalEvent {
   readonly type: PaymentEventType
@@ -68,12 +74,23 @@ export class PaymentService {
    * @throws ConflictError when the key was used for a different request
    */
   public async createPayment(request: CreatePaymentRequest): Promise<PaymentRecord> {
+    return (await this.createPaymentOutcome(request)).payment
+  }
+
+  /**
+   * Like `createPayment`, and says whether this call stored the payment or found the one the key created before.
+   * @param request - the payment instruction
+   * @returns the payment as it stands, and `created` (false on an idempotent replay)
+   */
+  public async createPaymentOutcome(request: CreatePaymentRequest): Promise<CreatedPayment> {
     assertPayableRequest(request, await this._accounts.getAccount(request.debitAccountId))
     this._rail(request.rail)
     await this._assertResentPaymentExists(request)
     await this._poster.load()
-    const payment = await this._store.transaction((tx) => this._createOrFind(tx, request))
-    return payment.status === PaymentStatus.Created ? this.submitCreated(payment) : payment
+    const stored = await this._store.transaction((tx) => this._createOrFind(tx, request))
+    const payment =
+      stored.payment.status === PaymentStatus.Created ? await this.submitCreated(stored.payment) : stored.payment
+    return { payment, created: stored.created }
   }
 
   /**
@@ -99,13 +116,13 @@ export class PaymentService {
     }
   }
 
-  private async _createOrFind(tx: PaymentTransaction, request: CreatePaymentRequest): Promise<PaymentRecord> {
+  private async _createOrFind(tx: PaymentTransaction, request: CreatePaymentRequest): Promise<CreatedPayment> {
     const inserted = await tx.insertPayment(request)
-    if (!inserted) return this._findSame(tx, request)
+    if (!inserted) return { payment: await this._findSame(tx, request), created: false }
     await this._assertCanPay(tx, inserted)
     await this._poster.post(tx.ledger, inserted, PostingStep.Hold)
     await this._recordInternal(tx, inserted, { type: PaymentEventType.Created, kind: InternalEventKind.Created })
-    return inserted
+    return { payment: inserted, created: true }
   }
 
   private async _findSame(tx: PaymentTransaction, request: CreatePaymentRequest): Promise<PaymentRecord> {

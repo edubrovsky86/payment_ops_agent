@@ -9,3 +9,7 @@ The case agent: it investigates a case the rules could not resolve and returns a
 - `llmCallLog.ts`: the `LlmCallLog` port and `LlmCallOutcome`. `llmCallRepository.ts` writes `llm_calls` (migration 006). `failSafeLlmCallLog.ts` wraps a log so a failing write is logged and does not stop a run: wire the repository through it.
 
 Entry points: `CaseAgent`, `AgentLoop`, `LlmCallRepository`, `FailSafeLlmCallLog`, `SimChainReader`. Mocks for tests: `MockLlmClient`, `MockLlmCallLog`, `MockChainReader` in `testing/mocks/`. Depends on: pseudonym, screening, rails (stablecoin-sim), types, errors, logger, db. The real API is only called in evals.
+
+`tools/dbChainReader.ts` (`DbChainReader`, over `chainTransferRepository.ts`) is the `ChainReader` for a process without the simulator (the case processor): it reads the transfer state from the payment tables.
+
+Customer replies are an injection surface: a reviewer types the text of a simulated customer channel (`POST /api/cases/:id/reply`) and it reaches the prompt. Mitigations: a length cap (`MAX_CUSTOMER_REPLY_LENGTH`, 1,000 characters), the text is quoted as data inside the `<evidence>` block, the agent has only read-only tools and must copy tokens (token discipline), the gateway checks every proposal against policy, and every fix needs a human approval.

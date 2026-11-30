@@ -98,7 +98,7 @@ function setup(
           },
         ]),
     },
-    reviewer: { preview },
+    reviewer: { peek: preview },
     accounts: {
       listAccounts: () =>
         Promise.resolve([{ id: SUSPENSE, name: 'suspense_sepa', kind: 'system' as const, currency: 'EUR' as const }]),

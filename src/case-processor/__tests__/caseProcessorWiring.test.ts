@@ -10,7 +10,7 @@ const escalator: CaseEscalator = { escalate: () => Promise.resolve(true) }
 
 describe('createCaseRouter', () => {
   describe('when ANTHROPIC_API_KEY is absent', () => {
-    it('warns once that cases for the agent are escalated', () => {
+    it('warns once that cases for the agent are escalated', async () => {
       const logger = createLogger('silent')
       const warn = vi.spyOn(logger, 'warn')
       const db = createDatabase(createPool('postgres://unused:unused@localhost:1/unused'))
@@ -26,12 +26,12 @@ describe('createCaseRouter', () => {
         hasRouter: 'function',
         warnings: 1,
       })
-      void db.destroy()
+      await db.destroy()
     })
   })
 
   describe('when ANTHROPIC_API_KEY is set', () => {
-    it('does not warn', () => {
+    it('does not warn', async () => {
       const logger = createLogger('silent')
       const warn = vi.spyOn(logger, 'warn')
       const db = createDatabase(createPool('postgres://unused:unused@localhost:1/unused'))
@@ -39,7 +39,7 @@ describe('createCaseRouter', () => {
       createCaseRouter({ db, escalator, logger, llm: { ANTHROPIC_API_KEY: 'sk-test', LLM_AGENT_MODEL: 'model' } })
 
       expect(warn).not.toHaveBeenCalled()
-      void db.destroy()
+      await db.destroy()
     })
   })
 })

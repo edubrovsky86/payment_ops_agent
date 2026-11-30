@@ -1,12 +1,14 @@
 import { AgentLoop, CaseAgent, FailSafeLlmCallLog, LlmCallRepository } from '../agent'
 import { createAnthropicLlmClient } from '../agent/llm'
+import { ChainTransferRepository } from '../agent/tools/chainTransferRepository'
+import { DbChainReader } from '../agent/tools/dbChainReader'
 import { CaseRepository } from '../cases/caseRepository'
 import { CaseRoutingService } from '../cases/caseRoutingService'
 import { GatewayService } from '../gateway'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import { ResendPaymentRepository } from '../payments'
 
-import type { ChainReader } from '../agent/tools/chainReader'
+import type { LlmClient } from '../agent/llmClient'
 import type { CaseProposer } from '../cases/caseRoutingService'
 import type { CaseRouter } from '../cases/caseRouter'
 import type { Env } from '../config/env'
@@ -20,13 +22,9 @@ export interface CaseRouterWiring {
   readonly escalator: CaseEscalator
   readonly logger: Logger
   readonly llm: Pick<Env, 'ANTHROPIC_API_KEY' | 'LLM_AGENT_MODEL'>
+  /** Replaces the Anthropic client, so a test can run the real wiring with a mock model. */
+  readonly llmClient?: LlmClient
 }
-
-/**
- * The simulated chain lives in the web process, so a case processor cannot read it: every transfer is
- * reported as not broadcast and the agent decides from the rest of the evidence.
- */
-const NO_CHAIN_ACCESS: ChainReader = { readTransfer: () => Promise.resolve(undefined) }
 
 /**
  * Builds the real router: the gateway over the ledger, rules first, and the agent for what the rules leave.
@@ -51,8 +49,11 @@ export function createCaseRouter(wiring: CaseRouterWiring): CaseRouter {
 
 function createProposer(wiring: CaseRouterWiring): CaseProposer | undefined {
   const { ANTHROPIC_API_KEY: apiKey, LLM_AGENT_MODEL: model } = wiring.llm
-  if (apiKey === undefined || apiKey === '') return undefined
+  const client =
+    wiring.llmClient ??
+    (apiKey === undefined || apiKey === '' ? undefined : createAnthropicLlmClient({ apiKey, model }))
+  if (client === undefined) return undefined
   const callLog = new FailSafeLlmCallLog(new LlmCallRepository(wiring.db), wiring.logger)
-  const loop = new AgentLoop(createAnthropicLlmClient({ apiKey, model }), callLog, model)
-  return new CaseAgent(loop, NO_CHAIN_ACCESS, wiring.logger)
+  const loop = new AgentLoop(client, callLog, model)
+  return new CaseAgent(loop, new DbChainReader(new ChainTransferRepository(wiring.db)), wiring.logger)
 }

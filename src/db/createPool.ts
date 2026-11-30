@@ -21,13 +21,25 @@ function parseBigInt(value: string): bigint {
   return BigInt(value)
 }
 
-/** Creates the one connection pool of a process, with a size cap and a per-query timeout. */
-export function createPool(databaseUrl: string): pg.Pool {
-  return new pg.Pool({
+/**
+ * Creates the one connection pool of a process, with a size cap and a per-query timeout.
+ * An idle connection that the server closes (a restart, a dropped database) makes the pool emit `error`, and an
+ * unhandled `error` event would stop the process: `onError` receives it (log it), and without one it is ignored.
+ * @param databaseUrl - the connection string
+ * @param onError - called with the error of an idle connection
+ */
+export function createPool(databaseUrl: string, onError: (err: Error) => void = ignoreIdleError): pg.Pool {
+  const pool = new pg.Pool({
     connectionString: databaseUrl,
     max: POOL_MAX,
     statement_timeout: STATEMENT_TIMEOUT_MS,
     connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
     types: bigintTypes,
   })
+  pool.on('error', onError)
+  return pool
+}
+
+function ignoreIdleError(): void {
+  // Idle connection errors are harmless: the pool drops that client and opens another on demand.
 }

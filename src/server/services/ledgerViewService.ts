@@ -1,3 +1,8 @@
+import { NotFoundError } from '../../errors'
+import { canSeeRoute, hiddenRouteFor } from './caseVisibility'
+
+import type { CaseRepository } from '../../cases/caseRepository'
+import type { Session } from '../../types/sessionApi'
 import type { LedgerReader } from '../../ledger/ledgerReader'
 import type { LedgerTransaction } from '../../ledger/ledgerTypes'
 import type { AccountsResponse, TransactionsResponse, TransactionView } from '../../types/ledgerApi'
@@ -6,17 +11,27 @@ import type { CaseId } from '../../types/entityIds'
 /** The most transactions the explorer shows, newest first. */
 export const LEDGER_TRANSACTION_LIMIT = 200
 
-/** Reads the ledger explorer. */
+/**
+ * Reads the ledger explorer. Accounts and their balances are aggregates (system accounts such as suspense include
+ * the money of compliance cases, as the overview does) and are shown to every role. Transactions of compliance
+ * cases are shown to `compliance` only.
+ */
 export interface LedgerViews {
   /** Every account with its balance. */
   accounts(): Promise<AccountsResponse>
-  /** The newest transactions, or only those a case posted. */
-  transactions(filter: { readonly caseId?: CaseId }): Promise<TransactionsResponse>
+  /**
+   * The newest transactions, or only those a case posted.
+   * @throws NotFoundError when `caseId` names a case that does not exist or the role may not see
+   */
+  transactions(filter: { readonly caseId?: CaseId }, session: Session): Promise<TransactionsResponse>
 }
 
 /** `LedgerViews` over the ledger reader. */
 export class LedgerViewService implements LedgerViews {
-  constructor(private readonly _ledger: Pick<LedgerReader, 'listAccounts' | 'getBalance' | 'listTransactions'>) {}
+  constructor(
+    private readonly _ledger: Pick<LedgerReader, 'listAccounts' | 'getBalance' | 'listTransactions'>,
+    private readonly _cases: Pick<CaseRepository, 'findCase'>,
+  ) {}
 
   public async accounts(): Promise<AccountsResponse> {
     const accounts = await this._ledger.listAccounts()
@@ -32,14 +47,26 @@ export class LedgerViewService implements LedgerViews {
     return { accounts: views }
   }
 
-  public async transactions(filter: { readonly caseId?: CaseId }): Promise<TransactionsResponse> {
+  public async transactions(filter: { readonly caseId?: CaseId }, session: Session): Promise<TransactionsResponse> {
+    const excludeCaseRoute = hiddenRouteFor(session.role)
+    if (filter.caseId !== undefined) await this._assertVisible(filter.caseId, session)
     const [accounts, transactions] = await Promise.all([
       this._ledger.listAccounts(),
-      this._ledger.listTransactions({ limit: LEDGER_TRANSACTION_LIMIT }),
+      this._ledger.listTransactions({
+        limit: LEDGER_TRANSACTION_LIMIT,
+        ...(filter.caseId === undefined ? {} : { caseId: filter.caseId }),
+        ...(excludeCaseRoute === undefined ? {} : { excludeCaseRoute }),
+      }),
     ])
     const names = new Map(accounts.map((account) => [account.id, account.name]))
-    const wanted = transactions.filter((tx) => filter.caseId === undefined || tx.reference.caseId === filter.caseId)
-    return { transactions: wanted.map((tx) => toTransactionView(tx, names)) }
+    return { transactions: transactions.map((tx) => toTransactionView(tx, names)) }
+  }
+
+  private async _assertVisible(caseId: CaseId, session: Session): Promise<void> {
+    const record = await this._cases.findCase(caseId)
+    if (record === undefined || !canSeeRoute(session.role, record.route)) {
+      throw new NotFoundError(`Case not found: ${caseId}`)
+    }
   }
 }
 

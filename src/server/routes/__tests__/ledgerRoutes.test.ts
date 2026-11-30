@@ -64,7 +64,10 @@ describe('/api/ledger', () => {
         status: 200,
         amount: '-100',
       })
-      expect(services.ledger.transactions).toHaveBeenCalledWith({ caseId: CASE_ID })
+      expect(services.ledger.transactions).toHaveBeenCalledWith(
+        { caseId: CASE_ID },
+        { role: 'ops', displayName: 'Ada' },
+      )
     })
 
     it('answers 400 for an empty case id', async () => {

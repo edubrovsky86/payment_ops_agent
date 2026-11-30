@@ -119,7 +119,7 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
         logger,
       }),
       payments,
-      ledger: new LedgerViewService(ledger),
+      ledger: new LedgerViewService(ledger, cases),
       audit: new AuditViewService(views),
     },
     start: (): void => {

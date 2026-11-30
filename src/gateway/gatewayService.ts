@@ -3,6 +3,7 @@ import { AuditLogRepository } from '../cases/auditLogRepository'
 import { withTransaction } from '../db/withTransaction'
 import { PaymentResolutionRepository } from './paymentResolutionRepository'
 import { ProposalDecisions } from './proposalDecisions'
+import { peekProposal } from './proposalPeek'
 import { ProposalRepository } from './proposalRepository'
 import { ProposalSubmission } from './proposalSubmission'
 import { RailAccountDirectory } from './railAccounts'
@@ -62,6 +63,18 @@ export class GatewayService implements ProposalSubmitter, ProposalReviewer {
   public async preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
     await this._railAccounts.load()
     return withTransaction(this._deps.db, (trx) => this._decisions(trx).preview(proposalId))
+  }
+
+  public async peek(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
+    await this._railAccounts.load()
+    return peekProposal(
+      {
+        proposals: new ProposalRepository(this._deps.db),
+        cases: new CaseRepository(this._deps.db),
+        railAccounts: this._railAccounts,
+      },
+      proposalId,
+    )
   }
 
   private _decisions(trx: Transaction<DB>): ProposalDecisions {

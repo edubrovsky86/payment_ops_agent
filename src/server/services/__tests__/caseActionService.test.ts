@@ -221,7 +221,7 @@ describe('CaseActionService', () => {
 
       await service.reply(CASE_ID, OPS, 'the IBAN is DE89')
 
-      expect(recordReply).toHaveBeenCalledWith(CASE_ID, 'the IBAN is DE89')
+      expect(recordReply).toHaveBeenCalledWith(CASE_ID, { text: 'the IBAN is DE89', enteredBy: 'Ada' })
     })
   })
 })

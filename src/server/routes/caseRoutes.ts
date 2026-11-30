@@ -11,6 +11,8 @@ import { caseDetailSchema } from '../../types/caseDetailApi'
 import { caseListQuerySchema, caseListResponseSchema } from '../../types/caseListApi'
 import { caseIdOf, parseInput, sessionOf } from './requestParsing'
 
+import { requireReviewer } from './routeRoles'
+
 import type { Router } from 'express'
 import type { CaseActions } from '../services/caseActionService'
 import type { CaseReader } from '../services/caseQueryService'
@@ -28,6 +30,7 @@ export interface CaseRouteServices {
 export function createCaseRoutes(services: CaseRouteServices): Router {
   const { cases, actions } = services
   const router = express.Router()
+  router.use(requireReviewer())
 
   router.get('/', async (req, res) => {
     const query = parseInput(caseListQuerySchema, req.query)

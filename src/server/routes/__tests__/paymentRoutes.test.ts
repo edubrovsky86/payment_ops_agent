@@ -2,7 +2,7 @@ import request from 'supertest'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createApp } from '../../createApp'
-import { mockAppServices, sessionCookie } from '../../__tests__/mockAppServices'
+import { mockAppServices, paymentRecord, sessionCookie } from '../../__tests__/mockAppServices'
 import { InsufficientFundsError } from '../../../payments/paymentErrors'
 import { toMinorUnits } from '../../../types/money'
 
@@ -37,13 +37,27 @@ describe('POST /api/payments', () => {
         amount: '10000',
         state: 'submitted',
       })
-      expect(services.payments.createPayment).toHaveBeenCalledWith(
+      expect(services.payments.createPaymentOutcome).toHaveBeenCalledWith(
         expect.objectContaining({
           idempotencyKey: 'pay-1',
           amount: toMinorUnits(10_000n),
           remittanceText: 'Invoice 42',
         }),
       )
+    })
+  })
+
+  describe('when the idempotency key created the payment before', () => {
+    it('answers 200 with the same payment', async () => {
+      const services = mockAppServices()
+      vi.mocked(services.payments.createPaymentOutcome).mockResolvedValue({ payment: paymentRecord(), created: false })
+
+      const res = await request(createApp(services, nextHandler))
+        .post('/api/payments')
+        .set('cookie', sessionCookie())
+        .send(BODY)
+
+      expect(res.status).toBe(200)
     })
   })
 
@@ -66,7 +80,7 @@ describe('POST /api/payments', () => {
 
       expect({
         status: res.status,
-        called: vi.mocked(services.payments.createPayment).mock.calls.length,
+        called: vi.mocked(services.payments.createPaymentOutcome).mock.calls.length,
       }).toStrictEqual({
         status: 400,
         called: 0,
@@ -77,7 +91,7 @@ describe('POST /api/payments', () => {
   describe('when the account cannot cover the payment', () => {
     it('answers 400 with the domain error', async () => {
       const services = mockAppServices()
-      vi.mocked(services.payments.createPayment).mockRejectedValue(new InsufficientFundsError('Balance 0'))
+      vi.mocked(services.payments.createPaymentOutcome).mockRejectedValue(new InsufficientFundsError('Balance 0'))
 
       const res = await request(createApp(services, nextHandler))
         .post('/api/payments')

@@ -84,12 +84,28 @@ export class LedgerRepository implements LedgerWriter, LedgerReader {
   }
 
   public async listTransactions(options: ListTransactionsOptions): Promise<readonly LedgerTransaction[]> {
-    const rows = await this._db
-      .selectFrom('ledger_transactions')
-      .selectAll()
-      .orderBy('seq', 'desc')
-      .limit(options.limit)
-      .execute()
+    let query = this._db.selectFrom('ledger_transactions').selectAll()
+    if (options.caseId !== undefined) query = query.where('case_id', '=', options.caseId)
+    const hiddenRoute = options.excludeCaseRoute
+    if (hiddenRoute !== undefined) {
+      query = query.where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('cases')
+              .select('cases.id')
+              .where('cases.route', '=', hiddenRoute)
+              .where((inner) =>
+                inner.or([
+                  inner('cases.id', '=', inner.ref('ledger_transactions.case_id')),
+                  inner('cases.payment_id', '=', inner.ref('ledger_transactions.payment_id')),
+                ]),
+              ),
+          ),
+        ),
+      )
+    }
+    const rows = await query.orderBy('seq', 'desc').limit(options.limit).execute()
     return hydrate(this._db, rows)
   }
 

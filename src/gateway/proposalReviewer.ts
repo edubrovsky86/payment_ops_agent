@@ -34,6 +34,16 @@ export interface ProposalReviewer {
    * @throws ConflictError when the proposal is no longer open
    */
   preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated>
+
+  /**
+   * The same dry run for a read (the case detail): no lock and no write. A proposal whose tokens no longer resolve
+   * is reported as `proposalInvalidated` but not rejected, and its case is not escalated: that happens only in
+   * `approve`, `reject` and `preview`.
+   * @param proposalId - the proposal
+   * @throws NotFoundError when the proposal does not exist
+   * @throws ConflictError when the proposal is no longer open
+   */
+  peek(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated>
 }
 
 /** An approval to record. The reviewer comes from the session. */

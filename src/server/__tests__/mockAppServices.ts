@@ -90,7 +90,7 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
       submitProposal: vi.fn(() => Promise.resolve(caseDetail())),
       reply: vi.fn(() => Promise.resolve(caseDetail())),
     },
-    payments: { createPayment: vi.fn(() => Promise.resolve(paymentRecord())) },
+    payments: { createPaymentOutcome: vi.fn(() => Promise.resolve({ payment: paymentRecord(), created: true })) },
     ledger: {
       accounts: vi.fn(() => Promise.resolve({ accounts: [] })),
       transactions: vi.fn(() => Promise.resolve({ transactions: [] })),

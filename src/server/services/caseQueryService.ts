@@ -34,7 +34,7 @@ export interface CaseReader {
 export interface CaseQueryDependencies {
   readonly cases: Pick<CaseRepository, 'findCase' | 'listCases' | 'countByRoute'>
   readonly views: Pick<CaseViewRepository, 'findLatestProposal' | 'listCaseAudit'>
-  readonly reviewer: Pick<ProposalReviewer, 'preview'>
+  readonly reviewer: Pick<ProposalReviewer, 'peek'>
   readonly accounts: Pick<LedgerReader, 'listAccounts'>
 }
 
@@ -80,7 +80,7 @@ export class CaseQueryService implements CaseReader {
     view: ViewedProposal,
   ): Promise<LedgerPreview | null> {
     if (snapshot.status !== ProposalStatus.Open || record.status !== CaseStatus.NeedsReview) return null
-    const preview = await this._deps.reviewer.preview(snapshot.id)
+    const preview = await this._deps.reviewer.peek(snapshot.id)
     if (preview.type === 'proposalInvalidated') {
       return { entries: [], policy: { type: 'policyBlocked', reason: preview.reason } }
     }

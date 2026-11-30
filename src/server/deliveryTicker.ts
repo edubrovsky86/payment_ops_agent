@@ -40,16 +40,30 @@ export class DeliveryTicker {
     await this._running
   }
 
-  /** Runs one tick now: delivers due events, and runs recovery when its turn has come. */
-  public async tick(): Promise<void> {
-    this._ticks += 1
-    await this._deliver()
-    if (this._ticks % RECOVERY_EVERY_TICKS === 0) await this._recover()
+  /**
+   * Runs one tick now: delivers due events, and runs recovery when its turn has come. A tick already in progress
+   * (from the timer or an earlier call) is joined, not repeated. Never rejects: a failure is logged.
+   */
+  public tick(): Promise<void> {
+    this._running ??= this._runTick().finally(() => {
+      this._running = undefined
+    })
+    return this._running
+  }
+
+  private async _runTick(): Promise<void> {
+    try {
+      this._ticks += 1
+      await this._deliver()
+      if (this._ticks % RECOVERY_EVERY_TICKS === 0) await this._recover()
+    } catch (err) {
+      this._deps.logger.error({ err }, 'Delivery tick failed')
+    }
   }
 
   private _scheduleNext(): void {
     this._timer = setTimeout(() => {
-      this._running = this.tick().finally(() => {
+      void this.tick().finally(() => {
         if (!this._stopped) this._scheduleNext()
       })
     }, DELIVERY_INTERVAL_MS)
@@ -71,7 +85,7 @@ export class DeliveryTicker {
   }
 
   private _timer: NodeJS.Timeout | undefined
-  private _running: Promise<void> = Promise.resolve()
+  private _running: Promise<void> | undefined
   private _stopped = false
   private _ticks = 0
 }

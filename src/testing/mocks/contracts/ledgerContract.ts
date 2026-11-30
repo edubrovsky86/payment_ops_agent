@@ -190,11 +190,24 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
           idempotencyKey: 'k2',
           reason: LedgerReason.PaymentHold,
         })
+        const forCase = await f.writer.post({
+          entries: transfer(f, 3n),
+          idempotencyKey: 'k3',
+          reason: LedgerReason.PaymentHold,
+          reference: { caseId: caseIdSchema.parse('case-x') },
+        })
 
         expect(accounts.map((account) => account.id)).toContain(f.eurSource)
         expect(await f.reader.getAccountByName(source.name)).toStrictEqual(source)
-        expect((await f.reader.listTransactions({ limit: 10 })).map((tx) => tx.id)).toStrictEqual([newer.id, older.id])
+        expect((await f.reader.listTransactions({ limit: 10 })).map((tx) => tx.id)).toStrictEqual([
+          forCase.id,
+          newer.id,
+          older.id,
+        ])
         expect(await f.reader.listTransactions({ limit: 1 })).toHaveLength(1)
+        expect(
+          (await f.reader.listTransactions({ limit: 10, caseId: caseIdSchema.parse('case-x') })).map((tx) => tx.id),
+        ).toStrictEqual([forCase.id])
       })
 
       it('rejects an unknown account', async () => {
