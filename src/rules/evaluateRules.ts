@@ -1,8 +1,9 @@
-import { UnreachableError } from '../errors'
+import { assertNever } from '../errors'
+import { FAILURE_EVENT_TYPES } from '../payments/failureEventTypes'
 import { screenPayment } from '../screening'
 import { SepaReasonCode } from '../rails/sepaReasonCode'
 import { StablecoinReasonCode } from '../rails/stablecoinReasonCode'
-import { CaseRoute, Confidence, FixAction, PaymentEventType, PaymentStatus, ProposalSource } from '../types'
+import { CaseRoute, Confidence, FixAction, PaymentStatus, ProposalSource } from '../types'
 import { RouteReason } from './rulesOutcome'
 import type { ReasonCode } from '../rails/reasonCodes'
 import type { EvidenceBundle, Payment, PaymentEvent } from '../types'
@@ -114,12 +115,6 @@ interface Failure {
   readonly refs: readonly string[]
 }
 
-const FAILURE_EVENT_TYPES: readonly PaymentEventType[] = [
-  PaymentEventType.Failed,
-  PaymentEventType.Rejected,
-  PaymentEventType.Returned,
-]
-
 /**
  * The failure reason: `failureReasonCode` when the bundle has it, else the code of the latest failure event.
  * Events are ordered newest first, ties by id, so the result does not depend on the order of the array.
@@ -174,8 +169,4 @@ function sameDetails(a: Payment, b: Payment): boolean {
     a.creditor.name === b.creditor.name &&
     a.creditor.account === b.creditor.account
   )
-}
-
-function assertNever(value: never): never {
-  throw new UnreachableError(`Unhandled value: ${String(value)}`)
 }

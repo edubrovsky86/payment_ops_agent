@@ -1,7 +1,7 @@
 import { decideRoute } from '../rules'
+import { FAILURE_EVENT_TYPES } from '../payments/failureEventTypes'
 import { CaseRoute } from '../types/caseRoute'
 import { CaseStatus } from '../types/caseStatus'
-import { PaymentEventType } from '../types/payment'
 
 import type { CaseId } from '../types/entityIds'
 import type { AccountDetails, EvidenceBundle } from '../types/evidenceBundle'
@@ -22,12 +22,6 @@ export interface CaseDraft {
   readonly evidence: EvidenceBundle
   readonly status: CaseStatus
 }
-
-const FAILURE_EVENT_TYPES: readonly PaymentEventType[] = [
-  PaymentEventType.Failed,
-  PaymentEventType.Rejected,
-  PaymentEventType.Returned,
-]
 
 /**
  * Builds the evidence bundle of a new case and decides where it starts. Screening and the reason code run now:

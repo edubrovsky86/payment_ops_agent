@@ -1,3 +1,4 @@
+import { assertNever } from '../../src/errors'
 import { CaseRoute, Confidence, FixAction, type ProposalView } from '../../src/types'
 
 import type { EditableAction } from './proposalFormSchemas'
@@ -62,8 +63,4 @@ export function initialFormValues(view: ProposalView | null, route: CaseRoute): 
     default:
       return assertNever(proposal)
   }
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled value: ${JSON.stringify(value)}`)
 }

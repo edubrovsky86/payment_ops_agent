@@ -1,3 +1,4 @@
+import { assertNever } from '../../src/errors'
 import { Role, type Session } from '../../src/types'
 
 /** Where the login form stands. */
@@ -35,8 +36,4 @@ export function loginReducer(_state: LoginState, event: LoginEvent): LoginState 
     default:
       return assertNever(event)
   }
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled event: ${JSON.stringify(value)}`)
 }

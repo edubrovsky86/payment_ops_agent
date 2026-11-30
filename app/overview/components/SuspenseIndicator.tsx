@@ -1,3 +1,4 @@
+import { assertNever } from '../../../src/errors'
 import type { SuspenseSummary } from '../overviewSummary'
 import styles from './SuspenseIndicator.module.css'
 
@@ -25,8 +26,4 @@ function describe(summary: SuspenseSummary): { text: string; className: string }
     default:
       return assertNever(summary)
   }
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled suspense summary: ${JSON.stringify(value)}`)
 }

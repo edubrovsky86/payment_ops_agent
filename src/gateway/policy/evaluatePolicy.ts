@@ -1,3 +1,4 @@
+import { assertNever } from '../../errors'
 import { ApprovalsRequired } from './approvalsRequired'
 import { BlockCode } from './blockCode'
 import { CaseRoute } from '../../types/caseRoute'
@@ -207,8 +208,4 @@ function blocked(code: BlockCode, reason: string): PolicyBlocked {
 
 function approvalBlocked(code: BlockCode, reason: string): ApprovalCheck {
   return { type: 'approvalBlocked', code, reason }
-}
-
-function assertNever(value: never): never {
-  throw new TypeError(`Unhandled value: ${String(value)}`)
 }

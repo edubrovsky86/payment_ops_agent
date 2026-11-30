@@ -1,5 +1,6 @@
 'use client'
 
+import { assertNever } from '../../../src/errors'
 import { useLoadDemoBatch } from '../useLoadDemoBatch'
 import type { DemoBatchState } from '../demoBatchState'
 import styles from './DemoBatchControl.module.css'
@@ -42,8 +43,4 @@ function DemoBatchMessage({ state }: { state: DemoBatchState }) {
     default:
       return assertNever(state)
   }
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled state: ${JSON.stringify(value)}`)
 }

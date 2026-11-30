@@ -1,3 +1,4 @@
+import { assertNever } from '../../errors'
 import Anthropic from '@anthropic-ai/sdk'
 import type {
   ContentBlock,
@@ -134,8 +135,4 @@ function toStopReason(reason: StopReason | null): StopReasonValue {
   if (mapped === undefined) throw new LlmResponseError(`Unusable stop reason: ${String(reason)}`)
 
   return mapped
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled content block ${JSON.stringify(value)}`)
 }

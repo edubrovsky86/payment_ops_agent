@@ -1,3 +1,4 @@
+import { assertNever } from '../../src/errors'
 import type { CaseDetail } from '../../src/types'
 
 /** Where a review decision (approve or reject) stands. */
@@ -34,8 +35,4 @@ export function reviewDecisionReducer(state: ReviewDecisionState, event: ReviewD
     default:
       return assertNever(event)
   }
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled event: ${JSON.stringify(value)}`)
 }

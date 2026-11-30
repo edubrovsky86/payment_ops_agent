@@ -1,4 +1,4 @@
-import { UnreachableError } from '../errors'
+import { assertNever } from '../errors'
 
 import { TokenKind } from './tokenKind'
 import { foldValue } from './textFolding'
@@ -82,8 +82,4 @@ function normalizeValue(kind: TokenKind, value: string): string {
     default:
       return assertNever(kind)
   }
-}
-
-function assertNever(value: never): never {
-  throw new UnreachableError(`Unhandled token kind ${String(value)}`)
 }

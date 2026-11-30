@@ -1,3 +1,4 @@
+import { assertNever } from '../../src/errors'
 import type { LoadDemoBatchResponse } from '../../src/types'
 
 /** Where a click on "Load demo batch" stands. A refusal by the open-case guard is its own state. */
@@ -37,8 +38,4 @@ export function demoBatchReducer(_state: DemoBatchState, event: DemoBatchEvent):
     default:
       return assertNever(event)
   }
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled event: ${JSON.stringify(value)}`)
 }

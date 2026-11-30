@@ -1,3 +1,4 @@
+import { assertNever } from '../../src/errors'
 import { FixAction, proposalSchema, type Proposal } from '../../src/types'
 
 import type { ProposalFormValues } from './proposalFormValues'
@@ -58,8 +59,4 @@ function describeProblem(values: ProposalFormValues): string {
   if (values.action === FixAction.RequestInfo) return 'Write the message to the customer.'
 
   return 'Correct at least one detail: the name, the account or the network.'
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled value: ${JSON.stringify(value)}`)
 }

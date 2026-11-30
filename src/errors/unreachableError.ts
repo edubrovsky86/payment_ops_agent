@@ -6,3 +6,12 @@ export class UnreachableError extends AppError {
     super(message, { status: 500, code: 'unreachable' }, options)
   }
 }
+
+/** Marks a branch the compiler proves unreachable, so a new union member fails to compile where it is unhandled. */
+export function assertNever(value: never): never {
+  throw new UnreachableError(`Unhandled value: ${JSON.stringify(value, bigintToString)}`)
+}
+
+function bigintToString(_key: string, value: unknown): unknown {
+  return typeof value === 'bigint' ? value.toString() : value
+}
