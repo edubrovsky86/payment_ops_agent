@@ -154,7 +154,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 | `src/case-processor/` | Separate process that works the cases (rules, agent, gateway) |
 | `src/testing/` | In-memory mocks and their shared contract tests |
 | `src/evals/` | Eval fixtures, graders, runner |
-| `src/*/README.md` | What each module is for, its entry points and dependencies |
+| `src/*/README.md` | Where a module has non-obvious concepts, rules or limits: what it is for, entry points, dependencies |
 | `src/**/__tests__/` | Unit tests, next to the code they test |
 | `app/` | Next.js pages and components, one folder per screen plus shared components and styles |
 | `app/api-client/` | Typed API client for the browser and Server Components |

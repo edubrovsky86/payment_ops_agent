@@ -55,7 +55,7 @@ The reviewer writes findings with file and line, ranked by severity. It does not
 - Integration tests exist where the task touches the ledger, payments or the gateway.
 - Reviewer has no open findings.
 - Relevant docs (TSDoc, `README.md` directory table) are updated.
-- Each `src/` module directory has a `README.md` saying what is inside, its public entry points, and what it depends on. A task that changes a module keeps that file current.
+- Each `src/` module that is not self-explanatory has a `README.md` saying what is inside, its public entry points, and what it depends on. A task that changes a module keeps that file current.
 
 # When something goes wrong
 

@@ -1,2 +1,0 @@
-# testing
-Test support shared by the unit tests, not production code. `mocks/` holds the in-memory stand-ins for the dependencies of the domain modules, so unit tests run without a database, network or model. `mocks/contracts/` holds one contract suite per interface: the behaviors every implementation must show. The mock and the real implementation run the same suite, so a test built on a mock cannot pass on behavior the real thing does not have. See `mocks/README.md`.

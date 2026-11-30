@@ -72,7 +72,7 @@ Procfile                   # Heroku processes: web, case-processor
 
 Modules take their dependencies by constructor or factory (DB client, logger, rail, LLM client), as the project coding rules require.
 
-Each module directory under `src/` has its own `README.md`: a short summary of what is inside, the public entry points, and what it depends on. The task that creates the module writes it.
+A module directory under `src/` has its own `README.md` when it has something a reader can't see from its name (small, self-explanatory ones like `config`, `errors`, `logger`, `db` and `testing` have none): a short summary of what is inside, the public entry points, and what it depends on. The task that creates the module writes it.
 
 # Web server
 

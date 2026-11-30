@@ -118,7 +118,7 @@ The key decisions behind the project, each with why it was made and what it cost
 
 ## 15. File organization rules
 
-**Decision.** Small modules with one owner and a README each. No `utils` or `helpers`. Business logic is pure functions of their inputs, and database, network and model calls wrap around it. Dependencies are injected (no module-level singletons), test doubles are called mocks and share a contract test with the real implementation, constants live in the module that owns them, and `process.env` is read only in `src/config/env.ts`. Types are strict, outside data is parsed with Zod, and state is modelled as discriminated unions.
+**Decision.** Small modules with one owner and a README where it has something non-obvious to say. No `utils` or `helpers`. Business logic is pure functions of their inputs, and database, network and model calls wrap around it. Dependencies are injected (no module-level singletons), test doubles are called mocks and share a contract test with the real implementation, constants live in the module that owns them, and `process.env` is read only in `src/config/env.ts`. Types are strict, outside data is parsed with Zod, and state is modelled as discriminated unions.
 
 **Why.** The work was split among parallel agents with a separate reviewer ([process.md](process.md)). Clear ownership and checkable rules let several agents work without colliding and let a reviewer check a diff against a short list.
 
