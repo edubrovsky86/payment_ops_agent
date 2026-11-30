@@ -1,5 +1,5 @@
 import { ValidationError } from '../errors'
-import { toMinorUnits } from '../types/minorUnits'
+import { toMinorUnits } from '../money/minorUnits'
 
 import type { AccountId } from '../types/entityIds'
 import type { LedgerAccount, LedgerEntry, LedgerTransaction, PostTransactionRequest } from './ledgerTypes'

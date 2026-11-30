@@ -1,5 +1,5 @@
 import { RAIL_ACCOUNT_SUFFIX } from '../../payments'
-import { RailName } from '../../types/railName'
+import { RailName } from '../../rails/railName'
 import { CaseRoute } from '../../types/caseRoute'
 import { hiddenRouteFor } from './caseVisibility'
 

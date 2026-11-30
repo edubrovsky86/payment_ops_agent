@@ -1,4 +1,5 @@
-import { formatMoney, type Money } from '../../src/types'
+import { formatMoney } from '../../src/money/formatMoney'
+import { type Money } from '../../src/money/money'
 import styles from './MoneyText.module.css'
 
 /** An amount shown with the one money formatting function: integer minor units, never a JS number. */

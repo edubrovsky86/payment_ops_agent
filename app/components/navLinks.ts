@@ -1,4 +1,4 @@
-import { Role } from '../../src/types'
+import { Role } from '../../src/types/role'
 
 /** One entry of the top navigation. */
 export interface NavLink {

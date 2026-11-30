@@ -1,7 +1,7 @@
 import { accountIdSchema } from '../../types/entityIds'
-import { Currency } from '../../types/currency'
-import { parseMoney } from '../../types/parseMoney'
-import { RailName } from '../../types/railName'
+import { Currency } from '../../money/currency'
+import { parseMoney } from '../../money/parseMoney'
+import { RailName } from '../../rails/railName'
 
 import type { CreatePaymentRequest } from '../../payments/paymentRecord'
 import type { AccountId } from '../../types/entityIds'

@@ -3,7 +3,7 @@ import { AuditLogRepository } from '../cases/auditLogRepository'
 import { ESCALATED_EVENT } from '../cases/caseOpenerRepository'
 import { CaseRepository } from '../cases/caseRepository'
 import { AuditDecision } from '../cases/auditDecision'
-import { CaseStatus } from '../types/caseStatus'
+import { CaseStatus } from '../cases/caseStatus'
 
 import type { Database } from '../db'
 import type { CaseClaim } from '../cases/caseStatusChange'

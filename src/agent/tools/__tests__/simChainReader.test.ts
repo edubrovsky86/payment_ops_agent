@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { paymentIdSchema } from '../../../types'
+import { paymentIdSchema } from '../../../types/entityIds'
 import { SimChainReader } from '../simChainReader'
 
 describe('SimChainReader', () => {

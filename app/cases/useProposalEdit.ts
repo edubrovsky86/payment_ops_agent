@@ -2,7 +2,8 @@
 
 import { useCallback } from 'react'
 
-import type { CaseId, Proposal } from '../../src/types'
+import type { CaseId } from '../../src/types/entityIds'
+import type { Proposal } from '../../src/types/proposal'
 import { useApiClient } from '../api-client/useApiClient'
 import { useCaseCall } from './useCaseCall'
 import type { ReviewDecisionState } from './reviewDecisionState'

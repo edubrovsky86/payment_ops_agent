@@ -1,4 +1,4 @@
-import { Role } from '../../src/types'
+import { Role } from '../../src/types/role'
 
 /** Display text of each value the UI shows. Records keyed by the enum-like objects stay exhaustive. */
 export const ROLE_LABEL: Record<Role, string> = {

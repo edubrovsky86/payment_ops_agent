@@ -1,5 +1,5 @@
 import type { LedgerEntry } from '../ledger/ledgerTypes'
-import type { CaseStatus } from '../types/caseStatus'
+import type { CaseStatus } from '../cases/caseStatus'
 import type { PaymentId, TransactionId } from '../types/entityIds'
 import type { FixAction } from '../types/fixAction'
 import type { BlockCode } from './policy'

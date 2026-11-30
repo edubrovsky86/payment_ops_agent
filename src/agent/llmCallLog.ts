@@ -1,5 +1,5 @@
 import { FallbackCause } from './llm'
-import type { CaseId } from '../types'
+import type { CaseId } from '../types/entityIds'
 import type { LlmContentBlock, LlmMessage, LlmStopReason } from './llmClient'
 
 /** Records every model call for audit and cost tracking (docs/plan.md, `llm_calls`). */

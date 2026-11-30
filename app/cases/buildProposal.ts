@@ -1,5 +1,6 @@
 import { assertNever } from '../../src/errors'
-import { FixAction, proposalSchema, type Proposal } from '../../src/types'
+import { FixAction } from '../../src/types/fixAction'
+import { proposalSchema, type Proposal } from '../../src/types/proposal'
 
 import type { ProposalFormValues } from './proposalFormValues'
 

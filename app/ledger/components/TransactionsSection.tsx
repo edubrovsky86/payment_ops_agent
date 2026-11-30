@@ -1,4 +1,4 @@
-import type { CaseId } from '../../../src/types'
+import type { CaseId } from '../../../src/types/entityIds'
 import { getServerApiClient } from '../../api-client/serverApiClient'
 import { settleCall } from '../../api-client/settleCall'
 import { EmptyState } from '../../components/EmptyState'

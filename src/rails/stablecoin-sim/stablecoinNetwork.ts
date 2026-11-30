@@ -1,4 +1,4 @@
-import { Currency } from '../../types/currency'
+import { Currency } from '../../money/currency'
 
 /** The only currency this rail moves. */
 export const STABLECOIN_CURRENCY = Currency.Usdc

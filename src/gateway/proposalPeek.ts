@@ -1,5 +1,5 @@
 import { ConflictError, NotFoundError } from '../errors'
-import { CaseStatus } from '../types/caseStatus'
+import { CaseStatus } from '../cases/caseStatus'
 import { ProposalStatus } from './proposalStatus'
 import { planFixPosting } from './fixPosting'
 import { withRealValues } from './proposalDetokenization'

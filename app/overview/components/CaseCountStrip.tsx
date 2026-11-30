@@ -1,4 +1,4 @@
-import { CaseStatus } from '../../../src/types'
+import { CaseStatus } from '../../../src/cases/caseStatus'
 import { type OverviewResponse } from '../../../src/api-contract'
 import { CASE_STATUS_LABEL } from '../../components/caseLabels'
 import styles from './CaseCountStrip.module.css'

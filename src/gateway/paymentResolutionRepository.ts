@@ -5,7 +5,7 @@ import { nextStatus, PaymentTrigger } from '../payments'
 import { PaymentEventType } from '../types/payment'
 import { PaymentStatus } from '../types/paymentStatus'
 import { NotFoundError } from '../errors'
-import { RailName } from '../types/railName'
+import { RailName } from '../rails/railName'
 
 import type { Database } from '../db'
 import type { PaymentId } from '../types/entityIds'

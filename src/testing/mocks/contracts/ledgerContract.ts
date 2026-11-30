@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import type { LedgerReader } from '../../../ledger/ledgerReader'
 import type { LedgerEntry } from '../../../ledger/ledgerTypes'
 import type { LedgerWriter } from '../../../ledger/ledgerWriter'
-import { LedgerReason } from '../../../types/ledgerReason'
+import { LedgerReason } from '../../../ledger/ledgerReason'
 import { caseIdSchema } from '../../../types/entityIds'
 import type { AccountId } from '../../../types/entityIds'
 import { transactionIdSchema } from '../../../types/entityIds'
 import { ConflictError } from '../../../errors'
-import { Currency } from '../../../types/currency'
-import { toMinorUnits } from '../../../types/minorUnits'
+import { Currency } from '../../../money/currency'
+import { toMinorUnits } from '../../../money/minorUnits'
 
 const HUNDRED_EUR = 10_000n
 const SIXTY_EUR = 6_000n

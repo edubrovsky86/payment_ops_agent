@@ -1,8 +1,8 @@
 import { CaseRoute } from '../../types/caseRoute'
 import { evidenceBundleSchema } from '../../types/evidenceBundle'
 import { PaymentStatus } from '../../types/paymentStatus'
-import { RailName } from '../../types/railName'
-import { Currency } from '../../types/currency'
+import { RailName } from '../../rails/railName'
+import { Currency } from '../../money/currency'
 
 import type { EvidenceBundle } from '../../types/evidenceBundle'
 

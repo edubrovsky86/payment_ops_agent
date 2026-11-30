@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { caseIdSchema, CaseStatus, proposalSchema } from '../../../src/types'
+import { caseIdSchema } from '../../../src/types/entityIds'
+import { CaseStatus } from '../../../src/cases/caseStatus'
+import { proposalSchema } from '../../../src/types/proposal'
 import { buildCaseDetail } from '../../cases/__tests__/caseDetailData'
 import { ApiError, describeError } from '../ApiError'
 import { createApiClient, type FetchLike } from '../apiClient'

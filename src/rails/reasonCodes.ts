@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { RailName } from '../types/railName'
+import { RailName } from './railName'
 import { SepaReasonCode } from './sepaReasonCode'
 import { StablecoinReasonCode } from './stablecoinReasonCode'
 

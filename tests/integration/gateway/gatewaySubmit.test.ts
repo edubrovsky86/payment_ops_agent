@@ -5,7 +5,7 @@ import { ConflictError } from '../../../src/errors'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
 import { SepaReasonCode } from '../../../src/rails/sepaReasonCode'
 import { AuditDecision } from '../../../src/cases/auditDecision'
-import { CaseStatus } from '../../../src/types/caseStatus'
+import { CaseStatus } from '../../../src/cases/caseStatus'
 import { ProposalStatus } from '../../../src/gateway/proposalStatus'
 import {
   AGENT_AUTHOR,

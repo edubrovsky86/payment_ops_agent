@@ -1,5 +1,7 @@
 import { assertNever } from '../../src/errors'
-import { CaseRoute, Confidence, FixAction } from '../../src/types'
+import { CaseRoute } from '../../src/types/caseRoute'
+import { Confidence } from '../../src/types/confidence'
+import { FixAction } from '../../src/types/fixAction'
 import { type ProposalView } from '../../src/api-contract'
 
 import type { EditableAction } from './proposalFormSchemas'

@@ -40,7 +40,8 @@ Open decision: This plan uses the plain Anthropic SDK with its own loop, because
 src/
   config/env.ts            # the only reader of process.env (Zod)
   errors/                  # domain error classes
-  types/                   # branded types, currencies and scales, constants, shared interfaces, Zod schemas
+  types/                   # branded ids, shared constants, Zod schemas
+  money/                   # currencies and scales, MinorUnits, Money, format and parse
   logger/                  # Pino setup, child-logger factory
   db/                      # pool, Kysely client, transaction helper
   ledger/                  # accounts, post transaction, balances, reversal
@@ -96,7 +97,7 @@ Rules:
 
 # Data model
 
-All money columns are `bigint` minor units of the row's currency (the scale of each currency is defined once, in `src/types`). Ledger tables are append-only.
+All money columns are `bigint` minor units of the row's currency (the scale of each currency is defined once, in `src/money`). Ledger tables are append-only.
 
 | Table | Purpose |
 |---|---|

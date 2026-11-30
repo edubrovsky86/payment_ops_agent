@@ -1,4 +1,4 @@
-import { RailName } from '../../types/railName'
+import { RailName } from '../railName'
 import type { Clock } from '../../types/clock'
 import { railEventIdSchema } from '../../types/entityIds'
 import type { PaymentId } from '../../types/entityIds'

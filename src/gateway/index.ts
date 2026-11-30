@@ -1,5 +1,6 @@
 export * from './gatewayService'
 export * from './proposalOutcomes'
+export * from './proposalSource'
 export * from './proposalReviewer'
 export * from './proposalSubmitter'
 export * from './resendPaymentCreator'

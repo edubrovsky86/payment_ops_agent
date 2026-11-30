@@ -7,7 +7,7 @@ import { StablecoinReasonCode } from '../../rails/stablecoinReasonCode'
 import { Confidence } from '../../types/confidence'
 import { EvalScenario } from '../../api-contract/evalApi'
 import { FixAction } from '../../types/fixAction'
-import { CURRENCY_SCALE } from '../../types/currency'
+import { CURRENCY_SCALE } from '../../money/currency'
 import { LlmStopReason } from '../../agent/llmClient'
 
 import type { LlmResponse } from '../../agent/llmClient'

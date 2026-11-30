@@ -1,7 +1,7 @@
 import { decideRoute } from '../rules'
 import { FAILURE_EVENT_TYPES } from '../payments/failureEventTypes'
 import { CaseRoute } from '../types/caseRoute'
-import { CaseStatus } from '../types/caseStatus'
+import { CaseStatus } from './caseStatus'
 
 import type { CaseId } from '../types/entityIds'
 import type { AccountDetails, EvidenceBundle } from '../types/evidenceBundle'

@@ -7,7 +7,7 @@ import { describeOpening, draftCase } from './caseDraft'
 import { withTransaction } from '../db'
 import { UnreachableError } from '../errors'
 import { AuditDecision } from './auditDecision'
-import { CaseStatus } from '../types/caseStatus'
+import { CaseStatus } from './caseStatus'
 import { caseIdSchema } from '../types/entityIds'
 
 import type { Database } from '../db'

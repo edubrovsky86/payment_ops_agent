@@ -7,8 +7,9 @@ import { buildTokenMap, FREE_TEXT_SCAN_MARGIN, MAX_FREE_TEXT_LENGTH, TRUNCATED_M
 import { tokenizeEvidence } from '../tokenizeEvidence'
 import { makeBundle } from './evidenceBundleFixture'
 import { compactFolded } from './identifierGenerators'
-import { Confidence, FixAction } from '../../types'
-import type { Proposal } from '../../types'
+import { Confidence } from '../../types/confidence'
+import { FixAction } from '../../types/fixAction'
+import type { Proposal } from '../../types/proposal'
 
 const FRAGMENT_LENGTH = 6
 const PERFORMANCE_LIMIT_MS = 200

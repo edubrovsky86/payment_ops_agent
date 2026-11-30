@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { PaymentStatus } from '../../types/paymentStatus'
-import { RailName } from '../../types/railName'
+import { RailName } from '../../rails/railName'
 import { accountIdSchema, paymentIdSchema } from '../../types/entityIds'
-import { Currency } from '../../types/currency'
-import { toMinorUnits } from '../../types/minorUnits'
+import { Currency } from '../../money/currency'
+import { toMinorUnits } from '../../money/minorUnits'
 import { isSameRequest } from '../paymentRequest'
 
 import type { CreatePaymentRequest, PaymentRecord } from '../paymentRecord'

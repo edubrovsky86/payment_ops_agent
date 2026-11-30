@@ -1,4 +1,4 @@
-import type { ProposalSource } from '../../types/proposalSource'
+import type { ProposalSource } from '../proposalSource'
 import type { Role } from '../../types/role'
 
 /** Who or what made a proposal or an approval. */

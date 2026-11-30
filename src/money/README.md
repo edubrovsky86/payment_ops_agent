@@ -1,0 +1,2 @@
+# money
+Money as integer minor units, one file per topic: `currency.ts` (`Currency`, its scales in `CURRENCY_SCALE`, the one place that holds them), `minorUnits.ts` (the branded `MinorUnits` and its Zod schemas: a canonical decimal string on the wire, a `bigint` inside), `money.ts` (`Money`, an amount with its currency), `formatMoney.ts` (the one display function) and `parseMoney.ts` (decimal text to minor units). Never a JS `number`, never an amount without its currency. Entry point: `index.ts` (re-exports only). Depends on: zod, errors.

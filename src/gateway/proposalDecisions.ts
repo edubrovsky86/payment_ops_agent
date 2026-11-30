@@ -2,7 +2,7 @@ import { ConflictError, NotFoundError, UnreachableError, ValidationError } from 
 import { LedgerKey } from '../ledger/ledgerKey'
 import { ApprovalDecision } from './approvalDecision'
 import { AuditDecision } from '../cases/auditDecision'
-import { CaseStatus } from '../types/caseStatus'
+import { CaseStatus } from '../cases/caseStatus'
 import { FixAction } from '../types/fixAction'
 import { ProposalStatus } from './proposalStatus'
 import { BlockCode, evaluateApproval, evaluateProposal } from './policy'

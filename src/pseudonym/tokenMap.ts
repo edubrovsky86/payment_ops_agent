@@ -1,4 +1,5 @@
-import type { EvidenceBundle, Party } from '../types'
+import type { EvidenceBundle } from '../types/evidenceBundle'
+import type { Party } from '../types/payment'
 
 import { detectSpans } from './detectSpans'
 import { isValidIban } from './ibanValidation'

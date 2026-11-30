@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { Confidence, FixAction } from '../../src/types'
+import { Confidence } from '../../src/types/confidence'
+import { FixAction } from '../../src/types/fixAction'
 
 /** The fixes a reviewer can propose. `escalate` is only proposed by the agent. */
 export const editableActionSchema = z.enum([FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo])

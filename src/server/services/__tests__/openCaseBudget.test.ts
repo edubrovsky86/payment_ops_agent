@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { ConflictError } from '../../../errors'
-import { CaseStatus } from '../../../types/caseStatus'
+import { CaseStatus } from '../../../cases/caseStatus'
 import { BudgetedPaymentCreator } from '../budgetedPaymentCreator'
 import { MAX_OPEN_CASES, OpenCaseBudget } from '../openCaseBudget'
 

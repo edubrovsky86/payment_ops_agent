@@ -5,7 +5,7 @@ import { ConflictError, NotFoundError } from '../../errors'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
 import { createLogger } from '../../logger'
 import { CaseRoute } from '../../types/caseRoute'
-import { CaseStatus } from '../../types/caseStatus'
+import { CaseStatus } from '../caseStatus'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../types/entityIds'
 
 import type { SubmitProposalRequest, SubmittedProposal } from '../../gateway/proposalSubmitter'

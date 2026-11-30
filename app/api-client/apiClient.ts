@@ -32,7 +32,7 @@ import {
   type SubmitProposalRequest,
   type TransactionsResponse,
 } from '../../src/api-contract'
-import { type CaseId } from '../../src/types'
+import { type CaseId } from '../../src/types/entityIds'
 import { ApiError, UNKNOWN_ERROR_CODE } from './ApiError'
 
 /** The `fetch` the client calls. Injected so tests can replace it. */

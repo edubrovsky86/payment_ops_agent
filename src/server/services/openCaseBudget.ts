@@ -1,5 +1,5 @@
 import { ConflictError } from '../../errors'
-import { CaseStatus } from '../../types/caseStatus'
+import { CaseStatus } from '../../cases/caseStatus'
 
 import type { CaseRepository } from '../../cases/caseRepository'
 import type { InFlightPayments } from './inFlightPaymentRepository'

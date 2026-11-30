@@ -1,4 +1,4 @@
-import type { Proposal } from '../../../src/types'
+import type { Proposal } from '../../../src/types/proposal'
 import { Panel } from '../../components/Panel'
 import styles from './ReasoningPanel.module.css'
 

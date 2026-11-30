@@ -4,7 +4,7 @@ import type { ReasonCode } from '../rails/reasonCodes'
 import type { PaymentEventType } from '../types/payment'
 import type { PaymentStatus } from '../types/paymentStatus'
 import type { AccountId, PaymentId, RailEventId } from '../types/entityIds'
-import type { MinorUnits } from '../types/minorUnits'
+import type { MinorUnits } from '../money/minorUnits'
 import type { PendingEventsPage } from './inboundEvent'
 import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
 

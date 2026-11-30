@@ -1,4 +1,4 @@
-import type { EvidenceBundle } from '../../../src/types'
+import type { EvidenceBundle } from '../../../src/types/evidenceBundle'
 import { formatTimestamp } from '../../components/formatTime'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'

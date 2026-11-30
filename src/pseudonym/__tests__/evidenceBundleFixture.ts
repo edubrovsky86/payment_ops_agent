@@ -1,5 +1,6 @@
-import { evidenceBundleSchema } from '../../types'
-import type { EvidenceBundle, Party } from '../../types'
+import { evidenceBundleSchema } from '../../types/evidenceBundle'
+import type { EvidenceBundle } from '../../types/evidenceBundle'
+import type { Party } from '../../types/payment'
 
 export const DEBTOR_IBAN = 'DE89370400440532013000'
 export const CREDITOR_IBAN = 'FR1420041010050500013M02606'

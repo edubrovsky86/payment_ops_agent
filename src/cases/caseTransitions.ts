@@ -1,5 +1,5 @@
 import { InvalidCaseTransitionError } from './invalidCaseTransitionError'
-import { CaseStatus } from '../types/caseStatus'
+import { CaseStatus } from './caseStatus'
 
 /**
  * Every allowed status change (docs/plan.md, Case statuses and processing). `processing` to `processing` is a

@@ -1,6 +1,6 @@
 import { ValidationError } from '../errors'
-import { proposalSchema } from '../types'
-import type { Proposal } from '../types'
+import { proposalSchema } from '../types/proposal'
+import type { Proposal } from '../types/proposal'
 
 import { TokenKind } from './tokenKind'
 import type { TokenMap } from './tokenMap'

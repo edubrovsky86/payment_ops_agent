@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { evidenceFixture } from './evidenceFixture'
 import { planFixPosting } from '../fixPosting'
 import { FixAction } from '../../types/fixAction'
-import { LedgerReason } from '../../types/ledgerReason'
-import { toMinorUnits } from '../../types/minorUnits'
-import { RailName } from '../../types/railName'
+import { LedgerReason } from '../../ledger/ledgerReason'
+import { toMinorUnits } from '../../money/minorUnits'
+import { RailName } from '../../rails/railName'
 import { accountIdSchema } from '../../types/entityIds'
 
 const RAIL_ACCOUNTS = { suspense: accountIdSchema.parse('suspense_sepa'), holds: accountIdSchema.parse('holds_sepa') }

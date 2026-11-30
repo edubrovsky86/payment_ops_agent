@@ -1,4 +1,4 @@
-import { CaseStatus } from '../../src/types'
+import { CaseStatus } from '../../src/cases/caseStatus'
 import { CASE_STATUS_LABEL } from './caseLabels'
 import styles from './StatusBadge.module.css'
 

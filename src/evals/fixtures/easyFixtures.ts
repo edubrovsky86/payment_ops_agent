@@ -1,7 +1,7 @@
 import { SepaReasonCode } from '../../rails/sepaReasonCode'
 import { StablecoinReasonCode } from '../../rails/stablecoinReasonCode'
 import { PaymentStatus } from '../../types/paymentStatus'
-import { RailName } from '../../types/railName'
+import { RailName } from '../../rails/railName'
 import { FixtureCategory } from './fixtureCategory'
 import { rulesReturnExpected } from './expectedOutcomes'
 import { buildFixture } from './fixtureBuilder'

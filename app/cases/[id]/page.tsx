@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
-import { caseIdSchema } from '../../../src/types'
+import { caseIdSchema } from '../../../src/types/entityIds'
 import { AppShell } from '../../components/AppShell'
 import { LoadingState } from '../../components/LoadingState'
 import { CaseDetailSection } from '../components/CaseDetailSection'

@@ -3,10 +3,10 @@ import { z } from 'zod'
 
 import { idempotencyKeySchema } from '../../api-contract/apiFields'
 import { accountIdSchema } from '../../types/entityIds'
-import { currencySchema } from '../../types/currency'
-import { positiveMinorUnitsSchema } from '../../types/minorUnits'
+import { currencySchema } from '../../money/currency'
+import { positiveMinorUnitsSchema } from '../../money/minorUnits'
 import { partySchema, paymentSchema } from '../../types/payment'
-import { RailName } from '../../types/railName'
+import { RailName } from '../../rails/railName'
 import { parseInput } from './requestParsing'
 
 import { requireReviewer } from './routeRoles'

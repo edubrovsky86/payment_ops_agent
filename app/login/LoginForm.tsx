@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 
-import { Role } from '../../src/types'
+import { Role } from '../../src/types/role'
 import { ROLE_LABEL } from '../components/roleLabels'
 import { DEFAULT_LOGIN_ROLE } from './loginState'
 import styles from './LoginForm.module.css'

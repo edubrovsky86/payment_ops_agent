@@ -2,7 +2,7 @@ import { buildTokenMap, detokenizeProposal, TokenNotAllowedError, UnknownTokenEr
 import { TOKEN_PATTERN } from '../pseudonym/tokenFormat'
 import { StablecoinNetwork } from '../rails/stablecoin-sim'
 import { FixAction } from '../types/fixAction'
-import { ProposalSource } from '../types/proposalSource'
+import { ProposalSource } from './proposalSource'
 
 import type { EvidenceBundle } from '../types/evidenceBundle'
 import type { Proposal } from '../types/proposal'

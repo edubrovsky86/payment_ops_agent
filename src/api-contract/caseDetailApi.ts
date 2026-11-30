@@ -7,7 +7,7 @@ import { caseIdSchema, proposalIdSchema } from '../types/entityIds'
 import { evidenceBundleSchema } from '../types/evidenceBundle'
 import { previewEntrySchema } from './ledgerApi'
 import { proposalSchema } from '../types/proposal'
-import { ProposalSource } from '../types/proposalSource'
+import { ProposalSource } from '../gateway/proposalSource'
 import { ProposalStatus } from '../gateway/proposalStatus'
 
 const approvalSchema = z.object({

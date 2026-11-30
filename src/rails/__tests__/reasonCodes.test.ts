@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { isReasonCodeOfRail, reasonCodeSchema } from '../reasonCodes'
 import { SepaReasonCode } from '../sepaReasonCode'
 import { StablecoinReasonCode } from '../stablecoinReasonCode'
-import { RailName } from '../../types/railName'
+import { RailName } from '../railName'
 
 describe('reasonCodeSchema', () => {
   it('accepts every SEPA and stablecoin code and nothing else', () => {

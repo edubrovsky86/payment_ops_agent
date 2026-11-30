@@ -1,5 +1,5 @@
 import { assertNever } from '../../src/errors'
-import { Role } from '../../src/types'
+import { Role } from '../../src/types/role'
 import { type Session } from '../../src/api-contract'
 
 /** Where the login form stands. */

@@ -3,7 +3,7 @@ import { evaluateProposal } from '../../gateway/policy'
 import { decideRoute, evaluateRules } from '../../rules'
 import { CaseRoute } from '../../types/caseRoute'
 import { EvalGatewayDecision } from '../../api-contract/evalApi'
-import { ProposalSource } from '../../types/proposalSource'
+import { ProposalSource } from '../../gateway/proposalSource'
 import { UnreachableError } from '../../errors'
 
 import type { PolicyActor } from '../../gateway/policy'

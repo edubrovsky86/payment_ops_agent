@@ -1,8 +1,8 @@
 import type { Party, Payment } from '../types/payment'
-import type { RailName } from '../types/railName'
+import type { RailName } from '../rails/railName'
 import type { AccountId, PaymentId } from '../types/entityIds'
-import type { Currency } from '../types/currency'
-import type { MinorUnits } from '../types/minorUnits'
+import type { Currency } from '../money/currency'
+import type { MinorUnits } from '../money/minorUnits'
 
 /** A request to create a payment. The `idempotencyKey` makes a retried request return the original payment. */
 export interface CreatePaymentRequest {

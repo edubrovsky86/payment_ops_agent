@@ -5,7 +5,7 @@ import { CaseRepository } from './caseRepository'
 import { withTransaction } from '../db'
 import { ConflictError, NotFoundError } from '../errors'
 import { AuditDecision } from './auditDecision'
-import { CaseStatus } from '../types/caseStatus'
+import { CaseStatus } from './caseStatus'
 import { evidenceBundleSchema } from '../types/evidenceBundle'
 
 import type { Database } from '../db'
