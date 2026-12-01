@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { bucketSuspenseByAge, reconcileRail, suspenseAgeBucket } from '../reconciliation'
+import { UnreachableError } from '../../errors'
 import { ReconciliationCheck, SuspenseAgeBucket } from '../../../contract/api/ledgerApi'
 import { accountIdSchema } from '../../../contract/ids/entityIds'
 import { AccountKind } from '../../../contract/ledger/ledgerEnums'
@@ -14,11 +15,6 @@ import type { LedgerAccount } from '../ledger'
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
-const NOW = new Date('2026-03-10T12:00:00.000Z')
-
-function ago(ms: number): Date {
-  return new Date(NOW.getTime() - ms)
-}
 
 function account(name: string, currency: Currency = Currency.Eur): LedgerAccount {
   return { id: accountIdSchema.parse(name), name, kind: AccountKind.System, currency }
@@ -48,14 +44,11 @@ describe('suspenseAgeBucket', () => {
 
 describe('bucketSuspenseByAge', () => {
   it('counts and sums each bucket and keeps empty buckets at zero', () => {
-    const buckets = bucketSuspenseByAge(
-      [
-        { amount: toMinorUnits(1_000n), enteredAt: ago(5 * MINUTE) },
-        { amount: toMinorUnits(2_500n), enteredAt: ago(30 * MINUTE) },
-        { amount: toMinorUnits(9_999_999_999_999n), enteredAt: ago(10 * DAY) },
-      ],
-      NOW,
-    )
+    const buckets = bucketSuspenseByAge([
+      { amount: toMinorUnits(1_000n), ageMs: 5 * MINUTE },
+      { amount: toMinorUnits(2_500n), ageMs: -MINUTE },
+      { amount: toMinorUnits(9_999_999_999_999n), ageMs: 10 * DAY },
+    ])
 
     expect(buckets).toStrictEqual([
       { bucket: SuspenseAgeBucket.UnderOneHour, count: 2, amount: 3_500n },
@@ -66,7 +59,7 @@ describe('bucketSuspenseByAge', () => {
   })
 
   it('returns every bucket at zero when nothing is in suspense', () => {
-    expect(bucketSuspenseByAge([], NOW).map((entry) => [entry.count, entry.amount])).toStrictEqual([
+    expect(bucketSuspenseByAge([]).map((entry) => [entry.count, entry.amount])).toStrictEqual([
       [0, 0n],
       [0, 0n],
       [0, 0n],
@@ -141,6 +134,6 @@ describe('reconcileRail', () => {
       [ReconciliationCheck.Suspense]: account('suspense_stable', Currency.Usdc),
     }
 
-    expect(() => reconcileRail(mixed, snapshot)).toThrow('A rail reconciles in one currency')
+    expect(() => reconcileRail(mixed, snapshot)).toThrow(UnreachableError)
   })
 })

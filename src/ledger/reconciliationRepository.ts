@@ -21,26 +21,30 @@ export class ReconciliationRepository {
   /**
    * The open money in a suspense account, one holding per failed or returned payment. A failure or return posts
    * with the payment as reference and a fix with its case, so entries are grouped by the case's payment when there
-   * is one. A holding that nets to zero is closed and left out.
+   * is one. A holding that nets to zero is closed and left out. Ages are computed in SQL against `now`, so they
+   * follow the injected clock rather than the database's own time.
    * @param suspense - a rail's suspense account
-   * @returns each open holding with the time money last entered it
+   * @param now - the time ages are measured to (from the injected `Clock`)
+   * @returns each open holding with the age of its last entry, oldest first
    */
-  public async openSuspense(suspense: AccountId): Promise<readonly SuspenseHolding[]> {
+  public async openSuspense(suspense: AccountId, now: Date): Promise<readonly SuspenseHolding[]> {
+    const enteredAt = sql<Date>`coalesce(max(t.created_at) filter (where e.amount > 0), max(t.created_at))`
+
     const rows = await this._db
       .selectFrom('ledger_entries as e')
       .innerJoin('ledger_transactions as t', 't.id', 'e.transaction_id')
       .leftJoin('cases as c', 'c.id', 't.case_id')
       .select((eb) => [
         eb.fn.sum<bigint>('e.amount').as('amount'),
-        sql<Date>`coalesce(max(t.created_at) filter (where e.amount > 0), max(t.created_at))`.as('entered_at'),
+        sql<bigint>`floor(extract(epoch from (${now}::timestamptz - ${enteredAt})) * 1000)::bigint`.as('age_ms'),
       ])
       .where('e.account_id', '=', suspense)
       .groupBy(sql`coalesce(c.payment_id, t.payment_id)`)
       .having((eb) => eb(eb.fn.sum('e.amount'), '<>', 0))
-      .orderBy('entered_at')
+      .orderBy('age_ms', 'desc')
       .execute()
 
-    return rows.map((row) => ({ amount: toMinorUnits(BigInt(row.amount)), enteredAt: new Date(row.entered_at) }))
+    return rows.map((row) => ({ amount: toMinorUnits(BigInt(row.amount)), ageMs: Number(row.age_ms) }))
   }
 
   /**

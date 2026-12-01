@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '../../../components/ui/DataTable'
 import { Panel } from '../../../components/ui/Panel'
-import { countBreaks, isReconciled, paymentCountText, RECONCILIATION_CHECK_LABEL } from '../ledgerChecks'
+import { breakSummary, countBreaks, isReconciled, paymentCountText, RECONCILIATION_CHECK_LABEL } from '../ledgerChecks'
 
 /**
  * Each rail's holds, settlement and suspense balances against the payments that should account for them. A
@@ -42,8 +42,7 @@ function ReconciliationTable({ reconciliation }: { reconciliation: Reconciliatio
   return (
     <>
       <p className="mb-3 text-sm text-muted">
-        {breaks === 0 ? 'Every check reconciles' : `${breaks} check(s) show a difference`} as of{' '}
-        {formatTimestamp(reconciliation.asOf)}.
+        {breakSummary(breaks)} as of {formatTimestamp(reconciliation.asOf)}.
       </p>
       <DataTable caption="Settlement reconciliation">
         <TableHead>

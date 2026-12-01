@@ -27,7 +27,7 @@ export const Reconciled: Story = {
 export const WithDifference: Story = {
   args: { result: { type: SectionResultType.Loaded, value: RECONCILIATION_WITH_DIFFERENCE } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/1 check\(s\) show a difference/)).toBeVisible()
+    await expect(canvas.getByText('1 check shows a difference as of 2026-03-10 12:00 UTC.')).toBeVisible()
 
     const row = canvas.getByRole('row', { name: /Holds vs in-flight payments SEPA/ })
 

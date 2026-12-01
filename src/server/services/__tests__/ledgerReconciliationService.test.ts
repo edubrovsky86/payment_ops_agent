@@ -17,6 +17,7 @@ import type { ReconciliationRepository } from '../../../ledger/reconciliationRep
 
 const NOW = new Date('2026-03-10T12:00:00.000Z')
 const TWO_HOURS_MS = 7_200_000
+const EIGHT_DAYS_MS = 691_200_000
 
 function systemAccount(name: string): LedgerAccount {
   return {
@@ -27,7 +28,7 @@ function systemAccount(name: string): LedgerAccount {
   }
 }
 
-function setup(reads: Partial<ReconciliationRepository>): LedgerReconciliationService {
+function setup(reads: Partial<ReconciliationRepository>, clock = new MockClock(NOW)): LedgerReconciliationService {
   const accounts = new MockLedgerReader()
 
   accounts.getAccountByName.mockImplementation((name) => Promise.resolve(systemAccount(name)))
@@ -35,7 +36,7 @@ function setup(reads: Partial<ReconciliationRepository>): LedgerReconciliationSe
   return new LedgerReconciliationService({
     accounts,
     reads: mockService<ReconciliationRepository>(reads),
-    clock: new MockClock(NOW),
+    clock,
   })
 }
 
@@ -43,11 +44,7 @@ describe('LedgerReconciliationService', () => {
   describe('suspenseAging', () => {
     it('buckets each rail suspense account by age from the clock', async () => {
       const openSuspense = vi.fn<ReconciliationRepository['openSuspense']>((account) =>
-        Promise.resolve(
-          account === 'suspense_sepa'
-            ? [{ amount: toMinorUnits(1_000n), enteredAt: new Date(NOW.getTime() - TWO_HOURS_MS) }]
-            : [],
-        ),
+        Promise.resolve(account === 'suspense_sepa' ? [{ amount: toMinorUnits(1_000n), ageMs: TWO_HOURS_MS }] : []),
       )
 
       const response = await setup({ openSuspense }).suspenseAging()
@@ -76,6 +73,18 @@ describe('LedgerReconciliationService', () => {
             ],
           },
         ],
+      })
+    })
+    it('measures ages to the injected clock, so a moved clock moves the as-of time the repository gets', async () => {
+      const clock = new MockClock(NOW)
+      const openSuspense = vi.fn<ReconciliationRepository['openSuspense']>(() => Promise.resolve([]))
+
+      clock.advance(EIGHT_DAYS_MS)
+      const response = await setup({ openSuspense }, clock).suspenseAging()
+
+      expect({ asOf: response.asOf, nows: openSuspense.mock.calls.map(([, now]) => now) }).toStrictEqual({
+        asOf: '2026-03-18T12:00:00.000Z',
+        nows: [new Date('2026-03-18T12:00:00.000Z'), new Date('2026-03-18T12:00:00.000Z')],
       })
     })
   })

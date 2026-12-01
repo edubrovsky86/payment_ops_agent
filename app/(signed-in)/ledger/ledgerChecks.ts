@@ -67,3 +67,10 @@ export function countBreaks(response: ReconciliationResponse): number {
 export function paymentCountText(count: number): string {
   return count === 1 ? '1 payment' : `${count} payments`
 }
+
+/** `Every check reconciles`, `1 check shows a difference` or `3 checks show a difference`. */
+export function breakSummary(breaks: number): string {
+  if (breaks === 0) return 'Every check reconciles'
+
+  return breaks === 1 ? '1 check shows a difference' : `${breaks} checks show a difference`
+}

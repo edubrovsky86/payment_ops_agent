@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { countBreaks, hasOpenSuspense, paymentCountText, suspenseRow } from '../ledgerChecks'
+import { breakSummary, countBreaks, hasOpenSuspense, paymentCountText, suspenseRow } from '../ledgerChecks'
 import {
   RECONCILIATION_CLEAN,
   RECONCILIATION_WITH_DIFFERENCE,
@@ -44,6 +44,16 @@ describe('hasOpenSuspense', () => {
 describe('countBreaks', () => {
   it('counts the checks with a non-zero difference', () => {
     expect([countBreaks(RECONCILIATION_CLEAN), countBreaks(RECONCILIATION_WITH_DIFFERENCE)]).toStrictEqual([0, 1])
+  })
+})
+
+describe('breakSummary', () => {
+  it('says every check reconciles, or how many show a difference in the right number', () => {
+    expect([breakSummary(0), breakSummary(1), breakSummary(2)]).toStrictEqual([
+      'Every check reconciles',
+      '1 check shows a difference',
+      '2 checks show a difference',
+    ])
   })
 })
 

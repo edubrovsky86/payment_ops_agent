@@ -1,4 +1,5 @@
 import { ReconciliationCheck, SuspenseAgeBucket } from '../../contract/api/ledgerApi'
+import { UnreachableError } from '../errors'
 import { PaymentStatus } from '../../contract/payments/payment'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 
@@ -6,10 +7,14 @@ import type { ReconciliationLine, SuspenseAgeBucketView } from '../../contract/a
 import type { MinorUnits } from '../../contract/money/minorUnits'
 import type { LedgerAccount } from './ledger'
 
-/** The money one payment still has in a suspense account, and when it last entered. */
+/**
+ * The money one payment still has in a suspense account, and how long ago it last entered, measured against the
+ * `now` the caller passed in (the injected clock), never the database's own time.
+ */
 export interface SuspenseHolding {
   readonly amount: MinorUnits
-  readonly enteredAt: Date
+  /** Milliseconds from the last entry into suspense to `now`; negative when the entry is later than `now`. */
+  readonly ageMs: number
 }
 
 /** A rail's system accounts, one per check. All in the rail's currency. */
@@ -58,17 +63,14 @@ export const RECONCILED_STATUSES = {
 
 /**
  * Sorts the open suspense of one account into age buckets.
- * @param holdings - the open suspense of one account, so one currency
- * @param now - the time ages are measured from; money that entered after it counts as youngest
+ * @param holdings - the open suspense of one account, so one currency, with ages already measured from one `now`
  * @returns every bucket, youngest first, with its payment count and summed amount (zero when empty)
  */
-export function bucketSuspenseByAge(holdings: readonly SuspenseHolding[], now: Date): SuspenseAgeBucketView[] {
+export function bucketSuspenseByAge(holdings: readonly SuspenseHolding[]): SuspenseAgeBucketView[] {
   const buckets = Object.values(SuspenseAgeBucket).map((bucket) => ({ bucket, count: 0, amount: 0n }))
 
   for (const holding of holdings) {
-    const target = buckets.find(
-      (entry) => entry.bucket === suspenseAgeBucket(now.getTime() - holding.enteredAt.getTime()),
-    )
+    const target = buckets.find((entry) => entry.bucket === suspenseAgeBucket(holding.ageMs))
     if (!target) continue
 
     target.count += 1
@@ -93,11 +95,11 @@ export function suspenseAgeBucket(ageMs: number): SuspenseAgeBucket {
  * @param accounts - the rail's accounts, which name the lines
  * @param snapshot - balances and payment totals read together
  * @returns one line per check; a non-zero `difference` (balance minus payments) is a break
- * @throws Error when the accounts are not all in one currency
+ * @throws UnreachableError when the accounts are not all in one currency (the seed gives each rail one)
  */
 export function reconcileRail(accounts: RailAccounts, snapshot: RailSnapshot): ReconciliationLine[] {
   const currencies = new Set(Object.values(accounts).map((account) => account.currency))
-  if (currencies.size !== 1) throw new Error('A rail reconciles in one currency, but its accounts differ')
+  if (currencies.size !== 1) throw new UnreachableError('A rail reconciles in one currency, but its accounts differ')
 
   return Object.values(ReconciliationCheck).map((check) => {
     const statuses: readonly PaymentStatus[] = RECONCILED_STATUSES[check]

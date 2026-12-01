@@ -1,11 +1,19 @@
 import { randomUUID } from 'node:crypto'
 
+import { sql } from 'kysely'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { reconcileRail } from '../../../src/ledger/reconciliation'
+import { planFixPosting } from '../../../src/gateway/fixPlan'
+import { evidenceFixture } from '../../../src/gateway/__tests__/evidenceFixture'
+import { LedgerKey } from '../../../src/ledger/ledger'
+import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
+import { bucketSuspenseByAge, reconcileRail } from '../../../src/ledger/reconciliation'
 import { ReconciliationRepository } from '../../../src/ledger/reconciliationRepository'
-import { ReconciliationCheck } from '../../../contract/api/ledgerApi'
-import { accountIdSchema } from '../../../contract/ids/entityIds'
+import { PaymentPoster, PostingStep } from '../../../src/payments/paymentPostings'
+import { ReconciliationCheck, SuspenseAgeBucket } from '../../../contract/api/ledgerApi'
+import { FixAction } from '../../../contract/cases/caseEnums'
+import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
+import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { AccountKind, LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import { Currency } from '../../../contract/money/currency'
 import { PaymentStatus } from '../../../contract/payments/payment'
@@ -14,6 +22,8 @@ import { TestDatabases } from './testDatabase'
 
 import type { Database } from '../../../src/db'
 import type { RailAccounts } from '../../../src/ledger/reconciliation'
+import type { PaymentRecord } from '../../../src/payments/paymentRecord'
+import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const NOW = new Date('2026-03-10T12:00:00.000Z')
@@ -270,21 +280,28 @@ describe('ReconciliationRepository', () => {
   })
 
   describe('openSuspense', () => {
-    it('returns one holding per payment still in suspense, with when its money entered', async () => {
-      const sepa = await reads.openSuspense(accountIdSchema.parse('suspense_sepa'))
-      const stable = await reads.openSuspense(accountIdSchema.parse('suspense_stable'))
+    it('returns one holding per payment still in suspense, aged to the given now, oldest first', async () => {
+      const sepa = await reads.openSuspense(accountIdSchema.parse('suspense_sepa'), NOW)
+      const stable = await reads.openSuspense(accountIdSchema.parse('suspense_stable'), NOW)
 
       expect({ sepa, stable }).toStrictEqual({
         sepa: [
-          { amount: 1_000n, enteredAt: ago(9 * DAY_MS) },
-          { amount: 2_500n, enteredAt: ago(2 * HOUR_MS) },
+          { amount: 1_000n, ageMs: 9 * DAY_MS },
+          { amount: 2_500n, ageMs: 2 * HOUR_MS },
         ],
-        stable: [{ amount: 5_000_000n, enteredAt: ago(30 * MINUTE_MS) }],
+        stable: [{ amount: 5_000_000n, ageMs: 30 * MINUTE_MS }],
       })
     })
 
+    it('measures ages to the now it is given, not the database clock', async () => {
+      const shifted = new Date(NOW.getTime() + DAY_MS)
+      const ages = (await reads.openSuspense(accountIdSchema.parse('suspense_sepa'), shifted)).map((h) => h.ageMs)
+
+      expect(ages).toStrictEqual([10 * DAY_MS, DAY_MS + 2 * HOUR_MS])
+    })
+
     it('returns nothing for an account without suspense', async () => {
-      expect(await reads.openSuspense(accountIdSchema.parse('holds_stable'))).toStrictEqual([])
+      expect(await reads.openSuspense(accountIdSchema.parse('holds_stable'), NOW)).toStrictEqual([])
     })
   })
 
@@ -332,3 +349,103 @@ describe('ReconciliationRepository', () => {
     })
   })
 })
+
+describe('reconciliation over the real posting paths', () => {
+  it('ages open suspense and reconciles every line to zero after a fail, a return and a resend fix', async () => {
+    const { db } = await databases.create()
+    const ledger = new LedgerRepository(db)
+    const poster = new PaymentPoster(ledger)
+    const sepa = RAIL_ACCOUNTS[RailName.Sepa]
+
+    await poster.load()
+
+    const post = async (payment: PaymentRecord, steps: readonly PostingStep[]): Promise<void> => {
+      for (const step of steps) await poster.post(ledger, payment, step)
+    }
+
+    // Failed on the rail: open in suspense.
+    const failed = await storedPayment(db, PaymentStatus.Failed, 1_000n)
+    await post(failed, [PostingStep.Hold, PostingStep.Fail])
+
+    // Settled, then returned: open in suspense.
+    const returned = await storedPayment(db, PaymentStatus.Returned, 2_500n)
+    await post(returned, [PostingStep.Hold, PostingStep.Settle, PostingStep.Return])
+
+    // Settled and still settled.
+    const settled = await storedPayment(db, PaymentStatus.Settled, 3_000n)
+    await post(settled, [PostingStep.Hold, PostingStep.Settle])
+
+    // Rejected before sending: the hold is released.
+    const rejected = await storedPayment(db, PaymentStatus.Rejected, 80n)
+    await post(rejected, [PostingStep.Hold, PostingStep.Release])
+
+    // Failed, then fixed with resend_corrected: the gateway's fix posting moves suspense to holds for the new payment.
+    const resent = await storedPayment(db, PaymentStatus.Resolved, 400n)
+    await post(resent, [PostingStep.Hold, PostingStep.Fail])
+    const resentCase = await insertCase(db, resent.id)
+    const resend = await storedPayment(db, PaymentStatus.Submitted, 400n)
+    const fixture = evidenceFixture()
+    const evidence: EvidenceBundle = {
+      ...fixture,
+      payment: { ...fixture.payment, id: resent.id, amount: resent.amount },
+      debtorAccount: { ...fixture.debtorAccount, accountId: accountIdSchema.parse(sepa.customer) },
+    }
+    const fix = planFixPosting(FixAction.ResendCorrected, evidence, {
+      suspense: accountIdSchema.parse(sepa.suspense),
+      holds: accountIdSchema.parse(sepa.holds),
+    })
+    if (!fix) throw new Error('resend_corrected posts a fix')
+
+    await ledger.post({
+      entries: fix.entries,
+      idempotencyKey: LedgerKey.proposalPost(proposalIdSchema.parse(`proposal-${resent.id}`)),
+      reason: fix.reason,
+      reference: { paymentId: resend.id, caseId: caseIdSchema.parse(resentCase) },
+    })
+
+    const reads = new ReconciliationRepository(db)
+    const accounts = railAccounts(RailName.Sepa)
+    const lines = reconcileRail(accounts, await reads.railSnapshot(RailName.Sepa, accounts))
+
+    expect(lines.map((line) => [line.check, line.ledgerBalance, line.paymentTotal, line.difference])).toStrictEqual([
+      [ReconciliationCheck.Holds, 400n, 400n, 0n],
+      [ReconciliationCheck.RailSettlement, 3_000n, 3_000n, 0n],
+      [ReconciliationCheck.Suspense, 3_500n, 3_500n, 0n],
+    ])
+
+    const databaseNow = (await sql<{ now: Date }>`select now() as now`.execute(db)).rows[0]?.now ?? NOW
+    const suspense = accountIdSchema.parse(sepa.suspense)
+    const amountsByBucket = async (now: Date): Promise<(readonly [string, number, bigint])[]> =>
+      bucketSuspenseByAge(await reads.openSuspense(suspense, now))
+        .filter((bucket) => bucket.count > 0)
+        .map((bucket) => [bucket.bucket, bucket.count, bucket.amount] as const)
+
+    expect({
+      inTwoHours: await amountsByBucket(new Date(databaseNow.getTime() + 2 * HOUR_MS)),
+      inEightDays: await amountsByBucket(new Date(databaseNow.getTime() + 8 * DAY_MS)),
+    }).toStrictEqual({
+      inTwoHours: [[SuspenseAgeBucket.OneHourToOneDay, 2, 3_500n]],
+      inEightDays: [[SuspenseAgeBucket.OverSevenDays, 2, 3_500n]],
+    })
+  })
+})
+
+/** Inserts a SEPA payment row in its final status and returns it as the payment service stores it. */
+async function storedPayment(db: Database, status: PaymentStatus, amount: bigint): Promise<PaymentRecord> {
+  const id = await insertPayment(db, { rail: RailName.Sepa, status, amount })
+  const names = RAIL_ACCOUNTS[RailName.Sepa]
+
+  return {
+    id: paymentIdSchema.parse(id),
+    rail: RailName.Sepa,
+    status,
+    amount: toMinorUnits(amount),
+    currency: names.currency,
+    debtor: { name: 'Acme GmbH', account: 'DE00000000000000000099' },
+    creditor: { name: 'Hans Becker', account: 'FR1420041010050500013M02606' },
+    remittanceText: 'Invoice 42',
+    createdAt: NOW.toISOString(),
+    idempotencyKey: id,
+    debitAccountId: accountIdSchema.parse(names.customer),
+  }
+}

@@ -37,9 +37,9 @@ export class LedgerReconciliationService {
     const rails = await Promise.all(
       Object.values(RailName).map(async (rail) => {
         const account = await this._account(rail, ReconciliationCheck.Suspense)
-        const holdings = await this._deps.reads.openSuspense(account.id)
+        const holdings = await this._deps.reads.openSuspense(account.id, now)
 
-        return { rail, currency: account.currency, buckets: bucketSuspenseByAge(holdings, now) }
+        return { rail, currency: account.currency, buckets: bucketSuspenseByAge(holdings) }
       }),
     )
 
