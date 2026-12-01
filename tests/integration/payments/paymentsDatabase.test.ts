@@ -590,6 +590,32 @@ describe('payments under load and failure', () => {
     ).rejects.toThrow(/payments_creditor_network_format/)
   })
 
+  it('rejects a payment whose currency does not fit its rail or its debited account', async () => {
+    const env = await setup()
+    const store = new PaymentRepository(env.db, env.ledger)
+    const base = request('k1')
+
+    await expect(store.transaction((tx) => tx.insertPayment({ ...base, rail: RailName.Stablecoin }))).rejects.toThrow(
+      /payments_rail_currency/,
+    )
+    await expect(
+      store.transaction((tx) => tx.insertPayment({ ...base, debitAccountId: CUSTOMER_USDC })),
+    ).rejects.toThrow(/debits an account in USDC/)
+    await expect(
+      store.transaction((tx) => tx.insertPayment({ ...base, debitAccountId: accountIdSchema.parse('suspense_sepa') })),
+    ).rejects.toThrow(/must debit a customer account/)
+
+    const stored = await store.transaction((tx) => tx.insertPayment(base))
+
+    await expect(
+      env.db
+        .updateTable('payments')
+        .set({ debit_account_id: CUSTOMER_USDC })
+        .where('id', '=', stored?.id ?? '')
+        .execute(),
+    ).rejects.toThrow(/debits an account in USDC/)
+  })
+
   it('rejects a ledger transaction that names a payment that does not exist', async () => {
     const env = await setup()
 
