@@ -9,6 +9,19 @@ import type { TokenMap } from '../pseudonym/tokenMap'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../contract/gateway/proposal'
 
+const NAME_TOKENS: readonly TokenKind[] = [TokenKind.Name]
+const ACCOUNT_TOKENS: readonly TokenKind[] = [TokenKind.Iban, TokenKind.Wallet, TokenKind.Account]
+const NO_TOKENS: readonly TokenKind[] = []
+
+/**
+ * The token kinds each proposal parameter accepts. Any other parameter, including the free-text `message` and
+ * `reason`, accepts none: a message to a customer must not carry counterparty data.
+ */
+const PARAM_TOKEN_KINDS: ReadonlyMap<string, readonly TokenKind[]> = new Map([
+  ['creditorName', NAME_TOKENS],
+  ['creditorAccount', ACCOUNT_TOKENS],
+])
+
 /** The result of `withRealValues`. */
 export type RealValues = ProposalWithRealValues | DetokenizeFailure
 
@@ -90,19 +103,6 @@ function hasUnknownNetwork(proposal: Proposal): boolean {
 
   return network !== undefined && !KNOWN_NETWORKS.includes(network)
 }
-
-const NAME_TOKENS: readonly TokenKind[] = [TokenKind.Name]
-const ACCOUNT_TOKENS: readonly TokenKind[] = [TokenKind.Iban, TokenKind.Wallet, TokenKind.Account]
-const NO_TOKENS: readonly TokenKind[] = []
-
-/**
- * The token kinds each proposal parameter accepts. Any other parameter, including the free-text `message` and
- * `reason`, accepts none: a message to a customer must not carry counterparty data.
- */
-const PARAM_TOKEN_KINDS: ReadonlyMap<string, readonly TokenKind[]> = new Map([
-  ['creditorName', NAME_TOKENS],
-  ['creditorAccount', ACCOUNT_TOKENS],
-])
 
 /**
  * Turns the tokens in a proposal's parameters back into real values, so policy checks and dry runs see what the
