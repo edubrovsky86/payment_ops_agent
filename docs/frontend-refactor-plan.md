@@ -90,6 +90,12 @@ Each part does the same things to the directories it owns:
 
 - Delete the deprecated wrappers, `tokens.css`, `shared.module.css` (its `button`, `dataTable`, `field` and `visuallyHidden` classes are already unused after F1b), `typed-css-modules`, the `css:types` script and its use in `build` and `type-check`, plus Stylelint and its config. The remaining CSS is `globals.css` alone, which the Tailwind lint and Prettier cover.
 - Switch to the full `@import "tailwindcss"` (Preflight on) and fix whatever shifts. Then drop the explicit font classes on `Button` and the form controls (`font-sans text-base leading-normal` and similar), which stand in for `font: inherit` until Preflight is on.
+- Shared pieces found during Phase 2, then replace the local copies in all three feature areas:
+  - an `AlertRegion` kit component (always mounted, `role="alert"`, takes no space while empty), with `ErrorState` losing its built-in role (a prop adds it back where it renders on load); `LogoutButton`, `RunMockEvalsButton` and any F2A/F2B copies use it;
+  - one shared surface style for the bordered box (`rounded-md border border-border bg-surface p-4`, now repeated in `Panel`, `EmptyState`, `ErrorState` and several feature components): a `SURFACE_CLASS` in `ui/Panel.tsx` or a `ui/Surface` component;
+  - after Preflight, sweep out the margin resets (`my-0`, `mt-0 mb-2`, …) that only stood in for it, and give explicit margins to the `<p>` elements that relied on browser defaults;
+  - small items: `RunMockEvalsButton`'s status ternary as a named function, its story's module-level spy moved into `beforeEach`, `EvalScoreTable`'s surface class on the scroll wrapper instead of the `<table>`, the `DemoBatchStateType` example in `docs/coding-style.md`.
+- Fixture rule (write it into `TESTING.md`): fixtures shared through the contract stay in `contract/**/__tests__`, fixtures used by one feature live next to it.
 - Add an `@axe-core/playwright` scan on every page the end-to-end path visits.
 - Update the docs:
   - root `CLAUDE.md`: the `lint` command comment, the lint list and the Storybook commands;
