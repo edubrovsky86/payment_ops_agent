@@ -1,9 +1,9 @@
 import { ConflictError, NotFoundError, UnreachableError } from '../errors/index'
 import { evaluateRules } from '../rules/index'
-import { RouteToAgent, RouteToCompliance, RuleProposal } from '../rules/rulesOutcome'
-import { RulesAuthor } from '../gateway/proposalAuthors'
-import { CaseEscalated, CaseLeaseLost, CaseProposed } from '../cases/caseRouter'
-import { CaseEscalatedByProposal, ProposalBlocked, ProposalStored } from '../gateway/proposalSubmitter'
+import { RulesOutcomeType } from '../rules/rulesOutcome'
+import { ProposalAuthorType } from '../gateway/proposalAuthors'
+import { CaseRouteOutcomeType } from '../cases/caseRouter'
+import { SubmittedProposalType } from '../gateway/proposalSubmitter'
 
 import type { Logger } from '../logger/index'
 import type { ProposalSubmitter, SubmitProposalRequest, SubmittedProposal } from '../gateway/proposalSubmitter'
@@ -54,16 +54,16 @@ export class CaseRoutingService implements CaseRouter {
     const outcome = evaluateRules(record.evidence)
 
     switch (outcome.type) {
-      case RouteToCompliance:
+      case RulesOutcomeType.RouteToCompliance:
         return this._escalate(claimed, `Compliance route: ${outcome.reason}`)
-      case RuleProposal:
+      case RulesOutcomeType.RuleProposal:
         return this._submit({
           caseId: claimed.caseId,
           proposal: outcome.proposal,
-          author: { type: RulesAuthor },
+          author: { type: ProposalAuthorType.RulesAuthor },
           lockedBy: claimed.lockedBy,
         })
-      case RouteToAgent:
+      case RulesOutcomeType.RouteToAgent:
         return this._routeToAgent(claimed, record.evidence)
       default:
         throw new UnreachableError(`Unhandled rules outcome: ${JSON.stringify(outcome satisfies never)}`)
@@ -88,24 +88,24 @@ export class CaseRoutingService implements CaseRouter {
     try {
       return toRouteOutcome(await this._deps.submitter.submit(request))
     } catch (err) {
-      if (err instanceof ConflictError) return { type: CaseLeaseLost }
+      if (err instanceof ConflictError) return { type: CaseRouteOutcomeType.CaseLeaseLost }
       throw err
     }
   }
 
   private async _escalate(claimed: ClaimedCase, reason: string): Promise<CaseRouteOutcome> {
     const applied = await this._deps.escalation.escalate(claimed, reason)
-    return applied ? { type: CaseEscalated, reason } : { type: CaseLeaseLost }
+    return applied ? { type: CaseRouteOutcomeType.CaseEscalated, reason } : { type: CaseRouteOutcomeType.CaseLeaseLost }
   }
 }
 
 function toRouteOutcome(submitted: SubmittedProposal): CaseRouteOutcome {
   switch (submitted.type) {
-    case ProposalStored:
-      return { type: CaseProposed, proposalId: submitted.proposalId }
-    case ProposalBlocked:
-    case CaseEscalatedByProposal:
-      return { type: CaseEscalated, reason: submitted.reason }
+    case SubmittedProposalType.ProposalStored:
+      return { type: CaseRouteOutcomeType.CaseProposed, proposalId: submitted.proposalId }
+    case SubmittedProposalType.ProposalBlocked:
+    case SubmittedProposalType.CaseEscalatedByProposal:
+      return { type: CaseRouteOutcomeType.CaseEscalated, reason: submitted.reason }
     default:
       throw new UnreachableError(`Unhandled submission: ${JSON.stringify(submitted satisfies never)}`)
   }

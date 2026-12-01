@@ -1,7 +1,7 @@
 import { MoneyText } from '../../components/MoneyText'
-import { PolicyBlocked } from '../../../contract/gateway/policyDecision'
 import { Panel } from '../../components/Panel'
 import styles from './LedgerPreview.module.css'
+import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 
 import type { LedgerPreview as LedgerPreviewData } from '../../../contract/api'
 
@@ -30,8 +30,8 @@ export function LedgerPreview({ preview }: { preview: LedgerPreviewData }) {
           ))}
         </tbody>
       </table>
-      <p className={preview.policy.type === PolicyBlocked ? styles.blocked : styles.allowed}>
-        {preview.policy.type === PolicyBlocked
+      <p className={preview.policy.type === PolicyDecisionType.PolicyBlocked ? styles.blocked : styles.allowed}>
+        {preview.policy.type === PolicyDecisionType.PolicyBlocked
           ? `Policy blocks this fix: ${preview.policy.reason}`
           : `Policy: allowed, ${preview.policy.approvalsRequired} approval(s) required`}
       </p>

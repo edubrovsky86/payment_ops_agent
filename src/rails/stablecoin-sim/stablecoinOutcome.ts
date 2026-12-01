@@ -8,23 +8,27 @@ import type { StablecoinScenario } from './stablecoinScenario'
 /** What the chain does with a payment. */
 export type StablecoinOutcome = Unbroadcastable | Settles | Rejected
 
-export const Unbroadcastable = 'unbroadcastable'
+/** Tags of `StablecoinOutcome`. */
+export const StablecoinOutcomeType = {
+  Unbroadcastable: 'unbroadcastable',
+  Settles: 'settles',
+  Rejected: 'rejected',
+} as const
+
 /** The payment cannot be broadcast: the address or network is malformed. */
 export interface Unbroadcastable {
-  readonly type: typeof Unbroadcastable
+  readonly type: typeof StablecoinOutcomeType.Unbroadcastable
 }
 
-export const Settles = 'settles'
 /** The transaction reaches finality. */
 export interface Settles {
-  readonly type: typeof Settles
+  readonly type: typeof StablecoinOutcomeType.Settles
   readonly network: StablecoinNetwork
 }
 
-export const Rejected = 'rejected'
 /** The transaction is broadcast, then fails before finality. */
 export interface Rejected {
-  readonly type: typeof Rejected
+  readonly type: typeof StablecoinOutcomeType.Rejected
   readonly network: StablecoinNetwork
   readonly reasonCode: StablecoinReasonCode
 }
@@ -43,11 +47,13 @@ export function planOutcome(instruction: RailInstruction, scenario: StablecoinSc
 
   const address = instruction.creditor.account
   const network = knownNetwork(instruction.creditor.network)
-  if (!network || !EVM_ADDRESS_PATTERN.test(address)) return { type: Unbroadcastable }
+  if (!network || !EVM_ADDRESS_PATTERN.test(address)) return { type: StablecoinOutcomeType.Unbroadcastable }
 
   const reasonCode = rejectionCode(instruction, network, scenario)
 
-  return reasonCode ? { type: Rejected, network, reasonCode } : { type: Settles, network }
+  return reasonCode
+    ? { type: StablecoinOutcomeType.Rejected, network, reasonCode }
+    : { type: StablecoinOutcomeType.Settles, network }
 }
 
 function rejectionCode(

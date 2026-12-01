@@ -4,11 +4,12 @@ import { CaseStatus } from '../../contract/cases/caseStatus'
 import { FixAction } from '../../contract/cases/fixAction'
 import { evaluateProposal } from './policy'
 import { GatewayEvent } from './gatewayAuditEvents'
-import { authorNameOf, policyActorOf, sourceOf, HumanAuthor } from './proposalAuthors'
-import { withRealValues, DetokenizeFailure } from './proposalDetokenization'
-import { PolicyBlocked } from '../../contract/gateway/policyDecision'
-import { CaseEscalatedByProposal, ProposalBlocked, ProposalStored } from './proposalSubmitter'
+import { authorNameOf, policyActorOf, sourceOf, ProposalAuthorType } from './proposalAuthors'
+import { withRealValues, RealValuesType } from './proposalDetokenization'
+import { SubmittedProposalType } from './proposalSubmitter'
+import { PolicyDecisionType } from '../../contract/gateway/policyDecision'
 
+import type { ProposalBlocked, SubmitProposalRequest, SubmittedProposal } from './proposalSubmitter'
 import type { AuditLogWriter } from '../cases/auditLogWriter'
 import type { CaseRecord } from '../cases/caseRecord'
 import type { CaseRepository } from '../cases/caseRepository'
@@ -16,7 +17,6 @@ import type { CaseStatusChange } from '../cases/caseStatusChange'
 import type { Proposal } from '../../contract/gateway/proposal'
 import type { PolicyAllowed } from './policy'
 import type { ProposalRepository } from './proposalRepository'
-import type { SubmitProposalRequest, SubmittedProposal } from './proposalSubmitter'
 
 type OpenCaseStatus = typeof CaseStatus.NeedsReview | typeof CaseStatus.Escalated
 
@@ -51,7 +51,7 @@ export class ProposalSubmission {
 
     const real = withRealValues(proposal, sourceOf(author), record.evidence)
 
-    if (real.type === DetokenizeFailure) return this._block(record, request, real.reason)
+    if (real.type === RealValuesType.DetokenizeFailure) return this._block(record, request, real.reason)
 
     const decision = evaluateProposal({
       proposal: real.proposal,
@@ -59,7 +59,7 @@ export class ProposalSubmission {
       proposer: policyActorOf(author),
     })
 
-    if (decision.type === PolicyBlocked) return this._block(record, request, decision.reason)
+    if (decision.type === PolicyDecisionType.PolicyBlocked) return this._block(record, request, decision.reason)
     if (real.proposal.action === FixAction.Escalate) return this._escalate(record, request, real.proposal)
 
     return this._store(record, request, decision)
@@ -71,7 +71,7 @@ export class ProposalSubmission {
     if (record === undefined) throw new NotFoundError(`Case not found: ${request.caseId}`)
 
     const allowed =
-      request.author.type === HumanAuthor
+      request.author.type === ProposalAuthorType.HumanAuthor
         ? HUMAN_PROPOSAL_STATUSES.includes(record.status)
         : record.status === CaseStatus.Processing
 
@@ -83,7 +83,7 @@ export class ProposalSubmission {
 
   /** Rules and the agent write only while their lease is current: a stale case processor must change nothing. */
   private async _assertLease(request: SubmitProposalRequest): Promise<void> {
-    if (request.author.type === HumanAuthor) return
+    if (request.author.type === ProposalAuthorType.HumanAuthor) return
     if (request.lockedBy === undefined) throw new ValidationError('A rules or agent proposal needs lockedBy')
 
     if (!(await this._proposals.holdsLease(request.caseId, request.lockedBy))) {
@@ -101,9 +101,10 @@ export class ProposalSubmission {
       reason,
     })
 
-    if (request.author.type !== HumanAuthor) await this._moveCase(record, CaseStatus.Escalated, request.lockedBy)
+    if (request.author.type !== ProposalAuthorType.HumanAuthor)
+      await this._moveCase(record, CaseStatus.Escalated, request.lockedBy)
 
-    return { type: ProposalBlocked, reason }
+    return { type: SubmittedProposalType.ProposalBlocked, reason }
   }
 
   private async _escalate(
@@ -124,7 +125,7 @@ export class ProposalSubmission {
 
     await this._moveCase(record, CaseStatus.Escalated, request.lockedBy)
 
-    return { type: CaseEscalatedByProposal, reason }
+    return { type: SubmittedProposalType.CaseEscalatedByProposal, reason }
   }
 
   private async _store(
@@ -148,7 +149,7 @@ export class ProposalSubmission {
       reason: `${decision.reason}. Approvals required: ${decision.approvalsRequired}`,
     })
 
-    return { type: ProposalStored, proposalId }
+    return { type: SubmittedProposalType.ProposalStored, proposalId }
   }
 
   private async _moveCase(record: CaseRecord, to: OpenCaseStatus, lockedBy: string | undefined): Promise<void> {

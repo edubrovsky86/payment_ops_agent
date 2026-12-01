@@ -43,16 +43,20 @@ export type RailEventListener = (event: RailEvent) => void
 /** Answer of `Rail.submit`. */
 export type RailSubmitResult = RailSubmitted | RailRefused
 
-export const RailSubmitted = 'railSubmitted'
+/** Tags of `RailSubmitResult`. */
+export const RailSubmitResultType = {
+  RailSubmitted: 'railSubmitted',
+  RailRefused: 'railRefused',
+} as const
+
 /** The rail took the payment. */
 export interface RailSubmitted {
-  readonly type: typeof RailSubmitted
+  readonly type: typeof RailSubmitResultType.RailSubmitted
 }
 
-export const RailRefused = 'railRefused'
 /** The rail stopped the payment before it left. The payment becomes `rejected`, with no case. */
 export interface RailRefused {
-  readonly type: typeof RailRefused
+  readonly type: typeof RailSubmitResultType.RailRefused
   readonly reason: RefusalReason
 }
 

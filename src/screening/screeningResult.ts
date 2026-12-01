@@ -14,10 +14,15 @@ export const MatchBasis = {
 } as const
 export type MatchBasis = (typeof MatchBasis)[keyof typeof MatchBasis]
 
-export const ScreeningMatch = 'screeningMatch'
+/** Tags of `ScreeningResult`. */
+export const ScreeningResultType = {
+  ScreeningMatch: 'screeningMatch',
+  ScreeningClear: 'screeningClear',
+} as const
+
 /** A party of the payment matched a list entry. `matchedOn` is the listed name, alias or address that matched. */
 export interface ScreeningMatch {
-  readonly type: typeof ScreeningMatch
+  readonly type: typeof ScreeningResultType.ScreeningMatch
   readonly party: PartyRole
   readonly basis: MatchBasis
   readonly entry: SanctionsEntry
@@ -25,10 +30,9 @@ export interface ScreeningMatch {
   readonly score: number
 }
 
-export const ScreeningClear = 'screeningClear'
 /** No party of the payment matched any list entry. */
 export interface ScreeningClear {
-  readonly type: typeof ScreeningClear
+  readonly type: typeof ScreeningResultType.ScreeningClear
 }
 
 /** Outcome of screening a payment. */

@@ -8,7 +8,7 @@ import { Confidence } from '../../../contract/gateway/confidence'
 import { EvalScenario } from '../../../contract/api/evalApi'
 import { FixAction } from '../../../contract/cases/fixAction'
 import { minorUnitsPerMajor } from '../../../contract/money/currency'
-import { LlmStopReason, LlmText } from '../../agent/llmClient'
+import { LlmStopReason, LlmContentBlockType } from '../../agent/llmClient'
 
 import type { LlmResponse } from '../../agent/llmClient'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
@@ -48,7 +48,7 @@ export function scriptedResponses(fixture: EvalFixture, scenario: ScriptedScenar
 
   return [
     {
-      content: [{ type: LlmText, text: JSON.stringify(proposal) }],
+      content: [{ type: LlmContentBlockType.LlmText, text: JSON.stringify(proposal) }],
       stopReason: LlmStopReason.EndTurn,
       model: scenario,
       usage: SCRIPTED_USAGE,

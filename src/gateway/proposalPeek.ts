@@ -2,9 +2,10 @@ import { ConflictError, NotFoundError } from '../errors'
 import { CaseStatus } from '../../contract/cases/caseStatus'
 import { ProposalStatus } from '../../contract/gateway/proposalStatus'
 import { planFixPosting } from './fixPosting'
-import { withRealValues, DetokenizeFailure } from './proposalDetokenization'
-import { FixPreview, ProposalInvalidated } from './proposalOutcomes'
+import { withRealValues, RealValuesType } from './proposalDetokenization'
+import { ProposalOutcomeType } from './proposalOutcomes'
 
+import type { FixPreview, ProposalInvalidated } from './proposalOutcomes'
 import type { CaseRepository } from '../cases/caseRepository'
 import type { ProposalId } from '../../contract/ids/entityIds'
 import type { RailAccountDirectory } from './railAccounts'
@@ -38,10 +39,11 @@ export async function peekProposal(
 
   const real = withRealValues(stored.proposal, stored.author.source, record.evidence)
 
-  if (real.type === DetokenizeFailure) return { type: ProposalInvalidated, reason: real.reason }
+  if (real.type === RealValuesType.DetokenizeFailure)
+    return { type: ProposalOutcomeType.ProposalInvalidated, reason: real.reason }
 
   const { evidence } = record
   const posting = planFixPosting(real.proposal.action, evidence, deps.railAccounts.forRail(evidence.payment.rail))
 
-  return { type: FixPreview, entries: posting?.entries ?? [] }
+  return { type: ProposalOutcomeType.FixPreview, entries: posting?.entries ?? [] }
 }

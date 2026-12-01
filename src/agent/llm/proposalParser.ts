@@ -1,7 +1,7 @@
 import { Confidence } from '../../../contract/gateway/confidence'
 import { FixAction } from '../../../contract/cases/fixAction'
 import { proposalSchema } from '../../../contract/gateway/proposal'
-import { LlmStopReason, LlmText } from '../llmClient'
+import { LlmStopReason, LlmContentBlockType } from '../llmClient'
 import { FallbackCause } from './fallbackCause'
 
 import type { Proposal } from '../../../contract/gateway/proposal'
@@ -10,18 +10,22 @@ import type { LlmClient, LlmRequest, LlmResponse, LlmUsage } from '../llmClient'
 /** Name of the error `AbortSignal.timeout` aborts with. */
 const TIMEOUT_ERROR_NAME = 'TimeoutError'
 
-export const ProposalParsed = 'proposalParsed'
+/** Tags of `ProposalResult`. */
+export const ProposalResultType = {
+  ProposalParsed: 'proposalParsed',
+  ProposalFallback: 'proposalFallback',
+} as const
+
 /** The model's final answer was a valid proposal. */
 export interface ProposalParsed {
-  readonly type: typeof ProposalParsed
+  readonly type: typeof ProposalResultType.ProposalParsed
   readonly proposal: Proposal
   readonly response: LlmResponse
 }
 
-export const ProposalFallback = 'proposalFallback'
 /** The model call or its answer was unusable, so the case is escalated instead. */
 export interface ProposalFallback {
-  readonly type: typeof ProposalFallback
+  readonly type: typeof ProposalResultType.ProposalFallback
   readonly proposal: Proposal
   readonly reason: FallbackCause
   /** The error that caused the fallback, for the caller to log. Absent when the model answered. */
@@ -74,7 +78,7 @@ export function parseProposal(response: LlmResponse): ProposalResult {
   if (response.stopReason !== LlmStopReason.EndTurn) return fallback(FallbackCause.NotFinished, { response })
 
   const text = response.content
-    .flatMap((block) => (block.type === LlmText ? [block.text] : []))
+    .flatMap((block) => (block.type === LlmContentBlockType.LlmText ? [block.text] : []))
     .join('')
     .trim()
 
@@ -88,7 +92,7 @@ export function parseProposal(response: LlmResponse): ProposalResult {
 
   if (!parsed.success) return fallback(FallbackCause.InvalidProposal, { response, cause: parsed.error })
 
-  return { type: ProposalParsed, proposal: parsed.data, response }
+  return { type: ProposalResultType.ProposalParsed, proposal: parsed.data, response }
 }
 
 /**
@@ -122,7 +126,11 @@ interface FallbackDetails {
 }
 
 function fallback(reason: FallbackCause, details: FallbackDetails = {}): ProposalFallback {
-  const result: ProposalFallback = { type: ProposalFallback, proposal: escalateProposal(reason), reason }
+  const result: ProposalFallback = {
+    type: ProposalResultType.ProposalFallback,
+    proposal: escalateProposal(reason),
+    reason,
+  }
 
   return {
     ...result,

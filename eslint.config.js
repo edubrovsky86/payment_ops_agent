@@ -144,6 +144,12 @@ export default defineConfig([
     },
   },
 
+  // Type imports go in a separate `import type` line, after the value imports (the import order in docs/coding-style.md).
+  {
+    files: ['src/**/*.ts', 'contract/**/*.ts', 'scripts/**/*.ts'],
+    rules: { 'import/consistent-type-specifier-style': ['error', 'prefer-top-level'] },
+  },
+
   // The one place allowed to read process.env.
   {
     files: ['src/config/env.ts'],

@@ -1,6 +1,6 @@
 import { MAX_ATTEMPTS } from '../cases/caseLimits'
 import { UnreachableError } from '../errors'
-import { CaseEscalated, CaseLeaseLost, CaseProposed } from '../cases/caseRouter'
+import { CaseRouteOutcomeType } from '../cases/caseRouter'
 
 import type { Logger } from '../logger'
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../cases/caseRouter'
@@ -82,13 +82,13 @@ export class CaseProcessor implements CaseWork {
   private _logOutcome(claimed: ClaimedCase, outcome: CaseRouteOutcome): void {
     const bindings = { caseId: claimed.caseId, outcome: outcome.type }
     switch (outcome.type) {
-      case CaseProposed:
+      case CaseRouteOutcomeType.CaseProposed:
         this._logger.info({ ...bindings, proposalId: outcome.proposalId }, 'Case proposed')
         return
-      case CaseEscalated:
+      case CaseRouteOutcomeType.CaseEscalated:
         this._logger.info({ ...bindings, reason: outcome.reason }, 'Case escalated')
         return
-      case CaseLeaseLost:
+      case CaseRouteOutcomeType.CaseLeaseLost:
         this._logger.warn(bindings, 'Case lease lost: another case processor took the case over')
         return
       default:

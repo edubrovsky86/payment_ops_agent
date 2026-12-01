@@ -1,7 +1,7 @@
 import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { attempt } from './attempt'
-import { RailRefused, RailSubmitted } from '../../rails/rail'
-import { RailAccepted, RailRejected, RailReturned, RailSettled } from '../../rails/railEvent'
+import { RailSubmitResultType } from '../../rails/rail'
+import { RailEventType } from '../../rails/railEvent'
 
 import type { ReasonCode } from '../../../contract/rails/reasonCodes'
 import type { Rail, RailEventListener, RailInstruction, RailSubmitResult, RefusalReason } from '../../rails/rail'
@@ -12,30 +12,34 @@ import type { RailName } from '../../../contract/rails/railName'
 /** What a `MockRail` does with a payment. */
 export type MockRailOutcome = MockSettle | MockSettleThenReturn | MockReject | MockRefuse
 
-export const MockSettle = 'mockSettle'
+/** Tags of `MockRailOutcome`. */
+export const MockRailOutcomeType = {
+  MockSettle: 'mockSettle',
+  MockSettleThenReturn: 'mockSettleThenReturn',
+  MockReject: 'mockReject',
+  MockRefuse: 'mockRefuse',
+} as const
+
 /** The rail accepts and settles the payment. */
 export interface MockSettle {
-  readonly type: typeof MockSettle
+  readonly type: typeof MockRailOutcomeType.MockSettle
 }
 
-export const MockSettleThenReturn = 'mockSettleThenReturn'
 /** The rail settles the payment, then the beneficiary bank returns it. */
 export interface MockSettleThenReturn {
-  readonly type: typeof MockSettleThenReturn
+  readonly type: typeof MockRailOutcomeType.MockSettleThenReturn
   readonly reasonCode: ReasonCode
 }
 
-export const MockReject = 'mockReject'
 /** The rail accepts the payment, then rejects it. */
 export interface MockReject {
-  readonly type: typeof MockReject
+  readonly type: typeof MockRailOutcomeType.MockReject
   readonly reasonCode: ReasonCode
 }
 
-export const MockRefuse = 'mockRefuse'
 /** The rail refuses the payment before it leaves. */
 export interface MockRefuse {
-  readonly type: typeof MockRefuse
+  readonly type: typeof MockRailOutcomeType.MockRefuse
   readonly reason: RefusalReason
 }
 
@@ -52,20 +56,21 @@ export class MockRail implements Rail {
   constructor(options: MockRailOptions) {
     this.name = options.name
     this._clock = options.clock
-    this._outcome = options.outcome ?? ((): MockRailOutcome => ({ type: MockSettle }))
+    this._outcome = options.outcome ?? ((): MockRailOutcome => ({ type: MockRailOutcomeType.MockSettle }))
   }
 
   public submit(instruction: RailInstruction): Promise<RailSubmitResult> {
     return attempt((): RailSubmitResult => {
-      if (this._submitted.has(instruction.paymentId)) return { type: RailSubmitted }
+      if (this._submitted.has(instruction.paymentId)) return { type: RailSubmitResultType.RailSubmitted }
 
       const outcome = this._outcome(instruction)
-      if (outcome.type === MockRefuse) return { type: RailRefused, reason: outcome.reason }
+      if (outcome.type === MockRailOutcomeType.MockRefuse)
+        return { type: RailSubmitResultType.RailRefused, reason: outcome.reason }
 
       this._submitted.add(instruction.paymentId)
       this._pending.push(this._accepted(instruction), ...this._followUps(instruction, outcome))
 
-      return { type: RailSubmitted }
+      return { type: RailSubmitResultType.RailSubmitted }
     })
   }
 
@@ -87,11 +92,11 @@ export class MockRail implements Rail {
 
   private _followUps(instruction: RailInstruction, outcome: Exclude<MockRailOutcome, MockRefuse>): RailEvent[] {
     switch (outcome.type) {
-      case MockSettle:
+      case MockRailOutcomeType.MockSettle:
         return [this._settled(instruction)]
-      case MockSettleThenReturn:
+      case MockRailOutcomeType.MockSettleThenReturn:
         return [this._settled(instruction), this._returned(instruction, outcome.reasonCode)]
-      case MockReject:
+      case MockRailOutcomeType.MockReject:
         return [this._rejected(instruction, outcome.reasonCode)]
       default:
         return outcome satisfies never
@@ -99,19 +104,19 @@ export class MockRail implements Rail {
   }
 
   private _accepted(instruction: RailInstruction): RailEvent {
-    return { type: RailAccepted, ...this._base(instruction, 'accepted') }
+    return { type: RailEventType.RailAccepted, ...this._base(instruction, 'accepted') }
   }
 
   private _settled(instruction: RailInstruction): RailEvent {
-    return { type: RailSettled, ...this._base(instruction, 'settled') }
+    return { type: RailEventType.RailSettled, ...this._base(instruction, 'settled') }
   }
 
   private _rejected(instruction: RailInstruction, reasonCode: ReasonCode): RailEvent {
-    return { type: RailRejected, reasonCode, ...this._base(instruction, 'rejected') }
+    return { type: RailEventType.RailRejected, reasonCode, ...this._base(instruction, 'rejected') }
   }
 
   private _returned(instruction: RailInstruction, reasonCode: ReasonCode): RailEvent {
-    return { type: RailReturned, reasonCode, ...this._base(instruction, 'returned') }
+    return { type: RailEventType.RailReturned, reasonCode, ...this._base(instruction, 'returned') }
   }
 
   private _base(instruction: RailInstruction, kind: string): Pick<RailEvent, 'id' | 'paymentId' | 'occurredAt'> {

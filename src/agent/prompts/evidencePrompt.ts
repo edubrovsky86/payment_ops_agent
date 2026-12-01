@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'
-import { LlmRole, LlmText } from '../llmClient'
+import { LlmRole, LlmContentBlockType } from '../llmClient'
 
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { LlmMessage } from '../llmClient'
@@ -20,5 +20,5 @@ export function buildEvidenceMessage(evidence: EvidenceBundle): LlmMessage {
   const json = JSON.stringify(z.encode(evidenceBundleSchema, evidence), null, JSON_INDENT).replace(LESS_THAN, '\\u003c')
   const text = `Investigate this failed payment and propose a fix.\n<evidence>\n${json}\n</evidence>`
 
-  return { role: LlmRole.User, content: [{ type: LlmText, text }] }
+  return { role: LlmRole.User, content: [{ type: LlmContentBlockType.LlmText, text }] }
 }

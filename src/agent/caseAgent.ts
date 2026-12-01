@@ -5,7 +5,7 @@ import { buildEvidenceMessage } from './prompts/evidencePrompt'
 import { PROMPT_VERSION, SYSTEM_PROMPT } from './prompts/systemPrompt'
 import { AgentToolbox } from './tools/agentToolbox'
 import { createCaseTools } from './tools/caseTools'
-import { AgentAuthor } from '../gateway/proposalAuthors'
+import { ProposalAuthorType } from '../gateway/proposalAuthors'
 
 import type { AgentLoop } from './agentLoop'
 import type { Logger } from '../logger'
@@ -74,7 +74,7 @@ export class CaseAgent {
     return {
       caseId: evidence.caseId,
       proposal,
-      author: { type: AgentAuthor, model, promptVersion: PROMPT_VERSION },
+      author: { type: ProposalAuthorType.AgentAuthor, model, promptVersion: PROMPT_VERSION },
     }
   }
 }

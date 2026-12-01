@@ -8,8 +8,8 @@ import { Confidence } from '../../contract/gateway/confidence'
 import { FixAction } from '../../contract/cases/fixAction'
 import { PaymentStatus } from '../../contract/payments/paymentStatus'
 import { ProposalSource } from '../../contract/gateway/proposalSource'
-import { RouteReason, RouteToAgent, RouteToCompliance, RuleProposal } from './rulesOutcome'
-import { ScreeningMatch } from '../screening/screeningResult'
+import { RouteReason, RulesOutcomeType } from './rulesOutcome'
+import { ScreeningResultType } from '../screening/screeningResult'
 
 import type { ReasonCode } from '../../contract/rails/reasonCodes'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
@@ -40,19 +40,19 @@ const RETURN_REASONING = {
  */
 export function evaluateRules(evidence: EvidenceBundle): RulesOutcome {
   if (evidence.route === CaseRoute.Compliance) {
-    return { type: RouteToCompliance, reason: RouteReason.AlreadyCompliance }
+    return { type: RulesOutcomeType.RouteToCompliance, reason: RouteReason.AlreadyCompliance }
   }
 
   const screening = screenPayment({ debtor: evidence.payment.debtor, creditor: evidence.payment.creditor })
 
-  if (screening.type === ScreeningMatch) {
-    return { type: RouteToCompliance, reason: RouteReason.ScreeningMatch }
+  if (screening.type === ScreeningResultType.ScreeningMatch) {
+    return { type: RulesOutcomeType.RouteToCompliance, reason: RouteReason.ScreeningMatch }
   }
 
   const failure = findFailure(evidence)
 
   if (failure === undefined) {
-    return { type: RouteToAgent, reason: RouteReason.NoReasonCode }
+    return { type: RulesOutcomeType.RouteToAgent, reason: RouteReason.NoReasonCode }
   }
 
   return evaluateReasonCode(failure.code, failure.refs, evidence)
@@ -62,11 +62,11 @@ export function evaluateRules(evidence: EvidenceBundle): RulesOutcome {
 export function decideRoute(evidence: EvidenceBundle): CaseRoute {
   const outcome = evaluateRules(evidence)
   switch (outcome.type) {
-    case RuleProposal:
+    case RulesOutcomeType.RuleProposal:
       return CaseRoute.Rules
-    case RouteToAgent:
+    case RulesOutcomeType.RouteToAgent:
       return CaseRoute.Agent
-    case RouteToCompliance:
+    case RulesOutcomeType.RouteToCompliance:
       return CaseRoute.Compliance
     default:
       return assertNever(outcome)
@@ -82,7 +82,8 @@ function evaluateReasonCode(code: ReasonCode, refs: readonly string[], evidence:
       return returnToSender(code, refs)
     case SepaReasonCode.DuplicatePayment: {
       const original = findSettledDuplicate(evidence)
-      if (original === undefined) return { type: RouteToAgent, reason: RouteReason.DuplicateNotConfirmed }
+      if (original === undefined)
+        return { type: RulesOutcomeType.RouteToAgent, reason: RouteReason.DuplicateNotConfirmed }
 
       return returnToSender(code, [...refs, `payment:${original.id}`])
     }
@@ -91,10 +92,10 @@ function evaluateReasonCode(code: ReasonCode, refs: readonly string[], evidence:
     case SepaReasonCode.ReasonNotSpecified:
     case SepaReasonCode.NarrativeReason:
     case StablecoinReasonCode.WrongNetwork:
-      return { type: RouteToAgent, reason: RouteReason.NoRuleForReasonCode }
+      return { type: RulesOutcomeType.RouteToAgent, reason: RouteReason.NoRuleForReasonCode }
     case SepaReasonCode.RegulatoryReason:
     case StablecoinReasonCode.AddressFlagged:
-      return { type: RouteToCompliance, reason: RouteReason.ComplianceReasonCode }
+      return { type: RulesOutcomeType.RouteToCompliance, reason: RouteReason.ComplianceReasonCode }
     default:
       return assertNever(code)
   }
@@ -104,7 +105,7 @@ type ReturnReasonCode = keyof typeof RETURN_REASONING
 
 function returnToSender(code: ReturnReasonCode, evidenceRefs: readonly string[]): RulesOutcome {
   return {
-    type: RuleProposal,
+    type: RulesOutcomeType.RuleProposal,
     source: ProposalSource.Rules,
     proposal: {
       action: FixAction.ReturnToSender,

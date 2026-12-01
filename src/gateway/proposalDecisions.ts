@@ -9,19 +9,21 @@ import { BlockCode, evaluateApproval, evaluateProposal } from './policy'
 import { GatewayEvent } from './gatewayAuditEvents'
 import { planFixPosting } from './fixPosting'
 import { storedPolicyActor } from './proposalAuthors'
-import { withRealValues, DetokenizeFailure } from './proposalDetokenization'
+import { withRealValues, RealValuesType } from './proposalDetokenization'
 import { buildResendRequest } from './resendPaymentCreator'
-import {
+import { ProposalOutcomeType } from './proposalOutcomes'
+import { PolicyDecisionType } from '../../contract/gateway/policyDecision'
+import { ApprovalCheckType } from './policy/approvalCheck'
+
+import type {
   ApprovalRecorded,
   ApprovalRefused,
   FixPreview,
   ProposalExecuted,
   ProposalInvalidated,
-  ProposalRejected,
+  ApprovalOutcome,
+  RejectionOutcome,
 } from './proposalOutcomes'
-import { ApprovalAllowed } from './policy/approvalCheck'
-import { PolicyBlocked } from '../../contract/gateway/policyDecision'
-
 import type { Transaction } from 'kysely'
 import type { AuditLogWriter } from '../cases/auditLogWriter'
 import type { CaseRecord } from '../cases/caseRecord'
@@ -34,7 +36,6 @@ import type { ApprovalCheck, UserActor } from './policy'
 import type { PaymentResolutionRepository } from './paymentResolutionRepository'
 import type { RailAccountDirectory } from './railAccounts'
 import type { ProposalRepository, StoredProposal } from './proposalRepository'
-import type { ApprovalOutcome, RejectionOutcome } from './proposalOutcomes'
 import type { ApproveProposalRequest, RejectProposalRequest } from './proposalReviewer'
 import type { ResendPaymentCreator } from './resendPaymentCreator'
 
@@ -64,10 +65,14 @@ export interface ProposalDecisionDependencies {
 /** Who the audit log names when the gateway acts on its own. */
 const INVALIDATION_ACTOR = 'gateway'
 
-const OpenProposal = 'openProposal'
+/** Tags of the variants in this file. */
+const ProposalDecisionType = {
+  OpenProposal: 'openProposal',
+} as const
+
 /** An open proposal, its case, and the proposal with real values. */
 interface OpenProposal {
-  readonly type: typeof OpenProposal
+  readonly type: typeof ProposalDecisionType.OpenProposal
   readonly stored: StoredProposal
   readonly record: CaseRecord
   readonly real: Proposal
@@ -89,7 +94,7 @@ export class ProposalDecisions {
   public async approve(request: ApproveProposalRequest): Promise<ApprovalOutcome> {
     const open = await this._loadOpen(request.proposalId)
 
-    if (open.type === ProposalInvalidated) return open
+    if (open.type === ProposalOutcomeType.ProposalInvalidated) return open
 
     const refusal = await this._refuse(open, request.approver, ApprovalCheckKind.Approve)
 
@@ -116,12 +121,12 @@ export class ProposalDecisions {
   public async preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
     const open = await this._loadOpen(proposalId)
 
-    if (open.type === ProposalInvalidated) return open
+    if (open.type === ProposalOutcomeType.ProposalInvalidated) return open
 
     const { evidence } = open.record
     const posting = planFixPosting(open.real.action, evidence, this._deps.railAccounts.forRail(evidence.payment.rail))
 
-    return { type: FixPreview, entries: posting?.entries ?? [] }
+    return { type: ProposalOutcomeType.FixPreview, entries: posting?.entries ?? [] }
   }
 
   /** See `ProposalReviewer.reject`. */
@@ -130,7 +135,7 @@ export class ProposalDecisions {
 
     const open = await this._loadOpen(request.proposalId)
 
-    if (open.type === ProposalInvalidated) return open
+    if (open.type === ProposalOutcomeType.ProposalInvalidated) return open
 
     const refusal = await this._refuse(open, request.reviewer, ApprovalCheckKind.Reject)
 
@@ -156,7 +161,7 @@ export class ProposalDecisions {
       reason: request.note,
     })
 
-    return { type: ProposalRejected }
+    return { type: ProposalOutcomeType.ProposalRejected }
   }
 
   private async _loadOpen(proposalId: ProposalId): Promise<OpenProposal | ProposalInvalidated> {
@@ -175,9 +180,9 @@ export class ProposalDecisions {
 
     const real = withRealValues(stored.proposal, stored.author.source, record.evidence)
 
-    if (real.type === DetokenizeFailure) return this._invalidate({ stored, record }, real.reason)
+    if (real.type === RealValuesType.DetokenizeFailure) return this._invalidate({ stored, record }, real.reason)
 
-    return { type: OpenProposal, stored, record, real: real.proposal }
+    return { type: ProposalDecisionType.OpenProposal, stored, record, real: real.proposal }
   }
 
   /** Rejects a proposal that cannot be trusted any more, escalates the case and audits it. */
@@ -197,7 +202,7 @@ export class ProposalDecisions {
       reason,
     })
 
-    return { type: ProposalInvalidated, reason }
+    return { type: ProposalOutcomeType.ProposalInvalidated, reason }
   }
 
   /** Audits and returns the refusal when policy does not let the reviewer decide. */
@@ -208,7 +213,7 @@ export class ProposalDecisions {
   ): Promise<ApprovalRefused | undefined> {
     const check = this._checkReviewer(open, reviewer)
 
-    if (check.type === ApprovalAllowed) return undefined
+    if (check.type === ApprovalCheckType.ApprovalAllowed) return undefined
     // The author may reject their own proposal: the rule is that nobody approves their own work.
     if (kind === ApprovalCheckKind.Reject && check.code === BlockCode.AuthorCannotApprove) return undefined
 
@@ -222,7 +227,7 @@ export class ProposalDecisions {
       reason: check.reason,
     })
 
-    return { type: ApprovalRefused, code: check.code, reason: check.reason }
+    return { type: ProposalOutcomeType.ApprovalRefused, code: check.code, reason: check.reason }
   }
 
   private _checkReviewer(open: OpenProposal, reviewer: UserActor): ApprovalCheck {
@@ -241,7 +246,7 @@ export class ProposalDecisions {
       proposer: storedPolicyActor(open.stored.author, open.record.route),
     })
 
-    if (decision.type === PolicyBlocked)
+    if (decision.type === PolicyDecisionType.PolicyBlocked)
       throw new ConflictError(`Policy no longer allows this proposal: ${decision.reason}`)
 
     return decision.approvalsRequired
@@ -264,7 +269,11 @@ export class ProposalDecisions {
       reason: `${progress.approvals} of ${progress.approvalsRequired} approvals`,
     })
 
-    return { type: ApprovalRecorded, approvals: progress.approvals, approvalsRequired: progress.approvalsRequired }
+    return {
+      type: ProposalOutcomeType.ApprovalRecorded,
+      approvals: progress.approvals,
+      approvalsRequired: progress.approvalsRequired,
+    }
   }
 
   private async _execute(open: OpenProposal, approver: UserActor): Promise<ProposalExecuted> {
@@ -283,7 +292,7 @@ export class ProposalDecisions {
       ...(execution.transactionId === undefined ? {} : { reference: execution.transactionId }),
     })
 
-    return { type: ProposalExecuted, action: open.real.action, ...execution }
+    return { type: ProposalOutcomeType.ProposalExecuted, action: open.real.action, ...execution }
   }
 
   private async _carryOut(open: OpenProposal): Promise<Execution> {

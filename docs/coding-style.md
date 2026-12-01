@@ -22,30 +22,30 @@ export function nextStatus(current: PaymentStatus, event: PaymentEvent): Payment
 
 ## Discriminated unions
 
-The `type` tag names the variant (the interface name with a lowercase first letter). Tags come from **one `as const` object per concept**: the file that declares a group of related variants exports one object holding all their tags (`ProposalOutcomeType`), the same convention as statuses. A variant can belong to several unions (`ProposalInvalidated` answers approvals, rejections and dry runs), so the object belongs to the variants' file, not to one union. Code never retypes the string; lint rejects string literals as tags, `case` labels and `===` operands.
+The `type` tag names the variant (the interface name with a lowercase first letter). Tags come from **one `as const` object per concept**: the file that declares a group of related variants exports one object holding all their tags (`ProposalOutcomeType`), the same convention as statuses. Its keys are the interface names (`ProposalOutcomeType.ApprovalRecorded`), so a tag leads straight to its interface. A variant can belong to several unions (`ProposalInvalidated` answers approvals, rejections and dry runs), so the object belongs to the variants' file, not to one union. Code never retypes the string; lint rejects string literals as tags, `case` labels and `===` operands.
 
 ```typescript
-export const PaymentEventType = { Settled: 'paymentSettled', Rejected: 'paymentRejected' } as const
+export const TransferEventType = { TransferSettled: 'transferSettled', TransferRejected: 'transferRejected' } as const
 
-/** The rail settled the payment. */
-export interface PaymentSettled {
-  readonly type: typeof PaymentEventType.Settled
+/** The rail settled the transfer. */
+export interface TransferSettled {
+  readonly type: typeof TransferEventType.TransferSettled
   readonly paymentId: PaymentId
 }
 
-/** The rail rejected the payment. */
-export interface PaymentRejected {
-  readonly type: typeof PaymentEventType.Rejected
+/** The rail rejected the transfer. */
+export interface TransferRejected {
+  readonly type: typeof TransferEventType.TransferRejected
   readonly paymentId: PaymentId
   readonly reasonCode: ReasonCode
 }
 
-export type PaymentEvent = PaymentSettled | PaymentRejected
+export type TransferEvent = TransferSettled | TransferRejected
 
 switch (event.type) {
-  case PaymentEventType.Settled:
+  case TransferEventType.TransferSettled:
     return settle(event)
-  case PaymentEventType.Rejected:
+  case TransferEventType.TransferRejected:
     return reject(event.reasonCode)
   default:
     return assertNever(event)
@@ -53,8 +53,6 @@ switch (event.type) {
 ```
 
 A file that declares a single union names the object after it. Unions of inline object types (reducer states and events in `app/`) follow the same pattern: `DemoBatchStateType = { Idle: 'idle', ... } as const`.
-
-Older code still has one exported constant per variant (`export const ApprovalRecorded = 'approvalRecorded'`). It is valid and is being converted; write new unions with a tag object.
 
 ## TSDoc
 

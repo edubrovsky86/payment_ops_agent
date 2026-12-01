@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { LlmStopReason, LlmText } from '../../../agent/llmClient'
+import { LlmStopReason, LlmContentBlockType } from '../../../agent/llmClient'
 
 import type { LlmClient, LlmRequest } from '../../../agent/llmClient'
 
@@ -37,7 +37,7 @@ function request(signal: AbortSignal): LlmRequest {
   return {
     promptVersion: 'contract-test',
     system: 'Answer briefly.',
-    messages: [{ role: 'user', content: [{ type: LlmText, text: 'Say hello.' }] }],
+    messages: [{ role: 'user', content: [{ type: LlmContentBlockType.LlmText, text: 'Say hello.' }] }],
     tools: [],
     signal,
   }

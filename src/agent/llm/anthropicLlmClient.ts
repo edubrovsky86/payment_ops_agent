@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 
 import { assertNever } from '../../errors'
-import { LlmStopReason, LlmText, LlmToolResult, LlmToolUse } from '../llmClient'
+import { LlmStopReason, LlmContentBlockType } from '../llmClient'
 import { LlmResponseError } from './llmErrors'
 
 import type {
@@ -86,11 +86,11 @@ function toMessageParam(message: LlmMessage): MessageParam {
 
 function toContentBlockParam(block: LlmContentBlock): ContentBlockParam {
   switch (block.type) {
-    case LlmText:
+    case LlmContentBlockType.LlmText:
       return { type: AnthropicBlockType.Text, text: block.text }
-    case LlmToolUse:
+    case LlmContentBlockType.LlmToolUse:
       return { type: AnthropicBlockType.ToolUse, id: block.id, name: block.name, input: block.input }
-    case LlmToolResult:
+    case LlmContentBlockType.LlmToolResult:
       return {
         type: AnthropicBlockType.ToolResult,
         tool_use_id: block.toolUseId,
@@ -130,9 +130,9 @@ function toResponse(message: Message): LlmResponse {
 
 /** Thinking and server-side tool blocks are not used by the agent and are dropped. */
 function toContentBlock(block: ContentBlock): readonly LlmContentBlock[] {
-  if (block.type === AnthropicBlockType.Text) return [{ type: LlmText, text: block.text }]
+  if (block.type === AnthropicBlockType.Text) return [{ type: LlmContentBlockType.LlmText, text: block.text }]
   if (block.type === AnthropicBlockType.ToolUse)
-    return [{ type: LlmToolUse, id: block.id, name: block.name, input: block.input }]
+    return [{ type: LlmContentBlockType.LlmToolUse, id: block.id, name: block.name, input: block.input }]
 
   return []
 }

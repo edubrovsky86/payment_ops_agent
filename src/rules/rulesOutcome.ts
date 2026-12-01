@@ -12,25 +12,29 @@ export const RouteReason = {
 } as const
 export type RouteReason = (typeof RouteReason)[keyof typeof RouteReason]
 
-export const RuleProposal = 'ruleProposal'
+/** Tags of `RulesOutcome`. */
+export const RulesOutcomeType = {
+  RuleProposal: 'ruleProposal',
+  RouteToAgent: 'routeToAgent',
+  RouteToCompliance: 'routeToCompliance',
+} as const
+
 /** A rule produced a fix. The proposal still needs approval before the gateway acts. */
 export interface RuleProposal {
-  readonly type: typeof RuleProposal
+  readonly type: typeof RulesOutcomeType.RuleProposal
   readonly source: typeof ProposalSource.Rules
   readonly proposal: Proposal
 }
 
-export const RouteToAgent = 'routeToAgent'
 /** No rule decides this case: the agent handles it. */
 export interface RouteToAgent {
-  readonly type: typeof RouteToAgent
+  readonly type: typeof RulesOutcomeType.RouteToAgent
   readonly reason: RouteReason
 }
 
-export const RouteToCompliance = 'routeToCompliance'
 /** The case needs a compliance decision. Rules never propose for it. */
 export interface RouteToCompliance {
-  readonly type: typeof RouteToCompliance
+  readonly type: typeof RulesOutcomeType.RouteToCompliance
   readonly reason: RouteReason
 }
 

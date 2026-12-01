@@ -1,7 +1,7 @@
 import { ApprovalDecision } from '../../contract/gateway/approvalDecision'
 import { ProposalStatus } from '../../contract/gateway/proposalStatus'
-import { PolicyBlocked } from '../../contract/gateway/policyDecision'
 import { type CaseDetail, type ProposalView } from '../../contract/api'
+import { PolicyDecisionType } from '../../contract/gateway/policyDecision'
 
 /** Tags of `ReviewAvailability`. */
 export const ReviewAvailabilityType = {
@@ -27,7 +27,7 @@ export function getReviewAvailability(detail: CaseDetail): ReviewAvailability {
   const policy = detail.ledgerPreview?.policy
 
   if (!policy) return { type: ReviewAvailabilityType.Reviewable, approveBlockedReason: NO_DRY_RUN_REASON }
-  if (policy.type === PolicyBlocked)
+  if (policy.type === PolicyDecisionType.PolicyBlocked)
     return { type: ReviewAvailabilityType.Reviewable, approveBlockedReason: policy.reason }
 
   return { type: ReviewAvailabilityType.Reviewable, approveBlockedReason: null }

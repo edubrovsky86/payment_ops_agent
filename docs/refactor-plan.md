@@ -114,6 +114,11 @@ grep -rEc "^export const [A-Z]\w+ = '[a-z]\w+'$" src contract app | awk -F: '{s+
 npm run test:coverage 2>&1 | grep -E 'src/gateway '
 ```
 
+## Progress
+
+- **R0** done: baseline recorded below.
+- **R1, phase 4 (union tags)** done: 51 per-variant constants became 19 tag objects (one per file of variants); type imports in `src/`, `contract/` and `scripts/` are now enforced as separate `import type` lines by lint.
+
 ## Baseline (R0, 2026-12-01, commit 35b9735)
 
 All gates pass: build, 991 unit tests, lint with the cycle check, format, type-check, 157 integration tests, 2 Playwright tests.

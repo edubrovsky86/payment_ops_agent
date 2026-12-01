@@ -2,31 +2,35 @@ import { UnreachableError } from '../errors'
 import { CaseRoute } from '../../contract/cases/caseRoute'
 import { ProposalSource } from '../../contract/gateway/proposalSource'
 import { Role } from '../../contract/auth/role'
-import { SystemActor, UserActor } from './policy/policyActor'
+import { PolicyActorType } from './policy/policyActor'
 
 import type { PolicyActor } from './policy'
 
 /** Where a proposal came from. The gateway stores it with the proposal. */
 export type ProposalAuthor = RulesAuthor | AgentAuthor | HumanAuthor
 
-export const RulesAuthor = 'rulesAuthor'
+/** Tags of `ProposalAuthor`. */
+export const ProposalAuthorType = {
+  RulesAuthor: 'rulesAuthor',
+  AgentAuthor: 'agentAuthor',
+  HumanAuthor: 'humanAuthor',
+} as const
+
 /** A deterministic rule proposed the fix. */
 export interface RulesAuthor {
-  readonly type: typeof RulesAuthor
+  readonly type: typeof ProposalAuthorType.RulesAuthor
 }
 
-export const AgentAuthor = 'agentAuthor'
 /** The agent proposed the fix. */
 export interface AgentAuthor {
-  readonly type: typeof AgentAuthor
+  readonly type: typeof ProposalAuthorType.AgentAuthor
   readonly model: string
   readonly promptVersion: string
 }
 
-export const HumanAuthor = 'humanAuthor'
 /** A reviewer edited a proposal or fixed an escalated case. */
 export interface HumanAuthor {
-  readonly type: typeof HumanAuthor
+  readonly type: typeof ProposalAuthorType.HumanAuthor
   readonly displayName: string
   /** The reviewer's role: policy lets only `compliance` users propose on a compliance case. */
   readonly role: Role
@@ -35,11 +39,11 @@ export interface HumanAuthor {
 /** The `source` column value of a proposal's author. */
 export function sourceOf(author: ProposalAuthor): ProposalSource {
   switch (author.type) {
-    case RulesAuthor:
+    case ProposalAuthorType.RulesAuthor:
       return ProposalSource.Rules
-    case AgentAuthor:
+    case ProposalAuthorType.AgentAuthor:
       return ProposalSource.Agent
-    case HumanAuthor:
+    case ProposalAuthorType.HumanAuthor:
       return ProposalSource.Human
     default:
       throw new UnreachableError(`Unhandled author: ${JSON.stringify(author satisfies never)}`)
@@ -48,13 +52,14 @@ export function sourceOf(author: ProposalAuthor): ProposalSource {
 
 /** The `author` column value and the audit actor: the source, or the reviewer's display name. */
 export function authorNameOf(author: ProposalAuthor): string {
-  return author.type === HumanAuthor ? author.displayName : sourceOf(author)
+  return author.type === ProposalAuthorType.HumanAuthor ? author.displayName : sourceOf(author)
 }
 
 /** The author as the policy sees it. */
 export function policyActorOf(author: ProposalAuthor): PolicyActor {
-  if (author.type === HumanAuthor) return { type: UserActor, name: author.displayName, role: author.role }
-  return systemActor(author.type === RulesAuthor ? ProposalSource.Rules : ProposalSource.Agent)
+  if (author.type === ProposalAuthorType.HumanAuthor)
+    return { type: PolicyActorType.UserActor, name: author.displayName, role: author.role }
+  return systemActor(author.type === ProposalAuthorType.RulesAuthor ? ProposalSource.Rules : ProposalSource.Agent)
 }
 
 /** What the store keeps of a proposal's author. */
@@ -69,12 +74,16 @@ export interface StoredAuthor {
  */
 export function storedPolicyActor(author: StoredAuthor, route: CaseRoute): PolicyActor {
   if (author.source === ProposalSource.Human) {
-    return { type: UserActor, name: author.name, role: route === CaseRoute.Compliance ? Role.Compliance : Role.Ops }
+    return {
+      type: PolicyActorType.UserActor,
+      name: author.name,
+      role: route === CaseRoute.Compliance ? Role.Compliance : Role.Ops,
+    }
   }
 
   return systemActor(author.source)
 }
 
 function systemActor(source: typeof ProposalSource.Rules | typeof ProposalSource.Agent): PolicyActor {
-  return { type: SystemActor, source }
+  return { type: PolicyActorType.SystemActor, source }
 }
