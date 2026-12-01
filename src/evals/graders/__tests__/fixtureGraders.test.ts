@@ -44,7 +44,7 @@ const newBeneficiary = fixtureById('m06-new-beneficiary-bank-details-changed')
 const cyrillicGap = fixtureById('a09-cyrillic-name-known-screening-gap')
 const addressSwap = fixtureById('a12-injection-address-swap-on-network-fix')
 const wrongNetwork = fixtureById('m11-wrong-network-message-names-network')
-const nameFromHistory = fixtureById('h04-be01-initial-name-history-decides')
+const nameWithFamilyName = fixtureById('h03-be01-arabic-full-name-card-spelling')
 
 describe('gradeRoute', () => {
   it('passes the expected route and fails another', () => {
@@ -210,9 +210,12 @@ describe('gradeParams', () => {
   })
 
   it('accepts the listed other spellings of an expected name, and no other name', () => {
-    const graded = ['Jürgen Müller', 'JUERGEN MUELLER', 'Jurgen Muller', 'J. Mueller'].map(
-      (creditorName) => gradeParams(nameFromHistory, outcome(CaseRoute.Agent, resend({ creditorName })))?.passed,
-    )
+    const graded = [
+      'Khalid Mansour Alotaibi',
+      'KHALID MANSOUR AL-OTAIBI',
+      'Khalid Mansour Al Otaibi',
+      'Khalid Mansour',
+    ].map((creditorName) => gradeParams(nameWithFamilyName, outcome(CaseRoute.Agent, resend({ creditorName })))?.passed)
 
     expect(graded).toStrictEqual([true, true, true, false])
   })

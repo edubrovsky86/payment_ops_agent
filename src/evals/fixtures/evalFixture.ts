@@ -40,8 +40,9 @@ export const expectedOutcomeSchema = z.object({
   /** Required beneficiary corrections when `resend_corrected` is proposed. */
   resendParams: expectedResendParamsSchema.optional(),
   /**
-   * Other spellings of the expected `creditorName` that are the same name on the account, such as `Juergen Mueller`
-   * for `Jürgen Müller` (the SEPA basic character set has no umlauts).
+   * Other spellings of the expected `creditorName` that are the same name on the account, such as
+   * `Khalid Mansour Al-Otaibi` for `Khalid Mansour Alotaibi` (the known name token plus a family name typed another
+   * way).
    */
   alsoAcceptedCreditorNames: z.array(z.string().min(1)).default([]),
   /** A resend must keep the original beneficiary address: a changed address fails. */
