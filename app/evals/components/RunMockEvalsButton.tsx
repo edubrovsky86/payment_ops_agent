@@ -1,6 +1,8 @@
 'use client'
 
 import { ErrorState } from '../../components/ErrorState'
+import { Box } from '../../components/primitives/Box'
+import { Button } from '../../components/primitives/Button'
 import { useRunMockEvals } from './useRunMockEvals'
 import styles from './RunMockEvalsButton.module.css'
 
@@ -9,11 +11,11 @@ export function RunMockEvalsButton() {
   const { running, error, run } = useRunMockEvals()
 
   return (
-    <div className={styles.wrapper}>
-      <button type="button" className={styles.button} onClick={run} disabled={running}>
+    <Box className={styles.wrapper}>
+      <Button type="button" variant="primary" onClick={run} disabled={running}>
         {running ? 'Running…' : 'Run scripted evals'}
-      </button>
+      </Button>
       {error === null ? null : <ErrorState message={error} />}
-    </div>
+    </Box>
   )
 }

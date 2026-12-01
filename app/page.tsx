@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { AppShell } from './components/AppShell'
 import { LoadingState } from './components/LoadingState'
 import { PageHeader } from './components/PageHeader'
-import { Stack } from './components/Stack'
+import { Stack } from './components/primitives/Stack'
 import { OverviewSection } from './overview/components/OverviewSection'
 
 export default function OverviewPage() {

@@ -1,43 +1,40 @@
 import Link from 'next/link'
 
 import type { AuditRow } from '../../../contract/api'
-import styles from '../../components/DataTable.module.css'
 import { formatTimestamp } from '../../components/formatTime'
 import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'
+import { Cell, ColumnHeader, DataTable, TableBody, TableHead, TableRow } from '../../components/primitives/DataTable'
 
 /** Gateway decisions and case events, newest first. A row links back to its case. */
 export function AuditTable({ rows }: { rows: readonly AuditRow[] }) {
   return (
-    <table className={styles.table}>
-      <caption className={styles.caption}>Audit log</caption>
-      <thead>
-        <tr>
-          <th scope="col">Time</th>
-          <th scope="col">Case</th>
-          <th scope="col">Event</th>
-          <th scope="col">Action</th>
-          <th scope="col">Decision</th>
-          <th scope="col">Reason</th>
-        </tr>
-      </thead>
-      <tbody>
+    <DataTable caption="Audit log">
+      <TableHead>
+        <ColumnHeader>Time</ColumnHeader>
+        <ColumnHeader>Case</ColumnHeader>
+        <ColumnHeader>Event</ColumnHeader>
+        <ColumnHeader>Action</ColumnHeader>
+        <ColumnHeader>Decision</ColumnHeader>
+        <ColumnHeader>Reason</ColumnHeader>
+      </TableHead>
+      <TableBody>
         {rows.map((row) => (
-          <tr key={row.id}>
-            <td>{formatTimestamp(row.at)}</td>
-            <td>
+          <TableRow key={row.id}>
+            <Cell>{formatTimestamp(row.at)}</Cell>
+            <Cell>
               {row.caseId ? (
                 <Link href={`/cases/${encodeURIComponent(row.caseId)}`}>{row.reference ?? row.caseId}</Link>
               ) : (
                 '-'
               )}
-            </td>
-            <td>{row.event}</td>
-            <td>{row.action ? FIX_ACTION_LABEL[row.action] : '-'}</td>
-            <td>{AUDIT_DECISION_LABEL[row.decision]}</td>
-            <td>{row.reason}</td>
-          </tr>
+            </Cell>
+            <Cell>{row.event}</Cell>
+            <Cell>{row.action ? FIX_ACTION_LABEL[row.action] : '-'}</Cell>
+            <Cell>{AUDIT_DECISION_LABEL[row.decision]}</Cell>
+            <Cell>{row.reason}</Cell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </DataTable>
   )
 }

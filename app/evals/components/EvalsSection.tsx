@@ -1,5 +1,6 @@
 import { EmptyState } from '../../components/EmptyState'
 import { getServerApiClient } from '../../api-client/serverApiClient'
+import { Box } from '../../components/primitives/Box'
 import { EvalRunView } from './EvalRunView'
 import { StressSummaryPanel } from './StressSummaryPanel'
 import { RunMockEvalsButton } from './RunMockEvalsButton'
@@ -13,7 +14,7 @@ export async function EvalsSection() {
   const { latestRun, injectedRun, realRun } = await (await getServerApiClient()).getEvals()
 
   return (
-    <div className={styles.stack}>
+    <Box className={styles.stack}>
       <RunMockEvalsButton />
       {latestRun === null ? (
         <EmptyState message="No eval run is stored yet. Run the scripted evals to see the scores." />
@@ -27,6 +28,6 @@ export async function EvalsSection() {
         </>
       )}
       {realRun === null ? null : <EvalRunView title="Latest real-model run" run={realRun} />}
-    </div>
+    </Box>
   )
 }

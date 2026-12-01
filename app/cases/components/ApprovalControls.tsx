@@ -3,6 +3,12 @@
 import { useId, useState } from 'react'
 
 import { CASE_STATUS_LABEL } from '../../components/caseLabels'
+import { Box } from '../../components/primitives/Box'
+import { Button } from '../../components/primitives/Button'
+import { Field } from '../../components/primitives/Field'
+import { Form } from '../../components/primitives/Form'
+import { TextArea } from '../../components/primitives/FormControls'
+import { Text } from '../../components/primitives/Text'
 import { useReviewDecision } from '../useReviewDecision'
 import { ApprovalProgress } from './ApprovalProgress'
 import styles from './ApprovalControls.module.css'
@@ -29,47 +35,43 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
   const busy = state.type === ReviewDecisionStateType.Submitting || state.type === ReviewDecisionStateType.Decided
 
   return (
-    <form
+    <Form
       className={styles.controls}
-      aria-label="Review decision"
+      label="Review decision"
       onSubmit={(event) => {
         event.preventDefault()
         approve()
       }}
     >
       <ApprovalProgress view={proposal} />
-      <label className={styles.field}>
-        Rejection note
-        <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={NOTE_ROWS} disabled={busy} />
-        <span id={noteHintId} className={styles.hint}>
-          A note is required to reject.
-        </span>
-      </label>
-      {approveBlockedReason ? <p id={blockedId}>Approve is disabled: {approveBlockedReason}</p> : null}
-      <div className={styles.actions}>
-        <button
+      <Field label="Rejection note" hint={{ id: noteHintId, text: 'A note is required to reject.' }}>
+        <TextArea value={note} onChange={setNote} rows={NOTE_ROWS} disabled={busy} />
+      </Field>
+      {approveBlockedReason ? <Text id={blockedId}>Approve is disabled: {approveBlockedReason}</Text> : null}
+      <Box className={styles.actions}>
+        <Button
           type="button"
-          className={styles.reject}
+          variant="danger"
           disabled={busy || note.trim() === ''}
           aria-describedby={noteHintId}
           onClick={() => reject(note.trim())}
         >
           Reject
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
-          className={styles.approve}
+          variant="primary"
           disabled={busy || approveBlockedReason !== null}
           aria-describedby={approveBlockedReason ? blockedId : undefined}
         >
           Approve
-        </button>
-      </div>
-      <p role="status">{state.type === ReviewDecisionStateType.Submitting ? 'Sending decision…' : null}</p>
+        </Button>
+      </Box>
+      <Text role="status">{state.type === ReviewDecisionStateType.Submitting ? 'Sending decision…' : null}</Text>
       {state.type === ReviewDecisionStateType.Decided ? (
-        <p role="status">Decision recorded. Case is now {CASE_STATUS_LABEL[state.detail.summary.status]}.</p>
+        <Text role="status">Decision recorded. Case is now {CASE_STATUS_LABEL[state.detail.summary.status]}.</Text>
       ) : null}
-      {state.type === ReviewDecisionStateType.Failed ? <p role="alert">{state.message}</p> : null}
-    </form>
+      {state.type === ReviewDecisionStateType.Failed ? <Text role="alert">{state.message}</Text> : null}
+    </Form>
   )
 }

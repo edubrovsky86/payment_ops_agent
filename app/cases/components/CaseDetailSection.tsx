@@ -11,7 +11,9 @@ import { LoadingState } from '../../components/LoadingState'
 import { MoneyText } from '../../components/MoneyText'
 import { PageHeader } from '../../components/PageHeader'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
-import { Stack } from '../../components/Stack'
+import { Box } from '../../components/primitives/Box'
+import { Stack } from '../../components/primitives/Stack'
+import { Text } from '../../components/primitives/Text'
 import { StatusBadge } from '../../components/StatusBadge'
 import { TransactionsSection } from '../../ledger/components/TransactionsSection'
 import { getReviewAvailability, ReviewAvailabilityType } from '../reviewAvailability'
@@ -43,13 +45,13 @@ export async function CaseDetailSection({ caseId }: { caseId: CaseId }) {
     <Stack>
       <Link href="/cases">Back to cases</Link>
       <PageHeader title={summary.reference}>
-        <span>{RAIL_LABEL[summary.rail]}</span>
+        <Text inline>{RAIL_LABEL[summary.rail]}</Text>
         <MoneyText money={{ amount: summary.amount, currency: summary.currency }} />
         <StatusBadge status={summary.status} />
       </PageHeader>
-      <div className={styles.columns}>
+      <Box className={styles.columns}>
         <EvidencePanel evidence={detail.evidence} />
-        <div className={styles.stack}>
+        <Stack>
           {proposal ? (
             <>
               <ProposalPanel view={proposal} />
@@ -58,8 +60,8 @@ export async function CaseDetailSection({ caseId }: { caseId: CaseId }) {
           ) : (
             <EmptyState message={noProposalMessage(summary.status)} />
           )}
-        </div>
-      </div>
+        </Stack>
+      </Box>
       {ledgerPreview ? <LedgerPreview preview={ledgerPreview} /> : null}
       <Suspense fallback={<LoadingState label="Loading ledger transactions" />}>
         <TransactionsSection title="Ledger transactions of this case" caseId={summary.id} />

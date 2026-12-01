@@ -4,30 +4,38 @@ import type { TransactionView } from '../../../contract/api'
 import { formatTimestamp } from '../../components/formatTime'
 import { LEDGER_REASON_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
+import { List, ListItem } from '../../components/primitives/List'
+import { Strong, Text } from '../../components/primitives/Text'
 import styles from './TransactionList.module.css'
 
 /** Ledger transactions, newest first, each with its entries (negative leaves the account, positive enters it). */
 export function TransactionList({ transactions }: { transactions: readonly TransactionView[] }) {
   return (
-    <ol className={styles.list} aria-label="Transactions">
+    <List ordered className={styles.list} label="Transactions">
       {transactions.map((transaction) => (
-        <li key={transaction.id} className={styles.item}>
-          <p className={styles.heading}>
-            <strong>{LEDGER_REASON_LABEL[transaction.reason]}</strong>
-            <span className={styles.meta}>{formatTimestamp(transaction.createdAt)}</span>
-            {transaction.reversesId ? <span className={styles.meta}>reverses {transaction.reversesId}</span> : null}
+        <ListItem key={transaction.id} className={styles.item}>
+          <Text className={styles.heading}>
+            <Strong>{LEDGER_REASON_LABEL[transaction.reason]}</Strong>
+            <Text inline className={styles.meta}>
+              {formatTimestamp(transaction.createdAt)}
+            </Text>
+            {transaction.reversesId ? (
+              <Text inline className={styles.meta}>
+                reverses {transaction.reversesId}
+              </Text>
+            ) : null}
             {transaction.caseId ? <Link href={`/cases/${encodeURIComponent(transaction.caseId)}`}>Case</Link> : null}
-          </p>
-          <ul className={styles.entries}>
+          </Text>
+          <List className={styles.entries}>
             {transaction.entries.map((entry, index) => (
-              <li key={`${entry.accountName}-${index}`}>
-                <span>{entry.accountName}</span>
+              <ListItem key={`${entry.accountName}-${index}`}>
+                <Text inline>{entry.accountName}</Text>
                 <MoneyText money={{ amount: entry.amount, currency: entry.currency }} />
-              </li>
+              </ListItem>
             ))}
-          </ul>
-        </li>
+          </List>
+        </ListItem>
       ))}
-    </ol>
+    </List>
   )
 }

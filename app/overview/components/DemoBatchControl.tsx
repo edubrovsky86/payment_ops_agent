@@ -1,6 +1,9 @@
 'use client'
 
 import { assertNever } from '../../../contract/errors/appErrors'
+import { Box } from '../../components/primitives/Box'
+import { Button } from '../../components/primitives/Button'
+import { Text } from '../../components/primitives/Text'
 import { useLoadDemoBatch } from '../useLoadDemoBatch'
 import styles from './DemoBatchControl.module.css'
 import { DemoBatchStateType } from '../demoBatchState'
@@ -12,13 +15,13 @@ export function DemoBatchControl() {
   const { state, load, disabled } = useLoadDemoBatch()
 
   return (
-    <div className={styles.control}>
-      <button type="button" className={styles.button} disabled={disabled} onClick={load}>
+    <Box className={styles.control}>
+      <Button type="button" variant="primary" disabled={disabled} onClick={load}>
         {state.type === DemoBatchStateType.Loading ? 'Loading demo batch…' : 'Load demo batch'}
-      </button>
-      <p className={styles.environment}>Demo environment: rails and data are simulated.</p>
+      </Button>
+      <Text className={styles.environment}>Demo environment: rails and data are simulated.</Text>
       <DemoBatchMessage state={state} />
-    </div>
+    </Box>
   )
 }
 
@@ -29,19 +32,19 @@ function DemoBatchMessage({ state }: { state: DemoBatchState }) {
       return null
     case DemoBatchStateType.Loaded:
       return (
-        <p role="status">
+        <Text role="status">
           Created {state.result.paymentsCreated} payments. The simulated rails answer within seconds and the cases
           appear as they do.
-        </p>
+        </Text>
       )
     case DemoBatchStateType.Refused:
       return (
-        <p role="alert" className={styles.refused}>
+        <Text role="alert" className={styles.refused}>
           {state.message}
-        </p>
+        </Text>
       )
     case DemoBatchStateType.Failed:
-      return <p role="alert">{state.message}</p>
+      return <Text role="alert">{state.message}</Text>
     default:
       return assertNever(state)
   }

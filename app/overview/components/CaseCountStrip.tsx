@@ -1,18 +1,19 @@
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { type OverviewResponse } from '../../../contract/api'
 import { CASE_STATUS_LABEL } from '../../components/caseLabels'
+import { Description, DescriptionGroup, DescriptionList, Term } from '../../components/primitives/DescriptionList'
 import styles from './CaseCountStrip.module.css'
 
 /** Number of cases in each status. */
 export function CaseCountStrip({ counts }: { counts: OverviewResponse['caseCounts'] }) {
   return (
-    <dl className={styles.strip} aria-label="Cases by status">
+    <DescriptionList className={styles.strip} label="Cases by status">
       {Object.values(CaseStatus).map((status) => (
-        <div key={status} className={styles.item}>
-          <dt>{CASE_STATUS_LABEL[status]}</dt>
-          <dd className={styles.count}>{counts[status] ?? 0}</dd>
-        </div>
+        <DescriptionGroup key={status} className={styles.item}>
+          <Term>{CASE_STATUS_LABEL[status]}</Term>
+          <Description className={styles.count}>{counts[status] ?? 0}</Description>
+        </DescriptionGroup>
       ))}
-    </dl>
+    </DescriptionList>
   )
 }

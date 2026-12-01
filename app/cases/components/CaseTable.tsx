@@ -5,8 +5,16 @@ import { formatAge } from '../../components/formatTime'
 import { ROUTE_LABEL } from '../../components/caseLabels'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
+import {
+  Cell,
+  ColumnHeader,
+  DataTable,
+  RowHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+} from '../../components/primitives/DataTable'
 import { StatusBadge } from '../../components/StatusBadge'
-import styles from '../../components/DataTable.module.css'
 
 /** Props of `CaseTable`. `now` is passed in so the table renders the same for the same input. */
 interface CaseTableProps {
@@ -17,40 +25,35 @@ interface CaseTableProps {
 /** The case queue as a table. The reference links to the case. */
 export function CaseTable({ cases, now }: CaseTableProps) {
   return (
-    <table className={styles.table}>
-      <caption className={styles.caption}>Cases</caption>
-      <thead>
-        <tr>
-          <th scope="col">Reference</th>
-          <th scope="col">Rail</th>
-          <th scope="col" className={styles.amount}>
-            Amount
-          </th>
-          <th scope="col">Reason</th>
-          <th scope="col">Route</th>
-          <th scope="col">Status</th>
-          <th scope="col">Age</th>
-        </tr>
-      </thead>
-      <tbody>
+    <DataTable caption="Cases">
+      <TableHead>
+        <ColumnHeader>Reference</ColumnHeader>
+        <ColumnHeader>Rail</ColumnHeader>
+        <ColumnHeader align="end">Amount</ColumnHeader>
+        <ColumnHeader>Reason</ColumnHeader>
+        <ColumnHeader>Route</ColumnHeader>
+        <ColumnHeader>Status</ColumnHeader>
+        <ColumnHeader>Age</ColumnHeader>
+      </TableHead>
+      <TableBody>
         {cases.map((row) => (
-          <tr key={row.id}>
-            <th scope="row">
+          <TableRow key={row.id}>
+            <RowHeader>
               <Link href={`/cases/${encodeURIComponent(row.id)}`}>{row.reference}</Link>
-            </th>
-            <td>{RAIL_LABEL[row.rail]}</td>
-            <td className={styles.amount}>
+            </RowHeader>
+            <Cell>{RAIL_LABEL[row.rail]}</Cell>
+            <Cell align="end">
               <MoneyText money={{ amount: row.amount, currency: row.currency }} />
-            </td>
-            <td>{row.reasonCode ?? '-'}</td>
-            <td>{ROUTE_LABEL[row.route]}</td>
-            <td>
+            </Cell>
+            <Cell>{row.reasonCode ?? '-'}</Cell>
+            <Cell>{ROUTE_LABEL[row.route]}</Cell>
+            <Cell>
               <StatusBadge status={row.status} />
-            </td>
-            <td>{formatAge(row.createdAt, now)}</td>
-          </tr>
+            </Cell>
+            <Cell>{formatAge(row.createdAt, now)}</Cell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </DataTable>
   )
 }

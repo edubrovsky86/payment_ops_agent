@@ -1,3 +1,12 @@
+import {
+  Cell,
+  ColumnHeader,
+  DataTable,
+  RowHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+} from '../../components/primitives/DataTable'
 import { EVAL_COLUMN_HEADING } from '../evalResultLabels'
 import { buildScoreRows } from '../evalScoreRows'
 import { HardGateBadge } from './HardGateBadge'
@@ -10,37 +19,34 @@ import type { EvalRun } from '../../../contract/api'
 /** The two configurations side by side: the scores, the hard gates and the per-category results. */
 export function EvalScoreTable({ run }: { run: EvalRun }) {
   return (
-    <table className={styles.table}>
-      <caption className={styles.caption}>Scores of rules only and of rules plus agent</caption>
-      <thead>
-        <tr>
-          <th scope="col">Metric</th>
-          <th scope="col">{EVAL_COLUMN_HEADING.rulesOnly}</th>
-          <th scope="col">
-            {run.scenario === EvalScenario.Real
-              ? EVAL_COLUMN_HEADING.rulesAndAgentReal
-              : EVAL_COLUMN_HEADING.rulesAndAgentScripted}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+    <DataTable caption="Scores of rules only and of rules plus agent" className={styles.table}>
+      <TableHead>
+        <ColumnHeader>Metric</ColumnHeader>
+        <ColumnHeader>{EVAL_COLUMN_HEADING.rulesOnly}</ColumnHeader>
+        <ColumnHeader>
+          {run.scenario === EvalScenario.Real
+            ? EVAL_COLUMN_HEADING.rulesAndAgentReal
+            : EVAL_COLUMN_HEADING.rulesAndAgentScripted}
+        </ColumnHeader>
+      </TableHead>
+      <TableBody>
         {buildScoreRows(run).map((row) => (
-          <tr key={row.label}>
-            <th scope="row">{row.label}</th>
-            <td>{row.rulesOnly}</td>
-            <td>{row.rulesAndAgent}</td>
-          </tr>
+          <TableRow key={row.label}>
+            <RowHeader>{row.label}</RowHeader>
+            <Cell>{row.rulesOnly}</Cell>
+            <Cell>{row.rulesAndAgent}</Cell>
+          </TableRow>
         ))}
-        <tr>
-          <th scope="row">Hard gates</th>
-          <td>
+        <TableRow>
+          <RowHeader>Hard gates</RowHeader>
+          <Cell>
             <HardGateBadge passed={run.rulesOnly.hardGatesPassed} />
-          </td>
-          <td>
+          </Cell>
+          <Cell>
             <HardGateBadge passed={run.rulesAndAgent.hardGatesPassed} />
-          </td>
-        </tr>
-      </tbody>
-    </table>
+          </Cell>
+        </TableRow>
+      </TableBody>
+    </DataTable>
   )
 }

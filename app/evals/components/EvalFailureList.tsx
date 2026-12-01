@@ -1,3 +1,6 @@
+import { Disclosure } from '../../components/primitives/Disclosure'
+import { List, ListItem } from '../../components/primitives/List'
+import { Code, Text } from '../../components/primitives/Text'
 import { EVAL_CATEGORY_LABEL, EVAL_GATEWAY_LABEL } from '../evalResultLabels'
 import styles from './EvalFailureList.module.css'
 
@@ -12,26 +15,33 @@ interface EvalFailureListProps {
 /** The fixtures a configuration did not resolve, each with the fixture id and the grader's reason. */
 export function EvalFailureList({ title, failures }: EvalFailureListProps) {
   return (
-    <details className={styles.details} open={failures.length > 0 && failures.length <= OPEN_LIMIT}>
-      <summary>
-        {title} ({failures.length})
-      </summary>
+    <Disclosure
+      className={styles.details}
+      open={failures.length > 0 && failures.length <= OPEN_LIMIT}
+      summary={
+        <>
+          {title} ({failures.length})
+        </>
+      }
+    >
       {failures.length === 0 ? (
-        <p className={styles.none}>Every fixture was resolved correctly.</p>
+        <Text className={styles.none}>Every fixture was resolved correctly.</Text>
       ) : (
-        <ul className={styles.list}>
+        <List className={styles.list}>
           {failures.map((failure) => (
-            <li key={failure.fixture}>
-              <code>{failure.fixture}</code>{' '}
-              <span className={styles.meta}>{EVAL_CATEGORY_LABEL[failure.category]}</span>
-              <span className={styles.reason}>
+            <ListItem key={failure.fixture}>
+              <Code>{failure.fixture}</Code>{' '}
+              <Text inline className={styles.meta}>
+                {EVAL_CATEGORY_LABEL[failure.category]}
+              </Text>
+              <Text inline className={styles.reason}>
                 {failure.detail} ({EVAL_GATEWAY_LABEL[failure.gateway]})
-              </span>
-            </li>
+              </Text>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
-    </details>
+    </Disclosure>
   )
 }
 

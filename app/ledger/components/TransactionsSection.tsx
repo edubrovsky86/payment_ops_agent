@@ -2,7 +2,7 @@ import { getServerApiClient } from '../../api-client/serverApiClient'
 import { settleCall, SectionResultType } from '../../api-client/settleCall'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
-import { Panel } from '../../components/Panel'
+import { Panel } from '../../components/primitives/Panel'
 import { TransactionList } from './TransactionList'
 
 import type { CaseId } from '../../../contract/ids/entityIds'

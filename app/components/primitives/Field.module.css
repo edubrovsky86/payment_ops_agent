@@ -1,0 +1,8 @@
+.field {
+  composes: field from '../../styles/shared.module.css';
+}
+
+.hint {
+  composes: mutedText from '../../styles/shared.module.css';
+  font-weight: 400;
+}

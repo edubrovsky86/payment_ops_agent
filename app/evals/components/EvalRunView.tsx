@@ -1,4 +1,5 @@
-import { Panel } from '../../components/Panel'
+import { Box } from '../../components/primitives/Box'
+import { Panel } from '../../components/primitives/Panel'
 import { listFailures } from '../evalFailures'
 import { EvalFailureList } from './EvalFailureList'
 import { EvalRunSummary } from './EvalRunSummary'
@@ -18,13 +19,13 @@ interface EvalRunViewProps {
 export function EvalRunView({ title, run }: EvalRunViewProps) {
   return (
     <Panel title={title}>
-      <div className={styles.stack}>
+      <Box className={styles.stack}>
         <EvalRunSummary run={run} />
         <EvalScoreTable run={run} />
         <KnownGapNote count={run.rulesAndAgent.knownGapCount} />
         <EvalFailureList title="Not resolved by rules + agent" failures={listFailures(run, 'rulesAndAgent')} />
         <EvalFailureList title="Not resolved by rules only" failures={listFailures(run, 'rulesOnly')} />
-      </div>
+      </Box>
     </Panel>
   )
 }
