@@ -10,11 +10,8 @@ import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../../components/caseLabe
 import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { StatusRegion } from '../../../components/ui/StatusRegion'
 import { Button } from '../../../components/ui/Button'
-import { cn } from '../../../components/ui/classNames'
 import { Field } from '../../../components/ui/Field'
 import { Select, TextArea, TextInput } from '../../../components/ui/FormControls'
-import { Heading } from '../../../components/ui/Heading'
-import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { buildProposal, ProposalFormResultType } from '../buildProposal'
 import { confidenceSchema, editableActionSchema } from '../proposalFormSchemas'
 import { complianceHint, editableActions, initialFormValues, type ProposalFormValues } from '../proposalFormValues'
@@ -36,10 +33,15 @@ interface ProposalEditorProps {
   readonly route: CaseRoute
   readonly actions: readonly FixAction[]
   readonly current: ProposalView | null
+  /** Runs once the proposal is saved, for a dialog to close. */
+  readonly onSaved?: () => void
 }
 
-/** Edit the proposal, or pick a fix for an escalated case. Saving creates a new human proposal, so approvals start again. */
-export function ProposalEditor({ caseId, route, actions, current }: ProposalEditorProps) {
+/**
+ * Edit the proposal, or pick a fix for an escalated case. Saving creates a new human proposal, so approvals start again.
+ * It has no frame or heading of its own: the dialog or the panel it sits in names it.
+ */
+export function ProposalEditor({ caseId, route, actions, current, onSaved }: ProposalEditorProps) {
   const [values, setValues] = useState<ProposalFormValues>(() => initialFormValues(current, actions))
   const hint = complianceHint(route, actions)
   const [problem, setProblem] = useState<string | null>(null)
@@ -67,18 +69,14 @@ export function ProposalEditor({ caseId, route, actions, current }: ProposalEdit
 
     if (result.type === ProposalFormResultType.InvalidProposal) return setProblem(result.message)
     setProblem(null)
-    startTransition(() => submit(result.proposal))
+    // An edit replaces a proposal whose approvals start again; a new fix on an escalated case had none.
+    const message = current ? 'Proposal saved. Approvals start again.' : 'Fix proposed. It now needs approval.'
+
+    startTransition(() => submit(result.proposal, { message, ...(onSaved ? { onSaved } : {}) }))
   }
 
   return (
-    <form
-      aria-label={current ? 'Edit proposal' : 'Propose a fix'}
-      onSubmit={onSubmit}
-      className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}
-    >
-      <Heading level="section" className="text-lg font-bold">
-        {current ? 'Edit proposal' : 'Propose a fix'}
-      </Heading>
+    <form aria-label={current ? 'Edit proposal' : 'Propose a fix'} onSubmit={onSubmit} className="flex flex-col gap-3">
       {hint && <p className="text-muted">{hint}</p>}
       <Field label="Action">
         <Select

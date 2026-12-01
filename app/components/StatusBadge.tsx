@@ -7,7 +7,7 @@ const STATUS_TONE: Record<CaseStatus, BadgeTone> = {
   [CaseStatus.Processing]: 'info',
   [CaseStatus.NeedsReview]: 'warning',
   [CaseStatus.AwaitingInfo]: 'info',
-  [CaseStatus.Escalated]: 'danger',
+  [CaseStatus.Escalated]: 'attention',
   [CaseStatus.Closed]: 'success',
 }
 

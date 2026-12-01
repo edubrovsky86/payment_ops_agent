@@ -1,6 +1,6 @@
 # UX refactor plan
 
-Started 2026-12-01. Goal: an operations specialist can find the next case, understand it and decide it without scrolling, translating internal names or guessing what a button does to the money. Source: the `ux-review` skill's report (local, `docs/_ux-review.md`), with the design direction made with Anthropic's `frontend-design` skill and agreed with the product owner as the mockup in this folder.
+Started 2026-12-01. Status: steps 1–3 done; steps 4 and 5 wait for T3.2. Goal: an operations specialist can find the next case, understand it and decide it without scrolling, translating internal names or guessing what a button does to the money. Source: the `ux-review` skill's report (local, `docs/_ux-review.md`), with the design direction made with Anthropic's `frontend-design` skill and agreed with the product owner as the mockup in this folder.
 
 ## Target design
 
@@ -25,19 +25,19 @@ The interface names things as the reviewer knows them. These go in one place (`a
 
 Sequential. Step 1 changes the shared look that every later step builds on, and T3.2 (`docs/tasks.md`) owns `contract/api/`, `src/server/` and `app/(signed-in)/ledger/` while it runs, so the API work waits for it. Revisit after step 2 whether steps 5 and 6 can run in parallel (they own different pages).
 
-1. **Look and words.**
+1. ✅ **Look and words.**
    - Tokens in `app/styles/globals.css`: the mockup's palette (light and dark), Atkinson fonts through `next/font/google`, radii. A tone for "with a person" (Escalated) that isn't red. Check every pair at WCAG AA.
    - `font-mono` only for identifiers, IBANs and amounts; the IBAN grouping as a pure, unit-tested function.
    - The label maps from *Words*, unit-tested.
    - `app/CLAUDE.md`: the colour, type and words rules.
    - Stories updated; no layout change yet.
-2. **The decision panel.** A `DecisionPanel` replacing `ApprovalControls` and `LedgerPreview` on the case page:
+2. ✅ **The decision panel.** A `DecisionPanel` replacing `ApprovalControls` and `LedgerPreview` on the case page:
    - the fix sentence, the posting as Leaves and Enters, and the approvals sentence, from the proposal and the dry run (all already in the API);
    - the two-step approve and reject, with the confirmation as a toast;
    - **Edit** opening the proposal editor in a dialog. Adopt shadcn/ui **Dialog** and **Sonner**, wrapped in `app/components/ui/` as `app/CLAUDE.md` asks.
    - Blocked states say why before the click (policy, own proposal, already approved, compliance only).
    - Stories for every state; the Playwright path updated.
-3. **The case page around it.**
+3. ✅ **The case page around it.**
    - The heading sentence.
    - Evidence as Payment, Why the money should go back, and What happened.
    - Remittance and customer text quoted as untrusted.
@@ -50,6 +50,7 @@ Sequential. Step 1 changes the shared look that every later step builds on, and 
 5. **Compliance and audit facts** (after T3.2).
    - The screening match (listed name, list, score) in the case evidence, so a compliance specialist sees what matched. `ScreeningMatch` exists in `src/screening/`; it needs a place in `evidenceBundleSchema` and the evidence builder.
    - The audit row gets the actor. The audit page shows the payment reference, not the case id, and pages its rows.
+   - The ledger preview's entries carry the account id, so the decision panel names accounts by id instead of relying on `name` equal to `id` (`accountDisplayName` in `app/components/ledgerLabels.ts`).
 6. **The other pages.**
    - Overview: counts link to their list; *Needs review* is the main action; *Load demo batch* becomes a secondary button.
    - Ledger: "All 6 checks reconcile" as one line that expands; transactions paged; account names in words. This page belongs to T3.2 until it merges.
@@ -58,6 +59,10 @@ Sequential. Step 1 changes the shared look that every later step builds on, and 
    - An independent `review-invariants` review per step.
    - Run `ux-review` again as the acceptance check, and compare it with the first report.
    - Archive this folder to `docs/archive/2026-12-01-ux-refactor/`.
+
+## Known limits
+
+- Proposing a fix on an escalated case replaces the "Choose a fix" panel with the decision panel, so keyboard focus returns to the top of the page. The toast announces the save. Moving focus to the new panel's heading is a small follow-up.
 
 ## Out of scope
 

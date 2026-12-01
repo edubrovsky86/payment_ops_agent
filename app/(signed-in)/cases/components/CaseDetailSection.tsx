@@ -1,103 +1,129 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
 
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../../contract/ids/entityIds'
 import { ApiError } from '../../../api-client/ApiError'
 import { getCaseDetail, getCurrentSession } from '../../../api-client/serverApiClient'
-import { EmptyState } from '../../../components/EmptyState'
 import { LoadingState } from '../../../components/LoadingState'
-import { MoneyText } from '../../../components/MoneyText'
-import { PageHeader } from '../../../components/PageHeader'
-import { RAIL_LABEL } from '../../../components/ledgerLabels'
 import { StatusBadge } from '../../../components/StatusBadge'
+import { Heading } from '../../../components/ui/Heading'
+import { SURFACE_CLASS } from '../../../components/ui/Panel'
+import { cn } from '../../../components/ui/classNames'
 import { TransactionsSection } from '../../ledger/components/TransactionsSection'
+import { caseLede, withAPersonText } from '../caseNarrative'
+import { approvalsSentence, customerMessage, fixChanges, fixTitle, postingLines, proposedBy } from '../decisionSummary'
 import { getReviewAvailability, ReviewAvailabilityType } from '../reviewAvailability'
-import { ApprovalControls } from './ApprovalControls'
+import { ActionPanel } from './ActionPanel'
 import { AuditTrail } from './AuditTrail'
+import { CaseFacts } from './CaseFacts'
 import { CustomerReplyForm } from './CustomerReplyForm'
-import { EvidencePanel } from './EvidencePanel'
-import { LedgerPreview } from './LedgerPreview'
+import { DecisionPanel } from './DecisionPanel'
 import { ProposalEditor } from './ProposalEditor'
-import { ProposalPanel } from './ProposalPanel'
-import { ReasoningPanel } from './ReasoningPanel'
 
 import type { CaseDetail } from '../../../../contract/api'
 
 const NOT_FOUND_STATUS = 404
 
+/** The panel's title when there is no fix to approve, by case status. */
+const NO_PROPOSAL_TITLE: Record<CaseStatus, string> = {
+  [CaseStatus.New]: 'Waiting to be picked up',
+  [CaseStatus.Processing]: 'The agent is working on it',
+  [CaseStatus.NeedsReview]: 'No fix to approve',
+  [CaseStatus.AwaitingInfo]: "Waiting for the customer's reply",
+  [CaseStatus.Escalated]: 'Choose a fix',
+  [CaseStatus.Closed]: 'Closed',
+}
+
 /**
- * Lays out one case: evidence, proposal, ledger preview, the case's ledger transactions, audit trail and the review
- * controls. The case read (cached per request, shared with the page's metadata) starts here, and the transactions
- * section loads beside the parts that wait for the case, so the two calls run in parallel.
+ * Lays out one case: the heading and what happened, the decision panel, the facts, then the history (the case's
+ * ledger transactions and audit trail). The panel comes first in reading order, so on a phone it sits right under
+ * the heading; from `@case-columns:` up it moves beside the facts and stays in view while they scroll. The case read
+ * (cached per request, shared with the page's metadata) and the transactions load in parallel.
  */
 export function CaseDetailSection({ caseId }: { caseId: CaseId }) {
   const detail = readCase(caseId)
 
   return (
-    <div className="@container flex flex-col gap-4">
-      <CaseOverview detail={detail} />
-      <Suspense fallback={<LoadingState label="Loading ledger transactions" />}>
-        <TransactionsSection title="Ledger transactions of this case" caseId={caseId} />
-      </Suspense>
-      <CaseReview detail={detail} />
+    <div className="@container flex flex-col gap-6">
+      <Link href="/cases" className="self-start">
+        Back to cases
+      </Link>
+      <CaseBody detail={detail} />
+      <CaseHistory detail={detail}>
+        <Suspense fallback={<LoadingState label="Loading ledger transactions" />}>
+          <TransactionsSection title="Ledger transactions of this case" caseId={caseId} />
+        </Suspense>
+      </CaseHistory>
     </div>
   )
 }
 
-/** The case and its proposal: the parts above the ledger transactions. */
-async function CaseOverview({ detail }: { detail: Promise<CaseDetail> }) {
-  const { summary, evidence, proposal, ledgerPreview } = await detail
+/** The heading, the decision panel and the facts. */
+async function CaseBody({ detail: loading }: { detail: Promise<CaseDetail> }) {
+  const [detail, session] = await Promise.all([loading, getCurrentSession()])
+  const { summary } = detail
 
   return (
     <>
-      <Link href="/cases" className="self-start">
-        Back to cases
-      </Link>
-      <PageHeader title={summary.reference}>
-        <span>{RAIL_LABEL[summary.rail]}</span>
-        <MoneyText money={{ amount: summary.amount, currency: summary.currency }} />
-        <StatusBadge status={summary.status} />
-      </PageHeader>
-      <div className="grid grid-cols-1 gap-4 @case-columns:grid-cols-2">
-        <EvidencePanel evidence={evidence} />
-        <div className="flex flex-col gap-4">
-          {proposal ? (
-            <>
-              <ProposalPanel view={proposal} />
-              <ReasoningPanel proposal={proposal.proposal} />
-            </>
-          ) : (
-            <EmptyState message={noProposalMessage(summary.status)} />
-          )}
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <Heading level="page" className="font-mono text-2xl font-bold">
+            {summary.reference}
+          </Heading>
+          <StatusBadge status={summary.status} />
+        </div>
+        <p className="text-lg">{caseLede(summary, detail.evidence)}</p>
+      </header>
+      <div className="grid grid-cols-1 items-start gap-6 @case-columns:grid-cols-case">
+        <div className="@case-columns:sticky @case-columns:top-4 @case-columns:col-start-2 @case-columns:row-start-1">
+          <CasePanel detail={detail} viewer={session.displayName} />
+        </div>
+        <div className="@case-columns:col-start-1 @case-columns:row-start-1">
+          <CaseFacts detail={detail} />
         </div>
       </div>
-      {ledgerPreview ? <LedgerPreview preview={ledgerPreview} /> : null}
     </>
   )
 }
 
-/** The audit trail and what the reviewer can do: the parts below the ledger transactions. */
-async function CaseReview({ detail: loading }: { detail: Promise<CaseDetail> }) {
-  const [detail, session] = await Promise.all([loading, getCurrentSession()])
-  const { summary, proposal } = detail
-  const availability = getReviewAvailability(detail, session.displayName)
+/** The decision panel when there is a proposal to decide, otherwise what is happening and what the reader can do. */
+function CasePanel({ detail, viewer }: { detail: CaseDetail; viewer: string }) {
+  const { summary, evidence, proposal, ledgerPreview } = detail
+  const availability = getReviewAvailability(detail, viewer)
+
+  if (proposal && availability.type === ReviewAvailabilityType.Reviewable) {
+    return (
+      <DecisionPanel
+        caseId={summary.id}
+        proposal={proposal}
+        wording={{
+          title: fixTitle(proposal.proposal, evidence),
+          proposedBy: proposedBy(proposal),
+          postings: ledgerPreview ? postingLines(ledgerPreview, evidence) : [],
+          changes: fixChanges(proposal.proposal, evidence),
+          customerMessage: customerMessage(proposal.proposal),
+          approvals: availability.policyAllows
+            ? approvalsSentence({
+                view: proposal,
+                route: summary.route,
+                viewer,
+                viewerMayApprove: availability.approveBlockedReason === null,
+              })
+            : null,
+        }}
+        approveBlockedReason={availability.approveBlockedReason}
+        ownProposal={availability.ownProposal}
+        edit={{ route: summary.route, actions: detail.reviewerActions }}
+      />
+    )
+  }
 
   return (
-    <>
-      <AuditTrail entries={detail.auditTrail} />
-      {/* No key on ApprovalControls: ProposalEditor below already uses the proposal id as its key, and siblings must
-          not share one (React then keeps a stale copy). The controls drop a decision about another proposal themselves. */}
-      {proposal && availability.type === ReviewAvailabilityType.Reviewable ? (
-        <ApprovalControls
-          caseId={summary.id}
-          proposal={proposal}
-          approveBlockedReason={availability.approveBlockedReason}
-          ownProposal={availability.ownProposal}
-        />
-      ) : null}
-      {availability.type === ReviewAvailabilityType.Reviewable || summary.status === CaseStatus.Escalated ? (
+    <ActionPanel title={NO_PROPOSAL_TITLE[summary.status]}>
+      <p>{withAPersonText(summary, evidence)}</p>
+      {summary.status === CaseStatus.Escalated ? (
         <ProposalEditor
           key={proposal?.id ?? 'none'}
           caseId={summary.id}
@@ -107,7 +133,22 @@ async function CaseReview({ detail: loading }: { detail: Promise<CaseDetail> }) 
         />
       ) : null}
       {summary.status === CaseStatus.AwaitingInfo ? <CustomerReplyForm caseId={summary.id} /> : null}
-    </>
+    </ActionPanel>
+  )
+}
+
+/** The case's ledger transactions and audit trail, folded away until the case is closed. */
+async function CaseHistory({ detail: loading, children }: { detail: Promise<CaseDetail>; children: ReactNode }) {
+  const detail = await loading
+
+  return (
+    <details open={detail.summary.status === CaseStatus.Closed} className={cn(SURFACE_CLASS, 'flex flex-col gap-4')}>
+      <summary className="cursor-pointer text-lg font-bold">History: ledger transactions and audit trail</summary>
+      <div className="mt-4 flex flex-col gap-4">
+        {children}
+        <AuditTrail entries={detail.auditTrail} />
+      </div>
+    </details>
   )
 }
 
@@ -117,10 +158,4 @@ async function readCase(caseId: CaseId): Promise<CaseDetail> {
     if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) notFound()
     throw error
   })
-}
-
-function noProposalMessage(status: CaseStatus): string {
-  return status === CaseStatus.Processing
-    ? 'The agent is still working on this case. No proposal yet.'
-    : 'No open proposal on this case.'
 }

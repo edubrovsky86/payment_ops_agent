@@ -25,55 +25,72 @@
   --font-*: initial;
   --shadow-*: initial;
 
+  /*
+   * The palette: a neutral high-contrast base, cobalt for the one main action, amber for work waiting on the reader,
+   * violet for a case with a person, red only for errors, refusals and destructive actions. Every text and status pair
+   * is at WCAG AA (4.5:1) or better in both schemes.
+   */
+
   /* Page background, raised surfaces, body text and secondary text. */
-  --color-canvas: light-dark(#f5f6f8, #11141a);
-  --color-surface: light-dark(#fff, #1a1f28);
-  --color-fg: light-dark(#1a1e26, #e6e9ef);
-  --color-muted: light-dark(#566070, #9aa3b2);
-  --color-border: light-dark(#d6dae2, #303743);
-  --color-focus: light-dark(#1b57c7, #8fb3f7);
+  --color-canvas: light-dark(#f4f5f7, #151a22);
+  --color-surface: light-dark(#fff, #1d232d);
+  --color-fg: light-dark(#14171c, #eef0f3);
+  --color-muted: light-dark(#50575f, #a3aab4);
+  --color-border: light-dark(#c9ced5, #363d49);
+  --color-focus: light-dark(#0a4fd6, #9cbcff);
 
   /* The main action. `-fg` is the text colour on top of the colour of the same name. */
-  --color-accent: light-dark(#1b57c7, #6b9bf2);
-  --color-accent-fg: light-dark(#fff, #0c1220);
+  --color-accent: light-dark(#0b46c2, #8fb2ff);
+  --color-accent-fg: light-dark(#fff, #0a1020);
 
   /* Status tones: a subtle background and the text colour that goes on it. */
-  --color-neutral-subtle: light-dark(#e8eaee, #2a303b);
-  --color-neutral-fg: light-dark(#384050, #cdd3de);
-  --color-info-subtle: light-dark(#dce8fb, #1b2e52);
-  --color-info-fg: light-dark(#12408f, #b6cdf7);
-  --color-success-subtle: light-dark(#d8f0e0, #173a25);
-  --color-success-fg: light-dark(#145a2c, #a6e1bb);
-  --color-warning-subtle: light-dark(#fbe9c6, #473510);
-  --color-warning-fg: light-dark(#6b4600, #f2d28a);
-  --color-danger-subtle: light-dark(#f9d9d9, #4a1d1d);
-  --color-danger-fg: light-dark(#8a1c1c, #f5b4b4);
+  --color-neutral-subtle: light-dark(#e7e9ec, #2a303a);
+  --color-neutral-fg: light-dark(#30363d, #d3d8df);
+  --color-info-subtle: light-dark(#dfe8fb, #1f3054);
+  --color-info-fg: light-dark(#0d3a94, #bcd0fb);
+  --color-success-subtle: light-dark(#d9f1e1, #173b26);
+  --color-success-fg: light-dark(#135c2d, #a8e2bb);
+  --color-warning-subtle: light-dark(#fcebc2, #46340f);
+  --color-warning-fg: light-dark(#6b4500, #f4d48c);
+  /* A case with a person (Escalated): it needs a decision, it isn't an error. */
+  --color-attention-subtle: light-dark(#ece6fb, #2d2452);
+  --color-attention-fg: light-dark(#4a2d9c, #cfc0f8);
+  --color-danger-subtle: light-dark(#fbdcdc, #4b1e1e);
+  --color-danger-fg: light-dark(#8f1a1a, #f7b7b4);
 
-  /* A destructive action's border and text. */
-  --color-danger: light-dark(#b42525, #ef7a7a);
+  /* A destructive action's fill, border or text, and the text on its fill. */
+  --color-danger: light-dark(#b3261e, #f08680);
+  --color-danger-on: light-dark(#fff, #1a0505);
 
-  /* Font sizes carry no line height: text inherits the body's 1.5. */
-  --text-sm: 0.8125rem;
-  --text-base: 0.9375rem;
-  --text-lg: 1.125rem;
+  /* Font sizes carry no line height: text inherits the body's 1.55. */
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.1875rem;
   --text-xl: 1.5rem;
   --text-2xl: 1.875rem;
 
   /* A pill is `rounded-full`. */
-  --radius-sm: 0.25rem;
+  --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
 
-  /* The UI font, and the monospace font amounts are set in. */
-  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', menlo, monospace;
+  /*
+   * Atkinson Hyperlegible (Braille Institute, OFL), self-hosted from @fontsource-variable. The mono face is for
+   * references, IBANs and amounts only: it keeps 0/O, 1/l/I and 8/B apart, where a misread character costs money.
+   */
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
 
   /* The widest the page content gets: `max-w-content`. */
   --container-content: 72rem;
-  /* The container width at which the case page puts evidence and proposal side by side: `@case-columns:`. */
-  --container-case-columns: 41rem;
+  /* The container width at which the case page puts the decision panel beside the case: `@case-columns:`. */
+  --container-case-columns: 50rem;
 
   /* A list of facts: the terms as wide as the widest, the values in the rest, where a long value (an IBAN) wraps (`grid-cols-facts`). */
   --grid-template-columns-facts: max-content minmax(0, 1fr);
+  /* A posting line of the decision panel: Leaves or Enters, the account, the amount (`grid-cols-postings`). */
+  --grid-template-columns-postings: auto minmax(0, 1fr) auto;
+  /* The case page from `@case-columns:` up: the case, and the decision panel beside it (`grid-cols-case`). */
+  --grid-template-columns-case: minmax(0, 1fr) 22.5rem;
 }
 
 :root {
@@ -100,7 +117,7 @@
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: var(--text-base);
-    line-height: 1.5;
+    line-height: 1.55;
   }
 
   :focus-visible {

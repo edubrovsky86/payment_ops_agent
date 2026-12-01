@@ -44,14 +44,15 @@ test.describe('demo path', () => {
 
     await rulesRow.getByRole('link').click()
 
-    await expect(ops.getByRole('heading', { name: 'Proposal', exact: true })).toBeVisible()
-    await expect(ops.getByText('Return to sender').first()).toBeVisible()
+    await expect(ops.getByRole('heading', { name: new RegExp(`^Return ${RULES_CASE_AMOUNT} to `) })).toBeVisible()
+    await expect(ops.getByText('Proposed by the rules')).toBeVisible()
     await expectNoAxeViolations(ops)
 
-    await ops.getByRole('button', { name: 'Approve' }).click()
+    await ops.getByRole('button', { name: 'Approve return' }).click()
 
-    await expect(ops.getByText('Closed', { exact: true })).toBeVisible()
-    await expect(ops.getByRole('button', { name: 'Approve' })).toHaveCount(0)
+    await expect(ops.getByText('Return approved and carried out.').last()).toBeVisible()
+    await expect(ops.getByRole('heading', { name: 'Closed', exact: true })).toBeVisible()
+    await expect(ops.getByRole('button', { name: 'Approve return' })).toHaveCount(0)
 
     const transactions = ops.getByRole('region', { name: 'Ledger transactions of this case' })
 
@@ -85,12 +86,14 @@ test.describe('demo path', () => {
 
     await ops.goto(dualHref)
 
-    await expect(ops.getByText('0 of 2 approvals', { exact: true })).toBeVisible()
+    await expect(
+      ops.getByText('Two operations specialists must approve this return. You would be the first.'),
+    ).toBeVisible()
 
-    await ops.getByRole('button', { name: 'Approve' }).click()
+    await ops.getByRole('button', { name: 'Approve return' }).click()
 
-    await expect(ops.getByText('1 of 2 approvals', { exact: true })).toBeVisible()
-    await expect(ops.getByRole('button', { name: 'Approve' })).toBeDisabled()
+    await expect(ops.getByText('You approved. One more operations specialist must approve it.')).toBeVisible()
+    await expect(ops.getByRole('button', { name: 'Approve return' })).toBeDisabled()
     await expectNoAxeViolations(ops)
 
     const secondContext = await browser.newContext()
@@ -98,9 +101,9 @@ test.describe('demo path', () => {
 
     await signIn(second, { role: 'Ops', name: 'Ben' })
     await second.goto(dualHref)
-    await second.getByRole('button', { name: 'Approve' }).click()
+    await second.getByRole('button', { name: 'Approve return' }).click()
 
-    await expect(second.getByText('Closed', { exact: true })).toBeVisible()
+    await expect(second.getByRole('heading', { name: 'Closed', exact: true })).toBeVisible()
 
     await secondContext.close()
 

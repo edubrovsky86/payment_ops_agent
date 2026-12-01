@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { formatAge, formatTimestamp } from '../formatTime'
-import { humanizeKey } from '../humanizeKey'
+import { accountNumberGroups } from '../accountNumber'
+import { accountDisplayName } from '../ledgerLabels'
 
 const now = new Date('2026-03-02T10:15:00.000Z')
 
@@ -22,8 +23,32 @@ describe('formatTimestamp', () => {
   })
 })
 
-describe('humanizeKey', () => {
-  it('turns a camelCase key into a label', () => {
-    expect(humanizeKey('creditorName')).toBe('Creditor name')
+describe('accountNumberGroups', () => {
+  it('prints an IBAN in groups of four', () => {
+    expect(accountNumberGroups('FR1420041010050500013M02606')).toStrictEqual([
+      'FR14',
+      '2004',
+      '1010',
+      '0505',
+      '0001',
+      '3M02',
+      '606',
+    ])
+  })
+
+  it('leaves anything else whole', () => {
+    expect(accountNumberGroups('0x52908400098527886E0F7030069857D2E4169EE7')).toStrictEqual([
+      '0x52908400098527886E0F7030069857D2E4169EE7',
+    ])
+  })
+})
+
+describe('accountDisplayName', () => {
+  const customer = { accountId: 'bluebird_sas_eur', holderName: 'Bluebird SAS' }
+
+  it('names system accounts in words and the case customer by name', () => {
+    expect(accountDisplayName('suspense_sepa', customer)).toBe('SEPA suspense')
+    expect(accountDisplayName('bluebird_sas_eur', customer)).toBe('Bluebird SAS')
+    expect(accountDisplayName('someone_else_eur', customer)).toBe('someone_else_eur')
   })
 })

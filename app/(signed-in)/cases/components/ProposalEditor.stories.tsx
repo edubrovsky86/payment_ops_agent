@@ -78,7 +78,7 @@ export const ProposeForRegulatoryCase: Story = {
   play: async ({ args, canvas, userEvent }) => {
     const alert = canvas.getByRole('alert')
 
-    await expect(canvas.getByRole('heading', { name: 'Propose a fix' })).toBeVisible()
+    await expect(canvas.getByRole('form', { name: 'Propose a fix' })).toBeVisible()
     await expect(canvas.getByText(/asks the customer for documents/)).toBeVisible()
     await expect(actionOptions(canvas)).toStrictEqual(['Return to sender', 'Request information'])
 

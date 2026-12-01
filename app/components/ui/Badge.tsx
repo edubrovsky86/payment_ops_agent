@@ -11,6 +11,7 @@ const BADGE_TONE_CLASS = {
   info: 'bg-info-subtle font-semibold text-info-fg',
   success: 'bg-success-subtle font-semibold text-success-fg',
   warning: 'bg-warning-subtle font-semibold text-warning-fg',
+  attention: 'bg-attention-subtle font-semibold text-attention-fg',
   danger: 'bg-danger-subtle font-semibold text-danger-fg',
   outline: 'border border-border',
 } as const

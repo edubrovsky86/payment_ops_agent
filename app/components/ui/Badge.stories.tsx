@@ -19,7 +19,9 @@ export const Success: Story = { args: { tone: 'success', children: 'Closed' } }
 
 export const Warning: Story = { args: { tone: 'warning', children: 'Needs review' } }
 
-export const Danger: Story = { args: { tone: 'danger', children: 'Escalated' } }
+export const Attention: Story = { args: { tone: 'attention', children: 'Escalated' } }
+
+export const Danger: Story = { args: { tone: 'danger', children: 'Blocked' } }
 
 export const Outline: Story = { args: { tone: 'outline', children: 'Compliance' } }
 
@@ -29,8 +31,8 @@ export const DarkScheme: Story = {
   render: () => (
     <p>
       <Badge tone="neutral">New</Badge> <Badge tone="info">Processing</Badge> <Badge tone="success">Closed</Badge>{' '}
-      <Badge tone="warning">Needs review</Badge> <Badge tone="danger">Escalated</Badge>{' '}
-      <Badge tone="outline">Compliance</Badge>
+      <Badge tone="warning">Needs review</Badge> <Badge tone="attention">Escalated</Badge>{' '}
+      <Badge tone="danger">Blocked</Badge> <Badge tone="outline">Compliance</Badge>
     </p>
   ),
 }
