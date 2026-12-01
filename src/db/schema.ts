@@ -211,6 +211,28 @@ export interface RailEventInbox {
   seq: Generated<Int8>;
 }
 
+export interface ReversalApprovals {
+  created_at: Generated<Timestamp>;
+  decision: string;
+  id: string;
+  note: string | null;
+  request_id: string;
+  reviewer: string;
+}
+
+export interface ReversalRequests {
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  id: string;
+  idempotency_key: string;
+  reason: string;
+  requested_by: string;
+  reversal_id: string | null;
+  seq: Generated<Int8>;
+  status: string;
+  transaction_id: string;
+}
+
 export interface SchemaMigrations {
   applied_at: Generated<Timestamp>;
   name: string;
@@ -230,5 +252,7 @@ export interface DB {
   payments: Payments;
   proposals: Proposals;
   rail_event_inbox: RailEventInbox;
+  reversal_approvals: ReversalApprovals;
+  reversal_requests: ReversalRequests;
   schema_migrations: SchemaMigrations;
 }

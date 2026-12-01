@@ -189,7 +189,7 @@ export function evaluateApproval(request: ApprovalRequest): ApprovalCheck {
     return approvalBlocked(BlockCode.RoleNotPermitted, 'Compliance cases are approved by the compliance role only')
   }
 
-  if (proposer.type === PolicyActorType.UserActor && normalizeName(proposer.name) === normalizeName(approver.name)) {
+  if (proposer.type === PolicyActorType.UserActor && isSameName(proposer.name, approver.name)) {
     return approvalBlocked(BlockCode.AuthorCannotApprove, 'The author of a proposal cannot approve it')
   }
 
@@ -269,6 +269,14 @@ function describeActor(actor: PolicyActor): string {
 }
 
 /** Reviewer names match ignoring surrounding whitespace, case and Unicode compatibility forms. */
+/**
+ * Whether two display names are the same reviewer, ignoring case, surrounding spaces and Unicode compatibility forms.
+ * Mock-auth identity is the display name (docs/decisions.md, 11), so this is the four-eyes comparison.
+ */
+export function isSameName(left: string, right: string): boolean {
+  return normalizeName(left) === normalizeName(right)
+}
+
 function normalizeName(name: string): string {
   return name.normalize('NFKC').trim().toLowerCase()
 }

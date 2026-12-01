@@ -6,6 +6,8 @@ import { CaseRepository } from '../cases/caseRepository'
 import { CustomerReplyRepository } from '../cases/customerReplyRepository'
 import { createScriptedAgentProvider, EvalRunRepository, runEvalSets } from '../evals/runner'
 import { GatewayService } from '../gateway/gatewayService'
+import { ReversalDesk } from '../gateway/reversalDesk'
+import { ReversalRequestRepository } from '../gateway/reversalRequestRepository'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import { ReconciliationRepository } from '../ledger/reconciliationRepository'
 import {
@@ -31,6 +33,7 @@ import { DemoBatchService } from './services/demoBatchService'
 import { LedgerReconciliationService } from './services/ledgerReconciliationService'
 import { LedgerViewService } from './services/ledgerViewService'
 import { OverviewService } from './services/overviewService'
+import { ReversalService } from './services/reversalService'
 
 import type { AuthConfig } from '../auth'
 import type { Database } from '../db'
@@ -131,6 +134,11 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
         accounts: ledger,
         reads: new ReconciliationRepository(db),
         clock,
+      }),
+      reversals: new ReversalService({
+        desk: new ReversalDesk({ db, ledger }),
+        requests: new ReversalRequestRepository(db),
+        accounts: ledger,
       }),
       audit: new AuditViewService(views),
       demo: new DemoBatchService(payments),
