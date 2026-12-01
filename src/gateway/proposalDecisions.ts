@@ -22,8 +22,8 @@ import type {
   RejectionOutcome,
 } from './proposalOutcomes'
 import type { Transaction } from 'kysely'
-import type { AuditLogWriter } from '../cases/auditLogWriter'
-import type { CaseRecord } from '../cases/caseRecord'
+import type { AuditLogRepository } from '../cases/auditLogRepository'
+import type { CaseRecord } from '../cases/caseStore'
 import type { CaseRepository } from '../cases/caseRepository'
 import type { DB } from '../db/schema'
 import type { LedgerWriter } from '../ledger/ledger'
@@ -51,7 +51,7 @@ export interface ProposalDecisionDependencies {
   readonly trx: Transaction<DB>
   readonly cases: CaseRepository
   readonly proposals: ProposalRepository
-  readonly audit: AuditLogWriter
+  readonly audit: AuditLogRepository
   /** Bound to `trx`, so a posting commits or rolls back with the other writes. */
   readonly ledger: LedgerWriter
   readonly payments: PaymentResolutionRepository

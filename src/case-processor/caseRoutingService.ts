@@ -9,7 +9,7 @@ import type { Logger } from '../logger/index'
 import type { ProposalSubmitter, SubmitProposalRequest, SubmittedProposal } from '../gateway/proposalSubmitter'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { CaseId } from '../../contract/ids/entityIds'
-import type { CaseRecord } from '../cases/caseRecord'
+import type { CaseRecord } from '../cases/caseStore'
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../cases/caseRouter'
 
 /** Reason recorded when an agent case is escalated because no model is configured. */

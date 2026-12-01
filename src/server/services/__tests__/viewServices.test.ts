@@ -14,7 +14,7 @@ import { CaseRoute, CaseStatus } from '../../../../contract/cases/caseEnums'
 import { AccountKind, LedgerReason } from '../../../../contract/ledger/ledgerEnums'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 
-import type { CaseRecord } from '../../../cases/caseRecord'
+import type { CaseRecord } from '../../../cases/caseStore'
 import type { CaseId } from '../../../../contract/ids/entityIds'
 import type { LedgerAccount, LedgerTransaction } from '../../../ledger/ledger'
 

@@ -9,7 +9,7 @@ import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contra
 
 import type { SubmitProposalRequest, SubmittedProposal } from '../../gateway/proposalSubmitter'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
-import type { CaseRecord } from '../../cases/caseRecord'
+import type { CaseRecord } from '../../cases/caseStore'
 import type { CaseRoutingDependencies } from '../caseRoutingService'
 import type { ClaimedCase } from '../../cases/caseRouter'
 

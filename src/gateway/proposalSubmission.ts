@@ -8,10 +8,9 @@ import { SubmittedProposalType } from './proposalSubmitter'
 import { PolicyDecisionType } from '../../contract/gateway/policyDecision'
 
 import type { ProposalBlocked, SubmitProposalRequest, SubmittedProposal } from './proposalSubmitter'
-import type { AuditLogWriter } from '../cases/auditLogWriter'
-import type { CaseRecord } from '../cases/caseRecord'
+import type { AuditLogRepository } from '../cases/auditLogRepository'
+import type { CaseRecord, CaseStatusChange } from '../cases/caseStore'
 import type { CaseRepository } from '../cases/caseRepository'
-import type { CaseStatusChange } from '../cases/caseStatusChange'
 import type { Proposal } from '../../contract/gateway/proposal'
 import type { PolicyAllowed } from './policy'
 import type { ProposalRepository } from './proposalRepository'
@@ -29,7 +28,7 @@ export class ProposalSubmission {
   constructor(
     private readonly _cases: CaseRepository,
     private readonly _proposals: ProposalRepository,
-    private readonly _audit: AuditLogWriter,
+    private readonly _audit: AuditLogRepository,
   ) {}
 
   /**

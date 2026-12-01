@@ -5,7 +5,7 @@ import { CaseRepository } from '../cases/caseRepository'
 import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
 
 import type { Database } from '../db'
-import type { CaseClaim } from '../cases/caseStatusChange'
+import type { CaseClaim } from '../cases/caseStore'
 import type { ClaimedCase } from '../cases/caseRouter'
 
 /** Escalates a claimed case. */

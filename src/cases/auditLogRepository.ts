@@ -6,16 +6,38 @@ import { AuditDecision, FixAction } from '../../contract/cases/caseEnums'
 import { proposalIdSchema } from '../../contract/ids/entityIds'
 
 import type { Database } from '../db'
-import type { CaseId } from '../../contract/ids/entityIds'
-import type { AuditEntry, AuditLogWriter } from './auditLogWriter'
+import type { CaseId, ProposalId } from '../../contract/ids/entityIds'
 
 const auditDecisionSchema = z.enum(AuditDecision)
 const fixActionSchema = z.enum(FixAction)
 
-/** The audit log in Postgres. Built on a transaction (`new AuditLogRepository(trx)`) it joins that transaction. */
-export class AuditLogRepository implements AuditLogWriter {
+/** One decision, allowed or blocked, with the reason. */
+export interface AuditEntry {
+  readonly caseId?: CaseId
+  readonly proposalId?: ProposalId
+  /** Who decided: a reviewer, a case processor or `system`. */
+  readonly actor: string
+  /** What happened, for example `case_opened`. */
+  readonly event: string
+  /** The fix the decision is about, when there is one. */
+  readonly action?: FixAction
+  readonly decision: AuditDecision
+  readonly reason: string
+  /** Shown next to the decision, for example a ledger transaction id. */
+  readonly reference?: string
+}
+
+/**
+ * The audit log in Postgres. Built on a transaction (`new AuditLogRepository(trx)`) it joins that transaction.
+ * Entries are never changed or deleted.
+ */
+export class AuditLogRepository {
   constructor(private readonly _db: Database) {}
 
+  /**
+   * Adds one entry. Bound to a transaction, the entry commits with it.
+   * @param entry - the decision and why
+   */
   public async record(entry: AuditEntry): Promise<void> {
     await this._db
       .insertInto('audit_log')

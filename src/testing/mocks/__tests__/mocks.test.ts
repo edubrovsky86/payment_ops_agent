@@ -118,7 +118,12 @@ describeRailContract('MockRail', () => createRailFixture())
 describeLlmClientContract('MockLlmClient', () => Promise.resolve(new MockLlmClient([mockTextResponse('hello')])))
 describeClockContract('MockClock', () => new MockClock())
 describeClockContract('system clock', createSystemClock)
-describeCaseOpenerContract('MockCaseOpener', () => Promise.resolve(new MockCaseOpener()))
+describeCaseOpenerContract('MockCaseOpener', () =>
+  Promise.resolve({
+    opener: new MockCaseOpener(),
+    failedPayments: [paymentIdSchema.parse('p1'), paymentIdSchema.parse('p2')] as const,
+  }),
+)
 describeCaseRouterContract('MockCaseRouter', () => Promise.resolve(createRouterFixture()))
 
 describe('MockRail', () => {

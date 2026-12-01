@@ -9,7 +9,7 @@ import { ProposalOutcomeType } from '../../gateway/proposalOutcomes'
 import type { UserActor } from '../../gateway/policy/policyActor'
 import type { CaseStore } from '../../cases/caseStore'
 import type { CaseViewReader } from '../../gateway/caseViewReader'
-import type { CustomerReplyRecorder } from '../../cases/customerReplyRecorder'
+import type { CustomerReplyRepository } from '../../cases/customerReplyRepository'
 import type { ProposalReviewer } from '../../gateway/proposalReviewer'
 import type { ProposalSubmitter } from '../../gateway/proposalSubmitter'
 import type { Logger } from '../../logger'
@@ -49,7 +49,7 @@ export interface CaseActionDependencies {
   readonly views: CaseViewReader
   readonly reviewer: ProposalReviewer
   readonly submitter: ProposalSubmitter
-  readonly replies: CustomerReplyRecorder
+  readonly replies: CustomerReplyRepository
   readonly details: CaseReader
   readonly sender: CreatedPaymentSender
   readonly logger: Logger
