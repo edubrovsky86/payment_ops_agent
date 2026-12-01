@@ -1,5 +1,5 @@
 import { UnreachableError } from '../../errors'
-import { FixtureCategory } from '../../evals/fixtures'
+import { FixtureCategory } from '../../evals/fixtures/evalFixture'
 
 import type { StoredEvalBatch, StoredEvalRun } from '../../evals/runner'
 import type { EvalCaseResult, EvalRun, EvalScores } from '../../../contract/api/evalApi'

@@ -8,10 +8,10 @@ import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
 import { MockClock } from '../../../testing/mocks/mockClock'
 import { CaseRoute } from '../../../../contract/cases/caseEnums'
 import { EvalGatewayDecision, EvalScenario } from '../../../../contract/api/evalApi'
-import { loadEvalFixtures } from '../../fixtures'
+import { loadEvalFixtures } from '../../fixtures/loadEvalFixtures'
 
 import type { ScriptedScenario } from '../scriptedModel'
-import type { EvalBatch, ConfigRun } from '../evalRunResult'
+import type { EvalBatch, ConfigRun } from '../evalRunner'
 import type { RouteDecider } from '../fixturePipeline'
 
 const SANCTIONS_FIXTURES = 8

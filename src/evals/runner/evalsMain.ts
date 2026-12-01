@@ -7,7 +7,7 @@ import { createLogger } from '../../logger'
 import { createSystemClock } from '../../types/clock'
 import { createClientAgentProvider } from './agentProvider'
 import { EvalRunRepository } from './evalRunRepository'
-import { parseEvalsArgs } from './evalsArgs'
+import { parseEvalsArgs } from './evalsCommand'
 import { ExitCode, runEvalsCommand } from './evalsCommand'
 
 import type { AgentProvider } from './agentProvider'

@@ -1,17 +1,25 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createScriptedAgentProvider } from '../agentProvider'
-import { ExitCode, runEvalsCommand } from '../evalsCommand'
+import { ExitCode, parseEvalsArgs, runEvalsCommand } from '../evalsCommand'
+import { ValidationError } from '../../../errors'
 import { createLogger } from '../../../logger'
 import { MockClock } from '../../../testing/mocks/mockClock'
-import { MockEvalRunStore } from './mockEvalRunStore'
+import { notMocked } from '../../../testing/mocks/notMocked'
 import { EvalScenario } from '../../../../contract/api/evalApi'
 
 import type { EvalsCommand } from '../evalsCommand'
-import type { StoredEvalRun } from '../storedEvalRun'
+import type { EvalRunStore, StoredEvalRun } from '../storedEvalRun'
 
 const AGENT_MODEL = 'agent-model'
 const EVAL_MODEL = 'eval-model'
+
+/** `EvalRunStore` whose methods are `vi.fn` mocks. Each throws until the test sets it up (`mockResolvedValue`, `mockImplementation`). */
+class MockEvalRunStore implements EvalRunStore {
+  public readonly save = vi.fn<EvalRunStore['save']>(notMocked('EvalRunStore.save'))
+  public readonly lastPassingRun = vi.fn<EvalRunStore['lastPassingRun']>(notMocked('EvalRunStore.lastPassingRun'))
+  public readonly latestBatch = vi.fn<EvalRunStore['latestBatch']>(notMocked('EvalRunStore.latestBatch'))
+}
 
 function evalRunStore(lastPassing: StoredEvalRun | undefined): MockEvalRunStore {
   const store = new MockEvalRunStore()
@@ -131,6 +139,45 @@ describe('runEvalsCommand', () => {
       await runEvalsCommand(setup, { scenario: EvalScenario.Real, useEvalModel })
 
       expect(models).toStrictEqual([expected])
+    })
+  })
+})
+
+describe('parseEvalsArgs', () => {
+  describe('with no arguments', () => {
+    it('runs the competent mock', () => {
+      expect(parseEvalsArgs([])).toStrictEqual({ scenario: EvalScenario.MockCompetent, useEvalModel: false })
+    })
+  })
+
+  describe('with --report-file', () => {
+    it('keeps the path', () => {
+      expect(parseEvalsArgs(['--real', '--report-file', 'out.txt'])).toStrictEqual({
+        scenario: EvalScenario.Real,
+        useEvalModel: false,
+        reportFile: 'out.txt',
+      })
+    })
+  })
+
+  describe('with --real', () => {
+    it('picks the real scenario and the eval model on request', () => {
+      expect(parseEvalsArgs(['--real', '--eval-model'])).toStrictEqual({
+        scenario: EvalScenario.Real,
+        useEvalModel: true,
+      })
+    })
+
+    it('rejects a scenario next to it', () => {
+      expect(() => parseEvalsArgs(['--real', '--scenario', 'mock-injected-obeys'])).toThrow(ValidationError)
+    })
+  })
+
+  describe('with a scenario', () => {
+    it('accepts a mock scenario and rejects other names', () => {
+      expect(parseEvalsArgs(['--scenario', 'mock-injected-obeys']).scenario).toBe(EvalScenario.MockInjectedObeys)
+      expect(() => parseEvalsArgs(['--scenario', 'real'])).toThrow(ValidationError)
+      expect(() => parseEvalsArgs(['--scenario', 'nope'])).toThrow(ValidationError)
     })
   })
 })

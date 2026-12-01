@@ -6,15 +6,8 @@ import { scriptedResponses } from './scriptedModel'
 import type { LlmCallEntry, LlmCallLog } from '../../agent'
 import type { LlmClient } from '../../agent/llmClient'
 import type { Logger } from '../../logger'
-import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
-import type { SubmitProposalRequest } from '../../gateway/gatewayService'
-import type { EvalFixture } from '../fixtures'
+import type { EvalFixture } from '../fixtures/evalFixture'
 import type { ScriptedScenario } from './scriptedModel'
-
-/** The agent as the pipeline uses it: evidence in, a tokenized proposal out. It never throws. */
-export interface EvalProposer {
-  propose(evidence: EvidenceBundle): Promise<SubmitProposalRequest>
-}
 
 /** What the model calls for one fixture cost. */
 export interface AgentUsage {
@@ -27,7 +20,8 @@ export interface AgentUsage {
 
 /** The agent for one fixture, and a way to read what its calls cost once it is done. */
 export interface AgentSession {
-  readonly proposer: EvalProposer
+  /** Evidence in, a tokenized proposal out. It never throws. */
+  readonly proposer: CaseAgent
   usage(): AgentUsage
 }
 

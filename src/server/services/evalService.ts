@@ -1,5 +1,5 @@
 import { ConflictError, UnreachableError } from '../../errors'
-import { assessBatch } from '../../evals/runner/assessBatch'
+import { assessBatch } from '../../evals/runner'
 import { EvalScenario } from '../../../contract/api/evalApi'
 import { toEvalRun } from './evalRunMapper'
 import { withTimeout } from './evalRunTimeout'

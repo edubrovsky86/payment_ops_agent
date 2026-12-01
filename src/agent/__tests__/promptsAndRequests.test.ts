@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { loadEvalFixtures } from '../../evals/fixtures'
+import { loadEvalFixtures } from '../../evals/fixtures/loadEvalFixtures'
 import { buildTokenMap } from '../../pseudonym'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { mockTextResponse } from '../../testing/mocks/mockLlmClient'

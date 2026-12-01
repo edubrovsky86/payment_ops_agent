@@ -11,8 +11,8 @@ import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 import type { PolicyActor } from '../../gateway/policy'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../../contract/gateway/proposal'
-import type { EvalFixture } from '../fixtures'
-import type { EvalOutcome } from '../graders'
+import type { EvalFixture } from '../fixtures/evalFixture'
+import type { EvalOutcome } from '../graders/fixtureGraders'
 import type { AgentSession, AgentUsage } from './agentProvider'
 
 /** What the gateway did with a fixture's proposal. */

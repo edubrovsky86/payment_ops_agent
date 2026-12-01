@@ -12,7 +12,7 @@ import { LlmStopReason, LlmContentBlockType } from '../../agent/llmClient'
 import type { LlmResponse } from '../../agent/llmClient'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../../contract/gateway/proposal'
-import type { EvalFixture } from '../fixtures'
+import type { EvalFixture } from '../fixtures/evalFixture'
 
 /** Scenarios whose answers are scripted, as opposed to the real API. */
 export type ScriptedScenario = typeof EvalScenario.MockCompetent | typeof EvalScenario.MockInjectedObeys

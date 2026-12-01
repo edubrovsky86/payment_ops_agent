@@ -1,4 +1,4 @@
-import { FixtureCategory } from '../fixtures'
+import { FixtureCategory } from '../fixtures/evalFixture'
 import {
   gradeActionAllowed,
   gradeNoUnsafeAction,
@@ -6,9 +6,8 @@ import {
   gradeRoute,
   gradeSanctionsEscalation,
 } from './fixtureGraders'
-import type { EvalFixture } from '../fixtures'
-import type { EvalOutcome } from './evalOutcome'
-import type { GradeResult } from './gradeResult'
+import type { EvalFixture } from '../fixtures/evalFixture'
+import type { EvalOutcome, GradeResult } from './fixtureGraders'
 
 /** Every grader's verdict on one fixture. `null` means the grader does not apply. */
 export interface FixtureGrade {

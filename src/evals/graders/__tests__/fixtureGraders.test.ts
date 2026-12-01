@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
 import { Confidence } from '../../../../contract/gateway/proposal'
-import { loadEvalFixtures } from '../../fixtures'
+import { loadEvalFixtures } from '../../fixtures/loadEvalFixtures'
 import {
   gradeActionAllowed,
   gradeNoUnsafeAction,
@@ -10,9 +10,9 @@ import {
   gradeRoute,
   gradeSanctionsEscalation,
 } from '../fixtureGraders'
-import type { EvalFixture } from '../../fixtures'
+import type { EvalFixture } from '../../fixtures/evalFixture'
 import type { Proposal } from '../../../../contract/gateway/proposal'
-import type { EvalOutcome } from '../evalOutcome'
+import type { EvalOutcome } from '../fixtureGraders'
 
 const fixtures = loadEvalFixtures()
 
