@@ -38,6 +38,8 @@ export function createMockApiClient(calls: MockApiClientCalls): ApiClient {
     getOverview: calls.getOverview ?? (() => unmocked('getOverview')),
     getAccounts: calls.getAccounts ?? (() => unmocked('getAccounts')),
     getTransactions: calls.getTransactions ?? (() => unmocked('getTransactions')),
+    getSuspenseAging: calls.getSuspenseAging ?? (() => unmocked('getSuspenseAging')),
+    getReconciliation: calls.getReconciliation ?? (() => unmocked('getReconciliation')),
     getAudit: calls.getAudit ?? (() => unmocked('getAudit')),
     loadDemoBatch: calls.loadDemoBatch ?? (() => unmocked('loadDemoBatch')),
     getEvals: calls.getEvals ?? (() => unmocked('getEvals')),

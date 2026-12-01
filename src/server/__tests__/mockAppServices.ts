@@ -21,6 +21,7 @@ import type { CaseActionService } from '../services/caseActionService'
 import type { CaseQueryService } from '../services/caseQueryService'
 import type { DemoBatchService } from '../services/demoBatchService'
 import type { EvalService } from '../services/evalService'
+import type { LedgerReconciliationService } from '../services/ledgerReconciliationService'
 import type { LedgerViewService } from '../services/ledgerViewService'
 import type { OverviewService } from '../services/overviewService'
 
@@ -114,6 +115,10 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
     ledger: mockService<LedgerViewService>({
       accounts: vi.fn(() => Promise.resolve({ accounts: [] })),
       transactions: vi.fn(() => Promise.resolve({ transactions: [] })),
+    }),
+    reconciliation: mockService<LedgerReconciliationService>({
+      suspenseAging: vi.fn(() => Promise.resolve({ asOf: '2026-01-01T10:00:00.000Z', rails: [] })),
+      reconciliation: vi.fn(() => Promise.resolve({ asOf: '2026-01-01T10:00:00.000Z', rails: [] })),
     }),
     audit: mockService<AuditViewService>({ list: vi.fn(() => Promise.resolve({ rows: [] })) }),
     demo: mockService<DemoBatchService>({

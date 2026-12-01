@@ -30,6 +30,7 @@ describe('createServerWiring', () => {
         'logger',
         'overview',
         'payments',
+        'reconciliation',
       ])
     })
   })

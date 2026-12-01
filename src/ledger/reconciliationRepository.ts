@@ -1,0 +1,98 @@
+import { sql } from 'kysely'
+import { z } from 'zod'
+
+import { ReconciliationCheck } from '../../contract/api/ledgerApi'
+import { PaymentStatus } from '../../contract/payments/payment'
+import { toMinorUnits } from '../../contract/money/minorUnits'
+
+import type { Kysely } from 'kysely'
+import type { DB } from '../db/schema'
+import type { AccountId } from '../../contract/ids/entityIds'
+import type { MinorUnits } from '../../contract/money/minorUnits'
+import type { RailName } from '../../contract/rails/railTypes'
+import type { PaymentTotal, RailAccounts, RailSnapshot, SuspenseHolding } from './reconciliation'
+
+const paymentStatusSchema = z.enum(PaymentStatus)
+
+/** Read-only queries for the suspense ageing and settlement reconciliation views. Balances are summed, never stored. */
+export class ReconciliationRepository {
+  constructor(private readonly _db: Kysely<DB>) {}
+
+  /**
+   * The open money in a suspense account, one holding per failed or returned payment. A failure or return posts
+   * with the payment as reference and a fix with its case, so entries are grouped by the case's payment when there
+   * is one. A holding that nets to zero is closed and left out.
+   * @param suspense - a rail's suspense account
+   * @returns each open holding with the time money last entered it
+   */
+  public async openSuspense(suspense: AccountId): Promise<readonly SuspenseHolding[]> {
+    const rows = await this._db
+      .selectFrom('ledger_entries as e')
+      .innerJoin('ledger_transactions as t', 't.id', 'e.transaction_id')
+      .leftJoin('cases as c', 'c.id', 't.case_id')
+      .select((eb) => [
+        eb.fn.sum<bigint>('e.amount').as('amount'),
+        sql<Date>`coalesce(max(t.created_at) filter (where e.amount > 0), max(t.created_at))`.as('entered_at'),
+      ])
+      .where('e.account_id', '=', suspense)
+      .groupBy(sql`coalesce(c.payment_id, t.payment_id)`)
+      .having((eb) => eb(eb.fn.sum('e.amount'), '<>', 0))
+      .orderBy('entered_at')
+      .execute()
+
+    return rows.map((row) => ({ amount: toMinorUnits(BigInt(row.amount)), enteredAt: new Date(row.entered_at) }))
+  }
+
+  /**
+   * The rail's account balances and its payments summed per status, read in one repeatable-read snapshot so a
+   * payment that settles between the reads cannot show up as a false break.
+   * @param rail - the rail whose payments are summed
+   * @param accounts - the rail's accounts; payments are summed in their currency
+   */
+  public railSnapshot(rail: RailName, accounts: RailAccounts): Promise<RailSnapshot> {
+    const checks = Object.values(ReconciliationCheck)
+    const currency = accounts[ReconciliationCheck.Holds].currency
+
+    return this._db
+      .transaction()
+      .setIsolationLevel('repeatable read')
+      .setAccessMode('read only')
+      .execute(async (trx) => {
+        const balanceRows = await trx
+          .selectFrom('ledger_entries')
+          .select((eb) => ['account_id', eb.fn.sum<bigint>('amount').as('total')])
+          .where(
+            'account_id',
+            'in',
+            checks.map((check) => accounts[check].id),
+          )
+          .groupBy('account_id')
+          .execute()
+
+        const paymentRows = await trx
+          .selectFrom('payments')
+          .select((eb) => ['status', eb.fn.sum<bigint>('amount').as('amount'), eb.fn.countAll<bigint>().as('count')])
+          .where('rail', '=', rail)
+          .where('currency', '=', currency)
+          .groupBy('status')
+          .execute()
+
+        const totals = new Map(balanceRows.map((row) => [row.account_id, BigInt(row.total)]))
+        const balanceOf = (check: ReconciliationCheck): MinorUnits => toMinorUnits(totals.get(accounts[check].id) ?? 0n)
+
+        const balances = {
+          [ReconciliationCheck.Holds]: balanceOf(ReconciliationCheck.Holds),
+          [ReconciliationCheck.RailSettlement]: balanceOf(ReconciliationCheck.RailSettlement),
+          [ReconciliationCheck.Suspense]: balanceOf(ReconciliationCheck.Suspense),
+        }
+
+        const payments: PaymentTotal[] = paymentRows.map((row) => ({
+          status: paymentStatusSchema.parse(row.status),
+          amount: toMinorUnits(BigInt(row.amount)),
+          count: Number(row.count),
+        }))
+
+        return { balances, payments }
+      })
+  }
+}

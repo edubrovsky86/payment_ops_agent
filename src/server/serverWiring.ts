@@ -8,6 +8,7 @@ import { loadEvalFixtures } from '../evals/fixtures/loadEvalFixtures'
 import { createScriptedAgentProvider, EvalRunRepository, runEvals } from '../evals/runner'
 import { GatewayService } from '../gateway/gatewayService'
 import { LedgerRepository } from '../ledger/ledgerRepository'
+import { ReconciliationRepository } from '../ledger/reconciliationRepository'
 import {
   PaymentPoster,
   PaymentRecovery,
@@ -28,6 +29,7 @@ import { CaseQueryService } from './services/caseQueryService'
 import { CaseViewRepository } from './services/caseViewRepository'
 import { AuditViewService } from './services/auditViewService'
 import { DemoBatchService } from './services/demoBatchService'
+import { LedgerReconciliationService } from './services/ledgerReconciliationService'
 import { LedgerViewService } from './services/ledgerViewService'
 import { OverviewService } from './services/overviewService'
 
@@ -127,6 +129,11 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
       }),
       payments,
       ledger: new LedgerViewService(ledger, cases),
+      reconciliation: new LedgerReconciliationService({
+        accounts: ledger,
+        reads: new ReconciliationRepository(db),
+        clock,
+      }),
       audit: new AuditViewService(views),
       demo: new DemoBatchService(payments),
       evals: new EvalService(

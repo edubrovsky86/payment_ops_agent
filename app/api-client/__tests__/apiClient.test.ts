@@ -72,6 +72,8 @@ describe('createApiClient', () => {
 
         if (url.includes('/ledger/accounts')) return Response.json({ accounts: [] })
         if (url.includes('/ledger/transactions')) return Response.json({ transactions: [] })
+        if (url.includes('/ledger/suspense-aging') || url.includes('/ledger/reconciliation'))
+          return Response.json({ asOf: '2026-01-01T10:00:00.000Z', rails: [] })
         if (url.includes('/audit')) return Response.json({ rows: [] })
         if (url.includes('/demo/batch')) return Response.json({ batchId: 'b1', paymentsCreated: 30 })
         if (url.includes('/session')) return new Response(null, { status: 204 })
@@ -97,6 +99,8 @@ describe('createApiClient', () => {
       await client.getOverview()
       await client.getAccounts()
       await client.getTransactions({ caseId: CASE_ID })
+      await client.getSuspenseAging()
+      await client.getReconciliation()
       await client.getAudit({ decision: 'blocked' })
       await client.loadDemoBatch({ batchId: 'b1' })
       await client.logout()
@@ -110,6 +114,8 @@ describe('createApiClient', () => {
         'GET http://api.test/api/overview session=abc',
         'GET http://api.test/api/ledger/accounts session=abc',
         'GET http://api.test/api/ledger/transactions?caseId=case-1 session=abc',
+        'GET http://api.test/api/ledger/suspense-aging session=abc',
+        'GET http://api.test/api/ledger/reconciliation session=abc',
         'GET http://api.test/api/audit?decision=blocked session=abc',
         'POST http://api.test/api/demo/batch session=abc',
         'DELETE http://api.test/api/session session=abc',

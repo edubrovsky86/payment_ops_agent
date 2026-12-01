@@ -22,6 +22,7 @@ import type { CaseActionService } from './services/caseActionService'
 import type { CaseQueryService } from './services/caseQueryService'
 import type { DemoBatchService } from './services/demoBatchService'
 import type { EvalService } from './services/evalService'
+import type { LedgerReconciliationService } from './services/ledgerReconciliationService'
 import type { LedgerViewService } from './services/ledgerViewService'
 import type { OverviewService } from './services/overviewService'
 
@@ -34,6 +35,7 @@ export interface AppServices {
   readonly caseActions: CaseActionService
   readonly payments: PaymentService
   readonly ledger: LedgerViewService
+  readonly reconciliation: LedgerReconciliationService
   readonly audit: AuditViewService
   readonly demo: DemoBatchService
   readonly evals: EvalService
@@ -74,7 +76,7 @@ function createApiRouter(services: AppServices): Router {
   router.use('/overview', createOverviewRoutes(services.overview))
   router.use('/cases', createCaseRoutes({ cases: services.cases, actions: services.caseActions }))
   router.use('/payments', createPaymentRoutes(services.payments))
-  router.use('/ledger', createLedgerRoutes(services.ledger))
+  router.use('/ledger', createLedgerRoutes({ view: services.ledger, reconciliation: services.reconciliation }))
   router.use('/audit', createAuditRoutes(services.audit))
   router.use('/demo', createDemoRoutes(services.demo))
   router.use('/evals', createEvalRoutes(services.evals))

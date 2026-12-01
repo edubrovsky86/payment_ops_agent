@@ -10,6 +10,8 @@ import {
   evalsResponseSchema,
   loadDemoBatchResponseSchema,
   overviewResponseSchema,
+  reconciliationResponseSchema,
+  suspenseAgingResponseSchema,
   transactionsResponseSchema,
   type AccountsResponse,
   type ApproveRequest,
@@ -24,9 +26,11 @@ import {
   type LoadDemoBatchRequest,
   type LoadDemoBatchResponse,
   type OverviewResponse,
+  type ReconciliationResponse,
   type RejectRequest,
   type RunEvalsRequest,
   type SubmitProposalRequest,
+  type SuspenseAgingResponse,
   type TransactionsResponse,
 } from '../../contract/api'
 import { sessionSchema, type LoginRequest, type Session } from '../../contract/auth/session'
@@ -52,6 +56,10 @@ export interface ApiClient {
   getAccounts(): Promise<AccountsResponse>
   /** The newest ledger transactions, or only those a case posted. */
   getTransactions(query: { readonly caseId?: CaseId }): Promise<TransactionsResponse>
+  /** Each rail's open suspense by age. */
+  getSuspenseAging(): Promise<SuspenseAgingResponse>
+  /** Each rail's system account balances against its payments. */
+  getReconciliation(): Promise<ReconciliationResponse>
   getAudit(query: AuditQuery): Promise<AuditResponse>
   loadDemoBatch(request: LoadDemoBatchRequest): Promise<LoadDemoBatchResponse>
   /** The latest stored eval runs. */
@@ -116,6 +124,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         path: `/api/ledger/transactions${toQueryString(query)}`,
         schema: transactionsResponseSchema,
       }),
+    getSuspenseAging: () =>
+      request({ method: HttpMethod.Get, path: '/api/ledger/suspense-aging', schema: suspenseAgingResponseSchema }),
+    getReconciliation: () =>
+      request({ method: HttpMethod.Get, path: '/api/ledger/reconciliation', schema: reconciliationResponseSchema }),
     getAudit: (query) =>
       request({ method: HttpMethod.Get, path: `/api/audit${toQueryString(query)}`, schema: auditResponseSchema }),
     loadDemoBatch: (body) =>

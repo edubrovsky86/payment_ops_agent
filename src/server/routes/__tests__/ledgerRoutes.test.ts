@@ -81,4 +81,78 @@ describe('/api/ledger', () => {
       expect(res.status).toBe(400)
     })
   })
+
+  describe('GET /suspense-aging', () => {
+    it('returns each rail bucket with its amount as a string', async () => {
+      const services = mockAppServices()
+
+      vi.mocked(services.reconciliation.suspenseAging).mockResolvedValue({
+        asOf: '2026-01-01T10:00:00.000Z',
+        rails: [
+          {
+            rail: 'sepa',
+            currency: 'EUR',
+            buckets: [{ bucket: 'over_7d', count: 2, amount: toMinorUnits(12_345n) }],
+          },
+        ],
+      })
+
+      const res = await request(createApp(services, nextHandler))
+        .get('/api/ledger/suspense-aging')
+        .set('cookie', sessionCookie())
+
+      expect({ status: res.status, bucket: res.body.rails[0].buckets[0] }).toStrictEqual({
+        status: 200,
+        bucket: { bucket: 'over_7d', count: 2, amount: '12345' },
+      })
+    })
+  })
+
+  describe('GET /reconciliation', () => {
+    it('returns each check with balance, payments and difference as strings', async () => {
+      const services = mockAppServices()
+
+      vi.mocked(services.reconciliation.reconciliation).mockResolvedValue({
+        asOf: '2026-01-01T10:00:00.000Z',
+        rails: [
+          {
+            rail: 'stablecoin',
+            currency: 'USDC',
+            lines: [
+              {
+                check: 'holds',
+                accountName: 'holds_stable',
+                ledgerBalance: toMinorUnits(5n),
+                paymentTotal: toMinorUnits(7n),
+                paymentCount: 1,
+                difference: toMinorUnits(-2n),
+              },
+            ],
+          },
+        ],
+      })
+
+      const res = await request(createApp(services, nextHandler))
+        .get('/api/ledger/reconciliation')
+        .set('cookie', sessionCookie())
+
+      expect({ status: res.status, line: res.body.rails[0].lines[0] }).toStrictEqual({
+        status: 200,
+        line: {
+          check: 'holds',
+          accountName: 'holds_stable',
+          ledgerBalance: '5',
+          paymentTotal: '7',
+          paymentCount: 1,
+          difference: '-2',
+        },
+      })
+    })
+
+    it('answers 401 without a session', async () => {
+      const res = await request(createApp(mockAppServices(), nextHandler)).get('/api/ledger/reconciliation')
+
+      expect(res.status).toBe(401)
+    })
+  })
 })
