@@ -1,0 +1,15 @@
+.card {
+  composes: panel from '../../../styles/shared.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 14rem;
+}
+
+.label {
+  composes: mutedText from '../../../styles/shared.module.css';
+}
+
+.balance {
+  font-size: var(--font-size-xl);
+}

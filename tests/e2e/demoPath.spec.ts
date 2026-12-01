@@ -112,7 +112,7 @@ test.describe('demo path', () => {
 
     await ops.goto(sanctionsHref ?? '/cases/none')
 
-    await expect(ops.getByText('This page could not be found')).toBeVisible()
+    await expect(ops.getByRole('heading', { name: 'Page not found' })).toBeVisible()
 
     await opsContext.close()
     await complianceContext.close()

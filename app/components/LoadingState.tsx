@@ -1,11 +1,8 @@
-import { Text } from './ui/Text'
-import styles from './StateMessage.module.css'
-
-/** Shown while a section waits for its data. */
+/** Shown while a section waits for its data. Announced politely to assistive technology. */
 export function LoadingState({ label }: { label: string }) {
   return (
-    <Text role="status" className={styles.message}>
+    <p role="status" className="rounded-md border border-border bg-surface p-4 text-sm text-muted">
       {label}…
-    </Text>
+    </p>
   )
 }

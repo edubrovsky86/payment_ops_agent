@@ -1,8 +1,0 @@
-.reasoning {
-  margin-block-start: 0;
-}
-
-.refs {
-  composes: mutedText from '../../styles/shared.module.css';
-  margin-block-end: 0;
-}

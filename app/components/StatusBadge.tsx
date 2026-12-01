@@ -1,22 +1,17 @@
 import { CaseStatus } from '../../contract/cases/caseEnums'
 import { CASE_STATUS_LABEL } from './caseLabels'
-import { Text } from './ui/Text'
-import styles from './StatusBadge.module.css'
+import { Badge, type BadgeTone } from './ui/Badge'
 
-const STATUS_TONE_CLASS: Record<CaseStatus, string> = {
-  [CaseStatus.New]: styles.toneNeutral,
-  [CaseStatus.Processing]: styles.toneInfo,
-  [CaseStatus.NeedsReview]: styles.toneWarning,
-  [CaseStatus.AwaitingInfo]: styles.toneInfo,
-  [CaseStatus.Escalated]: styles.toneDanger,
-  [CaseStatus.Closed]: styles.toneSuccess,
+const STATUS_TONE: Record<CaseStatus, BadgeTone> = {
+  [CaseStatus.New]: 'neutral',
+  [CaseStatus.Processing]: 'info',
+  [CaseStatus.NeedsReview]: 'warning',
+  [CaseStatus.AwaitingInfo]: 'info',
+  [CaseStatus.Escalated]: 'danger',
+  [CaseStatus.Closed]: 'success',
 }
 
-/** A case status as a colored label. The text carries the meaning, the color only reinforces it. */
+/** A case status as a coloured label. The text carries the meaning, the colour only reinforces it. */
 export function StatusBadge({ status }: { status: CaseStatus }) {
-  return (
-    <Text inline className={`${styles.badge} ${STATUS_TONE_CLASS[status]}`}>
-      {CASE_STATUS_LABEL[status]}
-    </Text>
-  )
+  return <Badge tone={STATUS_TONE[status]}>{CASE_STATUS_LABEL[status]}</Badge>
 }

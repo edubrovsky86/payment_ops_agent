@@ -1,9 +1,0 @@
-.message {
-  composes: panel mutedText from '../styles/shared.module.css';
-}
-
-.error {
-  composes: panel from '../styles/shared.module.css';
-  border-color: var(--color-danger);
-  color: var(--color-danger-text);
-}

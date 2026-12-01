@@ -1,7 +1,4 @@
-import { Text } from './ui/Text'
-import styles from './StateMessage.module.css'
-
 /** Shown when a list has no rows. */
 export function EmptyState({ message }: { message: string }) {
-  return <Text className={styles.message}>{message}</Text>
+  return <p className="rounded-md border border-border bg-surface p-4 text-sm text-muted">{message}</p>
 }

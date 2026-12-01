@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
 import { ApiClientProvider } from './api-client/ApiClientProvider'
 import './styles/globals.css'
 import './styles/tokens.css'
+
+export const metadata: Metadata = { title: 'Payment Ops Agent' }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

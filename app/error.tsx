@@ -1,8 +1,23 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
+import { startTransition } from 'react'
+
 import { ErrorState } from './components/ErrorState'
 
-/** Route error boundary: any page whose data failed to load ends here. */
+/**
+ * Route error boundary: any page whose data failed to load ends here. Retrying refetches the Server Components
+ * (`router.refresh`) as well as re-rendering the boundary (`reset`), so a server failure that has passed recovers.
+ */
 export default function RouteError({ reset }: { error: Error; reset: () => void }) {
-  return <ErrorState message="Something went wrong while loading this page." onRetry={reset} />
+  const router = useRouter()
+
+  const retry = (): void => {
+    startTransition(() => {
+      router.refresh()
+      reset()
+    })
+  }
+
+  return <ErrorState message="Something went wrong while loading this page." onRetry={retry} />
 }

@@ -6,7 +6,6 @@ import { useState } from 'react'
 import { describeError } from '../api-client/ApiError'
 import { useApiClient } from '../api-client/useApiClient'
 import { Button } from './ui/Button'
-import { Text } from './ui/Text'
 
 /** Ends the mock session and returns to the login page. */
 export function LogoutButton() {
@@ -29,11 +28,7 @@ export function LogoutButton() {
       <Button type="button" onClick={signOut}>
         Sign out
       </Button>
-      {error ? (
-        <Text inline role="alert">
-          {error}
-        </Text>
-      ) : null}
+      {error ? <span role="alert">{error}</span> : null}
     </>
   )
 }

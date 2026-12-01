@@ -1,0 +1,23 @@
+.details {
+  composes: panel from '../../../styles/shared.module.css';
+}
+
+.list {
+  margin-block: var(--space-3) 0;
+  padding-inline-start: var(--space-5);
+}
+
+.meta {
+  composes: mutedText from '../../../styles/shared.module.css';
+}
+
+.reason {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.none {
+  composes: mutedText from '../../../styles/shared.module.css';
+  margin-block: var(--space-3) 0;
+}

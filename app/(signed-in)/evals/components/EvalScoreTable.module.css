@@ -1,0 +1,3 @@
+.table {
+  composes: panel from '../../../styles/shared.module.css';
+}
