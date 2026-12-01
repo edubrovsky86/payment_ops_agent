@@ -2,7 +2,7 @@
 
 Status: all tasks merged.
 
-The work from [archive/plan.md](archive/plan.md), split for parallel agents following the `orchestrate` skill (`.claude/skills/orchestrate/`). Only the orchestrator edits this file.
+The work from [archive/plan.md](plan.md), split for parallel agents following the `orchestrate` skill (`.claude/skills/orchestrate/`). Only the orchestrator edits this file.
 
 Fields: **Owns** (the only paths the task may change), **Needs** (tasks that must be merged first), **Done when** (checks specific to this task, on top of the standard done criteria). `[contract]` tasks produce shared interfaces or mocks and run alone.
 

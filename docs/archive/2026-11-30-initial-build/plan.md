@@ -1,12 +1,12 @@
 # Implementation plan (archived)
 
-This was the build plan. It is kept as history and is not kept current. The parts that still describe the system live in [domain.md](../domain.md), [decisions.md](../decisions.md) and the module READMEs.
+This was the build plan. It is kept as history and is not kept current. The parts that still describe the system live in [domain.md](../../domain.md), [decisions.md](../../decisions.md) and the module READMEs.
 
-How [product.md](../product.md) gets built. Each phase ends with checks that must pass before the next one starts.
+How [product.md](../../product.md) gets built. Each phase ends with checks that must pass before the next one starts.
 
 Phases are ordered by dependency, not by calendar. Elapsed time is not estimated; it is measured as the work proceeds.
 
-The task breakdown is in [tasks.md](../tasks.md).
+The task breakdown is in [tasks.md](tasks.md).
 
 # Principles
 
@@ -125,7 +125,7 @@ All money columns are `bigint` minor units of the row's currency (the scale of e
 
 ## Money movement by payment state
 
-Holds and suspense are ordinary accounts, so every step is a balanced transaction. Names drop the rail suffix (`holds` is `holds_sepa` or `holds_stable`). The payment lifecycle, idempotency keys and reason codes are in [domain.md](../domain.md).
+Holds and suspense are ordinary accounts, so every step is a balanced transaction. Names drop the rail suffix (`holds` is `holds_sepa` or `holds_stable`). The payment lifecycle, idempotency keys and reason codes are in [domain.md](../../domain.md).
 
 | Event | Entries |
 |---|---|
@@ -146,7 +146,7 @@ The suspense accounts should be at zero once every case is closed. The test suit
 ## Phase 0: Scaffolding
 
 - Strict root `tsconfig.json` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`) covering `src`, `app`, `tests` and `db` (the ESLint config reads it), `package.json` with `"type": "module"`, `engines` and `.nvmrc` pinned to an active LTS Node, Prettier, Vitest, Docker Compose with Postgres, migration runner.
-- Lint packages for [eslint.config.js](../eslint.config.js): `eslint` (9.22+), `@eslint/js`, `typescript-eslint`, `eslint-config-next` (16+), `eslint-config-prettier`, `eslint-plugin-tsdoc`.
+- Lint packages for [eslint.config.js](../../../eslint.config.js): `eslint` (9.22+), `@eslint/js`, `typescript-eslint`, `eslint-config-next` (16+), `eslint-config-prettier`, `eslint-plugin-tsdoc`.
 - `src/config/env.ts` with Zod. Structured logger (Pino). Domain error classes.
 - Express server skeleton (`src/server/`): `createApp` with the request-id, logger and error middleware, the Next handler mounted last, and `serverMain.ts` with startup and graceful shutdown (the case processor's entry is `caseProcessorMain.ts`).
 - CI running build, type-check, lint, format check, unit tests with coverage and `npm audit`, then integration tests against a Postgres service container.

@@ -5,7 +5,9 @@ description: Run a parallel multi-agent build from docs/tasks.md. Use when start
 
 # Orchestrating a parallel build
 
-Several implementer agents each build one task from [docs/tasks.md](../../../docs/tasks.md) in their own worktree. A separate reviewer checks every branch before it merges. You are the orchestrator.
+Several implementer agents each build one task from `docs/tasks.md` in their own worktree. A separate reviewer checks every branch before it merges. You are the orchestrator.
+
+`docs/tasks.md` exists only while a build runs: you create it when one starts (the last one, [docs/archive/2026-11-30-initial-build/tasks.md](../../../docs/archive/2026-11-30-initial-build/tasks.md), shows the format). When every task has merged, move it and the build's plan to `docs/archive/<start date>-<name>/` and fix the links that pointed at them.
 
 ## When to use this
 

@@ -1,6 +1,6 @@
 # Refactor plan
 
-Bring the code in line with the current rules in `CLAUDE.md`: fewer, larger files grouped by concept; interfaces only at real seams; pure logic unit-tested; tags from one object per concept. No behavior changes and no new features. When this is done, move this file to `docs/archive/`.
+Bring the code in line with the current rules in `CLAUDE.md`: fewer, larger files grouped by concept; interfaces only at real seams; pure logic unit-tested; tags from one object per concept. No behavior changes and no new features. Done and archived; kept as history, not kept current.
 
 ## Why
 
@@ -121,12 +121,11 @@ npm run test:coverage 2>&1 | grep -E 'src/gateway '
 
 ## Progress
 
-**Open decisions for the human** (everything else is done):
+**Closed on 2026-12-01.** The human's decisions:
 
-1. Gateway unit coverage: exclude the three integration-tested orchestration classes from unit coverage, like the repositories, or drop the 80% gateway target.
-2. Open-case budget: add an advisory lock around check and insert, or accept the small overshoot and record it in `docs/decisions.md` (phase 5).
-3. Front-end primitives: `docs/_frontend-review.md` recommends shrinking `app/components/primitives/` to a small kit and narrowing the lint rule.
-4. The correctness and product items in `docs/_architecture-review.md` (approval targeting, screening at creation, the real-model eval run, deploying).
+1. Gateway unit coverage: the three orchestration classes (`GatewayService`, `ProposalSubmission`, `ProposalDecisions`) are excluded from unit coverage like the repositories; the gateway's pure decisions are about 96% unit-covered.
+2. Open-case budget: checked under an advisory lock inside the payment-creation transaction, so the cap is exact; the demo batch needs room for all its new payments up front (commit `57d8f99`).
+3. Front-end primitives and the items of the architecture review are outside this refactor; they stay in `docs/_frontend-review.md` and `docs/_architecture-review.md`.
 
 - **R0** done: baseline recorded below.
 - **R1, `contract/` merges** done: 55 files to 34.
