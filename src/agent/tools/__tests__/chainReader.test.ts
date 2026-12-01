@@ -1,22 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { DbChainReader } from '../dbChainReader'
-
-import type { RecordedTransfer } from '../chainTransferReader'
-
-function readerOf(transfer: RecordedTransfer | undefined): DbChainReader {
-  return new DbChainReader({ findTransfer: () => Promise.resolve(transfer) })
-}
+import { chainTransferOf } from '../chainReader'
 
 const BASE = { network: 'base', settled: false, rejectedWith: undefined, broadcast: true }
 
-describe('DbChainReader', () => {
-  describe('readTransfer', () => {
+describe('chainTransferOf', () => {
+  describe('from a recorded transfer', () => {
     it.each([
       ['an unknown or non-stablecoin payment', undefined],
       ['a payment with no rail event', { ...BASE, broadcast: false }],
-    ])('finds nothing for %s', async (_name, transfer) => {
-      expect(await readerOf(transfer).readTransfer('payment-1')).toBeUndefined()
+    ])('finds nothing for %s', (_name, transfer) => {
+      expect(chainTransferOf(transfer)).toBeUndefined()
     })
 
     it.each([
@@ -32,8 +26,8 @@ describe('DbChainReader', () => {
         { ...BASE, rejectedWith: 'SC_UNCONFIRMED' },
         { network: 'base', confirmations: 2, final: false },
       ],
-    ])('reports %s', async (_name, transfer, expected) => {
-      expect(await readerOf(transfer).readTransfer('payment-1')).toStrictEqual(expected)
+    ])('reports %s', (_name, transfer, expected) => {
+      expect(chainTransferOf(transfer)).toStrictEqual(expected)
     })
   })
 })

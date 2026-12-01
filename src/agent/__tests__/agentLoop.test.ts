@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { LlmResponseError } from '../llm'
-import { FallbackCause } from '../llm'
+import { LlmResponseError } from '../llm/anthropicLlmClient'
+import { escalateProposal, FallbackCause } from '../llm/proposalParser'
 import { LlmStopReason } from '../llmClient'
-import { LlmCallOutcome } from '../llmCallLog'
+import { FailSafeLlmCallLog, LlmCallOutcome } from '../llmCallLog'
 import { AgentLoop, MAX_AGENT_STEPS, MAX_TOOL_CALLS_PER_RUN } from '../agentLoop'
 import { MockLlmCallLog } from '../../testing/mocks/mockLlmCallLog'
 import { MockLlmClient, mockTextResponse } from '../../testing/mocks/mockLlmClient'
-import { escalateProposal } from '../llm'
 import { buildRun, fixtureEvidence, proposalText, SILENT_LOGGER, TEST_MODEL, toolUseResponse } from './agentTestSupport'
-import { FailSafeLlmCallLog } from '../failSafeLlmCallLog'
 import type { LlmClient, LlmRequest, LlmResponse } from '../llmClient'
 
 const evidence = fixtureEvidence('m01')

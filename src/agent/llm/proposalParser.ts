@@ -1,13 +1,20 @@
 import { Confidence, proposalSchema } from '../../../contract/gateway/proposal'
 import { FixAction } from '../../../contract/cases/caseEnums'
 import { LlmStopReason, LlmContentBlockType } from '../llmClient'
-import { FallbackCause } from './fallbackCause'
 
 import type { Proposal } from '../../../contract/gateway/proposal'
-import type { LlmClient, LlmRequest, LlmResponse, LlmUsage } from '../llmClient'
+import type { LlmResponse, LlmUsage } from '../llmClient'
 
-/** Name of the error `AbortSignal.timeout` aborts with. */
-const TIMEOUT_ERROR_NAME = 'TimeoutError'
+/** Why a model call did not produce a usable proposal. */
+export const FallbackCause = {
+  Timeout: 'timeout',
+  CallFailed: 'call_failed',
+  NoText: 'no_text',
+  InvalidJson: 'invalid_json',
+  InvalidProposal: 'invalid_proposal',
+  NotFinished: 'not_finished',
+} as const
+export type FallbackCause = (typeof FallbackCause)[keyof typeof FallbackCause]
 
 /** Tags of `ProposalResult`. */
 export const ProposalResultType = {
@@ -35,37 +42,6 @@ export interface ProposalFallback {
 
 /** Outcome of asking the model for a proposal. Never throws. */
 export type ProposalResult = ProposalParsed | ProposalFallback
-
-/**
- * Calls the model with a deadline and turns its final answer into a proposal. Timeouts, provider errors, invalid
- * JSON and answers that fail the proposal schema all become an `escalate` proposal.
- * @param client - the model client
- * @param request - the call without its signal
- * @param timeoutMs - deadline for the whole call
- * @returns a parsed proposal or an escalate fallback
- */
-export async function requestProposal(
-  client: LlmClient,
-  request: Omit<LlmRequest, 'signal'>,
-  timeoutMs: number,
-): Promise<ProposalResult> {
-  const signal = AbortSignal.timeout(timeoutMs)
-
-  try {
-    const response = await client.complete({
-      promptVersion: request.promptVersion,
-      system: request.system,
-      messages: request.messages,
-      tools: request.tools,
-      signal,
-    })
-
-    return parseProposal(response)
-  } catch (cause) {
-    const timedOut = signal.aborted && isTimeout(signal.reason)
-    return fallback(timedOut ? FallbackCause.Timeout : FallbackCause.CallFailed, { cause })
-  }
-}
 
 /**
  * Validates the text of a model response as a `Proposal`. The text must be exactly the JSON object, with no
@@ -136,8 +112,4 @@ function fallback(reason: FallbackCause, details: FallbackDetails = {}): Proposa
     ...(details.cause === undefined ? {} : { cause: details.cause }),
     ...(details.response === undefined ? {} : { response: details.response, usage: details.response.usage }),
   }
-}
-
-function isTimeout(reason: unknown): boolean {
-  return reason instanceof Error && reason.name === TIMEOUT_ERROR_NAME
 }
