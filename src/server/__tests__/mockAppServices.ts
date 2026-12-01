@@ -12,6 +12,7 @@ import { RailName } from '../../../contract/rails/railTypes'
 import { Role } from '../../../contract/auth/session'
 
 import type { PaymentRecord } from '../../payments/paymentRecord'
+import type { PaymentService } from '../../payments/paymentService'
 import type { CaseDetail } from '../../../contract/api/caseDetailApi'
 import type { CaseSummary } from '../../../contract/api/caseListApi'
 import type { AppServices } from '../createApp'
@@ -107,7 +108,9 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
       submitProposal: vi.fn(() => Promise.resolve(caseDetail())),
       reply: vi.fn(() => Promise.resolve(caseDetail())),
     }),
-    payments: { createPaymentOutcome: vi.fn(() => Promise.resolve({ payment: paymentRecord(), created: true })) },
+    payments: mockService<PaymentService>({
+      createPaymentOutcome: vi.fn(() => Promise.resolve({ payment: paymentRecord(), created: true })),
+    }),
     ledger: mockService<LedgerViewService>({
       accounts: vi.fn(() => Promise.resolve({ accounts: [] })),
       transactions: vi.fn(() => Promise.resolve({ transactions: [] })),

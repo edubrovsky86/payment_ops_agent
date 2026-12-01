@@ -5,6 +5,7 @@ import { PaymentTrigger, nextStatus } from './paymentLifecycle'
 import { PostingStep } from './paymentPostings'
 import { assertPayableRequest, isSameRequest } from './paymentRequest'
 import { withTimeout } from './boundedAsync'
+import { assertOpenCaseRoom, MAX_OPEN_CASES } from './openCaseBudget'
 import { RailSubmitResultType } from '../rails/rail'
 
 import type { LedgerReader } from '../ledger/ledger'
@@ -32,16 +33,6 @@ export interface CreatedPayment {
   readonly created: boolean
 }
 
-/** Creates payments. Implemented by `PaymentService` and by the server's open-case budget in front of it. */
-export interface PaymentCreator {
-  /**
-   * Creates a payment, or returns the one the same `idempotencyKey` created before.
-   * @param request - the payment instruction
-   * @returns the payment as it stands, and `created` (false on an idempotent replay)
-   */
-  createPaymentOutcome(request: CreatePaymentRequest): Promise<CreatedPayment>
-}
-
 /** What the payment service is built from. */
 export interface PaymentServiceDependencies {
   readonly store: PaymentStore
@@ -52,6 +43,8 @@ export interface PaymentServiceDependencies {
   readonly logger: Logger
   /** Overrides `RAIL_SUBMIT_TIMEOUT_MS`. */
   readonly railSubmitTimeoutMs?: number
+  /** Overrides `MAX_OPEN_CASES`, for tests that need more open payments than the cap. */
+  readonly maxOpenCases?: number
 }
 
 /** A payment event the service records itself, with the kind that makes its id stable. */
@@ -60,8 +53,10 @@ interface InternalEvent {
   readonly kind: string
 }
 
-/** Creates payments: checks the balance, holds the money, and sends the payment to its rail. */
-export class PaymentService implements PaymentCreator {
+/**
+ * Creates payments: checks the open-case budget and the balance, holds the money, and sends the payment to its rail.
+ */
+export class PaymentService {
   constructor(deps: PaymentServiceDependencies) {
     this._store = deps.store
     this._poster = deps.poster
@@ -70,6 +65,7 @@ export class PaymentService implements PaymentCreator {
     this._clock = deps.clock
     this._logger = deps.logger
     this._railSubmitTimeoutMs = deps.railSubmitTimeoutMs ?? RAIL_SUBMIT_TIMEOUT_MS
+    this._maxOpenCases = deps.maxOpenCases ?? MAX_OPEN_CASES
   }
 
   /**
@@ -81,7 +77,8 @@ export class PaymentService implements PaymentCreator {
    *   or by `PaymentRecovery`, so the caller must not treat it as an error
    * @throws ValidationError when the amount, currency or paying account is wrong
    * @throws InsufficientFundsError when the account cannot cover the amount
-   * @throws ConflictError when the key was used for a different request
+   * @throws ConflictError when the key was used for a different request, or a new key finds the open-case budget
+   *   (`MAX_OPEN_CASES`) used up. A replay of an existing key is never refused by the budget
    */
   public async createPayment(request: CreatePaymentRequest): Promise<PaymentRecord> {
     return (await this.createPaymentOutcome(request)).payment
@@ -103,6 +100,25 @@ export class PaymentService implements PaymentCreator {
       stored.payment.status === PaymentStatus.Created ? await this.submitCreated(stored.payment) : stored.payment
 
     return { payment, created: stored.created }
+  }
+
+  /**
+   * Refuses up front when the payments of `idempotencyKeys` not stored yet would pass the open-case budget, so a batch
+   * is refused before it starts when there is no room. It is a pre-check only: the lock ends with its own transaction,
+   * so a concurrent creation can still use the room up. The cap itself holds, because each payment is checked again,
+   * under the lock, when it is stored. A replayed batch adds nothing and passes.
+   * @param idempotencyKeys - the keys of the payments about to be created
+   * @throws ConflictError when the open work plus the new payments exceeds `MAX_OPEN_CASES`
+   */
+  public async assertRoomFor(idempotencyKeys: readonly string[]): Promise<void> {
+    const load = await this._store.transaction(async (tx) => {
+      let adding = 0
+      for (const key of idempotencyKeys) if (!(await tx.findByIdempotencyKey(key))) adding += 1
+
+      return { open: await tx.lockAndCountOpenCases(), adding }
+    })
+
+    assertOpenCaseRoom(load, this._maxOpenCases)
   }
 
   /**
@@ -136,6 +152,8 @@ export class PaymentService implements PaymentCreator {
     const inserted = await tx.insertPayment(request)
     if (!inserted) return { payment: await this._findSame(tx, request), created: false }
 
+    // The count includes the payment just inserted; a refusal rolls the insert back.
+    assertOpenCaseRoom({ open: (await tx.lockAndCountOpenCases()) - 1, adding: 1 }, this._maxOpenCases)
     await this._assertCanPay(tx, inserted)
     await this._poster.post(tx.ledger, inserted, PostingStep.Hold)
     await this._recordInternal(tx, inserted, { type: PaymentEventType.Created, kind: InternalEventKind.Created })
@@ -214,6 +232,7 @@ export class PaymentService implements PaymentCreator {
   private readonly _clock: Clock
   private readonly _logger: Logger
   private readonly _railSubmitTimeoutMs: number
+  private readonly _maxOpenCases: number
 }
 
 function toInstruction(payment: PaymentRecord): RailInstruction {

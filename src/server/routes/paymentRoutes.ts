@@ -12,7 +12,7 @@ import { requireReviewer } from '../roleAccess'
 import { HttpStatus } from '../../../contract/api/httpStatus'
 
 import type { Router } from 'express'
-import type { PaymentCreator } from '../../payments/paymentService'
+import type { PaymentService } from '../../payments/paymentService'
 
 /** Body of `POST /api/payments`. The amount is a decimal string of minor units. */
 export const createPaymentRequestSchema = z.object({
@@ -30,7 +30,7 @@ export const createPaymentRequestSchema = z.object({
  * `POST /api/payments`: creates a payment (201), idempotent on `idempotencyKey` (200 when the key created it before). The answer is the payment as it
  * stands: `submitted`, `rejected` when the rail refused it, or `created` when the rail did not answer yet.
  */
-export function createPaymentRoutes(payments: PaymentCreator): Router {
+export function createPaymentRoutes(payments: PaymentService): Router {
   const router = express.Router()
 
   router.use(requireReviewer())

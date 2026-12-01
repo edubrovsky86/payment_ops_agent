@@ -135,7 +135,7 @@ The key decisions behind the project, each with why it was made and what it cost
 ## 17. Deliberately not built
 
 - Real bank or blockchain connections, and real customer data.
-- Real authentication and rate limiting. Model spend is capped by `MAX_OPEN_CASES` on every way of creating a payment (`POST /api/payments` and the demo batch) instead, and `POST /api/evals/run` (scripted model only) allows one run a minute per process.
+- Real authentication and rate limiting. Model spend is capped by `MAX_OPEN_CASES` on every way of creating a payment (`POST /api/payments` and the demo batch) instead. The cap is exact because each creation checks it under one advisory lock, which serializes payment creation (short: the rail call is outside the lock). That is fine at demo volume and would be a throughput ceiling for a real system, which would cap spend per case processor instead. `POST /api/evals/run` (scripted model only) allows one run a minute per process.
 - Foreign exchange, cards, regulatory reporting, actual sanctions handling (freezing, reporting).
 - Redux or any global store, Server Actions, Next route handlers.
 - A reset button. Reset is an operator script (`npm run demo:reset`, needs `DEMO_RESET_ALLOWED=true`, see [deploy.md](deploy.md)).

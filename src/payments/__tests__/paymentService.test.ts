@@ -13,8 +13,12 @@ import { PaymentPoster } from '../paymentPostings'
 import { PaymentService } from '../paymentService'
 import { InternalEventKind } from '../paymentService'
 import { InsufficientFundsError } from '../paymentErrors'
+import { MAX_OPEN_CASES } from '../openCaseBudget'
 import type { MockRailOutcome } from '../../testing/mocks/mockRail'
 import { FUNDED_MINOR_UNITS, balances, buildHarness, sepaRequest } from './paymentTestHarness'
+
+/** Payments a batch would add, for the up-front budget check. */
+const BATCH = 30
 
 describe('PaymentService', () => {
   describe('createPayment', () => {
@@ -36,6 +40,26 @@ describe('PaymentService', () => {
           [`${payment.id}:created`, PaymentEventType.Created],
           [`${payment.id}:submitted`, PaymentEventType.Submitted],
         ])
+      })
+    })
+
+    describe('when the open-case budget is used up', () => {
+      it('refuses a new key with a conflict and stores nothing, but answers a replay', async () => {
+        const { service, ledger, store } = await buildHarness()
+        const first = await service.createPayment(sepaRequest('k1'))
+        store.setOpenCases(MAX_OPEN_CASES - 1)
+
+        await expect(service.createPayment(sepaRequest('k2'))).rejects.toThrow(/limit 50/)
+        expect(await service.createPayment(sepaRequest('k1'))).toStrictEqual(first)
+        expect(store.payments().map((payment) => payment.idempotencyKey)).toStrictEqual(['k1'])
+        expect((await balances(ledger))['holds_sepa']).toBe(10_000n)
+      })
+
+      it('creates the payment that fills the last place', async () => {
+        const { service, store } = await buildHarness()
+        store.setOpenCases(MAX_OPEN_CASES - 1)
+
+        expect((await service.createPayment(sepaRequest('k1'))).status).toBe(PaymentStatus.Submitted)
       })
     })
 
@@ -196,6 +220,32 @@ describe('PaymentService', () => {
 
         for (const id of ids) expect(kinds.map((kind) => `payment-1:${kind}`)).not.toContain(id)
       }
+    })
+  })
+  describe('assertRoomFor', () => {
+    const batch = Array.from({ length: BATCH }, (_, index) => `batch-${index}`)
+
+    it('passes while the open work plus the new payments fits the budget', async () => {
+      const { service, store } = await buildHarness()
+      store.setOpenCases(MAX_OPEN_CASES - BATCH)
+
+      await expect(service.assertRoomFor(batch)).resolves.toBeUndefined()
+    })
+
+    it('refuses with a conflict when the new payments would pass the budget', async () => {
+      const { service, store } = await buildHarness()
+      await service.createPayment(sepaRequest('k1'))
+      store.setOpenCases(MAX_OPEN_CASES - BATCH)
+
+      await expect(service.assertRoomFor(batch)).rejects.toBeInstanceOf(ConflictError)
+    })
+
+    it('does not count payments whose keys are already stored', async () => {
+      const { service, store } = await buildHarness()
+      await service.createPayment(sepaRequest('batch-0'))
+      store.setOpenCases(MAX_OPEN_CASES - BATCH)
+
+      await expect(service.assertRoomFor(batch)).resolves.toBeUndefined()
     })
   })
 })

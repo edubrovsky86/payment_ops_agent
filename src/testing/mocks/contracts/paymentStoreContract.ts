@@ -125,6 +125,33 @@ export function describePaymentStoreContract(
       expect((await f.store.findPayment(failed.id))?.caseOpenedAt).toEqual(expect.any(String))
     })
 
+    it('counts the payments that may still become a case for the open-case budget', async () => {
+      const f = await createFixture()
+      const created = await insert(f, requestFor(f, 'contract-open-created'))
+      const failed = await insert(f, requestFor(f, 'contract-open-failed'))
+      const settled = await insert(f, requestFor(f, 'contract-open-settled'))
+      const count = (): Promise<number> => f.store.transaction((tx) => tx.lockAndCountOpenCases())
+
+      await f.store.transaction(async (tx) => {
+        await tx.updateStatus({ paymentId: failed.id, status: PaymentStatus.Failed })
+        await tx.updateStatus({ paymentId: settled.id, status: PaymentStatus.Settled, settledAt: SETTLED_AT })
+      })
+      const beforeCase = await count()
+      await f.store.markCaseOpened(failed.id)
+      const afterCase = await count()
+      const inOpenTransaction = await f.store.transaction(async (tx) => {
+        await tx.insertPayment(requestFor(f, 'contract-open-new'))
+        return tx.lockAndCountOpenCases()
+      })
+
+      expect({ created: created.status, beforeCase, afterCase, inOpenTransaction }).toStrictEqual({
+        created: PaymentStatus.Created,
+        beforeCase: 2,
+        afterCase: 1,
+        inOpenTransaction: 2,
+      })
+    })
+
     it('keeps inbox events pending, in arrival order, until they are applied or discarded', async () => {
       const f = await createFixture()
       const payment = await insert(f, requestFor(f, 'contract-inbox'))

@@ -16,7 +16,7 @@ import { createPaymentRoutes } from './routes/paymentRoutes'
 import type { Express, RequestHandler, Router } from 'express'
 import type { AuthConfig } from '../auth'
 import type { Logger } from '../logger'
-import type { PaymentCreator } from '../payments/paymentService'
+import type { PaymentService } from '../payments/paymentService'
 import type { AuditViewService } from './services/auditViewService'
 import type { CaseActionService } from './services/caseActionService'
 import type { CaseQueryService } from './services/caseQueryService'
@@ -32,7 +32,7 @@ export interface AppServices {
   readonly overview: OverviewService
   readonly cases: CaseQueryService
   readonly caseActions: CaseActionService
-  readonly payments: PaymentCreator
+  readonly payments: PaymentService
   readonly ledger: LedgerViewService
   readonly audit: AuditViewService
   readonly demo: DemoBatchService

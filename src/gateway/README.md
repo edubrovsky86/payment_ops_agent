@@ -3,7 +3,9 @@ The only code that turns a proposal into ledger entries. Rules, the agent and re
 
 Concepts and entry points:
 - `Gateway`: `submit` is the door for rules, the agent and reviewers; `approve`, `reject` and `preview` are the reviewers' decisions; `peek` is the read-only dry run for the case detail. `GatewayService` implements it, one database transaction per call. Callers depend on the interface so their unit tests can use `MockGateway`.
-- Pure core, no I/O: `policy.ts` (see Policy below); `gatewayDecisions.ts` decides what a submission leads to (blocked, escalated or stored), whether a stored proposal can still be decided on, whether a reviewer is refused and how many approvals are needed; `fixPlan.ts` works out what an approved fix does (the ledger entries, the corrected payment of a resend, the case status). The dry run and the real posting use the same function, so they are equal. `ProposalSubmission` and `ProposalDecisions` lock, read and write around these functions.
+- The code is of two kinds:
+  - **Decisions:** pure functions, no database or other I/O, unit-tested. `policy.ts` (see Policy below); `gatewayDecisions.ts` decides what a submission leads to (blocked, escalated or stored), whether a stored proposal can still be decided on, whether a reviewer is refused and how many approvals are needed; `fixPlan.ts` works out what an approved fix does (the ledger entries, the corrected payment of a resend, the case status). The dry run and the real posting use the same function, so they are equal.
+  - **Orchestration:** `ProposalSubmission` (submit) and `ProposalDecisions` (approve, reject, preview) lock the case row, read what the decisions need, call them and write the result, all in one transaction. Besides that they hold only guards (the case lease, a reject needs a note, a proposal already decided), and the integration tests cover them, guards included. A new rule belongs in the decisions, where it gets a unit test.
 - `Proposal` and its stored values (source, status, approval decision, confidence). `FixAction` lives in `cases` because the audit log stores it too.
 
 Rules enforced:

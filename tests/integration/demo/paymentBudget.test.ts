@@ -6,7 +6,7 @@ import { SESSION_COOKIE_NAME, signSession } from '../../../src/auth'
 import { createLogger } from '../../../src/logger'
 import { createApp } from '../../../src/server/createApp'
 import { createServerWiring } from '../../../src/server/serverWiring'
-import { MAX_OPEN_CASES } from '../../../src/server/services/openCaseBudget'
+import { MAX_OPEN_CASES } from '../../../src/payments/openCaseBudget'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { Role } from '../../../contract/auth/session'
 import { TestDatabases } from '../ledger/testDatabase'
@@ -77,6 +77,24 @@ describe('POST /api/payments with the open case budget', () => {
     expect({
       created: statuses.filter((status) => status === 201).length,
       refused: statuses.filter((status) => status === 409).length,
+    }).toStrictEqual({ created: MAX_OPEN_CASES, refused: PAYMENTS_TRIED - MAX_OPEN_CASES })
+  })
+
+  it('creates exactly MAX_OPEN_CASES of many payments sent at the same moment', async () => {
+    const api = await start()
+
+    const responses = await Promise.all(
+      Array.from({ length: PAYMENTS_TRIED }, (_, i) =>
+        api
+          .post('/api/payments')
+          .set('cookie', COOKIE)
+          .send(paymentBody(`pay-${i}`)),
+      ),
+    )
+
+    expect({
+      created: responses.filter((res) => res.status === 201).length,
+      refused: responses.filter((res) => res.status === 409).length,
     }).toStrictEqual({ created: MAX_OPEN_CASES, refused: PAYMENTS_TRIED - MAX_OPEN_CASES })
   })
 

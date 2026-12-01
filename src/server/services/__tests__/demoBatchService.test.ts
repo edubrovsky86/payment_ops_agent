@@ -3,19 +3,18 @@ import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ConflictError } from '../../../errors'
-import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
+import { mockService } from '../../__tests__/mockAppServices'
 import { REASON_CODES_BY_RAIL } from '../../../../contract/rails/reasonCodes'
 import { loadScenarioFile, outcomeFor } from '../../../rails/sepa-sim/sepaScenario'
 import { loadStablecoinScenario, planOutcome } from '../../../rails/stablecoin-sim/stablecoinScenario'
 import { nameSimilarity, SANCTIONS_MATCH_THRESHOLD, screenPayment } from '../../../screening'
-import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { paymentIdSchema } from '../../../../contract/ids/entityIds'
 import { RailName } from '../../../../contract/rails/railTypes'
 import { DEMO_PAYMENTS } from '../demoBatchPayments'
 import { DemoBatchService } from '../demoBatchService'
-import { MAX_OPEN_CASES, OpenCaseBudget } from '../openCaseBudget'
 
 import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/paymentRecord'
+import type { PaymentService } from '../../../payments/paymentService'
 import type { RailInstruction } from '../../../rails/rail'
 
 const SCENARIOS_DIR = path.join(import.meta.dirname, '../../../../scenarios')
@@ -27,55 +26,37 @@ function instructionOf(demo: (typeof DEMO_PAYMENTS)[number]): RailInstruction {
   return { paymentId: PAYMENT_ID, amount, currency, debtor, creditor, remittanceText }
 }
 
-function counts(open: { new?: number; processing?: number }): Record<CaseStatus, number> {
-  return {
-    [CaseStatus.New]: open.new ?? 0,
-    [CaseStatus.Processing]: open.processing ?? 0,
-    [CaseStatus.NeedsReview]: 7,
-    [CaseStatus.AwaitingInfo]: 0,
-    [CaseStatus.Escalated]: 0,
-    [CaseStatus.Closed]: 0,
-  }
-}
-
-function buildService(
-  open: { new?: number; processing?: number; inFlight?: number },
-  alreadyCreated = new Set<string>(),
-) {
+function buildService(room: 'room' | 'full', alreadyCreated = new Set<string>()) {
   const keys: string[] = []
 
-  const payments = {
+  const payments = mockService<PaymentService>({
+    assertRoomFor: vi.fn(() =>
+      room === 'room' ? Promise.resolve() : Promise.reject(new ConflictError('42 cases are waiting (limit 50)')),
+    ),
     createPaymentOutcome: vi.fn((request: CreatePaymentRequest) => {
       keys.push(request.idempotencyKey)
       return Promise.resolve({ payment: {} as PaymentRecord, created: !alreadyCreated.has(request.idempotencyKey) })
     }),
-  }
+  })
 
-  const cases = new MockCaseStore()
-  cases.countByStatus.mockResolvedValue(counts(open))
-
-  const inFlight = {
-    countInFlight: vi.fn(() => Promise.resolve(open.inFlight ?? 0)),
-    hasIdempotencyKey: vi.fn(() => Promise.resolve(false)),
-  }
-
-  return { service: new DemoBatchService(payments, new OpenCaseBudget(cases, inFlight)), payments, keys }
+  return { service: new DemoBatchService(payments), payments, keys }
 }
 
 describe('DemoBatchService', () => {
   describe('loadBatch', () => {
-    describe('when fewer than MAX_OPEN_CASES cases are new or processing', () => {
-      it('creates every demo payment under keys derived from the batch id', async () => {
-        const { service, keys } = buildService({ new: 20, processing: MAX_OPEN_CASES - 21 })
+    describe('when the open-case budget has room for the whole batch', () => {
+      it('asks for room for every demo payment and creates them under keys derived from the batch id', async () => {
+        const { service, payments, keys } = buildService('room')
 
         const result = await service.loadBatch({ batchId: 'b1' })
 
         expect(result).toStrictEqual({ batchId: 'b1', paymentsCreated: DEMO_PAYMENTS.length })
+        expect(payments.assertRoomFor).toHaveBeenCalledWith(keys)
         expect(keys).toStrictEqual(DEMO_PAYMENTS.map((demo) => `demo:b1:${demo.id}`))
       })
 
       it('makes a batch id when none is given', async () => {
-        const { service } = buildService({})
+        const { service } = buildService('room')
 
         const result = await service.loadBatch({})
 
@@ -84,27 +65,17 @@ describe('DemoBatchService', () => {
 
       it('counts only the payments this call created on a replay', async () => {
         const replayed = new Set(DEMO_PAYMENTS.map((demo) => `demo:b1:${demo.id}`))
-        const { service } = buildService({}, replayed)
+        const { service } = buildService('room', replayed)
 
         expect(await service.loadBatch({ batchId: 'b1' })).toStrictEqual({ batchId: 'b1', paymentsCreated: 0 })
       })
     })
 
-    describe('when MAX_OPEN_CASES cases are new or processing', () => {
+    describe('when the open-case budget has no room for the whole batch', () => {
       it('refuses with a conflict and creates nothing', async () => {
-        const { service, payments } = buildService({ new: 30, processing: MAX_OPEN_CASES - 30 })
+        const { service, payments } = buildService('full')
 
-        const refused = service.loadBatch({ batchId: 'b2' })
-
-        await expect(refused).rejects.toBeInstanceOf(ConflictError)
-        await expect(refused).rejects.toThrow(/limit 50/)
-        expect(payments.createPaymentOutcome).not.toHaveBeenCalled()
-      })
-
-      it('also counts the demo payments still in flight', async () => {
-        const { service, payments } = buildService({ new: 10, inFlight: MAX_OPEN_CASES - 10 })
-
-        await expect(service.loadBatch({ batchId: 'b3' })).rejects.toBeInstanceOf(ConflictError)
+        await expect(service.loadBatch({ batchId: 'b2' })).rejects.toBeInstanceOf(ConflictError)
         expect(payments.createPaymentOutcome).not.toHaveBeenCalled()
       })
     })

@@ -129,6 +129,15 @@ export interface PaymentTransaction {
   lockedBalance(accountId: AccountId): Promise<MinorUnits>
 
   /**
+   * Takes the open-case budget lock, held until the transaction ends so budget checks run one at a time, then counts
+   * the work waiting for the case processor: cases `new` or `processing`, plus payments that may still become a case
+   * (`created` or `submitted`, or `failed` or `returned` with no case yet). Compliance cases that start `escalated` are
+   * not counted. Payments this transaction inserted are counted.
+   * @returns the open work
+   */
+  lockAndCountOpenCases(): Promise<number>
+
+  /**
    * Locks an inbox event, to apply it at most once.
    * @param eventId - the rail event id
    * @returns true when the event is stored and neither applied nor discarded

@@ -46,4 +46,4 @@ describe('postTransaction', () => {
 
 ## Coverage
 
-At least 80% unit-test coverage, enforced by `npm run test:coverage`. Excluded: test files, generated code (`src/db/schema.ts`), `src/testing/mocks/`, and repositories (`*Repository.ts`), which integration tests cover.
+At least 80% unit-test coverage, enforced by `npm run test:coverage`. Excluded: test files, generated code (`src/db/schema.ts`), `src/testing/mocks/`, repositories (`*Repository.ts`), and the gateway's orchestration classes (`GatewayService`, `ProposalSubmission`, `ProposalDecisions`), which lock, read and write around pure decisions and hold only guards; integration tests cover these. A new rule goes into the pure decisions, not into these classes. The entry points (`*Main.ts`) and `CaseQueue` (SQL only) are excluded too.

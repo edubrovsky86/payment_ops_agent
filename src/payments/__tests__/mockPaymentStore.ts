@@ -144,6 +144,14 @@ export class MockPaymentStore implements PaymentStore {
     return Object.fromEntries([...this._inbox].map(([id, entry]) => [id, entry.state]))
   }
 
+  /**
+   * Sets how many cases count as `new` or `processing` for the open-case budget. The mock stores no cases.
+   * @param count - the cases waiting for the case processor
+   */
+  public setOpenCases(count: number): void {
+    this._openCases = count
+  }
+
   /** Every payment, in creation order. */
   public payments(): PaymentRecord[] {
     return [...this._payments.values()]
@@ -161,6 +169,7 @@ export class MockPaymentStore implements PaymentStore {
       findByIdempotencyKey: (key) => Promise.resolve(this.payments().find((payment) => payment.idempotencyKey === key)),
       lockPayment: (id) => Promise.resolve(this._get(id)),
       lockedBalance: (accountId) => this._balance(accountId),
+      lockAndCountOpenCases: () => Promise.resolve(this._openCases + this._mayBecomeCases()),
       updateStatus: (change) => Promise.resolve(this._update(change)),
       recordEvent: (event) => Promise.resolve(this._record(event)),
       claimInboundEvent: (eventId) => Promise.resolve(this._inbox.get(eventId)?.state === 'pending'),
@@ -191,6 +200,16 @@ export class MockPaymentStore implements PaymentStore {
     this._payments.set(id, record)
 
     return record
+  }
+
+  private _mayBecomeCases(): number {
+    return this.payments().filter(
+      (payment) =>
+        payment.status === PaymentStatus.Created ||
+        payment.status === PaymentStatus.Submitted ||
+        ((payment.status === PaymentStatus.Failed || payment.status === PaymentStatus.Returned) &&
+          payment.caseOpenedAt === undefined),
+    ).length
   }
 
   private _get(id: PaymentId): PaymentRecord {
@@ -231,4 +250,5 @@ export class MockPaymentStore implements PaymentStore {
   private _payments = new Map<PaymentId, PaymentRecord>()
   private _events = new Map<string, NewPaymentEvent>()
   private _inbox = new Map<string, InboxEntry>()
+  private _openCases = 0
 }

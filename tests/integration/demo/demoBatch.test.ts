@@ -6,7 +6,7 @@ import { SESSION_COOKIE_NAME, signSession } from '../../../src/auth'
 import { createLogger } from '../../../src/logger'
 import { createApp } from '../../../src/server/createApp'
 import { createServerWiring } from '../../../src/server/serverWiring'
-import { MAX_OPEN_CASES } from '../../../src/server/services/openCaseBudget'
+import { MAX_OPEN_CASES } from '../../../src/payments/openCaseBudget'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { Role } from '../../../contract/auth/session'
 import { TestDatabases } from '../ledger/testDatabase'
@@ -123,29 +123,37 @@ describe('POST /api/demo/batch', () => {
       expect(payments.length).toBeLessThan(40)
     })
 
-    it('refuses a batch back to back while the first ones are still in flight at the rails', async () => {
+    it('refuses a second batch while the first one is still in flight at the rails', async () => {
       const { api } = await start()
       const load = (batchId: string) => api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId })
 
-      const statuses = [(await load('a')).status, (await load('b')).status, (await load('c')).status]
+      const statuses = [(await load('a')).status, (await load('b')).status]
 
-      expect(statuses).toStrictEqual([200, 200, 409])
+      expect(statuses).toStrictEqual([200, 409])
     })
 
-    it('refuses a batch with 409 once the cases waiting for the case processor reach MAX_OPEN_CASES', async () => {
+    it('never loads two batches sent at the same moment in full', async () => {
+      const { api } = await start()
+      const load = (batchId: string) => api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId })
+
+      const statuses = (await Promise.all([load('a'), load('b')])).map((res) => res.status)
+
+      expect(statuses).toContain(409)
+    })
+
+    it('refuses a batch with 409 once the cases waiting for the case processor leave no room for it', async () => {
       const { api, settle } = await start()
       const load = (batchId: string) => api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId })
 
       const first = (await load('a')).status
+
+      await settle()
       const second = (await load('b')).status
 
       await settle()
-      const third = (await load('c')).status
+      const refused = await load('c')
 
-      await settle()
-      const refused = await load('d')
-
-      expect([first, second, third]).toStrictEqual([200, 200, 200])
+      expect([first, second]).toStrictEqual([200, 200])
 
       expect({ status: refused.status, message: refused.body.error.message }).toStrictEqual({
         status: 409,

@@ -22,8 +22,18 @@ export const FUNDING = accountIdSchema.parse('funding_eur')
 const SYSTEM_NAMES = ['holds_sepa', 'suspense_sepa', 'rail_settlement_sepa']
 export const FUNDED_MINOR_UNITS = 100_000n
 
+/** Overrides for the harness's services. */
+export interface HarnessOptions {
+  readonly caseOpenTimeoutMs?: number
+  readonly maxOpenCases?: number
+}
+
 /** Everything the payment tests need, wired with mocks. */
-export async function buildHarness(outcome?: MockRailOptions['outcome'], caseOpenTimeoutMs?: number): Promise<Harness> {
+export async function buildHarness(
+  outcome?: MockRailOptions['outcome'],
+  options: HarnessOptions = {},
+): Promise<Harness> {
+  const { caseOpenTimeoutMs, maxOpenCases } = options
   const clock = new MockClock()
   const ledger = new MockLedger(clock)
 
@@ -54,7 +64,15 @@ export async function buildHarness(outcome?: MockRailOptions['outcome'], caseOpe
   const poster = new PaymentPoster(ledger)
   const caseOpener = new MockCaseOpener()
   const logger = createLogger('silent')
-  const service = new PaymentService({ store, poster, accounts: ledger, rails: [rail], clock, logger })
+  const service = new PaymentService({
+    store,
+    poster,
+    accounts: ledger,
+    rails: [rail],
+    clock,
+    logger,
+    ...(maxOpenCases === undefined ? {} : { maxOpenCases }),
+  })
 
   const handler = new RailEventHandler({
     store,

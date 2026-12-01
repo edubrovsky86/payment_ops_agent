@@ -312,7 +312,9 @@ describe('RailEventHandler', () => {
     })
 
     it('does not wait for a hung opener, and recovery opens the case later', async () => {
-      const harness = await buildHarness(() => ({ type: 'mockReject', reasonCode: SepaReasonCode.ClosedAccount }), 5)
+      const harness = await buildHarness(() => ({ type: 'mockReject', reasonCode: SepaReasonCode.ClosedAccount }), {
+        caseOpenTimeoutMs: 5,
+      })
       const open = harness.caseOpener.openCase.bind(harness.caseOpener)
       let hang = true
 

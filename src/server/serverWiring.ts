@@ -28,8 +28,6 @@ import { CaseQueryService } from './services/caseQueryService'
 import { CaseViewRepository } from './services/caseViewRepository'
 import { AuditViewService } from './services/auditViewService'
 import { DemoBatchService } from './services/demoBatchService'
-import { InFlightPaymentRepository } from './services/inFlightPaymentRepository'
-import { BudgetedPaymentCreator, OpenCaseBudget } from './services/openCaseBudget'
 import { LedgerViewService } from './services/ledgerViewService'
 import { OverviewService } from './services/overviewService'
 
@@ -106,7 +104,6 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
   const gateway = new GatewayService({ db, ledger, accounts: ledger, resendPayments: new ResendPaymentRepository() })
   const cases = new CaseRepository(db)
   const views = new CaseViewRepository(db)
-  const budget = new OpenCaseBudget(cases, new InFlightPaymentRepository(db))
   const details = new CaseQueryService({ cases, views, gateway, accounts: ledger })
   const ticker = new DeliveryTicker({ rails, recovery, logger })
   let stopListening: (() => void) | undefined
@@ -128,10 +125,10 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
         sender: new StoredPaymentSender(store, payments),
         logger,
       }),
-      payments: new BudgetedPaymentCreator(payments, budget),
+      payments,
       ledger: new LedgerViewService(ledger, cases),
       audit: new AuditViewService(views),
-      demo: new DemoBatchService(payments, budget),
+      demo: new DemoBatchService(payments),
       evals: new EvalService(
         new EvalRunRepository(db),
         (scenario) =>

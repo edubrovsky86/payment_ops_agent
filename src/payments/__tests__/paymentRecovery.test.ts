@@ -221,7 +221,7 @@ describe('PaymentRecovery', () => {
 
     describe('when more payments are stuck than one run takes', () => {
       it('does not let them starve a newer event', async () => {
-        const harness = await buildHarness()
+        const harness = await buildHarness(undefined, { maxOpenCases: RECOVERY_BATCH_SIZE * 2 })
 
         for (let index = 0; index < RECOVERY_BATCH_SIZE + 1; index += 1)
           await leavePendingEvents(harness, `old-${index}`)

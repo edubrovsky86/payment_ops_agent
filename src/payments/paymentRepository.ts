@@ -4,6 +4,7 @@ import { sql } from 'kysely'
 import { z } from 'zod'
 
 import { PaymentStatus } from '../../contract/payments/payment'
+import { CaseStatus } from '../../contract/cases/caseEnums'
 import { RailName, partySchema } from '../../contract/rails/railTypes'
 import { accountIdSchema, paymentIdSchema } from '../../contract/ids/entityIds'
 import { currencySchema } from '../../contract/money/currency'
@@ -30,6 +31,8 @@ import type {
 } from './paymentStore'
 
 const paymentStatusSchema = z.enum(PaymentStatus)
+/** Advisory lock that serializes open-case budget checks. Any number no other lock uses (migrations use 7_420_001). */
+const OPEN_CASE_BUDGET_LOCK_KEY = 7_420_002
 const railNameSchema = z.enum(RailName)
 
 /** Postgres payment store. Each `transaction` binds the ledger to the same database transaction. */
@@ -203,6 +206,33 @@ class PostgresPaymentTransaction implements PaymentTransaction {
       .executeTakeFirstOrThrow()
 
     return toMinorUnits(BigInt(row.total ?? 0n))
+  }
+
+  public async lockAndCountOpenCases(): Promise<number> {
+    await sql`SELECT pg_advisory_xact_lock(${OPEN_CASE_BUDGET_LOCK_KEY})`.execute(this._trx)
+
+    // Read-only use of the cases table: the budget counts the case processor's queue, which only cases can tell.
+    const cases = await this._trx
+      .selectFrom('cases')
+      .select((eb) => eb.fn.countAll<string>().as('total'))
+      .where('status', 'in', [CaseStatus.New, CaseStatus.Processing])
+      .executeTakeFirstOrThrow()
+
+    const payments = await this._trx
+      .selectFrom('payments')
+      .select((eb) => eb.fn.countAll<string>().as('total'))
+      .where((eb) =>
+        eb.or([
+          eb('status', 'in', [PaymentStatus.Created, PaymentStatus.Submitted]),
+          eb.and([
+            eb('status', 'in', [PaymentStatus.Failed, PaymentStatus.Returned]),
+            eb('case_opened_at', 'is', null),
+          ]),
+        ]),
+      )
+      .executeTakeFirstOrThrow()
+
+    return Number(cases.total) + Number(payments.total)
   }
 
   public async claimInboundEvent(eventId: RailEventId): Promise<boolean> {
