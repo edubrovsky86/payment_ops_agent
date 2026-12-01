@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 
 import { Confidence } from '../../../../contract/gateway/proposal'
-import { ConfidenceBadge } from './ConfidenceBadge'
+import { ConfidenceLabel } from './ConfidenceLabel'
 
 const meta = {
-  component: ConfidenceBadge,
+  component: ConfidenceLabel,
   args: { confidence: Confidence.High },
-} satisfies Meta<typeof ConfidenceBadge>
+} satisfies Meta<typeof ConfidenceLabel>
 
 export default meta
 

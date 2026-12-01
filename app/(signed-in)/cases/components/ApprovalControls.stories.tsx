@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 
 import { mockApiClient } from '../../../../.storybook/mockApiClient'
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
@@ -115,5 +115,80 @@ export const Failed: Story = {
 
     await expect(await canvas.findByText('The proposal was already decided.')).toBe(alert)
     await expect(canvas.getByRole('button', { name: 'Approve' })).toBeEnabled()
+  },
+}
+
+/** What the client says when a request may not have reached the server. */
+const NETWORK_FAILURE_MESSAGE = 'The request failed. Please try again.'
+
+/** Records the approvals sent; each retry story sets what it answers in `beforeEach`. */
+const approveSpy = fn<ApiClient['approveCase']>()
+
+/** Records the rejections sent; each retry story sets what it answers in `beforeEach`. */
+const rejectSpy = fn<ApiClient['rejectCase']>()
+
+/** A failure that may not have reached the server is retried with the same key, so the gateway decides once. */
+export const ApproveRetryReusesKey: Story = {
+  parameters: mockApiClient({ approveCase: approveSpy }),
+  beforeEach: () => {
+    approveSpy.mockReset()
+    approveSpy.mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValueOnce(closed)
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(canvas.getByRole('alert')).toHaveTextContent(NETWORK_FAILURE_MESSAGE))
+    await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Decision recorded.'))
+
+    const [first, retry] = approveSpy.mock.calls.map(([, request]) => request.idempotencyKey)
+    await expect(first).toEqual(expect.any(String))
+    await expect(retry).toBe(first)
+  },
+}
+
+/** The gateway's refusal is definitive, so the next approval is a new request with a new key. */
+export const ApproveAfterRefusalGetsNewKey: Story = {
+  parameters: mockApiClient({ approveCase: approveSpy }),
+  beforeEach: () => {
+    approveSpy.mockReset()
+    approveSpy
+      .mockRejectedValueOnce(new ApiError(CONFLICT, 'conflict', 'The proposal changed.'))
+      .mockResolvedValueOnce(closed)
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(canvas.getByRole('alert')).toHaveTextContent('The proposal changed.'))
+    await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Decision recorded.'))
+
+    const [first, next] = approveSpy.mock.calls.map(([, request]) => request.idempotencyKey)
+    await expect(next).toEqual(expect.any(String))
+    await expect(next).not.toBe(first)
+  },
+}
+
+/** A different note is a different request: after a network failure it still gets a new key. */
+export const RejectWithNewNoteGetsNewKey: Story = {
+  parameters: mockApiClient({ rejectCase: rejectSpy }),
+  beforeEach: () => {
+    rejectSpy.mockReset()
+    rejectSpy.mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValueOnce(closed)
+  },
+  play: async ({ canvas, userEvent }) => {
+    const note = canvas.getByRole('textbox', { name: 'Rejection note' })
+
+    await userEvent.type(note, 'Wrong beneficiary')
+    await userEvent.click(canvas.getByRole('button', { name: 'Reject' }))
+    await waitFor(() => expect(canvas.getByRole('alert')).toHaveTextContent(NETWORK_FAILURE_MESSAGE))
+
+    await userEvent.clear(note)
+    await userEvent.type(note, 'Duplicate payment')
+    await userEvent.click(canvas.getByRole('button', { name: 'Reject' }))
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Decision recorded.'))
+
+    const [first, second] = rejectSpy.mock.calls.map(([, request]) => request)
+    await expect(first?.note).toBe('Wrong beneficiary')
+    await expect(second?.note).toBe('Duplicate payment')
+    await expect(second?.idempotencyKey).not.toBe(first?.idempotencyKey)
   },
 }

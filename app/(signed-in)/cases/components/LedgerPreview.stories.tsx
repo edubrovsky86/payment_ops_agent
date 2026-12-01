@@ -22,3 +22,7 @@ export const Blocked: Story = {
     }).ledgerPreview!,
   },
 }
+
+export const AllowedDark: Story = { ...Allowed, globals: { colorScheme: 'dark' } }
+
+export const BlockedDark: Story = { ...Blocked, globals: { colorScheme: 'dark' } }

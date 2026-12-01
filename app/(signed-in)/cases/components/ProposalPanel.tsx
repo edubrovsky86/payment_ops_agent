@@ -2,7 +2,7 @@ import type { ProposalView } from '../../../../contract/api'
 import { FIX_ACTION_LABEL } from '../../../components/caseLabels'
 import { humanizeKey } from '../../../components/humanizeKey'
 import { Panel } from '../../../components/ui/Panel'
-import { ConfidenceBadge } from './ConfidenceBadge'
+import { ConfidenceLabel } from './ConfidenceLabel'
 import { Fact, FactList } from './FactList'
 
 /** The proposed fix: action, its parameters, confidence and where it came from. */
@@ -19,7 +19,7 @@ export function ProposalPanel({ view }: { view: ProposalView }) {
           </Fact>
         ))}
         <Fact term="Confidence">
-          <ConfidenceBadge confidence={proposal.confidence} />
+          <ConfidenceLabel confidence={proposal.confidence} />
         </Fact>
         <Fact term="Source">
           {view.author} ({view.source}){view.model ? `, model ${view.model}` : ''}
