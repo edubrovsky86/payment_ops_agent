@@ -1,6 +1,6 @@
 # Architecture
 
-Diagrams of the whole system. Diagrams of one module are in that module's README; the database is in [db/README.md](../../db/README.md). [module-graph.md](module-graph.md) shows which module imports which, generated from the code.
+Diagrams of the whole system. Diagrams of one module are in that module's README; the database is in [db/README.md](../../db/README.md).
 
 ## System overview
 
