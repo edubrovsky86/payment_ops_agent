@@ -7,19 +7,19 @@ import {
   MAX_RETURN_AMOUNT,
   evaluateApproval,
   evaluateProposal,
-} from '../evaluatePolicy'
-import { ApprovalsRequired, BlockCode } from '../../../../contract/gateway/policyDecision'
-import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
-import { Confidence, ProposalSource, proposalSchema } from '../../../../contract/gateway/proposal'
-import { PaymentStatus } from '../../../../contract/payments/payment'
-import { RailName } from '../../../../contract/rails/railTypes'
-import { Role } from '../../../../contract/auth/session'
-import { evidenceBundleSchema } from '../../../../contract/cases/evidenceBundle'
-import { CURRENCY_SCALE, Currency } from '../../../../contract/money/currency'
+} from '../policy'
+import { ApprovalsRequired, BlockCode } from '../../../contract/gateway/policyDecision'
+import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
+import { Confidence, ProposalSource, proposalSchema } from '../../../contract/gateway/proposal'
+import { PaymentStatus } from '../../../contract/payments/payment'
+import { RailName } from '../../../contract/rails/railTypes'
+import { Role } from '../../../contract/auth/session'
+import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'
+import { CURRENCY_SCALE, Currency } from '../../../contract/money/currency'
 
-import type { PolicyActor, SystemActor, UserActor } from '../policyActor'
-import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle'
-import type { Proposal } from '../../../../contract/gateway/proposal'
+import type { PolicyActor, SystemActor, UserActor } from '../policy'
+import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
+import type { Proposal } from '../../../contract/gateway/proposal'
 
 const AT = '2026-01-01T10:00:00.000Z'
 const IBAN = 'FR1420041010050500013M02606'

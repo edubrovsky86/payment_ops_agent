@@ -10,9 +10,8 @@ import { ProposalOutcomeType } from '../../gateway/proposalOutcomes'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 
 import type { CaseListFilter, CaseRecord, CaseStore } from '../../cases/caseStore'
-import type { AuditSnapshot, ProposalSnapshot } from '../../gateway/caseViewSnapshots'
-import type { CaseViewReader } from '../../gateway/caseViewReader'
-import type { ProposalReviewer } from '../../gateway/proposalReviewer'
+import type { AuditSnapshot, CaseViewReader, ProposalSnapshot } from '../../gateway/caseViewReader'
+import type { Gateway } from '../../gateway/gatewayService'
 import type { LedgerEntry, LedgerReader } from '../../ledger/ledger'
 import type { CaseDetail, LedgerPreview, ProposalView } from '../../../contract/api/caseDetailApi'
 import type { CaseListQuery, CaseListResponse } from '../../../contract/api/caseListApi'
@@ -34,7 +33,7 @@ export interface CaseReader {
 export interface CaseQueryDependencies {
   readonly cases: CaseStore
   readonly views: CaseViewReader
-  readonly reviewer: ProposalReviewer
+  readonly gateway: Gateway
   readonly accounts: LedgerReader
 }
 
@@ -86,7 +85,7 @@ export class CaseQueryService implements CaseReader {
     view: ViewedProposal,
   ): Promise<LedgerPreview | null> {
     if (snapshot.status !== ProposalStatus.Open || record.status !== CaseStatus.NeedsReview) return null
-    const preview = await this._deps.reviewer.peek(snapshot.id)
+    const preview = await this._deps.gateway.peek(snapshot.id)
 
     if (preview.type === ProposalOutcomeType.ProposalInvalidated) {
       return { entries: [], policy: { type: PolicyDecisionType.PolicyBlocked, reason: preview.reason } }

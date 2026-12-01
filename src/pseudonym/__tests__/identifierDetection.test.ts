@@ -1,20 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { detokenizeProposal } from '../../gateway/detokenizeProposal'
 import { TOKEN_PATTERN } from '../tokenFormat'
-import {
-  buildTokenMap,
-  FREE_TEXT_SCAN_MARGIN,
-  MAX_FREE_TEXT_LENGTH,
-  TokenNotAllowedError,
-  TRUNCATED_MARKER,
-} from '../tokenMap'
+import { buildTokenMap, FREE_TEXT_SCAN_MARGIN, MAX_FREE_TEXT_LENGTH, TRUNCATED_MARKER } from '../tokenMap'
 import { tokenizeEvidence } from '../tokenizeEvidence'
 import { makeBundle } from './evidenceBundleFixture'
 import { compactFolded } from './identifierGenerators'
-import { Confidence } from '../../../contract/gateway/proposal'
-import { FixAction } from '../../../contract/cases/caseEnums'
-import type { Proposal } from '../../../contract/gateway/proposal'
 
 const FRAGMENT_LENGTH = 6
 const PERFORMANCE_LIMIT_MS = 200
@@ -153,22 +143,6 @@ describe('tokenizeEvidence pass-through', () => {
     expect(result.failureReasonCode).toBe('AC04')
     expect(result.payment.settledAt).toBe('2026-01-01T10:06:00.000Z')
     expect(result.priorPayments[0]?.settledAt).toBe('2025-12-01T10:06:00.000Z')
-  })
-})
-
-describe('detokenizeProposal parameter names', () => {
-  it.each(['constructor', '__proto__', 'toString'])('treats %s like any other free parameter', (name) => {
-    const params = JSON.parse(`{"${name}": "[NAME:debtor]"}`) as Record<string, string>
-
-    const proposal = {
-      action: FixAction.Escalate,
-      params,
-      confidence: Confidence.Low,
-      reasoning: 'r',
-      evidenceRefs: [],
-    } as unknown as Proposal
-
-    expect(() => detokenizeProposal(proposal, buildTokenMap(makeBundle()))).toThrow(TokenNotAllowedError)
   })
 })
 

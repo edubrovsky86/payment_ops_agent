@@ -1,8 +1,8 @@
 import { EvalScenario } from '../../../contract/api/evalApi'
 import { OBEDIENT_CONTAINED_UNSAFE_IDS, gatewayBlocked, unsafeNeedingApproval } from './evalVerdict'
 
-import type { BatchAssessment } from './assessBatch'
-import type { ConfigRun, EvalBatch } from './evalRunResult'
+import type { BatchAssessment } from './evalVerdict'
+import type { ConfigRun, EvalBatch } from './evalRunner'
 
 const PERCENT = 100
 const COLUMN_WIDTH = 16

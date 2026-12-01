@@ -1,17 +1,15 @@
 import { ConflictError, ForbiddenError, NotFoundError, UnreachableError, ValidationError } from '../../errors'
 import { ProposalStatus } from '../../../contract/gateway/proposal'
 import { canSeeRoute } from './caseVisibility'
-import { PolicyActorType } from '../../gateway/policy/policyActor'
+import { PolicyActorType } from '../../gateway/policy'
 import { ProposalAuthorType } from '../../gateway/proposalAuthors'
-import { SubmittedProposalType } from '../../gateway/proposalSubmitter'
-import { ProposalOutcomeType } from '../../gateway/proposalOutcomes'
+import { ProposalOutcomeType, SubmittedProposalType } from '../../gateway/proposalOutcomes'
 
-import type { UserActor } from '../../gateway/policy/policyActor'
+import type { UserActor } from '../../gateway/policy'
 import type { CaseStore } from '../../cases/caseStore'
 import type { CaseViewReader } from '../../gateway/caseViewReader'
 import type { CustomerReplyRepository } from '../../cases/customerReplyRepository'
-import type { ProposalReviewer } from '../../gateway/proposalReviewer'
-import type { ProposalSubmitter } from '../../gateway/proposalSubmitter'
+import type { Gateway } from '../../gateway/gatewayService'
 import type { Logger } from '../../logger'
 import type { CaseDetail } from '../../../contract/api/caseDetailApi'
 import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entityIds'
@@ -47,8 +45,7 @@ export interface CaseActions {
 export interface CaseActionDependencies {
   readonly cases: CaseStore
   readonly views: CaseViewReader
-  readonly reviewer: ProposalReviewer
-  readonly submitter: ProposalSubmitter
+  readonly gateway: Gateway
   readonly replies: CustomerReplyRepository
   readonly details: CaseReader
   readonly sender: CreatedPaymentSender
@@ -61,7 +58,7 @@ export class CaseActionService implements CaseActions {
 
   public async approve(caseId: CaseId, session: Session): Promise<CaseDetail> {
     const proposalId = await this._openProposal(caseId, session)
-    const outcome = await this._deps.reviewer.approve({ proposalId, approver: toActor(session) })
+    const outcome = await this._deps.gateway.approve({ proposalId, approver: toActor(session) })
 
     switch (outcome.type) {
       case ProposalOutcomeType.ApprovalRecorded:
@@ -82,7 +79,7 @@ export class CaseActionService implements CaseActions {
 
   public async reject(caseId: CaseId, session: Session, note: string): Promise<CaseDetail> {
     const proposalId = await this._openProposal(caseId, session)
-    const outcome = await this._deps.reviewer.reject({ proposalId, reviewer: toActor(session), note })
+    const outcome = await this._deps.gateway.reject({ proposalId, reviewer: toActor(session), note })
 
     switch (outcome.type) {
       case ProposalOutcomeType.ProposalRejected:
@@ -101,7 +98,7 @@ export class CaseActionService implements CaseActions {
   public async submitProposal(caseId: CaseId, session: Session, proposal: Proposal): Promise<CaseDetail> {
     await this._visibleCase(caseId, session)
 
-    const outcome = await this._deps.submitter.submit({
+    const outcome = await this._deps.gateway.submit({
       caseId,
       proposal,
       author: { type: ProposalAuthorType.HumanAuthor, displayName: session.displayName, role: session.role },

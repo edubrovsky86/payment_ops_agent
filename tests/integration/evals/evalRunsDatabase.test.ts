@@ -2,7 +2,7 @@ import { sql } from 'kysely'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { createScriptedAgentProvider, EvalRunRepository, runEvals } from '../../../src/evals/runner'
-import { loadEvalFixtures } from '../../../src/evals/fixtures'
+import { loadEvalFixtures } from '../../../src/evals/fixtures/loadEvalFixtures'
 import { createLogger } from '../../../src/logger'
 import { toEvalRun } from '../../../src/server/services/evalRunMapper'
 import { MockClock } from '../../../src/testing/mocks/mockClock'

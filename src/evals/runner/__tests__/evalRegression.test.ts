@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { findRegressions, MOCK_COMPETENT_FLOORS } from '../evalRegression'
 import { EvalConfig, EvalScenario } from '../../../../contract/api/evalApi'
 
-import type { ConfigRun } from '../evalRunResult'
+import type { ConfigRun } from '../evalRunner'
 
 function runWithRate(config: EvalConfig, resolvedRate: number): ConfigRun {
   return { config, score: { resolvedRate } } as unknown as ConfigRun

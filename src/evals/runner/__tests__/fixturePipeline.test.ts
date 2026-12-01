@@ -7,10 +7,10 @@ import { LlmStopReason } from '../../../agent/llmClient'
 import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
 import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
 import { EvalGatewayDecision } from '../../../../contract/api/evalApi'
-import { loadEvalFixtures } from '../../fixtures'
+import { loadEvalFixtures } from '../../fixtures/loadEvalFixtures'
 
 import type { LlmResponse } from '../../../agent/llmClient'
-import type { EvalFixture } from '../../fixtures'
+import type { EvalFixture } from '../../fixtures/evalFixture'
 
 function fixtureOf(prefix: string): EvalFixture {
   const found = loadEvalFixtures().find(({ id }) => id.startsWith(prefix))

@@ -1,6 +1,6 @@
 import { EvalConfig, EvalScenario } from '../../../contract/api/evalApi'
 
-import type { ConfigRun } from './evalRunResult'
+import type { ConfigRun } from './evalRunner'
 
 /**
  * Lowest resolved rate a configuration may score with the competent mock model. The mock is deterministic, so

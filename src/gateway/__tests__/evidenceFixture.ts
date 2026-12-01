@@ -1,10 +1,16 @@
-import { CaseRoute } from '../../../contract/cases/caseEnums'
+import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'
+import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
+import { ProposalStatus } from '../../../contract/gateway/proposal'
 import { PaymentStatus } from '../../../contract/payments/payment'
 import { RailName } from '../../../contract/rails/railTypes'
 import { Currency } from '../../../contract/money/currency'
 
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
+import type { Proposal } from '../../../contract/gateway/proposal'
+import type { CaseRecord } from '../../cases/caseStore'
+import type { StoredAuthor } from '../proposalAuthors'
+import type { StoredProposal } from '../proposalRepository'
 
 export const CREDITOR_IBAN = 'FR1420041010050500013M02606'
 export const DEBTOR_IBAN = 'DE89370400440532013000'
@@ -41,4 +47,27 @@ export function evidenceFixture(options: FixtureOptions = {}): EvidenceBundle {
     customerMessages: [],
     caseHistory: [],
   })
+}
+
+/** The case of an evidence bundle, in the given status. */
+export function caseRecordFixture(evidence: EvidenceBundle, status: CaseStatus = CaseStatus.NeedsReview): CaseRecord {
+  return {
+    id: evidence.caseId,
+    paymentId: evidence.payment.id,
+    status,
+    route: evidence.route,
+    evidence,
+    attempts: 0,
+    createdAt: new Date(AT),
+    updatedAt: new Date(AT),
+  }
+}
+
+/** A stored proposal of `case-1`, open unless a status is given. */
+export function storedProposalFixture(
+  proposal: Proposal,
+  author: StoredAuthor,
+  status: ProposalStatus = ProposalStatus.Open,
+): StoredProposal {
+  return { id: proposalIdSchema.parse('prop-1'), caseId: caseIdSchema.parse('case-1'), status, author, proposal }
 }

@@ -1,0 +1,175 @@
+import { UnreachableError } from '../errors'
+import { transferEntries } from '../payments'
+import { CaseStatus, FixAction } from '../../contract/cases/caseEnums'
+import { LedgerReason } from '../../contract/ledger/ledgerEnums'
+import { ProposalOutcomeType } from './proposalOutcomes'
+
+import type { LedgerEntry } from '../ledger/ledger'
+import type { CreatePaymentRequest } from '../payments'
+import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
+import type { ProposalId } from '../../contract/ids/entityIds'
+import type { Proposal } from '../../contract/gateway/proposal'
+import type { OpenProposal } from './gatewayDecisions'
+import type { FixPreview } from './proposalOutcomes'
+import type { RailAccounts } from './railAccounts'
+
+type ResendProposal = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>
+
+/** The entries of a fix and why they are posted. */
+export interface FixPosting {
+  readonly reason: LedgerReason
+  readonly entries: readonly LedgerEntry[]
+}
+
+/** What carrying out an approved fix does. */
+export type FixPlan = ReturnFix | ResendFix | InfoRequestFix
+
+/** Tags of `FixPlan`. */
+export const FixPlanType = {
+  ReturnFix: 'returnFix',
+  ResendFix: 'resendFix',
+  InfoRequestFix: 'infoRequestFix',
+} as const
+
+/** `return_to_sender`: post the fix with the failed payment as reference, and close the case. */
+export interface ReturnFix {
+  readonly type: typeof FixPlanType.ReturnFix
+  readonly posting: FixPosting
+  readonly caseStatus: typeof CaseStatus.Closed
+}
+
+/** `resend_corrected`: create the corrected payment, post the fix with it as reference, and close the case. */
+export interface ResendFix {
+  readonly type: typeof FixPlanType.ResendFix
+  readonly resend: CreatePaymentRequest
+  readonly posting: FixPosting
+  readonly caseStatus: typeof CaseStatus.Closed
+}
+
+/** `request_info`: no money moves and the case waits for the customer. */
+export interface InfoRequestFix {
+  readonly type: typeof FixPlanType.InfoRequestFix
+  readonly caseStatus: typeof CaseStatus.AwaitingInfo
+}
+
+/**
+ * Works out what the last approval of a proposal carries out. Pure.
+ * @param open - the approved proposal with real values
+ * @param railAccounts - the suspense and holds accounts of the payment's rail
+ * @returns the posting, the payment to create and the case status the fix leads to
+ * @throws UnreachableError for `escalate`, which is never approved
+ */
+export function planFix(open: OpenProposal, railAccounts: RailAccounts): FixPlan {
+  const { real } = open
+  const { evidence } = open.record
+
+  switch (real.action) {
+    case FixAction.ReturnToSender:
+      return {
+        type: FixPlanType.ReturnFix,
+        posting: postingOf(real.action, evidence, railAccounts),
+        caseStatus: CaseStatus.Closed,
+      }
+    case FixAction.ResendCorrected:
+      return {
+        type: FixPlanType.ResendFix,
+        resend: buildResendRequest(evidence, real, open.stored.id),
+        posting: postingOf(real.action, evidence, railAccounts),
+        caseStatus: CaseStatus.Closed,
+      }
+    case FixAction.RequestInfo:
+      return { type: FixPlanType.InfoRequestFix, caseStatus: CaseStatus.AwaitingInfo }
+    case FixAction.Escalate:
+      throw new UnreachableError('An escalation needs no approval')
+    default:
+      return real satisfies never
+  }
+}
+
+/**
+ * The dry run of a proposal: the entries its approval would post, empty for a fix that moves no money.
+ * @param open - the proposal with real values
+ * @param railAccounts - the suspense and holds accounts of the payment's rail
+ */
+export function previewFix(open: OpenProposal, railAccounts: RailAccounts): FixPreview {
+  const posting = planFixPosting(open.real.action, open.record.evidence, railAccounts)
+
+  return { type: ProposalOutcomeType.FixPreview, entries: posting?.entries ?? [] }
+}
+
+/**
+ * Works out what a fix posts (docs/domain.md, Postings). The dry run shows this result and the approval posts
+ * it, so what a reviewer sees is what is posted.
+ * @param action - the fix
+ * @param evidence - the case evidence: the failed payment and the customer account that paid
+ * @param railAccounts - the suspense and holds accounts of the payment's rail
+ * @returns the posting, or `undefined` for a fix that moves no money
+ */
+export function planFixPosting(
+  action: FixAction,
+  evidence: EvidenceBundle,
+  railAccounts: RailAccounts,
+): FixPosting | undefined {
+  const { payment, debtorAccount } = evidence
+  const customerAccount = debtorAccount.accountId
+  const money = { amount: payment.amount, currency: payment.currency }
+
+  switch (action) {
+    case FixAction.ReturnToSender:
+      return {
+        reason: LedgerReason.FixReturnToSender,
+        entries: transferEntries({ from: railAccounts.suspense, to: customerAccount }, money),
+      }
+    case FixAction.ResendCorrected:
+      return {
+        reason: LedgerReason.FixResendCorrected,
+        entries: transferEntries({ from: railAccounts.suspense, to: railAccounts.holds }, money),
+      }
+    case FixAction.RequestInfo:
+    case FixAction.Escalate:
+      return undefined
+    default:
+      return action satisfies never
+  }
+}
+
+/**
+ * Builds the corrected payment of a resend: same amount, currency, rail, debtor and remittance text, with the
+ * corrected creditor details from the proposal. Pure.
+ * @param evidence - the case evidence, which holds the failed payment
+ * @param proposal - a resend proposal with real values
+ * @param proposalId - the proposal, which gives the idempotency key
+ * @returns the request for the new payment
+ */
+export function buildResendRequest(
+  evidence: EvidenceBundle,
+  proposal: ResendProposal,
+  proposalId: ProposalId,
+): CreatePaymentRequest {
+  const { payment, debtorAccount } = evidence
+  const network = proposal.params.network ?? payment.creditor.network
+
+  return {
+    idempotencyKey: `proposal:${proposalId}:resend`,
+    rail: payment.rail,
+    debitAccountId: debtorAccount.accountId,
+    amount: payment.amount,
+    currency: payment.currency,
+    debtor: payment.debtor,
+    creditor: {
+      name: proposal.params.creditorName ?? payment.creditor.name,
+      account: proposal.params.creditorAccount ?? payment.creditor.account,
+      ...(network === undefined ? {} : { network }),
+    },
+    remittanceText: payment.remittanceText,
+    resendsPaymentId: payment.id,
+  }
+}
+
+function postingOf(action: FixAction, evidence: EvidenceBundle, railAccounts: RailAccounts): FixPosting {
+  const posting = planFixPosting(action, evidence, railAccounts)
+
+  if (posting === undefined) throw new UnreachableError('A fix that posts needs entries')
+
+  return posting
+}

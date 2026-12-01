@@ -9,10 +9,9 @@ import type { PaymentId } from '../../contract/ids/entityIds'
 import type { CreatePaymentRequest } from './paymentRecord'
 
 /**
- * Stores the payment of a `resend_corrected` fix, in the gateway's open transaction. It satisfies the gateway's
- * `ResendPaymentCreator` port (checked where the gateway is wired: this module cannot import the gateway).
- * The payment is stored `created` and nothing is posted: the gateway posts suspense to holds, and the caller
- * sends the payment to its rail afterwards.
+ * Stores the payment of a `resend_corrected` fix, in the gateway's open transaction. The gateway calls it when
+ * the last approval of a resend arrives. The payment is stored `created` and nothing is posted: the gateway posts
+ * suspense to holds, and the caller sends the payment to its rail afterwards.
  */
 export class ResendPaymentRepository {
   /**

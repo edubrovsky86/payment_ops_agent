@@ -10,7 +10,7 @@ import { PostgresCaseQueue } from '../../../src/case-processor/caseQueue'
 import { CASE_LEASE_MS } from '../../../src/cases/caseStore'
 import { CaseRepository } from '../../../src/cases/caseRepository'
 import { CaseRoutingService } from '../../../src/case-processor/caseRoutingService'
-import { GatewayService } from '../../../src/gateway'
+import { GatewayService } from '../../../src/gateway/gatewayService'
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
 import { createLogger } from '../../../src/logger'
 import { ResendPaymentRepository } from '../../../src/payments'
@@ -134,7 +134,7 @@ export async function createHarness(
   const routerFor = (worker: string): CaseRoutingService =>
     new CaseRoutingService({
       cases: new CaseRepository(db),
-      submitter: gateway,
+      gateway,
       escalation: queueFor(worker),
       logger,
       proposer: agent,

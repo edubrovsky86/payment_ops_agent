@@ -1,12 +1,52 @@
 import type { LedgerEntry } from '../ledger/ledger'
 import type { CaseStatus, FixAction } from '../../contract/cases/caseEnums'
-import type { PaymentId, TransactionId } from '../../contract/ids/entityIds'
-import type { BlockCode } from './policy'
+import type { PaymentId, ProposalId, TransactionId } from '../../contract/ids/entityIds'
+import type { BlockCode } from '../../contract/gateway/policyDecision'
+
+/** The `event` values the gateway writes to the audit log. Stored values never change. */
+export const GatewayEvent = {
+  ProposalSubmitted: 'proposal_submitted',
+  ProposalBlocked: 'proposal_blocked',
+  CaseEscalatedByProposal: 'case_escalated_by_proposal',
+  ApprovalRecorded: 'approval_recorded',
+  ApprovalBlocked: 'approval_blocked',
+  ProposalExecuted: 'proposal_executed',
+  ProposalRejected: 'proposal_rejected',
+} as const
+export type GatewayEvent = (typeof GatewayEvent)[keyof typeof GatewayEvent]
+
+/** What the gateway did with a proposal. */
+export type SubmittedProposal = ProposalStored | ProposalBlocked | CaseEscalatedByProposal
+
+/** Tags of `SubmittedProposal`. */
+export const SubmittedProposalType = {
+  ProposalStored: 'proposalStored',
+  ProposalBlocked: 'proposalBlocked',
+  CaseEscalatedByProposal: 'caseEscalatedByProposal',
+} as const
+
+/** The proposal passed detokenizing, policy and the dry run, and is open for review. */
+export interface ProposalStored {
+  readonly type: typeof SubmittedProposalType.ProposalStored
+  readonly proposalId: ProposalId
+}
+
+/** The proposal broke a policy or could not be detokenized. Nothing is stored for review, the block is audited. */
+export interface ProposalBlocked {
+  readonly type: typeof SubmittedProposalType.ProposalBlocked
+  readonly reason: string
+}
+
+/** The proposal was `escalate`, so the case moved to `escalated` and no approval is needed. */
+export interface CaseEscalatedByProposal {
+  readonly type: typeof SubmittedProposalType.CaseEscalatedByProposal
+  readonly reason: string
+}
 
 /** What the gateway did with an approval. */
 export type ApprovalOutcome = ApprovalRecorded | ProposalExecuted | ApprovalRefused | ProposalInvalidated
 
-/** Tags of the variants in this file. */
+/** Tags of `ApprovalOutcome`, `RejectionOutcome` and `FixPreview`. */
 export const ProposalOutcomeType = {
   ApprovalRecorded: 'approvalRecorded',
   ProposalExecuted: 'proposalExecuted',

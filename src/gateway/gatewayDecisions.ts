@@ -1,0 +1,179 @@
+import { ConflictError } from '../errors'
+import { ApprovalDecision, ProposalStatus } from '../../contract/gateway/proposal'
+import { CaseStatus, FixAction } from '../../contract/cases/caseEnums'
+import { BlockCode, PolicyDecisionType } from '../../contract/gateway/policyDecision'
+import { ApprovalCheckType, evaluateApproval, evaluateProposal } from './policy'
+import { authorNameOf, policyActorOf, sourceOf, storedPolicyActor, ProposalAuthorType } from './proposalAuthors'
+import { withRealValues, RealValuesType } from './proposalDetokenization'
+import { ProposalOutcomeType } from './proposalOutcomes'
+
+import type { CaseRecord } from '../cases/caseStore'
+import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
+import type { Proposal } from '../../contract/gateway/proposal'
+import type { PolicyAllowed } from '../../contract/gateway/policyDecision'
+import type { UserActor } from './policy'
+import type { ProposalAuthor } from './proposalAuthors'
+import type { DetokenizeFailure } from './proposalDetokenization'
+import type { ApprovalRefused } from './proposalOutcomes'
+import type { StoredProposal } from './proposalRepository'
+
+/** Case statuses a reviewer's proposal can start from. Rules and the agent work on a `processing` case. */
+const HUMAN_PROPOSAL_STATUSES: readonly CaseStatus[] = [CaseStatus.NeedsReview, CaseStatus.Escalated]
+
+/** What the gateway does with a submitted proposal. Decided before anything is written. */
+export type SubmissionDecision = SubmissionBlocked | SubmissionEscalated | SubmissionAccepted
+
+/** Tags of `SubmissionDecision`. */
+export const SubmissionDecisionType = {
+  SubmissionBlocked: 'submissionBlocked',
+  SubmissionEscalated: 'submissionEscalated',
+  SubmissionAccepted: 'submissionAccepted',
+} as const
+
+/** Detokenizing or policy refused the proposal. */
+export interface SubmissionBlocked {
+  readonly type: typeof SubmissionDecisionType.SubmissionBlocked
+  readonly reason: string
+  /** Rules and the agent hand a blocked case to a person. A reviewer's case stays where it is. */
+  readonly escalatesCase: boolean
+}
+
+/** An allowed `escalate`: the case moves to `escalated` and nothing is stored for review. */
+export interface SubmissionEscalated {
+  readonly type: typeof SubmissionDecisionType.SubmissionEscalated
+  readonly reason: string
+}
+
+/** The proposal is stored for review. */
+export interface SubmissionAccepted {
+  readonly type: typeof SubmissionDecisionType.SubmissionAccepted
+  readonly policy: PolicyAllowed
+}
+
+/** Tags of `OpenProposal`. */
+export const OpenProposalType = {
+  OpenProposal: 'openProposal',
+} as const
+
+/** An open proposal, its case, and the proposal with real values. */
+export interface OpenProposal {
+  readonly type: typeof OpenProposalType.OpenProposal
+  readonly stored: StoredProposal
+  readonly record: CaseRecord
+  readonly real: Proposal
+}
+
+/**
+ * Checks that a case takes a proposal from this author: reviewers act on `needs_review` or `escalated` cases,
+ * rules and the agent on a `processing` case.
+ * @param author - who submits
+ * @param status - the case status
+ * @throws ConflictError when the case is in any other status
+ */
+export function checkCaseTakesProposal(author: ProposalAuthor, status: CaseStatus): void {
+  const allowed =
+    author.type === ProposalAuthorType.HumanAuthor
+      ? HUMAN_PROPOSAL_STATUSES.includes(status)
+      : status === CaseStatus.Processing
+
+  if (!allowed) throw new ConflictError(`A ${status} case does not take a proposal from ${authorNameOf(author)}`)
+}
+
+/**
+ * Decides what happens to a submitted proposal: an agent proposal is detokenized, then policy runs. An allowed
+ * `escalate` escalates the case, any other allowed proposal is stored for review.
+ * @param proposal - the proposal as submitted (tokens for the agent)
+ * @param author - who submits
+ * @param evidence - the case evidence
+ * @returns blocked with the reason, escalated, or accepted with the policy decision
+ * @throws ValidationError when the detokenized proposal is no longer valid
+ */
+export function decideSubmission(
+  proposal: Proposal,
+  author: ProposalAuthor,
+  evidence: EvidenceBundle,
+): SubmissionDecision {
+  const real = withRealValues(proposal, sourceOf(author), evidence)
+
+  if (real.type === RealValuesType.DetokenizeFailure) return blocked(author, real.reason)
+
+  const policy = evaluateProposal({ proposal: real.proposal, evidence, proposer: policyActorOf(author) })
+
+  if (policy.type === PolicyDecisionType.PolicyBlocked) return blocked(author, policy.reason)
+
+  if (real.proposal.action === FixAction.Escalate)
+    return { type: SubmissionDecisionType.SubmissionEscalated, reason: real.proposal.params.reason }
+
+  return { type: SubmissionDecisionType.SubmissionAccepted, policy }
+}
+
+/**
+ * Checks that a stored proposal can still be decided on, and gives it real values.
+ * @param stored - the proposal as stored
+ * @param record - its case
+ * @returns the open proposal, or why its tokens no longer resolve
+ * @throws ConflictError when the proposal is no longer open or its case is not `needs_review`
+ */
+export function openProposal(stored: StoredProposal, record: CaseRecord): OpenProposal | DetokenizeFailure {
+  if (stored.status !== ProposalStatus.Open) throw new ConflictError(`The proposal is ${stored.status}`)
+  if (record.status !== CaseStatus.NeedsReview) throw new ConflictError(`The case is ${record.status}`)
+
+  const real = withRealValues(stored.proposal, stored.author.source, record.evidence)
+
+  if (real.type === RealValuesType.DetokenizeFailure) return real
+
+  return { type: OpenProposalType.OpenProposal, stored, record, real: real.proposal }
+}
+
+/**
+ * Whether policy refuses this reviewer's decision. The author may reject their own proposal: the rule is that
+ * nobody approves their own work.
+ * @param open - the proposal
+ * @param reviewer - who decides
+ * @param decision - approve or reject
+ * @returns the refusal, or `undefined` when the reviewer may decide
+ */
+export function reviewerRefusal(
+  open: OpenProposal,
+  reviewer: UserActor,
+  decision: ApprovalDecision,
+): ApprovalRefused | undefined {
+  const check = evaluateApproval({
+    action: open.real.action,
+    route: open.record.route,
+    proposer: storedPolicyActor(open.stored.author, open.record.route),
+    approver: reviewer,
+  })
+
+  if (check.type === ApprovalCheckType.ApprovalAllowed) return undefined
+  if (decision === ApprovalDecision.Reject && check.code === BlockCode.AuthorCannotApprove) return undefined
+
+  return { type: ProposalOutcomeType.ApprovalRefused, code: check.code, reason: check.reason }
+}
+
+/**
+ * How many approvals a proposal needs, by policy as it stands at the time of the approval.
+ * @param open - the proposal
+ * @returns the approval count
+ * @throws ConflictError when policy no longer allows the proposal
+ */
+export function requiredApprovals(open: OpenProposal): number {
+  const policy = evaluateProposal({
+    proposal: open.real,
+    evidence: open.record.evidence,
+    proposer: storedPolicyActor(open.stored.author, open.record.route),
+  })
+
+  if (policy.type === PolicyDecisionType.PolicyBlocked)
+    throw new ConflictError(`Policy no longer allows this proposal: ${policy.reason}`)
+
+  return policy.approvalsRequired
+}
+
+function blocked(author: ProposalAuthor, reason: string): SubmissionBlocked {
+  return {
+    type: SubmissionDecisionType.SubmissionBlocked,
+    reason,
+    escalatesCase: author.type !== ProposalAuthorType.HumanAuthor,
+  }
+}

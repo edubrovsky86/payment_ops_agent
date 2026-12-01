@@ -1,10 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { Confidence } from '../../../contract/gateway/proposal'
-import { FixAction } from '../../../contract/cases/caseEnums'
-import type { Proposal } from '../../../contract/gateway/proposal'
-import { detokenizeProposal } from '../../gateway/detokenizeProposal'
 import { TOKEN_PATTERN } from '../tokenFormat'
 import { buildTokenMap } from '../tokenMap'
 import { tokenizeEvidence } from '../tokenizeEvidence'
@@ -118,34 +114,6 @@ describe('pseudonymizer properties', { timeout: PROPERTY_TEST_TIMEOUT_MS }, () =
         for (const secret of secrets) {
           for (const piece of visible) expect(piece).not.toContain(compactFolded(secret))
         }
-      }),
-    )
-  })
-
-  it('detokenize restores the real values of a proposal', () => {
-    fc.assert(
-      fc.property(fc.tuple(personName, iban, iban), ([creditor, creditorIban, newIban]) => {
-        const name = `${creditor.first} ${creditor.last}`
-
-        const bundle = makeBundle({
-          creditor: { name, account: creditorIban },
-          messages: [`new account ${newIban}`],
-        })
-
-        const tokens = buildTokenMap(bundle)
-
-        const proposal: Proposal = {
-          action: FixAction.ResendCorrected,
-          params: { creditorName: '[NAME:creditor]', creditorAccount: '[IBAN:message#1]' },
-          confidence: Confidence.High,
-          reasoning: 'r',
-          evidenceRefs: [],
-        }
-
-        expect(detokenizeProposal(proposal, tokens).params).toStrictEqual({
-          creditorName: name,
-          creditorAccount: newIban,
-        })
       }),
     )
   })

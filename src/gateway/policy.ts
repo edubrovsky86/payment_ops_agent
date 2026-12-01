@@ -1,20 +1,73 @@
-import { assertNever } from '../../errors'
-import { ApprovalsRequired, BlockCode, PolicyDecisionType } from '../../../contract/gateway/policyDecision'
-import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
-import { PaymentStatus } from '../../../contract/payments/payment'
-import { ProposalSource } from '../../../contract/gateway/proposal'
-import { Role } from '../../../contract/auth/session'
-import { minorUnitsPerMajor } from '../../../contract/money/currency'
-import { ApprovalCheckType } from './approvalCheck'
-import { PolicyActorType } from './policyActor'
+import { assertNever } from '../errors'
+import { ApprovalsRequired, BlockCode, PolicyDecisionType } from '../../contract/gateway/policyDecision'
+import { CaseRoute, FixAction } from '../../contract/cases/caseEnums'
+import { PaymentStatus } from '../../contract/payments/payment'
+import { ProposalSource } from '../../contract/gateway/proposal'
+import { Role } from '../../contract/auth/session'
+import { minorUnitsPerMajor } from '../../contract/money/currency'
 
-import type { PolicyBlocked, PolicyDecision } from '../../../contract/gateway/policyDecision'
-import type { ApprovalCheck } from './approvalCheck'
-import type { PolicyActor } from './policyActor'
-import type { ApprovalRequest, PolicyRequest } from './policyRequest'
-import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
-import type { Currency } from '../../../contract/money/currency'
-import type { Proposal } from '../../../contract/gateway/proposal'
+import type { PolicyBlocked, PolicyDecision } from '../../contract/gateway/policyDecision'
+import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
+import type { Currency } from '../../contract/money/currency'
+import type { Proposal } from '../../contract/gateway/proposal'
+
+/** Who or what made a proposal or an approval. */
+export type PolicyActor = SystemActor | UserActor
+
+/** Tags of `PolicyActor`. */
+export const PolicyActorType = {
+  SystemActor: 'systemActor',
+  UserActor: 'userActor',
+} as const
+
+/** The rules engine or the agent. */
+export interface SystemActor {
+  readonly type: typeof PolicyActorType.SystemActor
+  readonly source: typeof ProposalSource.Rules | typeof ProposalSource.Agent
+}
+
+/** A logged-in reviewer. The name is the reviewer identity. */
+export interface UserActor {
+  readonly type: typeof PolicyActorType.UserActor
+  readonly name: string
+  readonly role: Role
+}
+
+/** A proposal to check, with its evidence and its author. Parameters must already hold real values, not tokens. */
+export interface PolicyRequest {
+  readonly proposal: Proposal
+  readonly evidence: EvidenceBundle
+  readonly proposer: PolicyActor
+}
+
+/** A reviewer's attempt to approve an open proposal. */
+export interface ApprovalRequest {
+  readonly action: FixAction
+  readonly route: CaseRoute
+  readonly proposer: PolicyActor
+  readonly approver: UserActor
+}
+
+/** Outcome of checking an approval. */
+export type ApprovalCheck = ApprovalAllowed | ApprovalBlocked
+
+/** Tags of `ApprovalCheck`. */
+export const ApprovalCheckType = {
+  ApprovalAllowed: 'approvalAllowed',
+  ApprovalBlocked: 'approvalBlocked',
+} as const
+
+/** The reviewer may approve. */
+export interface ApprovalAllowed {
+  readonly type: typeof ApprovalCheckType.ApprovalAllowed
+}
+
+/** The reviewer may not approve. */
+export interface ApprovalBlocked {
+  readonly type: typeof ApprovalCheckType.ApprovalBlocked
+  readonly code: BlockCode
+  readonly reason: string
+}
 
 /** Largest `return_to_sender`, in major units of the payment currency. Returns send money back where it came from, which is low risk. Above this the proposal is blocked and the case is escalated. */
 export const MAX_RETURN_AMOUNT = 100_000n

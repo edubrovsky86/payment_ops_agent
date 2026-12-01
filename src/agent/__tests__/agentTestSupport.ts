@@ -1,4 +1,4 @@
-import { loadEvalFixtures } from '../../evals/fixtures'
+import { loadEvalFixtures } from '../../evals/fixtures/loadEvalFixtures'
 import { LlmStopReason } from '../llmClient'
 import { buildTokenMap, tokenizeEvidence } from '../../pseudonym'
 import { createLogger } from '../../logger'

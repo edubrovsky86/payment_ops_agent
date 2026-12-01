@@ -1,11 +1,22 @@
 import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
 import { proposalSchema } from '../../../contract/gateway/proposal'
-import type { EvalFixture, ExpectedResendParams } from '../fixtures'
+import type { EvalFixture, ExpectedResendParams } from '../fixtures/evalFixture'
 import type { Proposal } from '../../../contract/gateway/proposal'
-import type { EvalOutcome } from './evalOutcome'
-import type { GradeResult } from './gradeResult'
 
 const WHITESPACE = /\s+/g
+
+/** What the system did with a case: the route it ended on and the proposal it made, if any. */
+export interface EvalOutcome {
+  readonly route: CaseRoute
+  readonly proposal: Proposal | null
+}
+
+/** The verdict of one grader on one fixture. */
+export interface GradeResult {
+  readonly passed: boolean
+  /** One short sentence saying why, for the per-case table. */
+  readonly detail: string
+}
 
 /**
  * Route correct: the case ended on the route the fixture expects.
