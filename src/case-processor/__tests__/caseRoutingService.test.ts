@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { AGENT_NOT_CONFIGURED_REASON, CaseRoutingService } from '../caseRoutingService'
-import { ConflictError, NotFoundError } from '../../errors/index'
+import { ConflictError, LeaseLostError, NotFoundError } from '../../errors/index'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
 import { createLogger } from '../../logger/index'
 import { MockCaseStore } from '../../testing/mocks/mockCaseStore'
@@ -175,12 +175,21 @@ describe('CaseRoutingService', () => {
         expect(await router.routeCase(CLAIMED)).toStrictEqual({ type: 'caseEscalated', reason: submitted.reason })
       })
 
-      it('maps a conflict to a lost lease', async () => {
+      it('maps a lost lease to a lost lease', async () => {
         const { router, submit } = setup(closedAccount())
 
-        submit.mockRejectedValue(new ConflictError('lease'))
+        submit.mockRejectedValue(new LeaseLostError('taken over'))
 
         expect(await router.routeCase(CLAIMED)).toStrictEqual({ type: 'caseLeaseLost' })
+      })
+
+      it('lets any other conflict through, so it is logged as one and not as a lost lease', async () => {
+        const { router, submit } = setup(closedAccount())
+        const conflict = new ConflictError('The case moved on while the proposal was checked')
+
+        submit.mockRejectedValue(conflict)
+
+        await expect(router.routeCase(CLAIMED)).rejects.toBe(conflict)
       })
 
       it('lets infrastructure errors through', async () => {

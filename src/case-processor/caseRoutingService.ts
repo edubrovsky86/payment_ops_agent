@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, UnreachableError } from '../errors/index'
+import { LeaseLostError, NotFoundError, UnreachableError } from '../errors/index'
 import { evaluateRules, RulesOutcomeType } from '../rules/evaluateRules'
 import { ProposalAuthorType } from '../gateway/proposalAuthors'
 import { CaseRouteOutcomeType } from '../cases/caseRouter'
@@ -28,7 +28,7 @@ export interface CaseRoutingDependencies {
 /**
  * Routes one claimed case: compliance cases are escalated and never reach rules or the agent, rules come first,
  * the agent takes what the rules leave, and every proposal goes through the gateway with the lease holder named.
- * It throws only for infrastructure errors, which the case processor logs.
+ * It throws for infrastructure errors and unexpected conflicts, which the case processor logs.
  */
 export class CaseRoutingService implements CaseRouter {
   constructor(private readonly _deps: CaseRoutingDependencies) {}
@@ -69,12 +69,16 @@ export class CaseRoutingService implements CaseRouter {
     return this._submit({ ...request, lockedBy: claimed.lockedBy })
   }
 
-  /** A lost lease surfaces from the gateway as a `ConflictError`; the other errors are infrastructure and propagate. */
+  /**
+   * A lost lease surfaces from the gateway as a `LeaseLostError` and is an outcome. Every other error propagates,
+   * other `ConflictError`s included: with the case row locked and the lease held they mean an unexpected state,
+   * so the case processor logs them with the case id and releases the case, and the attempt limit escalates it.
+   */
   private async _submit(request: SubmitProposalRequest): Promise<CaseRouteOutcome> {
     try {
       return toRouteOutcome(await this._deps.gateway.submit(request))
     } catch (err) {
-      if (err instanceof ConflictError) return { type: CaseRouteOutcomeType.CaseLeaseLost }
+      if (err instanceof LeaseLostError) return { type: CaseRouteOutcomeType.CaseLeaseLost }
       throw err
     }
   }

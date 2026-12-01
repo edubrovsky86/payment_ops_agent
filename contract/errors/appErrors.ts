@@ -43,8 +43,15 @@ export class NotFoundError extends AppError {
 
 /** The request conflicts with current state (for example a case that already moved on). */
 export class ConflictError extends AppError {
+  constructor(message: string, options?: ErrorOptions, code = 'conflict') {
+    super(message, { status: HttpStatus.Conflict, code }, options)
+  }
+}
+
+/** A case processor acted on a case whose lease it no longer holds: another processor or a person took it over. */
+export class LeaseLostError extends ConflictError {
   constructor(message: string, options?: ErrorOptions) {
-    super(message, { status: HttpStatus.Conflict, code: 'conflict' }, options)
+    super(message, options, 'lease_lost')
   }
 }
 

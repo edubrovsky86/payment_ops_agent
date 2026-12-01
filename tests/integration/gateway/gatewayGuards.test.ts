@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { ConflictError, ValidationError } from '../../../src/errors'
+import { ConflictError, LeaseLostError, ValidationError } from '../../../src/errors'
 import { buildTokenMap } from '../../../src/pseudonym'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { AuditDecision, CaseStatus } from '../../../contract/cases/caseEnums'
@@ -157,7 +157,7 @@ describe('a stale case processor', () => {
       await h.cases.claimNext({ workerId: OTHER_WORKER, leaseMs: LEASE_MS })
       const auditBefore = await h.audit.listForCase(caseId)
 
-      await expect(submit(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })).rejects.toBeInstanceOf(ConflictError)
+      await expect(submit(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })).rejects.toBeInstanceOf(LeaseLostError)
 
       const record = await h.cases.findCase(caseId)
 
@@ -175,11 +175,11 @@ describe('a stale case processor', () => {
         .set({ lock_expires_at: new Date(0) })
         .execute()
 
-      await expect(submit(h, { caseId, proposal: RETURN, author: AGENT_AUTHOR })).rejects.toBeInstanceOf(ConflictError)
+      await expect(submit(h, { caseId, proposal: RETURN, author: AGENT_AUTHOR })).rejects.toBeInstanceOf(LeaseLostError)
 
       await expect(
         submit(h, { caseId, proposal: resend({ creditorName: 'Raw Name' }), author: AGENT_AUTHOR }),
-      ).rejects.toBeInstanceOf(ConflictError)
+      ).rejects.toBeInstanceOf(LeaseLostError)
 
       expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.Processing)
     })

@@ -1,4 +1,4 @@
-import { assertNever, ConflictError, NotFoundError, ValidationError } from '../errors'
+import { assertNever, ConflictError, LeaseLostError, NotFoundError, ValidationError } from '../errors'
 import { AuditDecision, CaseStatus, FixAction } from '../../contract/cases/caseEnums'
 import { checkCaseTakesProposal, decideSubmission, SubmissionDecisionType } from './gatewayDecisions'
 import { authorNameOf, ProposalAuthorType } from './proposalAuthors'
@@ -30,14 +30,17 @@ export class ProposalSubmission {
    * @param request - the proposal, its case and its author
    * @returns what the gateway did with the proposal
    * @throws NotFoundError when the case does not exist
+   * @throws LeaseLostError when a rules or agent author's case processor no longer holds the lease
    * @throws ConflictError when the case is not in a status the author can propose from, or moved on meanwhile
    */
   public async run(request: SubmitProposalRequest): Promise<SubmittedProposal> {
     await this._proposals.lockCase(request.caseId)
 
-    const record = await this._loadCase(request)
+    const record = await this._findCase(request)
 
+    // The lease first: a case another processor took over and moved on is a lost lease, not a wrong status.
     await this._assertLease(request)
+    checkCaseTakesProposal(request.author, record.status)
 
     const decision = decideSubmission(request.proposal, request.author, record.evidence)
 
@@ -53,11 +56,10 @@ export class ProposalSubmission {
     }
   }
 
-  private async _loadCase(request: SubmitProposalRequest): Promise<CaseRecord> {
+  private async _findCase(request: SubmitProposalRequest): Promise<CaseRecord> {
     const record = await this._cases.findCase(request.caseId)
 
     if (record === undefined) throw new NotFoundError(`Case not found: ${request.caseId}`)
-    checkCaseTakesProposal(request.author, record.status)
 
     return record
   }
@@ -68,7 +70,7 @@ export class ProposalSubmission {
     if (request.lockedBy === undefined) throw new ValidationError('A rules or agent proposal needs lockedBy')
 
     if (!(await this._proposals.holdsLease(request.caseId, request.lockedBy))) {
-      throw new ConflictError('The case processor no longer holds the lease on this case')
+      throw new LeaseLostError('The case processor no longer holds the lease on this case')
     }
   }
 

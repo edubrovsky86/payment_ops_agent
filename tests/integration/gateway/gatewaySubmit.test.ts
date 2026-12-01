@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { buildTokenMap } from '../../../src/pseudonym'
-import { ConflictError } from '../../../src/errors'
+import { LeaseLostError } from '../../../src/errors'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { AuditDecision, CaseStatus } from '../../../contract/cases/caseEnums'
@@ -220,13 +220,13 @@ describe('GatewayService.submit', () => {
   })
 
   describe('when the case cannot take a proposal', () => {
-    it('refuses an agent proposal on a case that is not processing', async () => {
+    it('refuses an agent proposal on a case that moved on as a lost lease, not a wrong status', async () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
 
       await submit(h, { caseId, proposal: RETURN, author: AGENT_AUTHOR })
 
-      await expect(submit(h, { caseId, proposal: RETURN, author: AGENT_AUTHOR })).rejects.toBeInstanceOf(ConflictError)
+      await expect(submit(h, { caseId, proposal: RETURN, author: AGENT_AUTHOR })).rejects.toBeInstanceOf(LeaseLostError)
     })
   })
 })
