@@ -1,6 +1,6 @@
 # Front-end refactor plan
 
-Bring `app/` in line with the new rules in [app/CLAUDE.md](../app/CLAUDE.md): Tailwind CSS v4 instead of CSS Modules, a small `ui/` kit with semantic HTML everywhere else, Storybook stories for every component, and React 19 practice (React Compiler, form actions, `useTransition`, `use`). No API, data or behaviour change beyond the accessibility fixes the new rules require. Archive this file to `docs/archive/<start date>-frontend/` when the work has merged.
+Bring `app/` in line with the new rules in [app/CLAUDE.md](../../../app/CLAUDE.md): Tailwind CSS v4 instead of CSS Modules, a small `ui/` kit with semantic HTML everywhere else, Storybook stories for every component, and React 19 practice (React Compiler, form actions, `useTransition`, `use`). No API, data or behaviour change beyond the accessibility fixes the new rules require. Done and archived; kept as history, not kept current.
 
 ## Starting point
 

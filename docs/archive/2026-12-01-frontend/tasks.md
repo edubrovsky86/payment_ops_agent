@@ -1,6 +1,6 @@
 # Tasks
 
-Status: in progress.
+Status: all tasks merged.
 
 The work from [frontend-refactor-plan.md](frontend-refactor-plan.md), split for agents following the `orchestrate` skill (`.claude/skills/orchestrate/`). Only the orchestrator edits this file.
 
@@ -33,4 +33,4 @@ Each part: CSS Modules → utilities (delete the module and its `.d.ts`), deprec
 
 | ID | Task | Owns | Needs | Done when |
 |---|---|---|---|---|
-| F3 | Delete the deprecated wrappers, `tokens.css`, `shared.module.css`, typed CSS Modules and Stylelint; full Tailwind import with Preflight; axe scans in the Playwright path; docs (root `CLAUDE.md`, `README.md`, `TESTING.md`, `docs/coding-style.md`, `docs/decisions.md`, the `frontend-review` skill) | anything | F2A, F2B, F2C | the plan's "Done when" list holds |
+| F3 ✅ | Delete the deprecated wrappers, `tokens.css`, `shared.module.css`, typed CSS Modules and Stylelint; full Tailwind import with Preflight; axe scans in the Playwright path; docs (root `CLAUDE.md`, `README.md`, `TESTING.md`, `docs/coding-style.md`, `docs/decisions.md`, the `frontend-review` skill) | anything | F2A, F2B, F2C | the plan's "Done when" list holds |
