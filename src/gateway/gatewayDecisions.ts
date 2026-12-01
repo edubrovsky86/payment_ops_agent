@@ -114,10 +114,12 @@ export function decideSubmission(
  */
 export class ProposalChangedError extends ConflictError {
   constructor(public readonly proposalStatus: ProposalStatus) {
-    super(`The proposal changed since you opened it (it is now ${proposalStatus}). Review the current proposal.`)
+    super(
+      `The proposal changed since you opened it (it is now ${proposalStatus}). Review the current proposal.`,
+      undefined,
+      PROPOSAL_CHANGED_ERROR_CODE,
+    )
   }
-
-  public override readonly code: string = PROPOSAL_CHANGED_ERROR_CODE
 }
 
 /**
