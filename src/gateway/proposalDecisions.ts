@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, ValidationError } from '../errors'
+import { assertNever, ConflictError, NotFoundError, ValidationError } from '../errors'
 import { LedgerKey } from '../ledger/ledger'
 import { ApprovalDecision, ProposalStatus } from '../../contract/gateway/proposal'
 import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
@@ -307,7 +307,7 @@ export class ProposalDecisions {
       case FixPlanType.InfoRequestFix:
         return { caseStatus: plan.caseStatus }
       default:
-        return plan satisfies never
+        return assertNever(plan)
     }
   }
 

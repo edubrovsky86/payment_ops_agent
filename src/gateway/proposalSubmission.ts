@@ -1,6 +1,6 @@
 import { assertNever, ConflictError, LeaseLostError, NotFoundError, ValidationError } from '../errors'
 import { AuditDecision, CaseStatus, FixAction } from '../../contract/cases/caseEnums'
-import { checkCaseTakesProposal, decideSubmission, heldForSanctions, SubmissionDecisionType } from './gatewayDecisions'
+import { checkCaseTakesProposal, decideSubmission, heldForSanctions, GatewayDecisionType } from './gatewayDecisions'
 import { authorNameOf, ProposalAuthorType } from './proposalAuthors'
 import { GatewayEvent, SubmittedProposalType } from './proposalOutcomes'
 
@@ -45,11 +45,11 @@ export class ProposalSubmission {
     const decision = decideSubmission(request.proposal, request.author, record.evidence)
 
     switch (decision.type) {
-      case SubmissionDecisionType.SubmissionBlocked:
+      case GatewayDecisionType.SubmissionBlocked:
         return this._block(record, request, decision)
-      case SubmissionDecisionType.SubmissionEscalated:
+      case GatewayDecisionType.SubmissionEscalated:
         return this._escalate(record, request, decision.reason)
-      case SubmissionDecisionType.SubmissionAccepted:
+      case GatewayDecisionType.SubmissionAccepted:
         return this._store(record, request, decision.policy)
       default:
         return assertNever(decision)

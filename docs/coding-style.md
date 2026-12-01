@@ -52,7 +52,9 @@ switch (event.type) {
 }
 ```
 
-A file that declares a single union names the object after it. Unions of inline object types (outcomes, reducer states and events in `app/`) follow the same pattern: `DemoBatchOutcomeType = { Idle: 'idle', Loaded: 'loaded', ... } as const`.
+An exhaustive `switch` ends with `default: return assertNever(x)` (from `src/errors`, or `contract/errors/appErrors` in `app/`), and nothing else: a new variant then fails to compile where it is unhandled, and a bad value that slips past the types throws an `UnreachableError` naming it. Lint rejects `x satisfies never`, which returns `undefined` at runtime. `UnreachableError` itself is for other "cannot happen" checks, such as a lookup the data guarantees.
+
+A variant that shares a union with variants of other concepts (`OpenProposal | DetokenizeFailure`) still needs its tag; it goes in its file's tag object, not an object of its own. A file that declares a single union names the object after it. Unions of inline object types (outcomes, reducer states and events in `app/`) follow the same pattern: `DemoBatchOutcomeType = { Idle: 'idle', Loaded: 'loaded', ... } as const`.
 
 ## Variant classes
 

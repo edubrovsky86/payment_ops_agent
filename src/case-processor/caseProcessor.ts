@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { MAX_ATTEMPTS } from '../cases/caseStore'
-import { UnreachableError } from '../errors'
+import { assertNever } from '../errors'
 import { CaseRouteOutcomeType } from '../cases/caseRouter'
 
 import type { Logger } from '../logger'
@@ -111,7 +111,7 @@ export class CaseProcessor {
         this._logger.warn(bindings, 'Case lease lost: another case processor took the case over')
         return
       default:
-        throw new UnreachableError(`Unhandled route outcome: ${JSON.stringify(outcome satisfies never)}`)
+        return assertNever(outcome)
     }
   }
 

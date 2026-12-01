@@ -51,6 +51,13 @@ const clockRules = [
   },
 ]
 
+// One exhaustiveness idiom (docs/coding-style.md): `return assertNever(x)`, which also throws if a bad value gets
+// past the types at runtime. `x satisfies never` checks only at compile time and returns undefined.
+const exhaustivenessRule = {
+  selector: 'TSSatisfiesExpression > TSNeverKeyword.typeAnnotation',
+  message: 'End an exhaustive switch with `return assertNever(x)`, not `x satisfies never`.',
+}
+
 // Feature code writes semantic HTML, but the elements the UI kit wraps (they add behaviour, accessibility wiring or a
 // shared look) are used through the kit (app/CLAUDE.md, Components).
 const rawElementRule = {
@@ -167,17 +174,17 @@ export default defineConfig([
   // two infrastructure files that own time: the system clock and request latency logging.
   {
     files: ['app/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, rawElementRule] },
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, rawElementRule, exhaustivenessRule] },
   },
   {
     files: uiKitFiles,
-    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules] },
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, exhaustivenessRule] },
   },
   // Stories are tests (app/CLAUDE.md): their fixtures and args are literal, but they still use the kit.
   {
     files: ['app/**/*.stories.tsx'],
     ignores: uiKitFiles,
-    rules: { 'no-restricted-syntax': ['error', rawElementRule] },
+    rules: { 'no-restricted-syntax': ['error', rawElementRule, exhaustivenessRule] },
   },
   {
     files: uiKitFiles.map((dir) => `${dir}/*.stories.tsx`),
@@ -217,11 +224,16 @@ export default defineConfig([
   {
     files: ['src/**/*.{ts,tsx}', 'contract/**/*.ts'],
     ignores: ['src/testing/**'],
-    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, ...clockRules] },
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, ...clockRules, exhaustivenessRule] },
   },
   {
     files: ['src/clock/clock.ts', 'src/server/middleware/requestContext.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules] },
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, exhaustivenessRule] },
+  },
+  // Mocks, migrations tooling and scripts take no literal or Clock rules, but the same exhaustiveness idiom.
+  {
+    files: ['src/testing/**/*.ts', 'db/**/*.ts', 'scripts/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error', exhaustivenessRule] },
   },
 
   // Explicit return types for plain TypeScript modules and scripts. React components are left to inference.

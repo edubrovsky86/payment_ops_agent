@@ -1,4 +1,4 @@
-import { LeaseLostError, NotFoundError, UnreachableError } from '../errors/index'
+import { assertNever, LeaseLostError, NotFoundError } from '../errors/index'
 import { evaluateRules, RulesOutcomeType } from '../rules/evaluateRules'
 import { ProposalAuthorType } from '../gateway/proposalAuthors'
 import { CaseRouteOutcomeType } from '../cases/caseRouter'
@@ -52,7 +52,7 @@ export class CaseRoutingService implements CaseRouter {
       case RulesOutcomeType.RouteToAgent:
         return this._routeToAgent(claimed, record.evidence)
       default:
-        throw new UnreachableError(`Unhandled rules outcome: ${JSON.stringify(outcome satisfies never)}`)
+        return assertNever(outcome)
     }
   }
 
@@ -97,6 +97,6 @@ function toRouteOutcome(submitted: SubmittedProposal): CaseRouteOutcome {
     case SubmittedProposalType.CaseEscalatedByProposal:
       return { type: CaseRouteOutcomeType.CaseEscalated, reason: submitted.reason }
     default:
-      throw new UnreachableError(`Unhandled submission: ${JSON.stringify(submitted satisfies never)}`)
+      return assertNever(submitted)
   }
 }

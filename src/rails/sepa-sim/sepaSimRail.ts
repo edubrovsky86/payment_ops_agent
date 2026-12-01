@@ -3,6 +3,7 @@ import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { outcomeFor, SepaOutcomeType } from './sepaScenario'
 import { RailSubmitResultType } from '../rail'
 import { RailEventType } from '../railEvent'
+import { assertNever } from '../../errors'
 
 import type { Clock } from '../../clock/clock'
 import type { PaymentId } from '../../../contract/ids/entityIds'
@@ -144,7 +145,7 @@ export class SepaSimRail implements Rail, DeliversDue {
         break
       }
       default:
-        outcome satisfies never
+        return assertNever(outcome)
     }
   }
 

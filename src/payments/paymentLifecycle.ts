@@ -1,6 +1,7 @@
 import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import { RailName } from '../../contract/rails/railTypes'
 import { InvalidPaymentTransitionError } from './paymentErrors'
+import { assertNever } from '../errors'
 
 /** What can happen to a payment. */
 export const PaymentTrigger = {
@@ -55,6 +56,6 @@ function transition(current: PaymentStatus, trigger: PaymentTrigger): PaymentSta
     case PaymentTrigger.Resolve:
       return current === PaymentStatus.Failed || current === PaymentStatus.Returned ? PaymentStatus.Resolved : undefined
     default:
-      return trigger satisfies never
+      return assertNever(trigger)
   }
 }

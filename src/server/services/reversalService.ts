@@ -1,4 +1,4 @@
-import { ConflictError, ForbiddenError, NotFoundError, UnreachableError } from '../../errors'
+import { assertNever, ConflictError, ForbiddenError, NotFoundError } from '../../errors'
 import { negateEntries } from '../../ledger/ledgerEntries'
 import { PolicyActorType } from '../../gateway/policy'
 import { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from '../../gateway/reversalPolicy'
@@ -63,7 +63,7 @@ export class ReversalService {
       case ReversalOutcomeType.ReversalRefused:
         throw toError(outcome)
       default:
-        throw new UnreachableError(`Unhandled request outcome: ${JSON.stringify(outcome satisfies never)}`)
+        return assertNever(outcome)
     }
   }
 
@@ -95,7 +95,7 @@ export class ReversalService {
       case ReversalOutcomeType.ReversalInvalidated:
         throw new ConflictError(`The reversal is no longer allowed and the request was closed: ${outcome.reason}`)
       default:
-        throw new UnreachableError(`Unhandled approval outcome: ${JSON.stringify(outcome satisfies never)}`)
+        return assertNever(outcome)
     }
   }
 

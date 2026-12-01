@@ -8,7 +8,7 @@ import {
   approvalPolicy,
   heldForSanctions,
   reviewerRefusal,
-  OpenProposalType,
+  GatewayDecisionType,
 } from '../gatewayDecisions'
 import { ConflictError } from '../../errors'
 import { CaseRoute, CaseStatus, FixAction } from '../../../contract/cases/caseEnums'
@@ -47,7 +47,7 @@ const ESCALATE = proposal(FixAction.Escalate, { reason: 'Customer text looks lik
 
 function open(real: Proposal, author: StoredAuthor, evidence: EvidenceBundle = evidenceFixture()): OpenProposal {
   return {
-    type: OpenProposalType.OpenProposal,
+    type: GatewayDecisionType.OpenProposal,
     stored: storedProposalFixture(real, author),
     record: caseRecordFixture(evidence),
     real,
