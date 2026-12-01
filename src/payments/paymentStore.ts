@@ -4,7 +4,6 @@ import type { ReasonCode } from '../../contract/rails/reasonCodes'
 import type { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import type { AccountId, PaymentId, RailEventId } from '../../contract/ids/entityIds'
 import type { MinorUnits } from '../../contract/money/minorUnits'
-import type { PendingEventsPage } from './inboundEvent'
 import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
 
 /** A state change or rail message to record. Recording the same `id` twice stores it once. */
@@ -154,4 +153,24 @@ export interface PaymentTransaction {
    * @returns true when it was new, false when an event with the same id was already recorded
    */
   recordEvent(event: NewPaymentEvent): Promise<boolean>
+}
+
+/** A pending inbox event and how it has fared so far. */
+export interface PendingInboundEvent {
+  readonly event: RailEvent
+  /** Failed replays so far. */
+  readonly attempts: number
+  readonly receivedAt: Date
+}
+
+/** An inbox row whose payload cannot be read as a rail event. */
+export interface MalformedInboundEvent {
+  readonly id: string
+  readonly error: string
+}
+
+/** Answer of `PaymentStore.listPendingEvents`. */
+export interface PendingEventsPage {
+  readonly events: readonly PendingInboundEvent[]
+  readonly malformed: readonly MalformedInboundEvent[]
 }

@@ -4,8 +4,7 @@ import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import { accountIdSchema, paymentIdSchema } from '../../../contract/ids/entityIds'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
-import { AccountRole } from '../accountRole'
-import { POSTING_PLANS, PostingStep, transferEntries } from '../paymentPostings'
+import { AccountRole, POSTING_PLANS, PostingStep, transferEntries } from '../paymentPostings'
 
 describe('transferEntries', () => {
   it('moves the amount out of the first account and into the second', () => {

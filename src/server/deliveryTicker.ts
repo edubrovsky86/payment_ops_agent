@@ -1,5 +1,5 @@
 import type { Logger } from '../logger'
-import type { PaymentRecoverer } from '../payments/paymentRecoverer'
+import type { PaymentRecovery } from '../payments/paymentRecovery'
 import type { DeliversDue } from '../rails/rail'
 
 /** `Promise.allSettled` status of a promise that failed. */
@@ -17,7 +17,7 @@ export const RECOVERY_EVERY_TICKS = 10
 /** What the ticker is built from. */
 export interface DeliveryTickerDependencies {
   readonly rails: readonly DeliversDue[]
-  readonly recovery: PaymentRecoverer
+  readonly recovery: PaymentRecovery
   readonly logger: Logger
 }
 

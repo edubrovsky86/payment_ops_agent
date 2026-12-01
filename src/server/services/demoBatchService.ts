@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { DEMO_PAYMENTS } from './demoBatchPayments'
 
-import type { PaymentCreator } from '../../payments/paymentCreator'
+import type { PaymentCreator } from '../../payments/paymentService'
 import type { CaseBudget } from './caseBudget'
 import type { LoadDemoBatchRequest, LoadDemoBatchResponse } from '../../../contract/api/demoApi'
 

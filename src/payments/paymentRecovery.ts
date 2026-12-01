@@ -1,15 +1,13 @@
-import { openCaseForPayment } from './openCaseForPayment'
-import { runWithConcurrency } from './runWithConcurrency'
+import { openCaseForPayment } from './caseOpener'
+import { runWithConcurrency } from './boundedAsync'
 
 import type { CaseOpener } from './caseOpener'
 import type { Logger } from '../logger'
 import type { Clock } from '../types/clock'
 import type { PaymentId } from '../../contract/ids/entityIds'
-import type { MalformedInboundEvent, PendingInboundEvent } from './inboundEvent'
-import type { PaymentRecoverer, PaymentRecoveryResult } from './paymentRecoverer'
-import type { PaymentRecord } from './paymentRecord'
-import type { PaymentStore } from './paymentStore'
-import type { RailEvent } from '../rails/railEvent'
+import type { PaymentService } from './paymentService'
+import type { RailEventHandler } from './railEventHandler'
+import type { MalformedInboundEvent, PaymentStore, PendingInboundEvent } from './paymentStore'
 
 /**
  * A payment that has been `created` this long was not sent, because the call to the rail is made right after
@@ -44,30 +42,22 @@ export const RECOVERY_BATCH_SIZE = 100
 /** How many payments are repaired at once. Small, because each repair holds a database connection. */
 export const RECOVERY_CONCURRENCY = 4
 
-/** Sends a payment that is still `created` to its rail. Implemented by `PaymentService`. */
-export interface CreatedPaymentSubmitter {
-  /**
-   * Sends the payment to its rail.
-   * @param payment - a payment in `created`
-   * @returns the payment as it stands afterwards
-   */
-  submitCreated(payment: PaymentRecord): Promise<PaymentRecord>
-}
-
-/** Applies a rail event. Implemented by `RailEventHandler`. */
-export interface RailEventReplayer {
-  /**
-   * Applies the event, stored or not. Applying an applied event changes nothing.
-   * @param event - the rail event
-   */
-  handle(event: RailEvent): Promise<void>
+/** How much a recovery run did. */
+export interface PaymentRecoveryResult {
+  /** True when another run was still going, so this call did nothing. */
+  readonly skipped: boolean
+  readonly resubmitted: number
+  readonly eventsReplayed: number
+  readonly casesConfirmed: number
 }
 
 /** What the recovery needs. */
 export interface PaymentRecoveryDependencies {
   readonly store: PaymentStore
-  readonly submitter: CreatedPaymentSubmitter
-  readonly replayer: RailEventReplayer
+  /** Sends payments stuck in `created` again. */
+  readonly submitter: PaymentService
+  /** Applies the inbox events being replayed. */
+  readonly replayer: RailEventHandler
   readonly caseOpener: CaseOpener
   readonly clock: Clock
   readonly logger: Logger
@@ -83,7 +73,7 @@ const SKIPPED: PaymentRecoveryResult = { skipped: true, resubmitted: 0, eventsRe
  * returned payments without a known case get their case. Every step is idempotent, so a ticker can call it
  * often.
  */
-export class PaymentRecovery implements PaymentRecoverer {
+export class PaymentRecovery {
   constructor(private readonly _deps: PaymentRecoveryDependencies) {}
 
   /**

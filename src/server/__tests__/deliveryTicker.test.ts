@@ -3,16 +3,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELIVERY_INTERVAL_MS, DeliveryTicker, RECOVERY_EVERY_TICKS } from '../deliveryTicker'
 import { createLogger } from '../../logger'
 
-function build(overrides: { deliverDue?: () => Promise<void>; recover?: () => Promise<unknown> } = {}) {
+import type { PaymentRecovery, PaymentRecoveryResult } from '../../payments/paymentRecovery'
+
+const NOTHING_RECOVERED: PaymentRecoveryResult = {
+  skipped: false,
+  resubmitted: 0,
+  eventsReplayed: 0,
+  casesConfirmed: 0,
+}
+
+function build(
+  overrides: { deliverDue?: () => Promise<void>; recover?: PaymentRecovery['recoverStuckPayments'] } = {},
+) {
   const deliverSepa = vi.fn(overrides.deliverDue ?? (() => Promise.resolve()))
   const deliverStable = vi.fn(() => Promise.resolve())
-  const recover = vi.fn(overrides.recover ?? (() => Promise.resolve({})))
+  const recover = vi.fn(overrides.recover ?? (() => Promise.resolve(NOTHING_RECOVERED)))
+  const recovery: Pick<PaymentRecovery, 'recoverStuckPayments'> = { recoverStuckPayments: recover }
   const logger = createLogger('silent')
   const error = vi.spyOn(logger, 'error')
 
   const ticker = new DeliveryTicker({
     rails: [{ deliverDue: deliverSepa }, { deliverDue: deliverStable }],
-    recovery: { recoverStuckPayments: recover as never },
+    recovery: recovery as PaymentRecovery,
     logger,
   })
 

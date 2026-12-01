@@ -8,8 +8,13 @@ import type { RailEvent } from '../../rails/railEvent'
 import type { AccountId, PaymentId, RailEventId } from '../../../contract/ids/entityIds'
 import type { MinorUnits } from '../../../contract/money/minorUnits'
 import type { CreatePaymentRequest, PaymentRecord } from '../paymentRecord'
-import type { NewPaymentEvent, PaymentStore, PaymentTransaction, StatusChange } from '../paymentStore'
-import type { PendingEventsPage } from '../inboundEvent'
+import type {
+  NewPaymentEvent,
+  PaymentStore,
+  PaymentTransaction,
+  PendingEventsPage,
+  StatusChange,
+} from '../paymentStore'
 
 type InboxState = 'pending' | 'applied' | 'discarded'
 

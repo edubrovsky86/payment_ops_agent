@@ -19,8 +19,15 @@ import type { RailEvent } from '../rails/railEvent'
 import type { AccountId, PaymentId, RailEventId } from '../../contract/ids/entityIds'
 import type { MinorUnits } from '../../contract/money/minorUnits'
 import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
-import type { NewPaymentEvent, PaymentStore, PaymentTransaction, StatusChange } from './paymentStore'
-import type { MalformedInboundEvent, PendingEventsPage, PendingInboundEvent } from './inboundEvent'
+import type {
+  MalformedInboundEvent,
+  NewPaymentEvent,
+  PaymentStore,
+  PaymentTransaction,
+  PendingEventsPage,
+  PendingInboundEvent,
+  StatusChange,
+} from './paymentStore'
 
 const paymentStatusSchema = z.enum(PaymentStatus)
 const railNameSchema = z.enum(RailName)
