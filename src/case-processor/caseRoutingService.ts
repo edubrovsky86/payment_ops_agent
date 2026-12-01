@@ -1,6 +1,5 @@
 import { ConflictError, NotFoundError, UnreachableError } from '../errors/index'
-import { evaluateRules } from '../rules/index'
-import { RulesOutcomeType } from '../rules/rulesOutcome'
+import { evaluateRules, RulesOutcomeType } from '../rules/evaluateRules'
 import { ProposalAuthorType } from '../gateway/proposalAuthors'
 import { CaseRouteOutcomeType } from '../cases/caseRouter'
 import { SubmittedProposalType } from '../gateway/proposalSubmitter'

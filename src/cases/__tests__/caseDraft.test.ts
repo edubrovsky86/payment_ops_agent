@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { CUSTOMER_REPLY_DESCRIPTION, describeOpening, draftCase, withCustomerReply } from '../caseDraft'
-import { decideRoute } from '../../rules'
+import { decideRoute } from '../../rules/evaluateRules'
 import { SAMPLE_SANCTIONS_LIST } from '../../screening'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
