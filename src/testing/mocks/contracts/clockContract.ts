@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Clock } from '../../../types/clock'
+import type { Clock } from '../../../clock/clock'
 
 /**
  * Registers the contract every `Clock` must pass.

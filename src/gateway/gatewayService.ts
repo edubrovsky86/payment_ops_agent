@@ -1,6 +1,5 @@
 import { CaseRepository } from '../cases/caseRepository'
 import { AuditLogRepository } from '../cases/auditLogRepository'
-import { withTransaction } from '../db/withTransaction'
 import { NotFoundError } from '../errors'
 import { RealValuesType } from './proposalDetokenization'
 import { openProposal } from './gatewayDecisions'
@@ -147,25 +146,27 @@ export class GatewayService implements Gateway {
   }
 
   public async submit(request: SubmitProposalRequest): Promise<SubmittedProposal> {
-    return withTransaction(this._deps.db, (trx) =>
-      new ProposalSubmission(new CaseRepository(trx), new ProposalRepository(trx), new AuditLogRepository(trx)).run(
-        request,
-      ),
-    )
+    return this._deps.db
+      .transaction()
+      .execute((trx) =>
+        new ProposalSubmission(new CaseRepository(trx), new ProposalRepository(trx), new AuditLogRepository(trx)).run(
+          request,
+        ),
+      )
   }
 
   public async approve(request: ApproveProposalRequest): Promise<ApprovalOutcome> {
     await this._railAccounts.load()
-    return withTransaction(this._deps.db, (trx) => this._decisions(trx).approve(request))
+    return this._deps.db.transaction().execute((trx) => this._decisions(trx).approve(request))
   }
 
   public async reject(request: RejectProposalRequest): Promise<RejectionOutcome> {
-    return withTransaction(this._deps.db, (trx) => this._decisions(trx).reject(request))
+    return this._deps.db.transaction().execute((trx) => this._decisions(trx).reject(request))
   }
 
   public async preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
     await this._railAccounts.load()
-    return withTransaction(this._deps.db, (trx) => this._decisions(trx).preview(proposalId))
+    return this._deps.db.transaction().execute((trx) => this._decisions(trx).preview(proposalId))
   }
 
   /** The dry run for a read: no lock, no transaction, no write. Only approve, reject and preview invalidate. */

@@ -220,7 +220,7 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, ...clockRules] },
   },
   {
-    files: ['src/types/clock.ts', 'src/server/middleware/requestContext.ts'],
+    files: ['src/clock/clock.ts', 'src/server/middleware/requestContext.ts'],
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules] },
   },
 

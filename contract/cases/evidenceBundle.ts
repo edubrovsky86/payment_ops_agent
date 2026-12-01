@@ -26,7 +26,6 @@ export const caseHistoryEntrySchema = z.object({
   at: z.iso.datetime(),
   description: z.string().min(1),
 })
-export type CaseHistoryEntry = z.infer<typeof caseHistoryEntrySchema>
 
 /** Everything rules, the agent and the reviewer know about a failed payment. Stored in `cases.evidence`. */
 export const evidenceBundleSchema = z.object({

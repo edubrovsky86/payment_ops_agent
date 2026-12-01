@@ -4,7 +4,7 @@ import { outcomeFor, SepaOutcomeType } from './sepaScenario'
 import { RailSubmitResultType } from '../rail'
 import { RailEventType } from '../railEvent'
 
-import type { Clock } from '../../types/clock'
+import type { Clock } from '../../clock/clock'
 import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { ReasonCode } from '../../../contract/rails/reasonCodes'
 import type { DeliversDue, Rail, RailEventListener, RailInstruction, RailSubmitResult } from '../rail'

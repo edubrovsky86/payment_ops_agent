@@ -143,9 +143,9 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 |---|---|
 | `src/config/` | `env.ts`, the only reader of `process.env` (validated with Zod) |
 | `src/errors/` | Domain error classes |
-| `src/types/` | The injected `Clock`, used by almost every module |
+| `src/clock/` | The injected `Clock`, used by almost every module |
 | `src/logger/` | Structured logger setup |
-| `src/db/` | Connection pool, Kysely client, migrations, transaction helper |
+| `src/db/` | Connection pool, Kysely client, migrations |
 | `src/ledger/` | Double-entry accounts, postings, balances, reversals |
 | `src/payments/` | Payment lifecycle, holds, rail event handling and recovery |
 | `src/rails/` | The `Rail` interface, reason codes and the SEPA and stablecoin simulators |
@@ -170,7 +170,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 | `app/styles/globals.css` | The one stylesheet: Tailwind CSS and the design tokens |
 | `app/api-client/` | Typed API client for the browser and Server Components |
 | `.storybook/` | Storybook setup: global styles, colour scheme toggle and the mock API client for stories |
-| `scripts/` | Repo tooling, such as the module import cycle check run by lint |
+| `scripts/` | Repo tooling, such as the local env loader |
 | `db/migrations/`, `db/seed/` | SQL migrations and demo seed data |
 | `scenarios/` | Rail simulator scenario files (JSON) |
 | `tests/integration/` | Integration tests against a real Postgres |

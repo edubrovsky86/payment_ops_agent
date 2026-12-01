@@ -87,7 +87,6 @@ export const sepaRuleSchema = z
     outcome: sepaOutcomeSchema,
   })
   .strict()
-export type SepaRule = z.infer<typeof sepaRuleSchema>
 
 /** A scenario file: the first matching rule decides, otherwise `default`. */
 export const sepaScenarioSchema = z

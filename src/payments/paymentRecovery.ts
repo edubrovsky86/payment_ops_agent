@@ -3,7 +3,7 @@ import { runWithConcurrency } from './boundedAsync'
 
 import type { CaseOpener } from './caseOpener'
 import type { Logger } from '../logger'
-import type { Clock } from '../types/clock'
+import type { Clock } from '../clock/clock'
 import type { PaymentId } from '../../contract/ids/entityIds'
 import type { PaymentService } from './paymentService'
 import type { RailEventHandler } from './railEventHandler'

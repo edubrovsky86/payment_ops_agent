@@ -1,10 +1,8 @@
 import { z } from 'zod'
 
 import { idempotencyKeySchema } from './apiFields'
-import { caseDetailSchema } from './caseDetailApi'
 import { proposalSchema } from '../gateway/proposal'
 import { proposalIdSchema } from '../ids/entityIds'
-import type { CaseDetail } from './caseDetailApi'
 
 /** Longest customer reply accepted. The reply reaches the agent prompt, so the cap limits what an injection can carry. */
 export const MAX_CUSTOMER_REPLY_LENGTH = 1_000
@@ -50,11 +48,3 @@ export const customerReplyRequestSchema = z.object({
   text: z.string().trim().min(1).max(MAX_CUSTOMER_REPLY_LENGTH),
 })
 export type CustomerReplyRequest = z.infer<typeof customerReplyRequestSchema>
-
-/** Response of the reply: the case, back in `new`. */
-export const customerReplyResponseSchema = caseDetailSchema
-export type CustomerReplyResponse = CaseDetail
-
-/** Response of `POST /api/cases/:id/proposals`: the case with the new `human` proposal, `needs_review`. */
-export const submitProposalResponseSchema = caseDetailSchema
-export type SubmitProposalResponse = CaseDetail

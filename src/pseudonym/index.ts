@@ -1,7 +1,5 @@
 export { TokenKind } from './tokenFormat'
 export { buildTokenMap, TokenMap, TokenNotAllowedError, UnknownTokenError } from './tokenMap'
-export type { TokenEntry } from './tokenMap'
 export { tokenizeEvidence } from './tokenizeEvidence'
 export { describeIban, isValidIban } from './ibanValidation'
-export type { IbanStructure } from './ibanValidation'
 export { isWalletAddress } from './walletAddress'

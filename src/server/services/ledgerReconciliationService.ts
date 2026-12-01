@@ -6,7 +6,7 @@ import { bucketSuspenseByAge, reconcileRail } from '../../ledger/reconciliation'
 import type { LedgerAccount, LedgerReader } from '../../ledger/ledger'
 import type { RailAccounts } from '../../ledger/reconciliation'
 import type { ReconciliationRepository } from '../../ledger/reconciliationRepository'
-import type { Clock } from '../../types/clock'
+import type { Clock } from '../../clock/clock'
 import type { RailReconciliation, ReconciliationResponse, SuspenseAgingResponse } from '../../../contract/api/ledgerApi'
 
 /** The account role each check reads. */
