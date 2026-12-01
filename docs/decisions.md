@@ -108,7 +108,7 @@ The key decisions behind the project, each with why it was made and what it cost
 
 **Why.** A crash between receiving an event and posting it must not lose it. Every recovery step is idempotent, so running it twice is safe.
 
-**Trade-off.** The inbox is never pruned. If the first insert fails for about 25 seconds the event is lost and logged, because the simulated rail does not send it again. A real rail would redeliver.
+**Trade-off.** The inbox is never pruned. Recovery loads the head of every pending payment's queue and sorts them in memory, which is fine at demo scale but would need a SQL `ORDER BY … LIMIT` over a large backlog. If the first insert fails for about 25 seconds the event is lost and logged, because the simulated rail does not send it again. A real rail would redeliver.
 
 ## 14. Evals: honest by construction
 
