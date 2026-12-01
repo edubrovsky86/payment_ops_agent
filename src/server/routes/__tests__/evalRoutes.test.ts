@@ -22,7 +22,7 @@ describe('GET /api/evals', () => {
 
       expect({ status: res.status, body: res.body }).toStrictEqual({
         status: 200,
-        body: { latestRun: evalRunFixture(), injectedRun: null, realRun: null },
+        body: { latestRun: evalRunFixture(), injectedRun: null, realRun: null, hardRun: null, realHardRun: null },
       })
     })
   })

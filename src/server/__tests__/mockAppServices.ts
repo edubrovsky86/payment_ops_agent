@@ -125,7 +125,15 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
       loadBatch: vi.fn(() => Promise.resolve({ batchId: 'batch-1', paymentsCreated: 30 })),
     }),
     evals: mockService<EvalService>({
-      latest: vi.fn(() => Promise.resolve({ latestRun: evalRunFixture(), injectedRun: null, realRun: null })),
+      latest: vi.fn(() =>
+        Promise.resolve({
+          latestRun: evalRunFixture(),
+          injectedRun: null,
+          realRun: null,
+          hardRun: null,
+          realHardRun: null,
+        }),
+      ),
       runMock: vi.fn(() => Promise.resolve(evalRunFixture())),
     }),
     ...overrides,

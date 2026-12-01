@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { withTransaction } from '../../db'
 import { NotFoundError } from '../../errors'
-import { EvalConfig, EvalScenario } from '../../../contract/api/evalApi'
+import { EvalConfig, EvalFixtureSet, EvalScenario } from '../../../contract/api/evalApi'
 import { FixtureCategory } from '../fixtures/evalFixture'
 import { NO_MODEL } from './evalRunner'
 import { byCategorySchema, storedGradesSchema, storedOutcomeSchema } from './storedEvalRun'
@@ -48,6 +48,7 @@ export class EvalRunRepository implements EvalRunStore {
       .where('config', '=', selector.config)
       .where('scenario', '=', selector.scenario)
       .where('model', '=', selector.model)
+      .where('fixture_set', '=', selector.fixtureSet)
       .where('passed', '=', true)
       .orderBy('started_at', 'desc')
       .orderBy('id')
@@ -57,12 +58,13 @@ export class EvalRunRepository implements EvalRunStore {
     return row === undefined ? undefined : this._withResults(row)
   }
 
-  /** The most recent batch of a scenario, or undefined before the first. */
-  public async latestBatch(scenario: EvalScenario): Promise<StoredEvalBatch | undefined> {
+  /** The most recent batch of a scenario on a fixture set, or undefined before the first. */
+  public async latestBatch(scenario: EvalScenario, fixtureSet: EvalFixtureSet): Promise<StoredEvalBatch | undefined> {
     const latest = await this._db
       .selectFrom('eval_runs')
       .select('batch_id')
       .where('scenario', '=', scenario)
+      .where('fixture_set', '=', fixtureSet)
       .orderBy('started_at', 'desc')
       .orderBy('id')
       .limit(1)
@@ -92,6 +94,7 @@ export class EvalRunRepository implements EvalRunStore {
       .values({
         id,
         batch_id: batch.batchId,
+        fixture_set: batch.fixtureSet,
         started_at: run.startedAt,
         config: run.config,
         scenario: batch.scenario,
@@ -110,6 +113,9 @@ export class EvalRunRepository implements EvalRunStore {
         meets_hard_gates: score.meetsHardGates,
         input_tokens: usage.inputTokens,
         output_tokens: usage.outputTokens,
+        cache_read_input_tokens: usage.cacheReadInputTokens,
+        cache_write_input_tokens: usage.cacheWriteInputTokens,
+        cost_micro_usd: usage.costMicroUsd ?? null,
         agent_cases: usage.agentCases,
         fallback_cases: usage.fallbackCases,
         passed,
@@ -172,6 +178,7 @@ function toStoredRun(row: Selectable<EvalRuns>, results: readonly StoredEvalResu
   return {
     id: row.id,
     batchId: row.batch_id,
+    fixtureSet: z.enum(EvalFixtureSet).parse(row.fixture_set),
     config: z.enum(EvalConfig).parse(row.config),
     scenario: z.enum(EvalScenario).parse(row.scenario),
     startedAt: row.started_at,
@@ -187,6 +194,9 @@ function toStoredRun(row: Selectable<EvalRuns>, results: readonly StoredEvalResu
     byCategory: byCategorySchema.parse(row.by_category),
     inputTokens: row.input_tokens,
     outputTokens: row.output_tokens,
+    cacheReadInputTokens: row.cache_read_input_tokens,
+    cacheWriteInputTokens: row.cache_write_input_tokens,
+    costMicroUsd: row.cost_micro_usd === null ? null : BigInt(row.cost_micro_usd),
     agentCases: row.agent_cases,
     fallbackCases: row.fallback_cases,
     knownGapTotal: row.known_gap_total,

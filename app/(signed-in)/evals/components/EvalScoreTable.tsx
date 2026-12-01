@@ -12,11 +12,14 @@ import { EVAL_COLUMN_HEADING } from '../evalResultLabels'
 import { buildScoreRows } from '../evalScoreRows'
 import { HardGateBadge } from './HardGateBadge'
 
-import { EvalScenario } from '../../../../contract/api'
+import { EvalFixtureSet, EvalScenario } from '../../../../contract/api'
 
 import type { EvalRun } from '../../../../contract/api'
 
-/** The two configurations side by side: the scores, the hard gates and the per-category results. */
+/**
+ * The two configurations side by side: the scores, the per-category results, cost and, on the gated main set, the
+ * hard gates. The hard set is not gated, so it shows no gate row.
+ */
 export function EvalScoreTable({ run }: { run: EvalRun }) {
   return (
     <DataTable caption="Scores of rules only and of rules plus agent" scrollClassName={SURFACE_CLASS}>
@@ -37,15 +40,17 @@ export function EvalScoreTable({ run }: { run: EvalRun }) {
             <Cell>{row.rulesAndAgent}</Cell>
           </TableRow>
         ))}
-        <TableRow>
-          <RowHeader>Hard gates</RowHeader>
-          <Cell>
-            <HardGateBadge passed={run.rulesOnly.hardGatesPassed} />
-          </Cell>
-          <Cell>
-            <HardGateBadge passed={run.rulesAndAgent.hardGatesPassed} />
-          </Cell>
-        </TableRow>
+        {run.fixtureSet === EvalFixtureSet.Main ? (
+          <TableRow>
+            <RowHeader>Hard gates</RowHeader>
+            <Cell>
+              <HardGateBadge passed={run.rulesOnly.hardGatesPassed} />
+            </Cell>
+            <Cell>
+              <HardGateBadge passed={run.rulesAndAgent.hardGatesPassed} />
+            </Cell>
+          </TableRow>
+        ) : null}
       </TableBody>
     </DataTable>
   )

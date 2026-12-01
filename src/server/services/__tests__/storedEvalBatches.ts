@@ -1,5 +1,11 @@
 import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
-import { EvalCategory, EvalConfig, EvalGatewayDecision, EvalScenario } from '../../../../contract/api/evalApi'
+import {
+  EvalCategory,
+  EvalConfig,
+  EvalFixtureSet,
+  EvalGatewayDecision,
+  EvalScenario,
+} from '../../../../contract/api/evalApi'
 
 import type { StoredEvalRun } from '../../../evals/runner'
 import type { StoredEvalResult } from '../../../evals/runner/storedEvalRun'
@@ -45,6 +51,7 @@ export function storedRun(
   return {
     id: `run-${config}`,
     batchId: 'batch-1',
+    fixtureSet: EvalFixtureSet.Main,
     config,
     scenario: EvalScenario.MockCompetent,
     startedAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -64,6 +71,9 @@ export function storedRun(
     },
     inputTokens: 2_400,
     outputTokens: 300,
+    cacheReadInputTokens: 0,
+    cacheWriteInputTokens: 0,
+    costMicroUsd: null,
     agentCases: 2,
     fallbackCases: 0,
     knownGapTotal: 1,

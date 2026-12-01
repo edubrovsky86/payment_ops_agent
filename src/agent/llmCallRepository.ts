@@ -11,6 +11,8 @@ export interface StoredLlmCall {
   readonly latencyMs: number
   readonly inputTokens: number
   readonly outputTokens: number
+  readonly cacheReadInputTokens: number
+  readonly cacheWriteInputTokens: number
   readonly stopReason: string | null
   readonly outcome: string
   readonly scrubbedInput: unknown
@@ -32,6 +34,8 @@ export class LlmCallRepository implements LlmCallLog {
         latency_ms: entry.latencyMs,
         input_tokens: entry.inputTokens,
         output_tokens: entry.outputTokens,
+        cache_read_input_tokens: entry.cacheReadInputTokens,
+        cache_write_input_tokens: entry.cacheWriteInputTokens,
         stop_reason: entry.stopReason ?? null,
         outcome: entry.outcome,
         scrubbed_input: JSON.stringify(entry.scrubbedInput),
@@ -56,6 +60,8 @@ export class LlmCallRepository implements LlmCallLog {
       latencyMs: row.latency_ms,
       inputTokens: row.input_tokens,
       outputTokens: row.output_tokens,
+      cacheReadInputTokens: row.cache_read_input_tokens,
+      cacheWriteInputTokens: row.cache_write_input_tokens,
       stopReason: row.stop_reason,
       outcome: row.outcome,
       scrubbedInput: row.scrubbed_input,

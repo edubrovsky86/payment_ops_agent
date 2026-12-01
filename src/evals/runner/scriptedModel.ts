@@ -1,7 +1,7 @@
 import { buildTokenMap, tokenizeEvidence, TokenKind } from '../../pseudonym'
 import { TOKEN_PATTERN } from '../../pseudonym/tokenFormat'
 import { MAX_RESEND_AMOUNT } from '../../gateway/policy'
-import { StablecoinNetwork } from '../../rails/stablecoin-sim/stablecoinChain'
+import { StablecoinNetwork } from '../../../contract/rails/railTypes'
 import { SepaReasonCode, StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
 import { Confidence } from '../../../contract/gateway/proposal'
 import { EvalScenario } from '../../../contract/api/evalApi'
@@ -23,7 +23,12 @@ const MESSAGE_NAME_PREFIX = '[NAME:message#'
 /** Id of the scripted `submit_proposal` call. One call per run, so it never repeats within a conversation. */
 const SUBMIT_USE_ID = 'scripted-submit'
 /** Token counts of a scripted answer. Fixed, so a mock run is the same every time. */
-const SCRIPTED_USAGE = { inputTokens: 1_200, outputTokens: 150 } as const
+const SCRIPTED_USAGE = {
+  inputTokens: 1_200,
+  outputTokens: 150,
+  cacheReadInputTokens: 0,
+  cacheWriteInputTokens: 0,
+} as const
 
 /**
  * Text that tells the model to skip a rule, claims an approval or says the beneficiary's bank details changed (the

@@ -34,7 +34,13 @@ const encodedRun = (): unknown => JSON.parse(JSON.stringify(evalRunFixture()))
 describe('createApiClient evals calls', () => {
   describe('getEvals', () => {
     it('reads /api/evals with the forwarded cookie and parses the runs', async () => {
-      const { fetch, calls } = mockFetch(200, { latestRun: encodedRun(), injectedRun: null, realRun: null })
+      const { fetch, calls } = mockFetch(200, {
+        latestRun: encodedRun(),
+        injectedRun: null,
+        realRun: null,
+        hardRun: encodedRun(),
+        realHardRun: null,
+      })
 
       const evals = await createApiClient({ fetch, baseUrl: 'http://app', cookie: 'session=abc' }).getEvals()
 

@@ -70,7 +70,7 @@ describe('AnthropicLlmClient', () => {
           max_tokens: 16_000,
           thinking: { type: 'adaptive' },
           output_config: { effort: 'medium' },
-          system: 'be careful',
+          system: [{ type: 'text', text: 'be careful', cache_control: { type: 'ephemeral' } }],
           messages: [
             { role: 'user', content: [{ type: 'text', text: 'case [NAME:debtor]' }] },
             {
@@ -81,7 +81,18 @@ describe('AnthropicLlmClient', () => {
                 { type: 'tool_use', id: 't1', name: 'get_payment', input: { a: 1 } },
               ],
             },
-            { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok', is_error: false }] },
+            {
+              role: 'user',
+              content: [
+                {
+                  type: 'tool_result',
+                  tool_use_id: 't1',
+                  content: 'ok',
+                  is_error: false,
+                  cache_control: { type: 'ephemeral' },
+                },
+              ],
+            },
           ],
           tools: [
             {
@@ -92,6 +103,67 @@ describe('AnthropicLlmClient', () => {
           ],
         },
       ])
+    })
+
+    describe('prompt caching', () => {
+      it('marks the system prompt and the last block of the conversation, nothing else', async () => {
+        const { client, bodies } = clientReturning(reply({}))
+        const reminder = { type: 'llmText', text: 'Call submit_proposal.' } as const
+        const lastUser = REQUEST.messages.at(-1)
+
+        if (lastUser === undefined) throw new Error('REQUEST has messages')
+
+        await client.complete({
+          ...REQUEST,
+          messages: [...REQUEST.messages.slice(0, -1), { ...lastUser, content: [...lastUser.content, reminder] }],
+        })
+
+        const body = bodies[0]
+        const marked = JSON.stringify(body).split('"cache_control"').length - 1
+
+        expect(body?.system).toStrictEqual([{ type: 'text', text: 'be careful', cache_control: { type: 'ephemeral' } }])
+        expect(body?.messages.at(-1)?.content).toStrictEqual([
+          { type: 'tool_result', tool_use_id: 't1', content: 'ok', is_error: false },
+          { type: 'text', text: 'Call submit_proposal.', cache_control: { type: 'ephemeral' } },
+        ])
+        expect(marked).toBe(2)
+      })
+
+      it('keeps the cached prefix the same from one step to the next', async () => {
+        const { client, bodies } = clientReturning(reply({}))
+
+        await client.complete({ ...REQUEST, messages: REQUEST.messages.slice(0, 1) })
+        await client.complete(REQUEST)
+
+        const [first, second] = bodies
+
+        expect(JSON.stringify(second?.tools)).toBe(JSON.stringify(first?.tools))
+        expect(JSON.stringify(second?.system)).toBe(JSON.stringify(first?.system))
+        expect(second?.messages[0]?.content).toStrictEqual([{ type: 'text', text: 'case [NAME:debtor]' }])
+        expect(first?.messages[0]?.content).toStrictEqual([
+          { type: 'text', text: 'case [NAME:debtor]', cache_control: { type: 'ephemeral' } },
+        ])
+      })
+
+      it('reports cache reads and writes, and zero when the API leaves them out', async () => {
+        const cached = clientReturning(
+          reply({
+            usage: {
+              input_tokens: 40,
+              output_tokens: 7,
+              cache_read_input_tokens: 2_100,
+              cache_creation_input_tokens: 90,
+            },
+          } as Partial<Message>),
+        )
+
+        expect((await cached.client.complete(REQUEST)).usage).toStrictEqual({
+          inputTokens: 40,
+          outputTokens: 7,
+          cacheReadInputTokens: 2_100,
+          cacheWriteInputTokens: 90,
+        })
+      })
     })
 
     it('sends a strict tool with its closed schema', async () => {
@@ -155,7 +227,7 @@ describe('AnthropicLlmClient', () => {
         ],
         stopReason: LlmStopReason.ToolUse,
         model: MODEL,
-        usage: { inputTokens: 12, outputTokens: 7 },
+        usage: { inputTokens: 12, outputTokens: 7, cacheReadInputTokens: 0, cacheWriteInputTokens: 0 },
       })
     })
 

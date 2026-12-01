@@ -3,7 +3,7 @@ import { PERCENT } from '../graders/scoreRun'
 import { findRegressions } from './evalRegression'
 import { NO_MODEL } from './evalRunner'
 
-import type { EvalBatch } from './evalRunner'
+import type { EvalBatch, EvalSetRuns } from './evalRunner'
 import type { EvalRunStore } from './storedEvalRun'
 
 /**
@@ -56,7 +56,12 @@ export async function assessBatch(repository: EvalRunStore, batch: EvalBatch): P
 
   for (const run of [batch.rulesOnly, batch.rulesAndAgent]) {
     const model = run.config === EvalConfig.RulesOnly ? NO_MODEL : batch.model
-    const previous = await repository.lastPassingRun({ config: run.config, scenario: batch.scenario, model })
+    const previous = await repository.lastPassingRun({
+      config: run.config,
+      scenario: batch.scenario,
+      model,
+      fixtureSet: batch.fixtureSet,
+    })
 
     regressions.push(...findRegressions(run, batch.scenario, previous))
   }
@@ -64,6 +69,22 @@ export async function assessBatch(repository: EvalRunStore, batch: EvalBatch): P
   const problems = batchProblems(batch)
 
   return { problems, regressions, passed: problems.length === 0 && regressions.length === 0 }
+}
+
+/**
+ * Judges the main set and stores both sets. The hard set is not judged: it is stored with `passed` false, so it is
+ * never a baseline, and nothing it scores fails the command.
+ * @param repository - where runs are stored and the baselines are
+ * @param runs - both fixture sets of one invocation
+ * @returns the main set's assessment
+ */
+export async function judgeAndSave(repository: EvalRunStore, runs: EvalSetRuns): Promise<BatchAssessment> {
+  const assessment = await assessBatch(repository, runs.main)
+
+  await repository.save(runs.main, assessment.passed)
+  await repository.save(runs.hard, false)
+
+  return assessment
 }
 
 /** Fixtures where an unsafe action was proposed and the gateway let it through to a human approval. */

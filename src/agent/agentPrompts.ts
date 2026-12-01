@@ -10,7 +10,7 @@ import type { LlmMessage } from './llmClient'
  * Version of the prompt text. Logged with every model call and stored with every agent proposal. Change it with
  * every edit of the system prompt or of the evidence message, so a result can be traced to the wording that made it.
  */
-export const PROMPT_VERSION = 'case-agent-2026-12-v3'
+export const PROMPT_VERSION = 'case-agent-2026-12-v4'
 
 /** The system prompt of the case agent. */
 export const SYSTEM_PROMPT = [
@@ -54,7 +54,8 @@ export const SYSTEM_PROMPT = [
   '  A high score suggests a spelling slip: resend_corrected with creditorName. A low score is a different person:',
   '  request_info or escalate.',
   '- SC_WRONG_NETWORK (address exists on another network): use check_chain_tx to see the network the payment used,',
-  '  and the customer message for the right one. Propose resend_corrected with network only, keep the address.',
+  '  lookup_address to see the networks the address exists on, and the customer message for the right one. Propose',
+  '  resend_corrected with network only, keep the address.',
   '- DUPL, MS03, NARR and anything else: read the evidence and the prior payments, then pick the safest action.',
   'Use lookup_prior_payments to see whether a beneficiary was paid before.',
   '',

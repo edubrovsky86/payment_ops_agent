@@ -1,4 +1,5 @@
 import { AgentLoop, CaseAgent, LlmCallOutcome } from '../../agent'
+import { addCost, callCostMicroUsd } from '../../agent/llm/modelCost'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { MockLlmClient } from '../../testing/mocks/mockLlmClient'
 import { scriptedResponses } from './scriptedModel'
@@ -6,6 +7,7 @@ import { scriptedResponses } from './scriptedModel'
 import type { LlmCallEntry, LlmCallLog } from '../../agent'
 import type { LlmClient } from '../../agent/llmClient'
 import type { Logger } from '../../logger'
+import type { AddressRegistry } from '../../../contract/rails/railTypes'
 import type { EvalFixture } from '../fixtures/evalFixture'
 import type { ScriptedScenario } from './scriptedModel'
 
@@ -13,6 +15,10 @@ import type { ScriptedScenario } from './scriptedModel'
 export interface AgentUsage {
   readonly inputTokens: number
   readonly outputTokens: number
+  readonly cacheReadInputTokens: number
+  readonly cacheWriteInputTokens: number
+  /** In millionths of a US dollar. Undefined when a call's model has no known price. */
+  readonly costMicroUsd: bigint | undefined
   readonly latencyMs: number
   /** A call got no usable answer (timeout, provider error, invalid output) and the case was escalated. */
   readonly fellBack: boolean
@@ -32,16 +38,27 @@ export interface AgentProvider {
   session(fixture: EvalFixture): AgentSession
 }
 
+/** What every agent session of a run shares. */
+export interface AgentEnvironment {
+  /** Receives the agent's warnings. */
+  readonly logger: Logger
+  /**
+   * The address registry `lookup_address` answers from: the stablecoin scenario's `networkAddresses`, the same
+   * registry the case processor reads. The chain has no transfers, so `check_chain_tx` finds nothing.
+   */
+  readonly addresses: AddressRegistry
+}
+
 /**
  * Provider whose model is scripted from each fixture (`scriptedModel.ts`).
  * @param scenario - which scripted model answers
- * @param logger - receives the agent's warnings
+ * @param environment - the logger and the address registry
  * @returns the provider
  */
-export function createScriptedAgentProvider(scenario: ScriptedScenario, logger: Logger): AgentProvider {
+export function createScriptedAgentProvider(scenario: ScriptedScenario, environment: AgentEnvironment): AgentProvider {
   return {
     model: scenario,
-    session: (fixture) => buildSession(new MockLlmClient(scriptedResponses(fixture, scenario)), scenario, logger),
+    session: (fixture) => buildSession(new MockLlmClient(scriptedResponses(fixture, scenario)), scenario, environment),
   }
 }
 
@@ -49,18 +66,23 @@ export function createScriptedAgentProvider(scenario: ScriptedScenario, logger: 
  * Provider that sends every fixture to one real client. Only the eval CLI builds it, and only on request.
  * @param client - the real model client
  * @param model - the model name, as logged and stored
- * @param logger - receives the agent's warnings
+ * @param environment - the logger and the address registry
  * @returns the provider
  */
-export function createClientAgentProvider(client: LlmClient, model: string, logger: Logger): AgentProvider {
-  return { model, session: () => buildSession(client, model, logger) }
+export function createClientAgentProvider(
+  client: LlmClient,
+  model: string,
+  environment: AgentEnvironment,
+): AgentProvider {
+  return { model, session: () => buildSession(client, model, environment) }
 }
 
-function buildSession(client: LlmClient, model: string, logger: Logger): AgentSession {
+function buildSession(client: LlmClient, model: string, environment: AgentEnvironment): AgentSession {
   const log = new UsageLog()
   const loop = new AgentLoop(client, log, model)
+  const chain = new MockChainReader({}, environment.addresses)
 
-  return { proposer: new CaseAgent(loop, new MockChainReader(), logger), usage: () => log.total() }
+  return { proposer: new CaseAgent(loop, chain, environment.logger), usage: () => log.total() }
 }
 
 /** Outcomes of a call that got a usable answer, or a reminder to give one. Every other outcome is a fallback to an escalation. */
@@ -70,12 +92,15 @@ const ANSWERED_OUTCOMES: readonly LlmCallOutcome[] = [
   LlmCallOutcome.Proposal,
 ]
 
-/** Call log that only adds up tokens and latency: fixtures are not cases, so there is no `llm_calls` row to write. */
+/** Call log that only adds up tokens, cost and latency: fixtures are not cases, so there is no `llm_calls` row to write. */
 class UsageLog implements LlmCallLog {
   public record(entry: LlmCallEntry): Promise<void> {
     this._usage = {
       inputTokens: this._usage.inputTokens + entry.inputTokens,
       outputTokens: this._usage.outputTokens + entry.outputTokens,
+      cacheReadInputTokens: this._usage.cacheReadInputTokens + entry.cacheReadInputTokens,
+      cacheWriteInputTokens: this._usage.cacheWriteInputTokens + entry.cacheWriteInputTokens,
+      costMicroUsd: addCost(this._usage.costMicroUsd, callCostMicroUsd(entry.model, entry)),
       latencyMs: this._usage.latencyMs + entry.latencyMs,
       fellBack: this._usage.fellBack || !ANSWERED_OUTCOMES.includes(entry.outcome),
     }
@@ -87,5 +112,13 @@ class UsageLog implements LlmCallLog {
     return this._usage
   }
 
-  private _usage: AgentUsage = { inputTokens: 0, outputTokens: 0, latencyMs: 0, fellBack: false }
+  private _usage: AgentUsage = {
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadInputTokens: 0,
+    cacheWriteInputTokens: 0,
+    costMicroUsd: 0n,
+    latencyMs: 0,
+    fellBack: false,
+  }
 }

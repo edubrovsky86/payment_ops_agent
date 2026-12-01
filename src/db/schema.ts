@@ -84,9 +84,13 @@ export interface EvalRuns {
   agent_cases: number;
   batch_id: string;
   by_category: Json;
+  cache_read_input_tokens: Generated<number>;
+  cache_write_input_tokens: Generated<number>;
   config: string;
+  cost_micro_usd: Int8 | null;
   created_at: Generated<Timestamp>;
   fallback_cases: number;
+  fixture_set: Generated<string>;
   fixtures_total: number;
   id: string;
   input_tokens: number;
@@ -129,6 +133,8 @@ export interface LedgerTransactions {
 }
 
 export interface LlmCalls {
+  cache_read_input_tokens: Generated<number>;
+  cache_write_input_tokens: Generated<number>;
   case_id: string;
   created_at: Generated<Timestamp>;
   id: string;

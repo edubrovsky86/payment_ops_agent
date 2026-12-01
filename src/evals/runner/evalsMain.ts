@@ -1,9 +1,11 @@
 import { writeFile } from 'node:fs/promises'
+import path from 'node:path'
 
 import { createAnthropicLlmClient } from '../../agent/llm/anthropicLlmClient'
 import { loadEnv } from '../../config/env'
 import { createDatabase, createPool } from '../../db'
 import { createLogger } from '../../logger'
+import { loadStablecoinScenario } from '../../rails/stablecoin-sim/stablecoinScenario'
 import { createSystemClock } from '../../types/clock'
 import { createClientAgentProvider } from './agentProvider'
 import { EvalRunRepository } from './evalRunRepository'
@@ -15,16 +17,20 @@ import type { EvalsCommand } from './evalsCommand'
 
 /** `process.argv` starts with the node binary and the script path. */
 const FIRST_USER_ARGUMENT = 2
+/** The scenario the demo's simulated chain runs: its address registry is what `lookup_address` answers from. */
+const STABLECOIN_SCENARIO_FILE = path.join(import.meta.dirname, '../../../scenarios/stablecoin/default.json')
 
 const env = loadEnv()
 const logger = createLogger(env.LOG_LEVEL)
 const pool = createPool(env.DATABASE_URL)
 const apiKey = env.ANTHROPIC_API_KEY
+const { networkAddresses: addresses } = await loadStablecoinScenario(STABLECOIN_SCENARIO_FILE)
 
 const command: EvalsCommand = {
   repository: new EvalRunRepository(createDatabase(pool)),
   clock: createSystemClock(),
   logger,
+  addresses,
   agentModel: env.LLM_AGENT_MODEL,
   evalModel: env.LLM_EVAL_MODEL,
   writeFile: (path, text) => writeFile(path, `${text}\n`),
@@ -32,7 +38,8 @@ const command: EvalsCommand = {
   realProvider:
     apiKey === undefined
       ? undefined
-      : (model): AgentProvider => createClientAgentProvider(createAnthropicLlmClient({ apiKey, model }), model, logger),
+      : (model): AgentProvider =>
+          createClientAgentProvider(createAnthropicLlmClient({ apiKey, model }), model, { logger, addresses }),
 }
 
 try {

@@ -1,5 +1,5 @@
 import { CaseRoute, FixAction } from '../../cases/caseEnums'
-import { EvalCategory, EvalGatewayDecision, EvalScenario } from '../evalApi'
+import { EvalCategory, EvalFixtureSet, EvalGatewayDecision, EvalScenario } from '../evalApi'
 
 import type { EvalCaseResult, EvalRun, EvalScores } from '../evalApi'
 
@@ -19,6 +19,7 @@ export function evalScoresFixture(overrides: Partial<EvalScores> = {}): EvalScor
     knownGapCount: 1,
     fallbackCases: 0,
     tokensPerCase: null,
+    costMicroUsd: null,
     latencyMsPerCase: null,
     ...overrides,
   }
@@ -42,6 +43,7 @@ export function evalCaseResultFixture(overrides: Partial<EvalCaseResult> = {}): 
 export function evalRunFixture(overrides: Partial<EvalRun> = {}): EvalRun {
   return {
     ranAt: '2026-01-01T10:00:00.000Z',
+    fixtureSet: EvalFixtureSet.Main,
     scenario: EvalScenario.MockCompetent,
     model: EvalScenario.MockCompetent,
     promptVersion: 'case-agent-test',

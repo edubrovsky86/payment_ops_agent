@@ -33,6 +33,9 @@ export interface LlmCallEntry {
   /** Zero when the call got no response. */
   readonly inputTokens: number
   readonly outputTokens: number
+  /** Prompt tokens read from and written to the provider's prompt cache. Zero when the call got no response. */
+  readonly cacheReadInputTokens: number
+  readonly cacheWriteInputTokens: number
   /** Absent when the call got no response. */
   readonly stopReason?: LlmStopReason
   readonly outcome: LlmCallOutcome

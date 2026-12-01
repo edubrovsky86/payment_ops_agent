@@ -110,8 +110,15 @@ export const LlmStopReason = {
 } as const
 export type LlmStopReason = (typeof LlmStopReason)[keyof typeof LlmStopReason]
 
-/** Tokens used by one call, for cost tracking. */
+/**
+ * Tokens used by one call, for cost tracking. The prompt is `inputTokens` (not cached) plus the cache reads and
+ * writes, each priced differently.
+ */
 export interface LlmUsage {
   readonly inputTokens: number
   readonly outputTokens: number
+  /** Prompt tokens served from the provider's prompt cache. */
+  readonly cacheReadInputTokens: number
+  /** Prompt tokens written to the provider's prompt cache. */
+  readonly cacheWriteInputTokens: number
 }

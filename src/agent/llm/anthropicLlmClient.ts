@@ -4,6 +4,7 @@ import { AppError, assertNever } from '../../errors'
 import { LlmStopReason, LlmContentBlockType } from '../llmClient'
 
 import type {
+  CacheControlEphemeral,
   ContentBlock,
   ContentBlockParam,
   Message,
@@ -46,6 +47,14 @@ export const AGENT_EFFORT = 'medium'
 /** Adaptive thinking: the model decides per step how much to think. Sent explicitly, since older models default to none. */
 const ADAPTIVE_THINKING = 'adaptive'
 
+/** The only cache type the API has: an entry that expires unless read again. */
+const EPHEMERAL_CACHE = 'ephemeral'
+/**
+ * A prompt-cache breakpoint with the default 5-minute lifetime. The steps of one run are seconds apart and cases
+ * arrive often enough to keep the shared prefix warm, so the 1-hour lifetime (twice the write price) buys nothing.
+ */
+const CACHE_BREAKPOINT: CacheControlEphemeral = { type: EPHEMERAL_CACHE }
+
 /** The client never retries on its own: the caller's deadline covers the whole call and a failure escalates. */
 const SDK_MAX_RETRIES = 0
 
@@ -84,8 +93,8 @@ export class AnthropicLlmClient implements LlmClient {
         max_tokens: MAX_OUTPUT_TOKENS,
         thinking: { type: ADAPTIVE_THINKING },
         output_config: { effort: AGENT_EFFORT },
-        system: request.system,
-        messages: request.messages.map(toMessageParam),
+        system: [{ type: AnthropicBlockType.Text, text: request.system, cache_control: CACHE_BREAKPOINT }],
+        messages: toMessageParams(request.messages),
         tools: request.tools.map(toTool),
       },
       { signal: request.signal },
@@ -108,8 +117,34 @@ export function createAnthropicLlmClient(config: AnthropicLlmClientConfig): LlmC
   return new AnthropicLlmClient({ create: (body, options) => sdk.messages.create(body, options) }, config.model)
 }
 
-function toMessageParam(message: LlmMessage): MessageParam {
-  return { role: message.role, content: message.content.map(toContentBlockParam) }
+/**
+ * Two cache breakpoints (the API allows four). The provider renders tools, then the system prompt, then the
+ * messages, and a breakpoint caches everything before it:
+ * - on the system prompt: the tools and the system prompt never change between steps or cases, so every call after
+ *   the first in five minutes reads them from the cache, across cases too;
+ * - on the last block of the conversation: each step resends the whole history and only appends to it, so the next
+ *   step reads everything up to here from the cache and pays full price only for what it adds.
+ * Nothing before a breakpoint may vary per call (no timestamps or ids), or the cache misses from that point on.
+ */
+function toMessageParams(messages: readonly LlmMessage[]): MessageParam[] {
+  const lastMessage = messages.length - 1
+
+  return messages.map((message, messageIndex) => ({
+    role: message.role,
+    content: message.content.map((block, blockIndex) => {
+      const param = toContentBlockParam(block)
+      const last = messageIndex === lastMessage && blockIndex === message.content.length - 1
+
+      return last ? withCacheBreakpoint(param) : param
+    }),
+  }))
+}
+
+/** Thinking blocks cannot carry a breakpoint; the conversation ends on a user turn, so this does not arise. */
+function withCacheBreakpoint(param: ContentBlockParam): ContentBlockParam {
+  if (param.type === AnthropicBlockType.Thinking || param.type === AnthropicBlockType.RedactedThinking) return param
+
+  return { ...param, cache_control: CACHE_BREAKPOINT }
 }
 
 function toContentBlockParam(block: LlmContentBlock): ContentBlockParam {
@@ -160,7 +195,12 @@ function toResponse(message: Message): LlmResponse {
     content: message.content.flatMap(toContentBlock),
     stopReason: toStopReason(message.stop_reason),
     model: message.model,
-    usage: { inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens },
+    usage: {
+      inputTokens: message.usage.input_tokens,
+      outputTokens: message.usage.output_tokens,
+      cacheReadInputTokens: message.usage.cache_read_input_tokens ?? 0,
+      cacheWriteInputTokens: message.usage.cache_creation_input_tokens ?? 0,
+    },
   }
 }
 

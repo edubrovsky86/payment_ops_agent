@@ -4,8 +4,7 @@ import { CaseOpenerRepository } from '../cases/caseOpenerRepository'
 import { decideRoute } from '../rules/evaluateRules'
 import { CaseRepository } from '../cases/caseRepository'
 import { CustomerReplyRepository } from '../cases/customerReplyRepository'
-import { loadEvalFixtures } from '../evals/fixtures/loadEvalFixtures'
-import { createScriptedAgentProvider, EvalRunRepository, runEvals } from '../evals/runner'
+import { createScriptedAgentProvider, EvalRunRepository, runEvalSets } from '../evals/runner'
 import { GatewayService } from '../gateway/gatewayService'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import { ReconciliationRepository } from '../ledger/reconciliationRepository'
@@ -139,10 +138,9 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
       evals: new EvalService(
         new EvalRunRepository(db),
         (scenario) =>
-          runEvals({
-            fixtures: loadEvalFixtures(),
+          runEvalSets({
             scenario,
-            agent: createScriptedAgentProvider(scenario, logger),
+            agent: createScriptedAgentProvider(scenario, { logger, addresses: scenarios.stablecoin.networkAddresses }),
             clock,
           }),
         { clock },

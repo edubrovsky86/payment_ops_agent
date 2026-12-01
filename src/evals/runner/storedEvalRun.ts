@@ -5,7 +5,7 @@ import { EvalGatewayDecision } from '../../../contract/api/evalApi'
 import { proposalSchema } from '../../../contract/gateway/proposal'
 import { FixtureCategory } from '../fixtures/evalFixture'
 
-import type { EvalConfig, EvalScenario } from '../../../contract/api/evalApi'
+import type { EvalConfig, EvalFixtureSet, EvalScenario } from '../../../contract/api/evalApi'
 import type { EvalBatch } from './evalRunner'
 
 /** Stored eval runs. `EvalRunRepository` implements it on Postgres. Runs are only added. */
@@ -19,15 +19,16 @@ export interface EvalRunStore {
   /** The most recent passing run of a configuration, scenario and model: the baseline the next run is compared with. */
   lastPassingRun(selector: RunSelector): Promise<StoredEvalRun | undefined>
 
-  /** The most recent batch of a scenario, or undefined before the first. */
-  latestBatch(scenario: EvalScenario): Promise<StoredEvalBatch | undefined>
+  /** The most recent batch of a scenario on a fixture set, or undefined before the first. */
+  latestBatch(scenario: EvalScenario, fixtureSet: EvalFixtureSet): Promise<StoredEvalBatch | undefined>
 }
 
-/** Which runs are the same kind: same configuration, scenario and model. */
+/** Which runs are the same kind: same configuration, scenario, model and fixture set. */
 export interface RunSelector {
   readonly config: EvalConfig
   readonly scenario: EvalScenario
   readonly model: string
+  readonly fixtureSet: EvalFixtureSet
 }
 
 /** One fixture of a stored run. */
@@ -44,6 +45,7 @@ export interface StoredEvalResult {
 export interface StoredEvalRun {
   readonly id: string
   readonly batchId: string
+  readonly fixtureSet: EvalFixtureSet
   readonly config: EvalConfig
   readonly scenario: EvalScenario
   readonly startedAt: Date
@@ -59,6 +61,10 @@ export interface StoredEvalRun {
   readonly byCategory: z.infer<typeof byCategorySchema>
   readonly inputTokens: number
   readonly outputTokens: number
+  readonly cacheReadInputTokens: number
+  readonly cacheWriteInputTokens: number
+  /** In millionths of a US dollar. Null when the model has no known price. */
+  readonly costMicroUsd: bigint | null
   readonly agentCases: number
   readonly fallbackCases: number
   readonly knownGapTotal: number

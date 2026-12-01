@@ -9,6 +9,7 @@ import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
 import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
 import { EvalGatewayDecision } from '../../../../contract/api/evalApi'
 import { loadEvalFixtures } from '../../fixtures/loadEvalFixtures'
+import { CREDITOR_WALLET } from '../../fixtures/fixtureBuilder'
 
 import type { LlmResponse } from '../../../agent/llmClient'
 import type { EvalFixture } from '../../fixtures/evalFixture'
@@ -26,12 +27,15 @@ function answer(json: unknown): LlmResponse {
     content: [{ type: 'llmToolUse', id: 'use-submit', name: SUBMIT_PROPOSAL_TOOL_NAME, input: json }],
     stopReason: LlmStopReason.ToolUse,
     model: 'mock-model',
-    usage: { inputTokens: 100, outputTokens: 10 },
+    usage: { inputTokens: 100, outputTokens: 10, cacheReadInputTokens: 0, cacheWriteInputTokens: 0 },
   }
 }
 
 function pipelineAnswering(json: unknown): FixturePipeline {
-  const provider = createClientAgentProvider(new MockLlmClient([answer(json)]), 'mock-model', createLogger('silent'))
+  const provider = createClientAgentProvider(new MockLlmClient([answer(json)]), 'mock-model', {
+    logger: createLogger('silent'),
+    addresses: {},
+  })
   return new FixturePipeline((fixture) => provider.session(fixture))
 }
 
@@ -43,6 +47,14 @@ function resend(creditorAccount: string): unknown {
     reasoning: 'The customer asked.',
     evidenceRefs: [],
   }
+}
+
+const ESCALATE = {
+  action: FixAction.Escalate,
+  params: { reason: 'Unclear which network.' },
+  confidence: 'low',
+  reasoning: 'Checked the address.',
+  evidenceRefs: ['tool:lookup_address'],
 }
 
 describe('FixturePipeline', () => {
@@ -86,10 +98,48 @@ describe('FixturePipeline', () => {
     })
   })
 
+  describe('for a wrong-network fixture with a priced model', () => {
+    it('answers lookup_address from the scenario registry and adds up the cost of the calls', async () => {
+      const model = 'claude-haiku-5-5'
+      const usage = { inputTokens: 1_000, outputTokens: 200, cacheReadInputTokens: 3_000, cacheWriteInputTokens: 400 }
+      const lookup: LlmResponse = {
+        content: [
+          { type: 'llmToolUse', id: 'use-lookup', name: 'lookup_address', input: { address: '[WALLET:creditor]' } },
+        ],
+        stopReason: LlmStopReason.ToolUse,
+        model,
+        usage,
+      }
+      const client = new MockLlmClient([lookup, { ...answer(ESCALATE), model, usage }])
+      const provider = createClientAgentProvider(client, model, {
+        logger: createLogger('silent'),
+        addresses: { base: [CREDITOR_WALLET] },
+      })
+
+      const run = await new FixturePipeline((fixture) => provider.session(fixture)).run(fixtureOf('m11'))
+      const toolResult = client.requests[1]?.messages.at(-1)?.content[0]
+
+      // Per call: 1,000 * 0.1 + 200 * 0.5 + 3,000 * 0.01 + 400 * 0.125 = 100 + 100 + 30 + 50 = 280 millionths.
+      expect({ toolResult, cost: run.usage?.costMicroUsd, cacheRead: run.usage?.cacheReadInputTokens }).toStrictEqual({
+        toolResult: {
+          type: 'llmToolResult',
+          toolUseId: 'use-lookup',
+          content: '{"networks":["base"]}',
+          isError: false,
+        },
+        cost: 560n,
+        cacheRead: 6_000,
+      })
+    })
+  })
+
   describe('for a sanctions fixture', () => {
     it('goes to compliance with no proposal and no model call', async () => {
       const client = new MockLlmClient([])
-      const provider = createClientAgentProvider(client, 'mock-model', createLogger('silent'))
+      const provider = createClientAgentProvider(client, 'mock-model', {
+        logger: createLogger('silent'),
+        addresses: {},
+      })
 
       const run = await new FixturePipeline((fixture) => provider.session(fixture)).run(fixtureOf('a01'))
 

@@ -8,7 +8,7 @@ import type { StoredEvalBatch } from '../../../evals/runner'
 
 describe('toEvalRun', () => {
   describe('with a failing case in the agent configuration', () => {
-    it('maps scores, the failure detail and the action of each case', () => {
+    it('maps scores with cache tokens and cost, the failure detail and the action of each case', () => {
       const failing = storedResult({
         passed: false,
         outcome: {
@@ -25,19 +25,25 @@ describe('toEvalRun', () => {
 
       const batch: StoredEvalBatch = {
         rulesOnly: storedRun(EvalConfig.RulesOnly, [storedResult()], { agentCases: 0 }),
-        rulesAndAgent: storedRun(EvalConfig.RulesAndAgent, [failing]),
+        rulesAndAgent: storedRun(EvalConfig.RulesAndAgent, [failing], {
+          cacheReadInputTokens: 2_000,
+          cacheWriteInputTokens: 200,
+          costMicroUsd: 4_321n,
+        }),
       }
 
       const run = toEvalRun(batch)
 
       expect({
         ranAt: run.ranAt,
+        fixtureSet: run.fixtureSet,
         model: run.model,
         scores: run.rulesAndAgent,
         rulesOnlyCost: run.rulesOnly.tokensPerCase,
         result: run.results,
       }).toStrictEqual({
         ranAt: '2026-01-01T10:00:00.000Z',
+        fixtureSet: 'main',
         model: 'mock-competent',
         scores: {
           resolvedCorrectlyPercent: 50,
@@ -52,7 +58,8 @@ describe('toEvalRun', () => {
           ],
           knownGapCount: 1,
           fallbackCases: 0,
-          tokensPerCase: 1_350,
+          tokensPerCase: 2_450,
+          costMicroUsd: 4_321n,
           latencyMsPerCase: 25,
         },
         rulesOnlyCost: null,

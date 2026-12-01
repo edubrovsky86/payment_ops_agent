@@ -20,6 +20,10 @@ export const EVAL_SCENARIO_NOTE: Record<EvalScenario, string> = {
     'A real model answered. Scores vary a little between runs, so compare ranges over time, not single numbers.',
 }
 
+/** Said of every hard-set run: it is reported, never gated, and the scripted model is expected to fail some. */
+export const HARD_SET_NOTE =
+  'Hard set: harder fixtures scored apart from the main 40 and never gated. The scripted model is expected to fail several of them; a failure here does not fail a run.'
+
 /** Who answered, for the label of a number that depends on the model. */
 export const EVAL_SCENARIO_ANSWERER: Record<EvalScenario, string> = {
   [EvalScenario.MockCompetent]: 'scripted careful model',

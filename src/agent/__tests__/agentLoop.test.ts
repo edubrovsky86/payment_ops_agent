@@ -56,6 +56,8 @@ describe('AgentLoop', () => {
         model: TEST_MODEL,
         inputTokens: 100,
         outputTokens: 20,
+        cacheReadInputTokens: 900,
+        cacheWriteInputTokens: 60,
         stopReason: LlmStopReason.ToolUse,
       })
 
@@ -154,7 +156,9 @@ describe('AgentLoop', () => {
         outcome: FallbackCause.Timeout,
       })
 
-      expect(log.entries).toMatchObject([{ outcome: FallbackCause.Timeout, inputTokens: 0, model: TEST_MODEL }])
+      expect(log.entries).toMatchObject([
+        { outcome: FallbackCause.Timeout, inputTokens: 0, cacheReadInputTokens: 0, model: TEST_MODEL },
+      ])
       expect(log.entries[0]).not.toHaveProperty('stopReason')
     })
   })

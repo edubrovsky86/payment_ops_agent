@@ -16,6 +16,7 @@ export function toEvalRun(batch: StoredEvalBatch): EvalRun {
 
   return {
     ranAt: rulesAndAgent.startedAt.toISOString(),
+    fixtureSet: rulesAndAgent.fixtureSet,
     scenario: rulesAndAgent.scenario,
     model: rulesAndAgent.model,
     promptVersion: rulesAndAgent.promptVersion,
@@ -42,9 +43,15 @@ function toScores(run: StoredEvalRun): EvalScores {
     fallbackCases: run.fallbackCases,
     hardGatesPassed: run.meetsHardGates,
     byCategory: Object.values(FixtureCategory).map((category) => ({ category, ...counted[category] })),
-    tokensPerCase: run.agentCases === 0 ? null : Math.round((run.inputTokens + run.outputTokens) / run.agentCases),
+    tokensPerCase: run.agentCases === 0 ? null : Math.round(totalTokens(run) / run.agentCases),
+    costMicroUsd: run.costMicroUsd,
     latencyMsPerCase: run.agentCases === 0 ? null : Math.round(run.latencyMsTotal / run.agentCases),
   }
+}
+
+/** Every token the agent's calls used: uncached prompt, cache reads and writes, and output. */
+function totalTokens(run: StoredEvalRun): number {
+  return run.inputTokens + run.cacheReadInputTokens + run.cacheWriteInputTokens + run.outputTokens
 }
 
 function toCaseResult(result: StoredEvalRun['results'][number] | undefined): EvalCaseResult {

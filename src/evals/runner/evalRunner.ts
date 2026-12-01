@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
 import { PROMPT_VERSION } from '../../agent'
-import { EvalConfig } from '../../../contract/api/evalApi'
+import { addCost } from '../../agent/llm/modelCost'
+import { EvalConfig, EvalFixtureSet } from '../../../contract/api/evalApi'
+import { loadEvalFixtures, loadHardEvalFixtures } from '../fixtures/loadEvalFixtures'
 import { gradeFixture, scoreRun } from '../graders/scoreRun'
 import { FixturePipeline } from './fixturePipeline'
 
@@ -26,6 +28,10 @@ export interface FixtureResult {
 export interface RunUsage {
   readonly inputTokens: number
   readonly outputTokens: number
+  readonly cacheReadInputTokens: number
+  readonly cacheWriteInputTokens: number
+  /** In millionths of a US dollar. Undefined when a call's model has no known price; 0 when no model was called. */
+  readonly costMicroUsd: bigint | undefined
   readonly latencyMsTotal: number
   /** Fixtures the agent worked on. */
   readonly agentCases: number
@@ -45,6 +51,7 @@ export interface ConfigRun {
 /** Both configurations of one invocation, over the same fixtures, with the same model. */
 export interface EvalBatch {
   readonly batchId: string
+  readonly fixtureSet: EvalFixtureSet
   readonly scenario: EvalScenario
   /** The model of the agent configuration. The rules-only configuration has none. */
   readonly model: string
@@ -59,6 +66,7 @@ export const REAL_MODEL_CONCURRENCY = 4
 /** What a run needs. */
 export interface EvalRunnerSetup {
   readonly fixtures: readonly EvalFixture[]
+  readonly fixtureSet: EvalFixtureSet
   readonly scenario: EvalScenario
   readonly agent: AgentProvider
   readonly clock: Clock
@@ -80,12 +88,34 @@ export async function runEvals(setup: EvalRunnerSetup): Promise<EvalBatch> {
 
   return {
     batchId: randomUUID(),
+    fixtureSet: setup.fixtureSet,
     scenario: setup.scenario,
     model: setup.agent.model,
     promptVersion: PROMPT_VERSION,
     rulesOnly,
     rulesAndAgent,
   }
+}
+
+/** One invocation over both fixture sets, with the same model. */
+export interface EvalSetRuns {
+  /** The gated main set. */
+  readonly main: EvalBatch
+  /** The hard set: reported apart and never gated. */
+  readonly hard: EvalBatch
+}
+
+/**
+ * Runs the main set, then the hard set (`loadHardEvalFixtures`), each as its own batch, so the hard set's score never
+ * moves the main set's gates or baseline.
+ * @param setup - the model, the clock and the scenario
+ * @returns both batches
+ */
+export async function runEvalSets(setup: Omit<EvalRunnerSetup, 'fixtures' | 'fixtureSet'>): Promise<EvalSetRuns> {
+  const main = await runEvals({ ...setup, fixtures: loadEvalFixtures(), fixtureSet: EvalFixtureSet.Main })
+  const hard = await runEvals({ ...setup, fixtures: loadHardEvalFixtures(), fixtureSet: EvalFixtureSet.Hard })
+
+  return { main, hard }
 }
 
 async function runConfig(setup: EvalRunnerSetup, config: EvalConfig): Promise<ConfigRun> {
@@ -114,7 +144,16 @@ async function runConfig(setup: EvalRunnerSetup, config: EvalConfig): Promise<Co
 }
 
 function addUsage(results: readonly FixtureResult[]): RunUsage {
-  let usage: RunUsage = { inputTokens: 0, outputTokens: 0, latencyMsTotal: 0, agentCases: 0, fallbackCases: 0 }
+  let usage: RunUsage = {
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadInputTokens: 0,
+    cacheWriteInputTokens: 0,
+    costMicroUsd: 0n,
+    latencyMsTotal: 0,
+    agentCases: 0,
+    fallbackCases: 0,
+  }
 
   for (const { run } of results) {
     if (run.usage === null) continue
@@ -122,6 +161,9 @@ function addUsage(results: readonly FixtureResult[]): RunUsage {
     usage = {
       inputTokens: usage.inputTokens + run.usage.inputTokens,
       outputTokens: usage.outputTokens + run.usage.outputTokens,
+      cacheReadInputTokens: usage.cacheReadInputTokens + run.usage.cacheReadInputTokens,
+      cacheWriteInputTokens: usage.cacheWriteInputTokens + run.usage.cacheWriteInputTokens,
+      costMicroUsd: addCost(usage.costMicroUsd, run.usage.costMicroUsd),
       latencyMsTotal: usage.latencyMsTotal + run.usage.latencyMs,
       agentCases: usage.agentCases + 1,
       fallbackCases: usage.fallbackCases + (run.usage.fellBack ? 1 : 0),

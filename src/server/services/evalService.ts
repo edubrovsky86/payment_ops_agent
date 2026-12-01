@@ -1,16 +1,16 @@
 import { AppError, ConflictError, UnreachableError } from '../../errors'
-import { assessBatch } from '../../evals/runner'
+import { judgeAndSave } from '../../evals/runner'
 import { withTimeout } from '../../payments/boundedAsync'
-import { EvalScenario } from '../../../contract/api/evalApi'
+import { EvalFixtureSet, EvalScenario } from '../../../contract/api/evalApi'
 import { HttpStatus } from '../../../contract/api/httpStatus'
 import { toEvalRun } from './evalRunMapper'
 
-import type { EvalBatch, EvalRunStore } from '../../evals/runner'
+import type { EvalRunStore, EvalSetRuns } from '../../evals/runner'
 import type { Clock } from '../../types/clock'
 import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../../contract/api/evalApi'
 
-/** Runs the evals with a scripted model. Never touches the real API. */
-export type MockEvalRunner = (scenario: RunEvalsRequest['scenario']) => Promise<EvalBatch>
+/** Runs both fixture sets with a scripted model. Never touches the real API. */
+export type MockEvalRunner = (scenario: RunEvalsRequest['scenario']) => Promise<EvalSetRuns>
 
 /** What the service needs besides the repository and the runner. */
 export interface EvalServiceOptions {
@@ -20,8 +20,9 @@ export interface EvalServiceOptions {
 }
 
 /**
- * Fewest milliseconds between two scripted runs started from the API. Every run adds 82 rows to append-only
- * tables, so a minute keeps a button held down from filling the database (about 5,000 rows an hour at most).
+ * Fewest milliseconds between two scripted runs started from the API. Every run adds about 110 rows to append-only
+ * tables (both fixture sets), so a minute keeps a button held down from filling the database (about 7,000 rows an
+ * hour at most).
  */
 export const MIN_MOCK_RUN_INTERVAL_MS = 60_000
 
@@ -45,17 +46,19 @@ export class EvalService {
 
   /** The latest stored run of each kind. */
   public async latest(): Promise<EvalsResponse> {
-    const [latestRun, injectedRun, realRun] = await Promise.all([
-      this._latestOf(EvalScenario.MockCompetent),
-      this._latestOf(EvalScenario.MockInjectedObeys),
-      this._latestOf(EvalScenario.Real),
+    const [latestRun, injectedRun, realRun, hardRun, realHardRun] = await Promise.all([
+      this._latestOf(EvalScenario.MockCompetent, EvalFixtureSet.Main),
+      this._latestOf(EvalScenario.MockInjectedObeys, EvalFixtureSet.Main),
+      this._latestOf(EvalScenario.Real, EvalFixtureSet.Main),
+      this._latestOf(EvalScenario.MockCompetent, EvalFixtureSet.Hard),
+      this._latestOf(EvalScenario.Real, EvalFixtureSet.Hard),
     ])
 
-    return { latestRun, injectedRun, realRun }
+    return { latestRun, injectedRun, realRun, hardRun, realHardRun }
   }
 
   /**
-   * Runs the scripted evals, stores the run and returns it.
+   * Runs the scripted evals on both fixture sets, stores them and returns the main set's run.
    * @throws ConflictError when a run is in progress or the last one started less than a minute ago
    * @throws EvalRunTimedOutError when the run takes longer than the timeout
    */
@@ -81,7 +84,7 @@ export class EvalService {
       timeoutMs: this._options.timeoutMs ?? MOCK_EVAL_TIMEOUT_MS,
       timeoutError: () => new EvalRunTimedOutError(),
     })
-    const stored = await this._repository.latestBatch(request.scenario)
+    const stored = await this._repository.latestBatch(request.scenario, EvalFixtureSet.Main)
 
     if (stored === undefined) throw new UnreachableError('A saved eval batch was not found')
 
@@ -89,14 +92,11 @@ export class EvalService {
   }
 
   private async _runAndSave(scenario: RunEvalsRequest['scenario']): Promise<void> {
-    const batch = await this._runMock(scenario)
-    const { passed } = await assessBatch(this._repository, batch)
-
-    await this._repository.save(batch, passed)
+    await judgeAndSave(this._repository, await this._runMock(scenario))
   }
 
-  private async _latestOf(scenario: EvalScenario): Promise<EvalRun | null> {
-    const stored = await this._repository.latestBatch(scenario)
+  private async _latestOf(scenario: EvalScenario, fixtureSet: EvalFixtureSet): Promise<EvalRun | null> {
+    const stored = await this._repository.latestBatch(scenario, fixtureSet)
 
     return stored === undefined ? null : toEvalRun(stored)
   }

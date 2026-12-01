@@ -9,9 +9,6 @@ import type { MinorUnits } from '../../../contract/money/minorUnits'
 /** The only currency this rail moves. */
 export const STABLECOIN_CURRENCY = Currency.Usdc
 
-/** Re-exported for the eval runner's scripted model. Other code imports it from `contract/rails/railTypes`. */
-export { StablecoinNetwork } from '../../../contract/rails/railTypes'
-
 /** An EVM address: `0x` and 40 hex digits. All simulated networks are EVM networks. */
 export const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/
 

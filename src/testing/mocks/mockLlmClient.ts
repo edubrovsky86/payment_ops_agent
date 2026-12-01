@@ -42,7 +42,7 @@ export function mockTextResponse(text: string): LlmResponse {
     content: [{ type: LlmContentBlockType.LlmText, text }],
     stopReason: LlmStopReason.EndTurn,
     model: MOCK_MODEL,
-    usage: { inputTokens: 10, outputTokens: 5 },
+    usage: { inputTokens: 10, outputTokens: 5, cacheReadInputTokens: 0, cacheWriteInputTokens: 0 },
   }
 }
 

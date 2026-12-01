@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import { EvalScenario } from '../../../../contract/api'
+import { EvalFixtureSet, EvalScenario } from '../../../../contract/api'
 import { evalRunFixture } from '../../../../contract/api/__tests__/evalRunFixture'
 import { EvalRunSummary } from './EvalRunSummary'
 
@@ -19,6 +19,15 @@ export const Scripted: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Scripted model, careful')).toBeVisible()
     await expect(canvas.getByText(/says nothing about how well a real model does/)).toBeVisible()
+    await expect(canvas.queryByText(/never gated/)).toBeNull()
+  },
+}
+
+/** A hard-set run says it is reported only and not gated. */
+export const HardSet: Story = {
+  args: { run: evalRunFixture({ fixtureSet: EvalFixtureSet.Hard }) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/scored apart from the main 40 and never gated/)).toBeVisible()
   },
 }
 

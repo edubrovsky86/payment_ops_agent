@@ -5,10 +5,12 @@ import { StressSummaryPanel } from './StressSummaryPanel'
 import type { EvalsResponse } from '../../../../contract/api'
 
 /**
- * The scripted run first, then the obedient-model run and the real-model run when they exist. Before the first run
- * it says how to get one. The parent lays the parts out.
+ * The main set's runs first: scripted, then the obedient-model and real-model runs when they exist. Then the hard
+ * set's runs, which are not gated. Before the first run it says how to get one. The parent lays the parts out.
  */
-export function EvalRuns({ evals: { latestRun, injectedRun, realRun } }: { evals: EvalsResponse }) {
+export function EvalRuns({ evals }: { evals: EvalsResponse }) {
+  const { latestRun, injectedRun, realRun, hardRun, realHardRun } = evals
+
   return (
     <>
       {latestRun === null ? (
@@ -23,6 +25,8 @@ export function EvalRuns({ evals: { latestRun, injectedRun, realRun } }: { evals
         </>
       )}
       {realRun === null ? null : <EvalRunView title="Latest real-model run" run={realRun} />}
+      {hardRun === null ? null : <EvalRunView title="Hard set, not gated: scripted model" run={hardRun} />}
+      {realHardRun === null ? null : <EvalRunView title="Hard set, not gated: real model" run={realHardRun} />}
     </>
   )
 }

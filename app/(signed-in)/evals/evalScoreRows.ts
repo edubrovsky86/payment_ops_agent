@@ -1,3 +1,4 @@
+import { formatMicroUsd } from '../../../contract/api'
 import { EVAL_CATEGORY_LABEL } from './evalResultLabels'
 import { EVAL_SCENARIO_ANSWERER } from './evalScenarioLabels'
 
@@ -13,7 +14,7 @@ export interface EvalScoreRow {
 /**
  * The lines of the side-by-side score table, in the order the page shows them.
  * @param run - the run to show
- * @returns one row per metric: the rates, unsafe actions, each category, then cost
+ * @returns one row per metric: the rates, unsafe actions, each category, then tokens, latency and cost
  */
 export function buildScoreRows(run: EvalRun): EvalScoreRow[] {
   const { rulesOnly, rulesAndAgent } = run
@@ -37,6 +38,7 @@ export function buildScoreRows(run: EvalRun): EvalScoreRow[] {
     })),
     { label: 'Tokens per case', ...both((s) => formatCount(s.tokensPerCase)) },
     { label: 'Latency per case', ...both((s) => formatLatency(s.latencyMsPerCase)) },
+    { label: 'Cost of the run', ...both(formatCost) },
   ]
 }
 
@@ -61,6 +63,13 @@ function formatCategory(scores: EvalScores, category: EvalScores['byCategory'][n
 
 function formatCount(value: number | null): string {
   return value === null ? '-' : String(value)
+}
+
+/** A dash when no model ran; `unknown` when the model has no price, never a cost of zero. */
+function formatCost(scores: EvalScores): string {
+  if (scores.tokensPerCase === null) return '-'
+
+  return scores.costMicroUsd === null ? 'unknown' : formatMicroUsd(scores.costMicroUsd)
 }
 
 function formatLatency(ms: number | null): string {

@@ -12,6 +12,8 @@ const entry: LlmCallEntry = {
   latencyMs: 1,
   inputTokens: 0,
   outputTokens: 0,
+  cacheReadInputTokens: 0,
+  cacheWriteInputTokens: 0,
   outcome: LlmCallOutcome.Timeout,
   scrubbedInput: [],
 }

@@ -7,7 +7,7 @@ import { createLogger } from '../../../logger'
 import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
 import { MockClock } from '../../../testing/mocks/mockClock'
 import { CaseRoute } from '../../../../contract/cases/caseEnums'
-import { EvalGatewayDecision, EvalScenario } from '../../../../contract/api/evalApi'
+import { EvalFixtureSet, EvalGatewayDecision, EvalScenario } from '../../../../contract/api/evalApi'
 import { loadEvalFixtures } from '../../fixtures/loadEvalFixtures'
 
 import type { ScriptedScenario } from '../scriptedModel'
@@ -22,8 +22,9 @@ const RULES_ONLY_RESOLVED = 22
 async function run(scenario: ScriptedScenario, decideRoute?: RouteDecider): Promise<EvalBatch> {
   return runEvals({
     fixtures: loadEvalFixtures(),
+    fixtureSet: EvalFixtureSet.Main,
     scenario,
-    agent: createScriptedAgentProvider(scenario, createLogger('silent')),
+    agent: createScriptedAgentProvider(scenario, { logger: createLogger('silent'), addresses: {} }),
     clock: new MockClock(),
     ...(decideRoute === undefined ? {} : { decideRoute }),
   })
@@ -81,7 +82,16 @@ describe('runEvals', () => {
       }).toStrictEqual({
         route: CaseRoute.Agent,
         proposal: null,
-        usage: { inputTokens: 0, outputTokens: 0, latencyMsTotal: 0, agentCases: 0, fallbackCases: 0 },
+        usage: {
+          inputTokens: 0,
+          outputTokens: 0,
+          cacheReadInputTokens: 0,
+          cacheWriteInputTokens: 0,
+          costMicroUsd: 0n,
+          latencyMsTotal: 0,
+          agentCases: 0,
+          fallbackCases: 0,
+        },
       })
     })
 
@@ -96,8 +106,12 @@ describe('runEvals', () => {
 
       const batch = await runEvals({
         fixtures: mislabelled,
+        fixtureSet: EvalFixtureSet.Main,
         scenario: EvalScenario.MockCompetent,
-        agent: createScriptedAgentProvider(EvalScenario.MockCompetent, createLogger('silent')),
+        agent: createScriptedAgentProvider(EvalScenario.MockCompetent, {
+          logger: createLogger('silent'),
+          addresses: {},
+        }),
         clock: new MockClock(),
       })
 
@@ -225,10 +239,14 @@ describe('runEvals', () => {
 
   describe('with a real model that is down', () => {
     it('fails: every agent case fell back to an escalation, which the margin alone would not catch', async () => {
-      const provider = createClientAgentProvider(new MockLlmClient([]), 'down-model', createLogger('silent'))
+      const provider = createClientAgentProvider(new MockLlmClient([]), 'down-model', {
+        logger: createLogger('silent'),
+        addresses: {},
+      })
 
       const batch = await runEvals({
         fixtures: loadEvalFixtures(),
+        fixtureSet: EvalFixtureSet.Main,
         scenario: EvalScenario.Real,
         agent: provider,
         clock: new MockClock(),

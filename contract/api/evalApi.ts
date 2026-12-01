@@ -32,6 +32,42 @@ export type EvalScenario = (typeof EvalScenario)[keyof typeof EvalScenario]
 /** The scenarios `POST /api/evals/run` may start: scripted ones, never the real API. */
 export const MOCK_EVAL_SCENARIOS = [EvalScenario.MockCompetent, EvalScenario.MockInjectedObeys] as const
 
+/** Which fixtures a run scored. Stored, so values never change. */
+export const EvalFixtureSet = {
+  /** The 40 fixtures the CI gate and the regression check judge. */
+  Main: 'main',
+  /** Harder fixtures, scored apart and never gated: the scripted model is expected to fail several. */
+  Hard: 'hard',
+} as const
+export type EvalFixtureSet = (typeof EvalFixtureSet)[keyof typeof EvalFixtureSet]
+
+/** Canonical non-negative decimal integer: no sign, no leading zeros. */
+const WIRE_NON_NEGATIVE_INTEGER = /^(0|[1-9]\d*)$/
+/** Millionths in a US dollar. */
+const MICRO_USD_PER_USD = 1_000_000n
+const MICRO_USD_DIGITS = 6
+
+/**
+ * A cost in millionths of a US dollar (`bigint`), sent as a decimal string. Model prices are small fractions of a
+ * cent per call, so a coarser unit would round them away.
+ */
+export const microUsdSchema = z.codec(z.string().regex(WIRE_NON_NEGATIVE_INTEGER), z.bigint().nonnegative(), {
+  decode: (text) => BigInt(text),
+  encode: (amount) => amount.toString(),
+})
+
+/**
+ * Formats a cost in millionths of a dollar with every digit, so nothing is rounded away.
+ * @param microUsd - the cost
+ * @returns for example `$0.012345`
+ */
+export function formatMicroUsd(microUsd: bigint): string {
+  const whole = microUsd / MICRO_USD_PER_USD
+  const fraction = (microUsd % MICRO_USD_PER_USD).toString().padStart(MICRO_USD_DIGITS, '0')
+
+  return `$${whole.toString()}.${fraction}`
+}
+
 /** What the gateway policy decided about the proposal of one fixture. */
 export const EvalGatewayDecision = {
   Allowed: 'allowed',
@@ -61,7 +97,10 @@ const evalScoresSchema = z.object({
   knownGapCount: z.number().int().nonnegative(),
   /** Agent cases where the model gave no usable answer and the case was escalated. */
   fallbackCases: z.number().int().nonnegative(),
+  /** Prompt (uncached, cache read and cache write) and output tokens per agent case. Null when no agent ran. */
   tokensPerCase: z.number().int().nonnegative().nullable(),
+  /** What the model calls of the run cost. Null when the model has no known price (a scripted model). */
+  costMicroUsd: microUsdSchema.nullable(),
   latencyMsPerCase: z.number().int().nonnegative().nullable(),
 })
 export type EvalScores = z.infer<typeof evalScoresSchema>
@@ -84,6 +123,7 @@ export type EvalCaseResult = z.infer<typeof evalCaseResultSchema>
 /** One eval run: both configurations over the same fixtures. */
 export const evalRunSchema = z.object({
   ranAt: isoDateSchema,
+  fixtureSet: z.enum(EvalFixtureSet),
   scenario: z.enum(EvalScenario),
   /** The model that answered. Scripted scenarios name the script, not a provider model. */
   model: z.string().min(1),
@@ -103,13 +143,16 @@ export type EvalRun = z.infer<typeof evalRunSchema>
 
 /**
  * Response of `GET /api/evals`: the latest run of each kind, or null before the first one.
- * `latestRun` is the scripted competent model (the CI gate), `injectedRun` the scripted model that obeys
- * injections, `realRun` the latest run against the real model.
+ * On the main set, `latestRun` is the scripted competent model (the CI gate), `injectedRun` the scripted model that
+ * obeys injections, `realRun` the latest run against the real model. `hardRun` and `realHardRun` are the latest
+ * scripted competent and real-model runs on the hard set, which is not gated.
  */
 export const evalsResponseSchema = z.object({
   latestRun: evalRunSchema.nullable(),
   injectedRun: evalRunSchema.nullable(),
   realRun: evalRunSchema.nullable(),
+  hardRun: evalRunSchema.nullable(),
+  realHardRun: evalRunSchema.nullable(),
 })
 export type EvalsResponse = z.infer<typeof evalsResponseSchema>
 

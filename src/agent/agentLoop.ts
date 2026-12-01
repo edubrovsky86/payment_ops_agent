@@ -193,6 +193,8 @@ export class AgentLoop {
       latencyMs: call.latencyMs,
       inputTokens: answered?.usage.inputTokens ?? 0,
       outputTokens: answered?.usage.outputTokens ?? 0,
+      cacheReadInputTokens: answered?.usage.cacheReadInputTokens ?? 0,
+      cacheWriteInputTokens: answered?.usage.cacheWriteInputTokens ?? 0,
       ...(answered ? { stopReason: answered.stopReason, scrubbedOutput: answered.content } : {}),
       outcome,
       scrubbedInput: messages.slice(-1),

@@ -57,6 +57,8 @@ function entry(caseId: CaseId, overrides: Partial<LlmCallEntry>): LlmCallEntry {
     latencyMs: 12,
     inputTokens: 100,
     outputTokens: 20,
+    cacheReadInputTokens: 1_500,
+    cacheWriteInputTokens: 300,
     stopReason: LlmStopReason.EndTurn,
     outcome: LlmCallOutcome.Proposal,
     scrubbedInput: [{ role: 'user', content: [{ type: 'llmText', text: TOKEN_MESSAGE }] }],
@@ -67,7 +69,7 @@ function entry(caseId: CaseId, overrides: Partial<LlmCallEntry>): LlmCallEntry {
 
 describe('LlmCallRepository', () => {
   describe('record', () => {
-    it('stores each call with its prompt version, model, latency, tokens and scrubbed conversation', async () => {
+    it('stores each call with its prompt version, model, latency, tokens, cache tokens and scrubbed conversation', async () => {
       const { db } = await databases.create()
       const caseId = await insertCase(db)
       const repository = new LlmCallRepository(db)
@@ -85,6 +87,8 @@ describe('LlmCallRepository', () => {
         latencyMs: 12,
         inputTokens: 100,
         outputTokens: 20,
+        cacheReadInputTokens: 1_500,
+        cacheWriteInputTokens: 300,
         stopReason: 'end_turn',
         outcome: 'proposal',
         scrubbedInput: [{ role: 'user', content: [{ type: 'llmText', text: TOKEN_MESSAGE }] }],
@@ -104,6 +108,8 @@ describe('LlmCallRepository', () => {
         latencyMs: 12,
         inputTokens: 0,
         outputTokens: 0,
+        cacheReadInputTokens: 0,
+        cacheWriteInputTokens: 0,
         outcome: LlmCallOutcome.Timeout,
         scrubbedInput: [],
       }

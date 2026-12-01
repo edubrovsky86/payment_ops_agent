@@ -2,14 +2,14 @@ import { parseArgs } from 'node:util'
 
 import { ValidationError } from '../../errors'
 import { EvalScenario } from '../../../contract/api/evalApi'
-import { loadEvalFixtures } from '../fixtures/loadEvalFixtures'
 import { createScriptedAgentProvider } from './agentProvider'
-import { formatEvalReport } from './evalReport'
-import { REAL_MODEL_CONCURRENCY, runEvals } from './evalRunner'
-import { assessBatch } from './evalVerdict'
+import { formatEvalSetsReport } from './evalReport'
+import { REAL_MODEL_CONCURRENCY, runEvalSets } from './evalRunner'
+import { judgeAndSave } from './evalVerdict'
 
 import type { Logger } from '../../logger'
 import type { Clock } from '../../types/clock'
+import type { AddressRegistry } from '../../../contract/rails/railTypes'
 import type { AgentProvider } from './agentProvider'
 import type { EvalRunStore } from './storedEvalRun'
 
@@ -31,6 +31,8 @@ export interface EvalsCommand {
   readonly repository: EvalRunStore
   readonly clock: Clock
   readonly logger: Logger
+  /** The stablecoin scenario's address registry, which `lookup_address` answers from. */
+  readonly addresses: AddressRegistry
   /** Builds the real-model provider for a model name. Absent when `ANTHROPIC_API_KEY` is not set. */
   readonly realProvider: ((model: string) => AgentProvider) | undefined
   readonly agentModel: string
@@ -41,7 +43,8 @@ export interface EvalsCommand {
 }
 
 /**
- * Runs the evals, stores the run, prints the report and says whether the gates and the regression check passed.
+ * Runs the main and the hard fixture set, stores both, prints the report and says whether the main set's gates and
+ * regression check passed. The hard set is reported only: it never changes the exit code.
  * @param command - the repository, the clock and the model settings
  * @param args - what to run
  * @returns the process exit code
@@ -54,19 +57,15 @@ export async function runEvalsCommand(command: EvalsCommand, args: EvalsArgs): P
     return ExitCode.Unusable
   }
 
-  const batch = await runEvals({
-    fixtures: loadEvalFixtures(),
+  const runs = await runEvalSets({
     scenario: args.scenario,
     agent,
     clock: command.clock,
     ...(args.scenario === EvalScenario.Real ? { concurrency: REAL_MODEL_CONCURRENCY } : {}),
   })
 
-  const assessment = await assessBatch(command.repository, batch)
-
-  await command.repository.save(batch, assessment.passed)
-
-  const report = formatEvalReport(batch, assessment)
+  const assessment = await judgeAndSave(command.repository, runs)
+  const report = formatEvalSetsReport(runs, assessment)
 
   command.write(report)
   if (args.reportFile !== undefined) await command.writeFile(args.reportFile, report)
@@ -79,7 +78,7 @@ function pickAgent(command: EvalsCommand, args: EvalsArgs): AgentProvider | unde
     return command.realProvider?.(args.useEvalModel ? command.evalModel : command.agentModel)
   }
 
-  return createScriptedAgentProvider(args.scenario, command.logger)
+  return createScriptedAgentProvider(args.scenario, { logger: command.logger, addresses: command.addresses })
 }
 
 /** What `npm run evals` was asked to do. */

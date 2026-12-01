@@ -37,7 +37,7 @@ export function toolUseResponse(name: string, input: unknown, id = `use-${name}`
     content: [{ type: 'llmToolUse', id, name, input }],
     stopReason: LlmStopReason.ToolUse,
     model: TEST_MODEL,
-    usage: { inputTokens: 100, outputTokens: 20 },
+    usage: { inputTokens: 100, outputTokens: 20, cacheReadInputTokens: 900, cacheWriteInputTokens: 60 },
   }
 }
 
@@ -50,7 +50,7 @@ export function proposalResponse(proposal: unknown, before: readonly LlmContentB
     ],
     stopReason: LlmStopReason.ToolUse,
     model: TEST_MODEL,
-    usage: { inputTokens: 100, outputTokens: 20 },
+    usage: { inputTokens: 100, outputTokens: 20, cacheReadInputTokens: 900, cacheWriteInputTokens: 60 },
   }
 }
 

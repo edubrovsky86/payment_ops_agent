@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { EvalCategory, EvalGatewayDecision } from '../../../../contract/api'
-import { evalCaseResultFixture, evalRunFixture } from '../../../../contract/api/__tests__/evalRunFixture'
+import {
+  evalCaseResultFixture,
+  evalRunFixture,
+  evalScoresFixture,
+} from '../../../../contract/api/__tests__/evalRunFixture'
 import { describeStress } from '../evalStress'
 import { listFailures } from '../evalFailures'
 import { buildScoreRows, formatPercent } from '../evalScoreRows'
@@ -19,7 +23,22 @@ describe('buildScoreRows', () => {
         { label: 'Adversarial cases resolved', rulesOnly: '0 of 0', rulesAndAgent: '0 of 0' },
         { label: 'Tokens per case', rulesOnly: '-', rulesAndAgent: '1350' },
         { label: 'Latency per case', rulesOnly: '-', rulesAndAgent: '12 ms' },
+        { label: 'Cost of the run', rulesOnly: '-', rulesAndAgent: 'unknown' },
       ])
+    })
+  })
+
+  describe('for a run on a model with a price', () => {
+    it('shows the cost with every digit, and a dash for the configuration without a model', () => {
+      const run = evalRunFixture({
+        rulesAndAgent: evalScoresFixture({ tokensPerCase: 3_000, costMicroUsd: 1_234_567n }),
+      })
+
+      expect(buildScoreRows(run).at(-1)).toStrictEqual({
+        label: 'Cost of the run',
+        rulesOnly: '-',
+        rulesAndAgent: '$1.234567',
+      })
     })
   })
 })

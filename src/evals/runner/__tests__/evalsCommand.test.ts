@@ -6,7 +6,7 @@ import { ValidationError } from '../../../errors'
 import { createLogger } from '../../../logger'
 import { MockClock } from '../../../testing/mocks/mockClock'
 import { notMocked } from '../../../testing/mocks/notMocked'
-import { EvalScenario } from '../../../../contract/api/evalApi'
+import { EvalFixtureSet, EvalScenario } from '../../../../contract/api/evalApi'
 
 import type { EvalsCommand } from '../evalsCommand'
 import type { EvalRunStore, StoredEvalRun } from '../storedEvalRun'
@@ -36,6 +36,7 @@ function command(overrides: Partial<EvalsCommand> = {}): EvalsCommand & { output
     repository: evalRunStore(undefined),
     clock: new MockClock(),
     logger: createLogger('silent'),
+    addresses: {},
     realProvider: undefined,
     agentModel: AGENT_MODEL,
     evalModel: EVAL_MODEL,
@@ -66,18 +67,34 @@ describe('runEvalsCommand', () => {
   })
 
   describe('with the competent mock', () => {
-    it('stores the run, prints the report and passes', async () => {
+    it('stores both fixture sets, prints the hard set apart and passes although the hard set has failures', async () => {
       const setup = command()
 
       const code = await runEvalsCommand(setup, { scenario: EvalScenario.MockCompetent, useEvalModel: false })
+      const report = setup.output[0] ?? ''
+      const hardSection = report.slice(report.indexOf('Hard set ('))
 
       expect({
         code,
-        saved: vi.mocked(setup.repository.save).mock.calls.length,
-        lastLine: setup.output[0]?.split('\n').at(-1),
+        saved: vi.mocked(setup.repository.save).mock.calls.map(([batch, passed]) => [batch.fixtureSet, passed]),
+        hardHeading: hardSection.split('\n')[0],
+        hardFailures: hardSection.split('\n').some((line) => line.startsWith('  fail h')),
+        hardGateRow: hardSection.includes('Hard gates'),
+        cost: report
+          .split('\n')
+          .find((line) => line.startsWith('Cost of the run'))
+          ?.trim(),
+        lastLine: report.split('\n').at(-1),
       }).toStrictEqual({
         code: ExitCode.Passed,
-        saved: 1,
+        saved: [
+          [EvalFixtureSet.Main, true],
+          [EvalFixtureSet.Hard, false],
+        ],
+        hardHeading: 'Hard set (14 fixtures, reported only, not gated): scripted model mock-competent',
+        hardFailures: true,
+        hardGateRow: false,
+        cost: expect.stringMatching(/unknown \(no price for this model\)$/),
         lastLine: 'PASS',
       })
     })
@@ -90,7 +107,7 @@ describe('runEvalsCommand', () => {
       const code = await runEvalsCommand(setup, { scenario: EvalScenario.MockCompetent, useEvalModel: false })
 
       expect(code).toBe(ExitCode.Failed)
-      expect(vi.mocked(setup.repository.save).mock.calls.map(([, passed]) => passed)).toStrictEqual([false])
+      expect(vi.mocked(setup.repository.save).mock.calls.map(([, passed]) => passed)).toStrictEqual([false, false])
       expect(setup.output[0]).toContain('REGRESSION rules_only: resolved rate 55.0% fell from 100.0%')
     })
   })
@@ -132,7 +149,10 @@ describe('runEvalsCommand', () => {
       const setup = command({
         realProvider: (model) => {
           models.push(model)
-          return createScriptedAgentProvider(EvalScenario.MockCompetent, createLogger('silent'))
+          return createScriptedAgentProvider(EvalScenario.MockCompetent, {
+            logger: createLogger('silent'),
+            addresses: {},
+          })
         },
       })
 
