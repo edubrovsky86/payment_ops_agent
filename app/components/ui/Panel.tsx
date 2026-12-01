@@ -17,7 +17,7 @@ export function Panel({ title, children, className, ...native }: PanelProps) {
 
   return (
     <section {...native} aria-labelledby={titleId} className={cn(SURFACE_CLASS, className)}>
-      <h2 id={titleId} className="mt-0 mb-3 text-lg">
+      <h2 id={titleId} className="mb-3 text-lg font-bold">
         {title}
       </h2>
       {children}

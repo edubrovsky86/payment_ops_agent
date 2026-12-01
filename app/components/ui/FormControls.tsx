@@ -5,12 +5,8 @@ import type { ComponentProps } from 'react'
 import { cn } from './classNames'
 import { useFieldDescribedBy } from './Field'
 
-/**
- * The look of a text control or select. Controls sit in a `Field`, whose label sets the font; this repeats the label's
- * family, size and line height at normal weight.
- */
-const CONTROL_CLASS =
-  'rounded-sm border border-border bg-surface p-2 font-sans text-sm leading-normal font-normal text-fg'
+/** The look of a text control or select. It inherits the font of the `Field` label around it, at normal weight. */
+const CONTROL_CLASS = 'rounded-sm border border-border bg-surface p-2 font-normal text-fg'
 
 /** Called with the control's new value. The native `onChange`, which gets the event, still works too. */
 type ValueChange = (value: string) => void
@@ -43,7 +39,8 @@ export function Select({
     <select
       {...native}
       aria-describedby={useFieldDescribedBy(describedBy)}
-      className={cn(CONTROL_CLASS, className)}
+      // Dimmed while disabled, as the browser's own style does (Preflight resets it).
+      className={cn(CONTROL_CLASS, 'disabled:opacity-70', className)}
       onChange={(event) => {
         onChange?.(event)
         onValueChange?.(event.target.value)
@@ -111,10 +108,11 @@ export function TextArea({
 type RadioProps = Omit<ComponentProps<'input'>, 'type'> & { readonly label: string }
 
 /** One radio button with its label. Group several in a `Fieldset`. Native props go to the input. */
-export function Radio({ label, ...native }: RadioProps) {
+export function Radio({ label, className, ...native }: RadioProps) {
   return (
     <label className="flex items-center gap-2">
-      <input {...native} type="radio" />
+      {/* The margins the browser gives a radio button, which Preflight removes. */}
+      <input {...native} type="radio" className={cn('ms-1.25 me-0.75 mt-0.75', className)} />
       {label}
     </label>
   )

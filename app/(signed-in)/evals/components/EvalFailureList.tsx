@@ -17,9 +17,9 @@ export function EvalFailureList({ title, failures }: EvalFailureListProps) {
         {title} ({failures.length})
       </summary>
       {failures.length === 0 ? (
-        <p className="mt-3 mb-0 text-sm text-muted">Every fixture was resolved correctly.</p>
+        <p className="mt-3 text-sm text-muted">Every fixture was resolved correctly.</p>
       ) : (
-        <ul className="mt-3 mb-0 pl-6">
+        <ul className="mt-3 list-disc pl-6">
           {failures.map((failure) => (
             <li key={failure.fixture}>
               <code>{failure.fixture}</code>{' '}

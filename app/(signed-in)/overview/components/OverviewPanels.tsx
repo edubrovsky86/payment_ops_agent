@@ -24,7 +24,7 @@ export function OverviewPanels({ overview, role }: { overview: OverviewResponse;
       <Panel title="Cases">
         <CaseCountStrip counts={overview.caseCounts} />
         {hidden > 0 ? (
-          <p className="text-sm text-muted">{hidden} cases with compliance are not shown for your role.</p>
+          <p className="my-3.25 text-sm text-muted">{hidden} cases with compliance are not shown for your role.</p>
         ) : null}
       </Panel>
       <Panel title="Demo">

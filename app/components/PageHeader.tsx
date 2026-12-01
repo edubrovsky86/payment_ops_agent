@@ -6,7 +6,7 @@ import { Heading } from './ui/Heading'
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-4">
-      <Heading level="page" className="m-0 text-xl">
+      <Heading level="page" className="text-xl font-bold">
         {title}
       </Heading>
       {children}

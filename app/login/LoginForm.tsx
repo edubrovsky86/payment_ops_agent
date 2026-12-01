@@ -23,7 +23,7 @@ export function LoginForm() {
 
   return (
     <form action={signIn} className="flex flex-col gap-4">
-      <Fieldset legend="Role" className="m-0 flex gap-4 rounded-sm border border-border p-3">
+      <Fieldset legend="Role" className="flex gap-4">
         {Object.values(Role).map((value) => (
           <Radio key={value} name="role" value={value} label={ROLE_LABEL[value]} defaultChecked={role === value} />
         ))}
@@ -39,7 +39,7 @@ export function LoginForm() {
         />
       </Field>
       <SignInButton disabled={state.type === LoginStateType.SignedIn || displayName.trim() === ''} />
-      <AlertRegion>{state.type === LoginStateType.Failed ? state.message : ''}</AlertRegion>
+      <AlertRegion className="my-3.75">{state.type === LoginStateType.Failed ? state.message : ''}</AlertRegion>
     </form>
   )
 }

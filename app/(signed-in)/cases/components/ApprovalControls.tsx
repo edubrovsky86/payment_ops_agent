@@ -40,7 +40,11 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
       <Field label="Rejection note" hint={{ id: noteHintId, text: 'A note is required to reject.' }}>
         <TextArea value={note} onValueChange={setNote} rows={NOTE_ROWS} disabled={busy} />
       </Field>
-      {approveBlockedReason ? <p id={blockedId}>Approve is disabled: {approveBlockedReason}</p> : null}
+      {approveBlockedReason ? (
+        <p id={blockedId} className="my-3.75">
+          Approve is disabled: {approveBlockedReason}
+        </p>
+      ) : null}
       <div className="flex justify-end gap-3">
         <Button
           type="submit"
@@ -60,8 +64,12 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
           Approve
         </Button>
       </div>
-      <p role="status">{decisionStatus(state, pending)}</p>
-      <AlertRegion>{state.type === ReviewDecisionStateType.Failed ? state.message : ''}</AlertRegion>
+      <p role="status" className="my-3.75">
+        {decisionStatus(state, pending)}
+      </p>
+      <AlertRegion className="my-3.75">
+        {state.type === ReviewDecisionStateType.Failed ? state.message : ''}
+      </AlertRegion>
     </form>
   )
 }

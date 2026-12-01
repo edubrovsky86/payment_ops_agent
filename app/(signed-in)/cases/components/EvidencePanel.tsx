@@ -8,9 +8,9 @@ import { Quote } from '../../../components/ui/Quote'
 import { Fact, FactList } from './FactList'
 
 /** A part of the evidence. */
-const SUBHEADING_CLASS = 'mt-4 mb-2 text-base'
+const SUBHEADING_CLASS = 'mt-4 mb-2 text-base font-bold'
 /** The rail events and the case history. */
-const EVENT_LIST_CLASS = 'm-0 ps-6'
+const EVENT_LIST_CLASS = 'list-disc ps-6'
 
 /** Everything known about the failed payment. Customer text is shown as quoted data, never as instructions. */
 export function EvidencePanel({ evidence }: { evidence: EvidenceBundle }) {
@@ -51,7 +51,7 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceBundle }) {
       <Heading level="subsection" className={SUBHEADING_CLASS}>
         Customer messages
       </Heading>
-      {evidence.customerMessages.length === 0 ? <p className="text-sm text-muted">None.</p> : null}
+      {evidence.customerMessages.length === 0 ? <p className="my-3.25 text-sm text-muted">None.</p> : null}
       {evidence.customerMessages.map((message) => (
         <Quote
           key={message.receivedAt}

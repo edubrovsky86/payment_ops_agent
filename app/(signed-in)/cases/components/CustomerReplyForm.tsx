@@ -29,7 +29,7 @@ export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
       action={() => send(text.trim())}
       className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}
     >
-      <Heading level="section" className="m-0 text-lg">
+      <Heading level="section" className="text-lg font-bold">
         Customer reply
       </Heading>
       <Field label="Reply from the customer (simulated channel)">
@@ -44,10 +44,12 @@ export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
       <Button type="submit" variant="primary" className="self-end" disabled={busy || text.trim() === ''}>
         Send reply
       </Button>
-      <p role="status" className="empty:absolute">
+      <p role="status" className="my-3.75 empty:absolute">
         {state.type === ReviewDecisionStateType.Decided ? 'Reply recorded. The case goes back to the queue.' : ''}
       </p>
-      <AlertRegion>{state.type === ReviewDecisionStateType.Failed ? state.message : ''}</AlertRegion>
+      <AlertRegion className="my-3.75">
+        {state.type === ReviewDecisionStateType.Failed ? state.message : ''}
+      </AlertRegion>
     </form>
   )
 }

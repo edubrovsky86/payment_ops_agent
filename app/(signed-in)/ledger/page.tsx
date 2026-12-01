@@ -13,7 +13,7 @@ export default function LedgerPage() {
   return (
     <>
       <PageHeader title="Ledger" />
-      <p className="text-sm text-muted">{FUNDING_NOTE}</p>
+      <p className="my-3.25 text-sm text-muted">{FUNDING_NOTE}</p>
       <div className="flex flex-col gap-4">
         <Suspense fallback={<LoadingState label="Loading accounts" />}>
           <AccountsSection />

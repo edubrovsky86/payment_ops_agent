@@ -7,7 +7,7 @@ import { SURFACE_CLASS } from '../../../components/ui/Panel'
 /** The suspense balance of one rail. */
 export function SuspenseBalanceCard({ entry }: { entry: OverviewResponse['suspense'][number] }) {
   return (
-    <div className={cn(SURFACE_CLASS, 'flex min-w-56 flex-col gap-1')}>
+    <div className={cn(SURFACE_CLASS, 'box-content flex min-w-56 flex-col gap-1')}>
       <span className="text-sm text-muted">
         {RAIL_LABEL[entry.rail]} suspense ({entry.currency})
       </span>

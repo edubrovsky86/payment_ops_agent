@@ -21,7 +21,9 @@ export async function CaseQueueSection({ filters }: { filters: CaseListQuery }) 
         <CaseTable cases={cases} now={new Date()} />
       )}
       {hiddenComplianceCount > 0 ? (
-        <p className="text-sm text-muted">{hiddenComplianceCount} cases with compliance are not shown for your role.</p>
+        <p className="my-3.25 text-sm text-muted">
+          {hiddenComplianceCount} cases with compliance are not shown for your role.
+        </p>
       ) : null}
     </>
   )

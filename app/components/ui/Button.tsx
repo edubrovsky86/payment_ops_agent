@@ -28,7 +28,7 @@ export function Button({ type, variant = 'plain', className, ...native }: Button
       {...native}
       type={type}
       className={cn(
-        'cursor-pointer rounded-sm border px-4 py-2 font-sans text-base leading-normal disabled:cursor-not-allowed disabled:opacity-50',
+        'cursor-pointer rounded-sm border px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50',
         BUTTON_VARIANT_CLASS[variant],
         className,
       )}

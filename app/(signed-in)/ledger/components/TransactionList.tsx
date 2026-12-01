@@ -9,10 +9,10 @@ import { SURFACE_CLASS } from '../../../components/ui/Panel'
 /** Ledger transactions, newest first, each with its entries (negative leaves the account, positive enters it). */
 export function TransactionList({ transactions }: { transactions: readonly TransactionView[] }) {
   return (
-    <ol aria-label="Transactions" className="m-0 flex list-none flex-col gap-3 p-0">
+    <ol aria-label="Transactions" className="flex flex-col gap-3">
       {transactions.map((transaction) => (
         <li key={transaction.id} className={SURFACE_CLASS}>
-          <p className="mt-0 mb-2 flex flex-wrap items-baseline gap-3">
+          <p className="mb-2 flex flex-wrap items-baseline gap-3">
             <strong>{LEDGER_REASON_LABEL[transaction.reason]}</strong>
             <span className="text-sm text-muted">{formatTimestamp(transaction.createdAt)}</span>
             {transaction.reversesId ? (
@@ -20,7 +20,7 @@ export function TransactionList({ transactions }: { transactions: readonly Trans
             ) : null}
             {transaction.caseId ? <Link href={`/cases/${encodeURIComponent(transaction.caseId)}`}>Case</Link> : null}
           </p>
-          <ul className="m-0 grid list-none gap-1 p-0">
+          <ul className="grid gap-1">
             {/* Entries have no id; a posted transaction's entries never change or reorder, so the position is stable. */}
             {transaction.entries.map((entry, index) => (
               <li key={`${entry.accountName}-${index}`} className="flex max-w-md justify-between gap-4">

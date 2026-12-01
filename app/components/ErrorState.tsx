@@ -16,7 +16,7 @@ interface ErrorStateProps {
 export function ErrorState({ message, onRetry, role }: ErrorStateProps) {
   return (
     <div role={role} className={cn(SURFACE_CLASS, 'border-danger text-danger-fg')}>
-      <p>{message}</p>
+      <p className="my-3.75">{message}</p>
       {onRetry ? (
         <Button type="button" variant="primary" onClick={onRetry}>
           Try again

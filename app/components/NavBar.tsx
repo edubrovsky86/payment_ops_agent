@@ -13,7 +13,7 @@ export function NavBar({ role }: { role: Role }) {
 
   return (
     <nav aria-label="Main">
-      <ul className="m-0 flex list-none gap-4 p-0">
+      <ul className="flex gap-4">
         {navLinksFor(role).map((link) => {
           const current = isCurrentSection(link.href, pathname)
 

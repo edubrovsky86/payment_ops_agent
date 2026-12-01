@@ -6,7 +6,7 @@ import { Panel } from '../../../components/ui/Panel'
 export function AuditTrail({ entries }: { entries: CaseDetail['auditTrail'] }) {
   return (
     <Panel title="Audit trail">
-      <ol>
+      <ol className="my-3.75 list-decimal ps-10">
         {entries.map((entry) => (
           <li key={`${entry.at}-${entry.description}`}>
             {formatTimestamp(entry.at)}: {entry.description}

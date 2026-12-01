@@ -13,11 +13,11 @@ export function EvalRunSummary({ run }: { run: EvalRun }) {
 
   return (
     <div className="grid gap-1">
-      <p className="my-0">
+      <p>
         <strong>{EVAL_SCENARIO_LABEL[run.scenario]}</strong>
         {real ? <> {run.model}</> : null}, last run {formatTimestamp(run.ranAt)}, prompt {run.promptVersion}
       </p>
-      <p className="my-0 text-sm text-muted">{EVAL_SCENARIO_NOTE[run.scenario]}</p>
+      <p className="text-sm text-muted">{EVAL_SCENARIO_NOTE[run.scenario]}</p>
     </div>
   )
 }

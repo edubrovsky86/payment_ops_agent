@@ -10,7 +10,7 @@ export default function SignedInNotFound() {
   return (
     <>
       <PageHeader title="Page not found" />
-      <p>This page doesn&apos;t exist, or your role can&apos;t see it.</p>
+      <p className="my-3.75">This page doesn&apos;t exist, or your role can&apos;t see it.</p>
       <Link href="/">Back to the overview</Link>
     </>
   )

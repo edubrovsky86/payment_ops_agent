@@ -2,6 +2,8 @@
 
 import { createContext, use, useId, type ComponentProps, type ReactNode } from 'react'
 
+import { cn } from './classNames'
+
 /** The id of the hint of the `Field` around a control, which the control's `aria-describedby` points to. */
 const FieldHintContext = createContext<string | undefined>(undefined)
 
@@ -48,7 +50,7 @@ export function Field({ label, children, hint }: FieldProps) {
     <FieldHintContext value={hintId}>
       <div className="flex flex-col gap-1">
         {labelled}
-        <p id={hintId} className="m-0 text-sm text-muted">
+        <p id={hintId} className="text-sm text-muted">
           {hint.text}
         </p>
       </div>
@@ -59,11 +61,11 @@ export function Field({ label, children, hint }: FieldProps) {
 /** Props of `Fieldset`: the native fieldset props, named by `legend`. */
 type FieldsetProps = ComponentProps<'fieldset'> & { readonly legend: string }
 
-/** A group of related controls (a set of radio buttons) named by its legend. */
-export function Fieldset({ legend, children, ...native }: FieldsetProps) {
+/** A group of related controls (a set of radio buttons) named by its legend, in a thin box. */
+export function Fieldset({ legend, children, className, ...native }: FieldsetProps) {
   return (
-    <fieldset {...native}>
-      <legend>{legend}</legend>
+    <fieldset {...native} className={cn('rounded-sm border border-border p-3', className)}>
+      <legend className="px-0.5">{legend}</legend>
       {children}
     </fieldset>
   )

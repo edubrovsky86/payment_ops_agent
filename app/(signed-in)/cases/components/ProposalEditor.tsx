@@ -70,7 +70,7 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
       onSubmit={onSubmit}
       className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}
     >
-      <Heading level="section" className="m-0 text-lg">
+      <Heading level="section" className="text-lg font-bold">
         {current ? 'Edit proposal' : 'Propose a fix'}
       </Heading>
       <Field label="Action">
@@ -101,10 +101,12 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
       <Button type="submit" variant="primary" className="self-end" disabled={busy}>
         Save proposal
       </Button>
-      <p role="status" className="empty:absolute">
+      <p role="status" className="my-3.75 empty:absolute">
         {state.type === ReviewDecisionStateType.Decided ? 'Proposal saved. Approvals start again.' : ''}
       </p>
-      <AlertRegion>{problem ?? (state.type === ReviewDecisionStateType.Failed ? state.message : '')}</AlertRegion>
+      <AlertRegion className="my-3.75">
+        {problem ?? (state.type === ReviewDecisionStateType.Failed ? state.message : '')}
+      </AlertRegion>
     </form>
   )
 }

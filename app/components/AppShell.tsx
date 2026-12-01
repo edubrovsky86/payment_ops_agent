@@ -22,7 +22,7 @@ export function AppShell({ sessionBar, children }: AppShellProps) {
         <strong className="text-lg">Payment Ops Agent</strong>
         {sessionBar}
       </header>
-      <main className="mx-auto max-w-content p-6">{children}</main>
+      <main className="mx-auto box-content max-w-content p-6">{children}</main>
     </div>
   )
 }

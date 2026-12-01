@@ -17,12 +17,14 @@ export function DemoBatchControl() {
       <Button type="button" variant="primary" disabled={disabled} onClick={load}>
         {isLoading ? 'Loading demo batch…' : 'Load demo batch'}
       </Button>
-      <p className="m-0 text-sm text-muted">Demo environment: rails and data are simulated.</p>
+      <p className="text-sm text-muted">Demo environment: rails and data are simulated.</p>
       {/* Always present, so a screen reader announces the text when it changes; while empty it takes no room. */}
-      <p role="status" className="empty:absolute">
+      <p role="status" className="my-3.75 empty:absolute">
         {message.status}
       </p>
-      <AlertRegion className={cn(message.refused && 'font-semibold text-warning-fg')}>{message.alert}</AlertRegion>
+      <AlertRegion className={cn('my-3.75', message.refused && 'font-semibold text-warning-fg')}>
+        {message.alert}
+      </AlertRegion>
     </div>
   )
 }
