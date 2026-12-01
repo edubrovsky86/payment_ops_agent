@@ -23,18 +23,28 @@ import type { ProposalView } from '../../../../contract/api'
 /** Visible lines of the rejection note. */
 const NOTE_ROWS = 2
 
-/** Props of `ApprovalControls`. `approveBlockedReason` is set when the gateway policy blocks approving. */
+/**
+ * Props of `ApprovalControls`. `approveBlockedReason` is set when the viewer can't approve (the gateway policy, or
+ * they wrote or already approved the proposal). `ownProposal`: the viewer wrote it, so Reject is labelled as
+ * withdrawing it.
+ */
 interface ApprovalControlsProps {
   readonly caseId: CaseId
   readonly proposal: ProposalView
   readonly approveBlockedReason: string | null
+  readonly ownProposal?: boolean
 }
 
 /**
  * Approve and reject the proposal on screen: the decision names it, so one that changed meanwhile is refused. The
  * note is stored with either decision and is required to reject. Both are real buttons, reachable by keyboard.
  */
-export function ApprovalControls({ caseId, proposal, approveBlockedReason }: ApprovalControlsProps) {
+export function ApprovalControls({
+  caseId,
+  proposal,
+  approveBlockedReason,
+  ownProposal = false,
+}: ApprovalControlsProps) {
   const { state, pending, approve, reject } = useReviewDecision({ caseId, proposalId: proposal.id })
   const router = useRouter()
   const [note, setNote] = useState('')
@@ -56,7 +66,13 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
       className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}
     >
       <ApprovalProgress view={proposal} />
-      <Field label="Review note" hint={{ id: noteHintId, text: 'Optional to approve, required to reject.' }}>
+      <Field
+        label="Review note"
+        hint={{
+          id: noteHintId,
+          text: ownProposal ? 'Required to withdraw.' : 'Optional to approve, required to reject.',
+        }}
+      >
         <TextArea
           value={note}
           onValueChange={setNote}
@@ -74,7 +90,7 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
           disabled={busy || note.trim() === ''}
           aria-describedby={noteHintId}
         >
-          Reject
+          {ownProposal ? 'Withdraw proposal' : 'Reject'}
         </Button>
         <Button
           type="submit"

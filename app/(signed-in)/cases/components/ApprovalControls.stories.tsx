@@ -70,6 +70,20 @@ const rejectSpy = fn<ApiClient['rejectCase']>()
 /** Answers the approval `Approving` holds, so its play function sees the sending state first. */
 let finishApproval: (detail: CaseDetail) => void = () => undefined
 
+/** The viewer wrote this proposal: Approve says why it is disabled, and Reject withdraws it. */
+export const OwnProposal: Story = {
+  args: { approveBlockedReason: 'You proposed this, so another reviewer must approve it', ownProposal: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Approve' })).toHaveAccessibleDescription(
+      'Approve is disabled: You proposed this, so another reviewer must approve it',
+    )
+    await expect(canvas.getByRole('button', { name: 'Withdraw proposal' })).toHaveAccessibleDescription(
+      'Required to withdraw.',
+    )
+    await expect(canvas.queryByRole('button', { name: 'Reject' })).toBeNull()
+  },
+}
+
 /** A large amount: one of two approvals is in. */
 export const SecondApproval: Story = {
   args: {

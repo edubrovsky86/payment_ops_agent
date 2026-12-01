@@ -5,7 +5,7 @@ import { Suspense } from 'react'
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../../contract/ids/entityIds'
 import { ApiError } from '../../../api-client/ApiError'
-import { getCaseDetail } from '../../../api-client/serverApiClient'
+import { getCaseDetail, getCurrentSession } from '../../../api-client/serverApiClient'
 import { EmptyState } from '../../../components/EmptyState'
 import { LoadingState } from '../../../components/LoadingState'
 import { MoneyText } from '../../../components/MoneyText'
@@ -60,7 +60,7 @@ async function CaseOverview({ detail }: { detail: Promise<CaseDetail> }) {
         <MoneyText money={{ amount: summary.amount, currency: summary.currency }} />
         <StatusBadge status={summary.status} />
       </PageHeader>
-      <div className="grid gap-4 @case-columns:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @case-columns:grid-cols-2">
         <EvidencePanel evidence={evidence} />
         <div className="flex flex-col gap-4">
           {proposal ? (
@@ -80,9 +80,9 @@ async function CaseOverview({ detail }: { detail: Promise<CaseDetail> }) {
 
 /** The audit trail and what the reviewer can do: the parts below the ledger transactions. */
 async function CaseReview({ detail: loading }: { detail: Promise<CaseDetail> }) {
-  const detail = await loading
+  const [detail, session] = await Promise.all([loading, getCurrentSession()])
   const { summary, proposal } = detail
-  const availability = getReviewAvailability(detail)
+  const availability = getReviewAvailability(detail, session.displayName)
 
   return (
     <>
@@ -94,6 +94,7 @@ async function CaseReview({ detail: loading }: { detail: Promise<CaseDetail> }) 
           caseId={summary.id}
           proposal={proposal}
           approveBlockedReason={availability.approveBlockedReason}
+          ownProposal={availability.ownProposal}
         />
       ) : null}
       {availability.type === ReviewAvailabilityType.Reviewable || summary.status === CaseStatus.Escalated ? (

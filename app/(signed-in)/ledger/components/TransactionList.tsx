@@ -6,7 +6,10 @@ import { LEDGER_REASON_LABEL } from '../../../components/ledgerLabels'
 import { MoneyText } from '../../../components/MoneyText'
 import { SURFACE_CLASS } from '../../../components/ui/Panel'
 
-/** Ledger transactions, newest first, each with its entries (negative leaves the account, positive enters it). */
+/**
+ * Ledger transactions, newest first, each with its entries (negative leaves the account, positive enters it). When an
+ * account name and its amount don't fit on one line (a phone), the amount wraps below, still right-aligned.
+ */
 export function TransactionList({ transactions }: { transactions: readonly TransactionView[] }) {
   return (
     <ol aria-label="Transactions" className="flex flex-col gap-3">
@@ -23,9 +26,11 @@ export function TransactionList({ transactions }: { transactions: readonly Trans
           <ul className="grid gap-1">
             {/* Entries have no id; a posted transaction's entries never change or reorder, so the position is stable. */}
             {transaction.entries.map((entry, index) => (
-              <li key={`${entry.accountName}-${index}`} className="flex max-w-md justify-between gap-4">
-                <span>{entry.accountName}</span>
-                <MoneyText money={{ amount: entry.amount, currency: entry.currency }} />
+              <li key={`${entry.accountName}-${index}`} className="flex max-w-md flex-wrap justify-between gap-x-4">
+                <span className="min-w-0 wrap-anywhere">{entry.accountName}</span>
+                <span className="ms-auto">
+                  <MoneyText money={{ amount: entry.amount, currency: entry.currency }} />
+                </span>
               </li>
             ))}
           </ul>

@@ -38,3 +38,18 @@ export const Compliance: Story = {
 export const SessionLoading: Story = { args: { sessionBar: null } }
 
 export const DarkScheme: Story = { globals: { colorScheme: 'dark' } }
+
+/**
+ * On a 320px phone the navigation takes a row of its own under the title and session, and scrolls sideways inside
+ * that row; the page itself never scrolls sideways.
+ */
+export const Phone: Story = {
+  globals: { viewport: { value: 'mobile1' } },
+  play: async ({ canvas, canvasElement }) => {
+    const nav = canvas.getByRole('navigation', { name: 'Main' })
+    const page = canvasElement.ownerDocument.documentElement
+
+    await expect(nav.scrollWidth).toBeGreaterThan(nav.clientWidth)
+    await expect(page.scrollWidth).toBe(page.clientWidth)
+  },
+}

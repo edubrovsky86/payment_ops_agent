@@ -14,11 +14,20 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** On a case page, Cases is the current section. */
+/** On a case page, Cases is the current section: filled, and the only link marked `aria-current`. */
 export const InCases: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: 'Cases' })).toHaveAttribute('aria-current', 'page')
     await expect(canvas.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current')
+  },
+}
+
+/** No link is underlined: the bar is navigation, not text links. */
+export const NoUnderlines: Story = {
+  play: async ({ canvas }) => {
+    for (const link of canvas.getAllByRole('link')) {
+      await expect(getComputedStyle(link).textDecorationLine).toBe('none')
+    }
   },
 }
 
@@ -30,3 +39,5 @@ export const OnOverview: Story = {
 }
 
 export const Compliance: Story = { args: { role: Role.Compliance } }
+
+export const DarkScheme: Story = { globals: { colorScheme: 'dark' } }

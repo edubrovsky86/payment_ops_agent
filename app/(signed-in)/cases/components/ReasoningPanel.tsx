@@ -7,7 +7,7 @@ export function ReasoningPanel({ proposal }: { proposal: Proposal }) {
     <Panel title="Reasoning">
       <p>{proposal.reasoning}</p>
       {proposal.evidenceRefs.length > 0 ? (
-        <p className="text-sm text-muted">Evidence: {proposal.evidenceRefs.join(', ')}</p>
+        <p className="text-sm wrap-anywhere text-muted">Evidence: {proposal.evidenceRefs.join(', ')}</p>
       ) : null}
     </Panel>
   )

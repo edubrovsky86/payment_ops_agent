@@ -18,20 +18,23 @@ interface AppShellProps {
 export function AppShell({ sessionBar, children }: AppShellProps) {
   return (
     <div className="min-h-dvh">
-      <header className="flex flex-wrap items-center gap-6 border-b border-border bg-surface px-6 py-3">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-surface px-4 py-3 md:px-6">
         <strong className="text-lg">Payment Ops Agent</strong>
         {sessionBar}
       </header>
-      <main className="mx-auto box-content flex max-w-content flex-col gap-4 p-6">{children}</main>
+      <main className="mx-auto box-content flex max-w-content flex-col gap-4 p-4 md:p-6">{children}</main>
     </div>
   )
 }
 
-/** The top bar's session part: navigation for the role, then who is signed in and sign out. */
+/**
+ * The top bar's session part: navigation for the role, then who is signed in and sign out. From `md` up all of it
+ * sits on the title's row; below, the navigation moves to a full-width row of its own under them.
+ */
 export function SessionBar({ session }: { session: Session }) {
   return (
     <>
-      <NavBar role={session.role} />
+      <NavBar role={session.role} className="order-last basis-full md:order-none md:basis-auto" />
       <div className="ms-auto flex items-center gap-2">
         {session.displayName} <RoleBadge role={session.role} />
         <LogoutButton />

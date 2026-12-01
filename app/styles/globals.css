@@ -72,8 +72,8 @@
   /* The container width at which the case page puts evidence and proposal side by side: `@case-columns:`. */
   --container-case-columns: 41rem;
 
-  /* A list of facts: the terms as wide as the widest, the values in the rest (`grid-cols-facts`). */
-  --grid-template-columns-facts: max-content 1fr;
+  /* A list of facts: the terms as wide as the widest, the values in the rest, where a long value (an IBAN) wraps (`grid-cols-facts`). */
+  --grid-template-columns-facts: max-content minmax(0, 1fr);
 }
 
 :root {

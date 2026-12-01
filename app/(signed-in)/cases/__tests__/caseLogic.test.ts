@@ -6,7 +6,10 @@ import { countApprovals, getReviewAvailability } from '../reviewAvailability'
 import { buildCaseDetail } from '../components/caseDetailData'
 import { proposalIdSchema } from '../../../../contract/ids/entityIds'
 
-import type { ProposalView } from '../../../../contract/api'
+import type { CaseDetail, ProposalView } from '../../../../contract/api'
+
+/** The signed-in reviewer in these tests; the fixture's proposal comes from the rules. */
+const VIEWER = 'Ana'
 
 describe('parseCaseFilters', () => {
   it('keeps valid filters and ignores empty ones', () => {
@@ -24,26 +27,72 @@ describe('parseCaseFilters', () => {
 
 describe('getReviewAvailability', () => {
   it('allows approving when the policy allows it', () => {
-    expect(getReviewAvailability(buildCaseDetail())).toEqual({ type: 'reviewable', approveBlockedReason: null })
+    expect(getReviewAvailability(buildCaseDetail(), VIEWER)).toEqual({
+      type: 'reviewable',
+      approveBlockedReason: null,
+      ownProposal: false,
+    })
   })
 
   it('blocks approving with the policy reason', () => {
     const detail = buildCaseDetail({ policy: { type: 'policyBlocked', reason: 'Amount is above the return limit' } })
 
-    expect(getReviewAvailability(detail)).toEqual({
+    expect(getReviewAvailability(detail, VIEWER)).toEqual({
       type: 'reviewable',
       approveBlockedReason: 'Amount is above the return limit',
+      ownProposal: false,
     })
   })
 
   it('offers nothing without an open proposal', () => {
-    expect(getReviewAvailability(buildCaseDetail({ proposal: null, status: 'escalated' }))).toEqual({
+    expect(getReviewAvailability(buildCaseDetail({ proposal: null, status: 'escalated' }), VIEWER)).toEqual({
       type: 'noOpenProposal',
     })
 
-    expect(getReviewAvailability(buildCaseDetail({ proposalStatus: 'superseded' }))).toEqual({ type: 'noOpenProposal' })
+    expect(getReviewAvailability(buildCaseDetail({ proposalStatus: 'superseded' }), VIEWER)).toEqual({
+      type: 'noOpenProposal',
+    })
+  })
+
+  it('blocks approving their own proposal, the name compared as the gateway compares it, and lets them withdraw it', () => {
+    const detail = withProposal({ source: 'human', author: ' ana ' })
+
+    expect(getReviewAvailability(detail, 'Ana')).toEqual({
+      type: 'reviewable',
+      approveBlockedReason: 'You proposed this, so another reviewer must approve it',
+      ownProposal: true,
+    })
+  })
+
+  it("does not treat a rules or agent proposal as the viewer's own", () => {
+    expect(getReviewAvailability(withProposal({ source: 'rules', author: 'rules' }), 'rules')).toMatchObject({
+      approveBlockedReason: null,
+      ownProposal: false,
+    })
+  })
+
+  it('blocks a second approval by the same reviewer, but not after their rejection', () => {
+    const approvedByAna = withProposal({ approvals: [approval('approve', 'Ana')] })
+    const rejectedByAna = withProposal({ approvals: [approval('reject', 'Ana')] })
+
+    expect(getReviewAvailability(approvedByAna, 'ana')).toMatchObject({
+      approveBlockedReason: 'You have approved this already; the next approval must come from another reviewer',
+    })
+    expect(getReviewAvailability(approvedByAna, 'Ben')).toMatchObject({ approveBlockedReason: null })
+    expect(getReviewAvailability(rejectedByAna, 'Ana')).toMatchObject({ approveBlockedReason: null })
   })
 })
+
+/** A case whose open proposal has these fields changed. */
+function withProposal(changes: Partial<ProposalView>): CaseDetail {
+  const detail = buildCaseDetail()
+
+  return { ...detail, proposal: { ...detail.proposal!, ...changes } }
+}
+
+function approval(decision: 'approve' | 'reject', reviewer: string): ProposalView['approvals'][number] {
+  return { reviewer, decision, note: null, at: '2026-12-01T10:00:00.000Z' }
+}
 
 describe('countApprovals', () => {
   it('counts approvals only', () => {
