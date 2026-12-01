@@ -155,8 +155,10 @@ Defined in `contract/rails/reasonCodes.ts`. An invalid address is caught before 
 | Code | Meaning | Route and fix |
 |---|---|---|
 | `SC_UNCONFIRMED` | Transaction dropped before finality. No money moved on chain | rule: `return_to_sender` |
-| `SC_WRONG_NETWORK` | The address exists only on another network than the one the payment used | agent: `check_chain_tx` and the customer message, then `resend_corrected` on the right network or `request_info` |
+| `SC_WRONG_NETWORK` | The address exists only on other networks than the one the payment used | agent: `check_chain_tx` (the network the payment used), `lookup_address` (the networks the address exists on) and the customer message, then `resend_corrected` on a network the address exists on, or `request_info` |
 | `SC_ADDRESS_FLAGGED` | Beneficiary address is on the risk list | `compliance` |
+
+**What the agent sees for a wrong network.** The simulator's scenario (`scenarios/stablecoin/`) holds an address registry: the addresses that exist on each network. The rail rejects a payment to a listed address on a network that does not list it, and `lookup_address` reads the same registry, so the agent learns where the address does exist from chain data, not from our own records. An unlisted address is a fresh one, valid on every network; `lookup_address` returns no network for it, and the customer message is then the only evidence. `check_chain_tx` reads the payment's network and whether it settled from the rail events in the payment tables (the case processor has no chain), so it reports confirmations only for a settled transfer. On real EVM networks an address is valid everywhere; "exists" stands for where the receiver controls or watches it (an exchange deposit address credited only on Base), which a real reader would get from an indexer or the receiver.
 
 After finality there is no failure event and no recall, so a stablecoin payment never becomes `returned`.
 
@@ -171,7 +173,7 @@ After finality there is no failure event and no recall, so a stablecoin payment 
 | Undo after finality | There is no automatic undo. The scheme has a recall request (`camt.056`), which asks the beneficiary bank to return the money. If it agrees, the money comes back as a `pacs.004` return, and the payment becomes `returned`. If not, it stays settled | None. A transfer cannot be recalled, and no failure event follows. A mistaken stablecoin payment is fixed only by a new payment, if the receiver cooperates |
 | Failure after settlement | Possible: `returned` | Not possible: a stablecoin payment never becomes `returned` |
 
-Both rails therefore differ in where risk sits. For SEPA, the risk is in the minutes and days after settlement, so cases come from rejections and returns. For stablecoin, all the risk is before finality and in the choice of address and network, which is why a wrong network is caught by the agent from chain data and a bad address is rejected before broadcast.
+Both rails therefore differ in where risk sits. For SEPA, the risk is in the minutes and days after settlement, so cases come from rejections and returns. For stablecoin, all the risk is before finality and in the choice of address and network, which is why a bad address is rejected before broadcast, and a wrong network becomes a case where the agent compares the network the payment used with the networks the address exists on.
 
 ## Policy values
 

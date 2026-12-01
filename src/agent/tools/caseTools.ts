@@ -2,8 +2,8 @@ import { z } from 'zod'
 
 import { describeIban, TokenKind } from '../../pseudonym'
 import { nameSimilarity } from '../../screening'
-import { STABLECOIN_CONFIRMATIONS } from '../../rails/stablecoin-sim/stablecoinChain'
 import { paymentSchema } from '../../../contract/payments/payment'
+import { STABLECOIN_CONFIRMATIONS } from '../../../contract/rails/railTypes'
 import { defineTool, resolveToken, ToolInputError } from './agentTool'
 
 import type { AgentTool, CaseToolContext } from './agentTool'
@@ -33,6 +33,14 @@ const checkChainTxInput = z.strictObject({
   paymentId: z.string().describe('The id of the case payment or of one of its prior payments, as in the evidence'),
 })
 
+const LOOKUP_ADDRESS_TOOL = 'lookup_address'
+
+const WALLET_KINDS = [TokenKind.Wallet]
+
+const lookupAddressInput = z.strictObject({
+  address: z.string().describe('A WALLET token from the evidence, for example [WALLET:creditor]'),
+})
+
 const LOOKUP_PRIOR_PAYMENTS_TOOL = 'lookup_prior_payments'
 
 const ACCOUNT_KINDS = [TokenKind.Iban, TokenKind.Wallet, TokenKind.Account]
@@ -58,6 +66,7 @@ export function createCaseTools(context: CaseToolContext, chain: ChainReader): r
     createCompareNamesTool(context),
     createValidateIbanTool(context),
     createCheckChainTxTool(context, chain),
+    createLookupAddressTool(context, chain),
     createLookupPriorPaymentsTool(context),
     createGetPaymentEventsTool(context),
   ]
@@ -130,11 +139,30 @@ function createCheckChainTxTool(context: CaseToolContext, chain: ChainReader): A
       return {
         found: true,
         network: transfer.network,
-        confirmations: transfer.confirmations,
+        ...(transfer.confirmations === undefined ? {} : { confirmations: transfer.confirmations }),
         final: transfer.final,
         confirmationsRequired: STABLECOIN_CONFIRMATIONS,
       }
     },
+  })
+}
+
+/**
+ * Looks up on which networks a wallet address of the case exists. The model never sees the address: it sends a
+ * token and gets network names.
+ * @param context - the case whose tokens the tool resolves
+ * @param chain - the chain read model
+ * @returns the tool
+ */
+function createLookupAddressTool(context: CaseToolContext, chain: ChainReader): AgentTool {
+  return defineTool({
+    name: LOOKUP_ADDRESS_TOOL,
+    description:
+      'Lists the networks a wallet address, given by token, exists on. An empty list means the chain has no ' +
+      'record of the address. Use it for SC_WRONG_NETWORK: an address that exists only on another network than ' +
+      'the one check_chain_tx reports is the evidence for a resend on that network.',
+    inputSchema: lookupAddressInput,
+    run: async (input) => ({ networks: await chain.networksOf(resolveToken(context, input.address, WALLET_KINDS)) }),
   })
 }
 

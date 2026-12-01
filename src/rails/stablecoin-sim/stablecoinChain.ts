@@ -2,19 +2,15 @@ import { ValidationError } from '../../errors'
 import { CURRENCY_SCALE, Currency, DECIMAL_BASE } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
+import { STABLECOIN_CONFIRMATIONS, StablecoinNetwork } from '../../../contract/rails/railTypes'
 
 import type { MinorUnits } from '../../../contract/money/minorUnits'
 
 /** The only currency this rail moves. */
 export const STABLECOIN_CURRENCY = Currency.Usdc
 
-/** Networks the simulator knows. Stored values never change. */
-export const StablecoinNetwork = {
-  Ethereum: 'ethereum',
-  Base: 'base',
-  Bnb: 'bnb',
-} as const
-export type StablecoinNetwork = (typeof StablecoinNetwork)[keyof typeof StablecoinNetwork]
+/** Re-exported for the eval runner's scripted model. Other code imports it from `contract/rails/railTypes`. */
+export { StablecoinNetwork } from '../../../contract/rails/railTypes'
 
 /** An EVM address: `0x` and 40 hex digits. All simulated networks are EVM networks. */
 export const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/
@@ -29,12 +25,10 @@ export const NETWORK_DECIMALS = {
   [StablecoinNetwork.Bnb]: 18,
 } as const satisfies Record<StablecoinNetwork, number>
 
-/** Block confirmations before a transfer is final. Simulated: small, so the demo shows the wait without being slow. */
-export const STABLECOIN_CONFIRMATIONS = 3
-
 /**
- * Confirmations a transaction has when the chain rejects it. Always below `STABLECOIN_CONFIRMATIONS`: after
- * finality there is no failure event and no recall.
+ * Confirmations a transaction has when the simulated chain rejects it. Always below `STABLECOIN_CONFIRMATIONS`:
+ * after finality there is no failure event and no recall. A simulator fact, not a chain one: a real chain has no
+ * rejection at a fixed depth (a dropped transaction never confirms, a reverted one confirms as failed).
  */
 export const REJECTION_AFTER_CONFIRMATIONS = {
   [StablecoinReasonCode.Unconfirmed]: STABLECOIN_CONFIRMATIONS - 1,

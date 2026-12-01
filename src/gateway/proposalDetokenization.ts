@@ -1,7 +1,7 @@
 import { ValidationError } from '../errors'
 import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../pseudonym'
 import { TOKEN_PATTERN, TokenKind } from '../pseudonym/tokenFormat'
-import { StablecoinNetwork } from '../rails/stablecoin-sim/stablecoinChain'
+import { StablecoinNetwork } from '../../contract/rails/railTypes'
 import { FixAction } from '../../contract/cases/caseEnums'
 import { ProposalSource, proposalSchema } from '../../contract/gateway/proposal'
 

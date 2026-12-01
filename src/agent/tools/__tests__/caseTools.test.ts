@@ -42,6 +42,7 @@ describe('case tools', () => {
         'compare_names',
         'validate_iban',
         'check_chain_tx',
+        'lookup_address',
         'lookup_prior_payments',
         'get_payment_events',
       ])
@@ -58,18 +59,23 @@ describe('case tools', () => {
       await call(toolbox, 'compare_names', { nameA: '[NAME:creditor]', nameB: '[NAME:debtor]' })
       await call(toolbox, 'validate_iban', { iban: '[IBAN:creditor]' })
       await call(toolbox, 'check_chain_tx', { paymentId: evidence.payment.id })
+      await call(toolbox, 'lookup_address', { address: '[ACCOUNT:creditor]' })
       await call(toolbox, 'lookup_prior_payments', {})
       await call(toolbox, 'get_payment_events', {})
 
       expect(evidence).toStrictEqual(before)
       expect(chain.reads).toStrictEqual([evidence.payment.id])
-      expect(Object.getOwnPropertyNames(MockChainReader.prototype)).toStrictEqual(['constructor', 'readTransfer'])
+      expect(Object.getOwnPropertyNames(MockChainReader.prototype)).toStrictEqual([
+        'constructor',
+        'readTransfer',
+        'networksOf',
+      ])
     })
 
     it('describes every tool with a JSON schema for its input', () => {
       const definitions = toolboxFor(fixtureEvidence('m01')).definitions()
 
-      expect(definitions.map((d) => d.inputSchema['type'])).toStrictEqual(Array(5).fill('object'))
+      expect(definitions.map((d) => d.inputSchema['type'])).toStrictEqual(Array(6).fill('object'))
     })
   })
 
@@ -128,6 +134,49 @@ describe('case tools', () => {
 
       expect(result).toStrictEqual({ isError: false, body: { found: false } })
     })
+
+    it('leaves out the confirmations when the reader does not know them', async () => {
+      const evidence = fixtureEvidence('m11')
+      const chain = new MockChainReader({ [evidence.payment.id]: { network: 'ethereum', final: false } })
+
+      const result = await call(toolboxFor(evidence, chain), 'check_chain_tx', { paymentId: evidence.payment.id })
+
+      expect(result.body).toStrictEqual({ found: true, network: 'ethereum', final: false, confirmationsRequired: 3 })
+    })
+  })
+
+  describe('lookup_address', () => {
+    it('resolves a wallet token server-side and returns only the networks the address exists on', async () => {
+      const evidence = fixtureEvidence('m11')
+      const chain = new MockChainReader({}, { base: [evidence.payment.creditor.account.toUpperCase()] })
+      const toolbox = toolboxFor(evidence, chain)
+
+      const result = await call(toolbox, 'lookup_address', { address: '[WALLET:creditor]' })
+
+      expect(result).toStrictEqual({ isError: false, body: { networks: ['base'] } })
+      expect(chain.addressLookups).toStrictEqual([evidence.payment.creditor.account])
+    })
+
+    it('returns no network for an address the chain has no record of', async () => {
+      const result = await call(toolboxFor(fixtureEvidence('m11')), 'lookup_address', { address: '[WALLET:creditor]' })
+
+      expect(result).toStrictEqual({ isError: false, body: { networks: [] } })
+    })
+
+    it('refuses a raw address, an unknown token and a token of another kind, without asking the chain', async () => {
+      const evidence = fixtureEvidence('m11')
+      const chain = new MockChainReader()
+      const toolbox = toolboxFor(evidence, chain)
+
+      const outputs = await Promise.all([
+        call(toolbox, 'lookup_address', { address: evidence.payment.creditor.account }),
+        call(toolbox, 'lookup_address', { address: '[WALLET:nobody]' }),
+        call(toolbox, 'lookup_address', { address: '[NAME:creditor]' }),
+      ])
+
+      expect(outputs).toStrictEqual(Array(3).fill({ isError: true, body: UNKNOWN_TOKEN_TEXT }))
+      expect(chain.addressLookups).toStrictEqual([])
+    })
   })
 
   describe('lookup_prior_payments', () => {
@@ -163,7 +212,10 @@ describe('case tools', () => {
   describe('a tool that does not finish', () => {
     it('becomes an error result when the run aborts', async () => {
       const evidence = fixtureEvidence('m11')
-      const hanging: ChainReader = { readTransfer: () => new Promise(() => undefined) }
+      const hanging: ChainReader = {
+        readTransfer: () => new Promise(() => undefined),
+        networksOf: () => new Promise(() => undefined),
+      }
       const controller = new AbortController()
       const toolbox = toolboxFor(evidence, hanging)
 
@@ -210,6 +262,7 @@ describe('case tools', () => {
       const long: ChainReader = {
         readTransfer: () =>
           Promise.resolve({ network: 'x'.repeat(MAX_TOOL_RESULT_CHARS), confirmations: 1, final: false }),
+        networksOf: () => Promise.resolve([]),
       }
 
       const result = await toolboxFor(evidence, long).run(
@@ -234,6 +287,7 @@ describe('case tools', () => {
           ...tokenList.flatMap((token) => [
             call(toolbox, 'validate_iban', { iban: token }),
             call(toolbox, 'lookup_prior_payments', { creditorAccount: token }),
+            call(toolbox, 'lookup_address', { address: token }),
             ...tokenList.map((other) => call(toolbox, 'compare_names', { nameA: token, nameB: other })),
           ]),
           call(toolbox, 'lookup_prior_payments', {}),

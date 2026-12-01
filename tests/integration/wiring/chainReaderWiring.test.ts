@@ -26,7 +26,7 @@ describe('check_chain_tx through the case processor wiring', () => {
   it('reports a settled payment as final and a wrong-network payment as dropped before finality', async () => {
     const settled = { value: '' }
     const dropped = { value: '' }
-    const h = await createHarness([], { addressNetworks: { [HOME_BASE_ADDRESS]: 'base' } })
+    const h = await createHarness([], { networkAddresses: { base: [HOME_BASE_ADDRESS] } })
 
     try {
       settled.value = await createStablecoinPayment(h, {
@@ -58,7 +58,7 @@ describe('check_chain_tx through the case processor wiring', () => {
       expect((await caseOf(h, dropped.value)).status).toBe('needs_review')
 
       expect(toolResults(model.requests.at(-1)?.messages.flatMap((message) => message.content) ?? [])).toStrictEqual([
-        { found: true, network: 'ethereum', confirmations: 1, final: false, confirmationsRequired: 3 },
+        { found: true, network: 'ethereum', final: false, confirmationsRequired: 3 },
         { found: true, network: 'ethereum', confirmations: 3, final: true, confirmationsRequired: 3 },
       ])
     } finally {

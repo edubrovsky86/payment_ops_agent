@@ -161,7 +161,10 @@ describe('AgentLoop', () => {
 
   describe('when a tool hangs', () => {
     it('gives up at the deadline and escalates with a timeout', async () => {
-      const hanging = { readTransfer: () => new Promise<never>(() => undefined) }
+      const hanging = {
+        readTransfer: () => new Promise<never>(() => undefined),
+        networksOf: () => Promise.resolve([]),
+      }
 
       const { loop } = loopWith([
         toolUseResponse('check_chain_tx', { paymentId: evidence.payment.id }),
@@ -355,7 +358,10 @@ describe('AgentLoop', () => {
     })
 
     it('reports a failing tool without its error text', async () => {
-      const chain = { readTransfer: () => Promise.reject(new Error('connection to 10.0.0.1 refused')) }
+      const chain = {
+        readTransfer: () => Promise.reject(new Error('connection to 10.0.0.1 refused')),
+        networksOf: () => Promise.resolve([]),
+      }
 
       const { loop, client } = loopWith([
         toolUseResponse('check_chain_tx', { paymentId: evidence.payment.id }),

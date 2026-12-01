@@ -1,12 +1,7 @@
 import { railEventIdSchema } from '../../../contract/ids/entityIds'
-import { RailName } from '../../../contract/rails/railTypes'
+import { RailName, STABLECOIN_CONFIRMATIONS } from '../../../contract/rails/railTypes'
 import { RefusalReason, RailSubmitResultType } from '../rail'
-import {
-  NETWORK_DECIMALS,
-  REJECTION_AFTER_CONFIRMATIONS,
-  STABLECOIN_CONFIRMATIONS,
-  toRawAmount,
-} from './stablecoinChain'
+import { NETWORK_DECIMALS, REJECTION_AFTER_CONFIRMATIONS, toRawAmount } from './stablecoinChain'
 import { planOutcome, StablecoinOutcomeType } from './stablecoinScenario'
 import { RailEventType } from '../railEvent'
 
@@ -14,7 +9,7 @@ import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { Clock } from '../../types/clock'
 import type { DeliversDue, Rail, RailEventListener, RailInstruction, RailSubmitResult } from '../rail'
 import type { RailEvent } from '../railEvent'
-import type { StablecoinNetwork } from './stablecoinChain'
+import type { StablecoinNetwork } from '../../../contract/rails/railTypes'
 import type { StablecoinOutcome, StablecoinScenario } from './stablecoinScenario'
 
 /** Event kinds in ids: `<paymentId>:<kind>`. */

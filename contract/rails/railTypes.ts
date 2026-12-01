@@ -12,6 +12,21 @@ export const RailName = {
 } as const
 export type RailName = (typeof RailName)[keyof typeof RailName]
 
+/** Networks the stablecoin rail sends on. All are EVM networks. Stored values never change. */
+export const StablecoinNetwork = {
+  Ethereum: 'ethereum',
+  Base: 'base',
+  Bnb: 'bnb',
+} as const
+export type StablecoinNetwork = (typeof StablecoinNetwork)[keyof typeof StablecoinNetwork]
+export const stablecoinNetworkSchema = z.enum(StablecoinNetwork)
+
+/**
+ * Block confirmations before a stablecoin transfer is final. Simulated: small, so the demo shows the wait without
+ * being slow.
+ */
+export const STABLECOIN_CONFIRMATIONS = 3
+
 /** A debtor or creditor: a name and an IBAN or wallet address. */
 export const partySchema = z.object({
   name: z.string().min(1),

@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest'
 
 import { MockClock } from '../../../testing/mocks'
 import { describeRailContract } from '../../../testing/mocks/contracts'
-import { RailName } from '../../../../contract/rails/railTypes'
+import { RailName, STABLECOIN_CONFIRMATIONS, StablecoinNetwork } from '../../../../contract/rails/railTypes'
 import { paymentIdSchema } from '../../../../contract/ids/entityIds'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 import { StablecoinReasonCode } from '../../../../contract/rails/reasonCodes'
 import { RefusalReason } from '../../rail'
-import { StablecoinNetwork, STABLECOIN_CONFIRMATIONS } from '../stablecoinChain'
+import { RailEventType } from '../../railEvent'
 import {
   DEFAULT_CONFIRMATION_INTERVAL_MS,
   parseStablecoinScenario,
@@ -29,7 +29,7 @@ const BASE_ONLY = '0x4444444444444444444444444444444444444444'
 const DROPPED_ID = 'dropped'
 const SCENARIO = parseStablecoinScenario({
   flaggedAddresses: [FLAGGED],
-  addressNetworks: { [BASE_ONLY]: StablecoinNetwork.Base },
+  networkAddresses: { [StablecoinNetwork.Base]: [BASE_ONLY] },
   droppedPayments: [DROPPED_ID],
 })
 
@@ -262,6 +262,21 @@ describe('StablecoinSim', () => {
       await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
 
       expect(events[1]).toMatchObject({ type: 'railRejected', reasonCode })
+    })
+
+    it('settles an address on each network the registry lists it on, and nowhere else', async () => {
+      const clock = new MockClock()
+      const sim = new StablecoinSim({ clock, scenario: await loadStablecoinScenario(DEFAULT_SCENARIO_PATH) })
+      const events = collect(sim)
+
+      await sim.submit(instruction('eth', { account: ADDRESS, network: StablecoinNetwork.Ethereum }))
+      await sim.submit(instruction('base', { account: ADDRESS, network: StablecoinNetwork.Base }))
+      await sim.submit(instruction('bnb', { account: ADDRESS, network: StablecoinNetwork.Bnb }))
+      await advanceConfirmations(clock, sim, STABLECOIN_CONFIRMATIONS)
+
+      expect(
+        events.filter((event) => event.type !== RailEventType.RailAccepted).map((event) => event.id),
+      ).toStrictEqual(['bnb:rejected', 'eth:settled', 'base:settled'])
     })
   })
 

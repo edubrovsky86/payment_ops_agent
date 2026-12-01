@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { ValidationError } from '../../errors'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
-import { EVM_ADDRESS_PATTERN, STABLECOIN_CURRENCY, StablecoinNetwork } from './stablecoinChain'
+import { StablecoinNetwork, stablecoinNetworkSchema } from '../../../contract/rails/railTypes'
+import { EVM_ADDRESS_PATTERN, STABLECOIN_CURRENCY } from './stablecoinChain'
 
 import type { RailInstruction } from '../rail'
 
@@ -17,8 +18,11 @@ export const stablecoinScenarioSchema = z.strictObject({
   confirmationIntervalMs: z.number().int().positive().default(DEFAULT_CONFIRMATION_INTERVAL_MS),
   /** Addresses on the risk list: payments to them are rejected with `SC_ADDRESS_FLAGGED`. */
   flaggedAddresses: z.array(z.string().min(1)).default([]),
-  /** Addresses that exist only on one network: a payment on another network gets `SC_WRONG_NETWORK`. */
-  addressNetworks: z.record(z.string().min(1), z.enum(StablecoinNetwork)).default({}),
+  /**
+   * The address registry: the addresses that exist on each network. A payment to a listed address on a network
+   * that does not list it gets `SC_WRONG_NETWORK`. An unlisted address is a fresh one, valid on every network.
+   */
+  networkAddresses: z.partialRecord(stablecoinNetworkSchema, z.array(z.string().min(1))).default({}),
   /** Payments whose transaction is dropped before finality (`SC_UNCONFIRMED`). */
   droppedPayments: z.array(paymentIdSchema).default([]),
 })
@@ -94,6 +98,20 @@ export function planOutcome(instruction: RailInstruction, scenario: StablecoinSc
     : { type: StablecoinOutcomeType.Settles, network }
 }
 
+/**
+ * Looks an address up in the scenario's address registry.
+ * @param scenario - what the simulated chain holds
+ * @param address - the address, in any case
+ * @returns the networks the address exists on, in `StablecoinNetwork` order; empty when it is not listed
+ */
+export function networksOf(scenario: StablecoinScenario, address: string): StablecoinNetwork[] {
+  const wanted = address.toLowerCase()
+
+  return Object.values(StablecoinNetwork).filter((network) =>
+    (scenario.networkAddresses[network] ?? []).some((known) => known.toLowerCase() === wanted),
+  )
+}
+
 function rejectionCode(
   instruction: RailInstruction,
   network: StablecoinNetwork,
@@ -105,8 +123,8 @@ function rejectionCode(
     return StablecoinReasonCode.AddressFlagged
   }
 
-  const home = Object.entries(scenario.addressNetworks).find(([known]) => known.toLowerCase() === address)?.[1]
-  if (home && home !== network) return StablecoinReasonCode.WrongNetwork
+  const homes = networksOf(scenario, address)
+  if (homes.length > 0 && !homes.includes(network)) return StablecoinReasonCode.WrongNetwork
 
   if (scenario.droppedPayments.includes(instruction.paymentId)) return StablecoinReasonCode.Unconfirmed
 
