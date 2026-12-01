@@ -166,13 +166,27 @@ describe('openProposal', () => {
     expect(openProposal(stored, caseRecordFixture(evidence))).toMatchObject({ type: 'detokenizeFailure' })
   })
 
+  it.each([ProposalStatus.Approved, ProposalStatus.Rejected, ProposalStatus.Superseded])(
+    'refuses a %s proposal as changed, with status 409',
+    (proposalStatus) => {
+      const stored = storedProposalFixture(RETURN, STORED_AGENT, proposalStatus)
+
+      expect(() => openProposal(stored, caseRecordFixture(evidence))).toThrow(
+        expect.objectContaining({
+          name: 'ProposalChangedError',
+          status: 409,
+          proposalStatus,
+          message: `The proposal changed since you opened it (it is now ${proposalStatus}). Reload the case and review it again.`,
+        }),
+      )
+    },
+  )
+
   it.each([
-    [ProposalStatus.Approved, CaseStatus.NeedsReview, 'The proposal is approved'],
-    [ProposalStatus.Superseded, CaseStatus.NeedsReview, 'The proposal is superseded'],
-    [ProposalStatus.Open, CaseStatus.Escalated, 'The case is escalated'],
-    [ProposalStatus.Open, CaseStatus.Closed, 'The case is closed'],
-  ])('refuses a %s proposal on a %s case', (proposalStatus, caseStatus, message) => {
-    const stored = storedProposalFixture(RETURN, STORED_AGENT, proposalStatus)
+    [CaseStatus.Escalated, 'The case is escalated'],
+    [CaseStatus.Closed, 'The case is closed'],
+  ])('refuses an open proposal on a %s case', (caseStatus, message) => {
+    const stored = storedProposalFixture(RETURN, STORED_AGENT)
 
     expect(() => openProposal(stored, caseRecordFixture(evidence, caseStatus))).toThrow(new ConflictError(message))
   })

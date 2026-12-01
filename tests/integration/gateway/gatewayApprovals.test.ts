@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError, ValidationError } from '../../../src/errors'
+import { ProposalChangedError } from '../../../src/gateway/gatewayDecisions'
 import { buildTokenMap } from '../../../src/pseudonym'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
@@ -31,7 +32,7 @@ import {
   transactionsOf,
 } from './gatewayHarness'
 
-import type { CaseId } from '../../../contract/ids/entityIds'
+import type { CaseId, ProposalId } from '../../../contract/ids/entityIds'
 import type { Harness } from './gatewayHarness'
 
 afterAll(() => databases.dropAll())
@@ -286,6 +287,85 @@ describe('GatewayService.approve', () => {
       await expect(h.gateway.approve({ proposalId: 'missing' as never, approver: ANA })).rejects.toMatchObject({
         status: 404,
       })
+    })
+  })
+})
+
+describe('when another reviewer edits the proposal a reviewer is deciding on', () => {
+  async function supersededCase(h: Harness): Promise<{ caseId: CaseId; shown: ProposalId; edited: ProposalId }> {
+    const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
+    const shown = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+    const edited = await submitStored(h, {
+      caseId,
+      proposal: proposal({ action: 'request_info', params: { message: 'Which account?' } }),
+      author: humanAuthor(BEN),
+    })
+
+    return { caseId, shown, edited }
+  }
+
+  async function approvalRows(h: Harness): Promise<unknown[]> {
+    return h.db.selectFrom('approvals').select(['proposal_id', 'reviewer', 'decision', 'note']).execute()
+  }
+
+  it.each([
+    ['approve', (h: Harness, shown: ProposalId) => h.gateway.approve({ proposalId: shown, approver: ANA, note: 'Ok' })],
+    ['reject', (h: Harness, shown: ProposalId) => h.gateway.reject({ proposalId: shown, reviewer: ANA, note: 'No' })],
+  ] as const)('refuses to %s the superseded proposal with a 409, and nothing posts', async (_decision, decide) => {
+    const h = await createHarness()
+    const { caseId, shown, edited } = await supersededCase(h)
+    const before = await ledgerTransactionCount(h)
+    const auditBefore = await h.audit.listForCase(caseId)
+
+    const error: unknown = await decide(h, shown).catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ProposalChangedError)
+    expect(error).toMatchObject({ status: 409, proposalStatus: ProposalStatus.Superseded })
+    expect({
+      transactions: await ledgerTransactionCount(h),
+      approvals: await approvalRows(h),
+      caseStatus: await caseStatus(h, caseId),
+      audit: await h.audit.listForCase(caseId),
+      edited: (await h.db.selectFrom('proposals').select('status').where('id', '=', edited).executeTakeFirst())?.status,
+    }).toStrictEqual({
+      transactions: before,
+      approvals: [],
+      caseStatus: CaseStatus.NeedsReview,
+      audit: auditBefore,
+      edited: ProposalStatus.Open,
+    })
+  })
+
+  it('approves the edited proposal the reviewer then sees, and stores and audits the note', async () => {
+    const h = await createHarness()
+    const { caseId, edited } = await supersededCase(h)
+
+    const result = await h.gateway.approve({ proposalId: edited, approver: ANA, note: '  Customer asked to check  ' })
+
+    expect(result).toMatchObject({ type: 'proposalExecuted', action: 'request_info' })
+    expect(await approvalRows(h)).toStrictEqual([
+      { proposal_id: edited, reviewer: 'Ana', decision: 'approve', note: 'Customer asked to check' },
+    ])
+    expect((await h.audit.listForCase(caseId)).at(-1)).toMatchObject({
+      actor: 'Ana',
+      event: 'proposal_executed',
+      reason: 'Last required approval recorded, fix carried out. Note: Customer asked to check',
+    })
+  })
+
+  it('records the note of a first of two approvals in the audit trail', async () => {
+    const h = await createHarness()
+    const { caseId } = await openClaimedCase(h, {
+      reasonCode: SepaReasonCode.ClosedAccount,
+      amountMajor: DUAL_APPROVAL_MAJOR,
+    })
+    const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+
+    await h.gateway.approve({ proposalId, approver: ANA, note: 'Amount matches the invoice' })
+
+    expect((await h.audit.listForCase(caseId)).at(-1)).toMatchObject({
+      event: 'approval_recorded',
+      reason: '1 of 2 approvals. Note: Amount matches the invoice',
     })
   })
 })

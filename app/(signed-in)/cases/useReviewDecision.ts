@@ -1,6 +1,6 @@
 'use client'
 
-import type { CaseId } from '../../../contract/ids/entityIds'
+import type { CaseId, ProposalId } from '../../../contract/ids/entityIds'
 import { useApiClient } from '../../api-client/useApiClient'
 import { useCaseCall } from './useCaseCall'
 import type { CaseChangeState } from './caseChangeState'
@@ -9,25 +9,37 @@ import type { CaseChangeState } from './caseChangeState'
 export interface ReviewDecision {
   readonly state: CaseChangeState
   readonly pending: boolean
-  readonly approve: () => void
+  /** Approves, with the reviewer's note when there is one (an empty note is not sent). */
+  readonly approve: (note: string) => void
   readonly reject: (note: string) => void
 }
 
+/** What the reviewer decides on: the case, and the proposal shown to them. */
+export interface ReviewedProposal {
+  readonly caseId: CaseId
+  readonly proposalId: ProposalId
+}
+
 /**
- * Sends the reviewer's decision for a case.
- * @param caseId - the case under review
+ * Sends the reviewer's decision on the proposal they see. The gateway acts on that proposal only, so a decision on
+ * one that changed meanwhile is refused instead of landing on the newer version.
+ * @param reviewed - the case and the proposal on screen
  * @returns the decision state, the pending flag and the two actions
  */
-export function useReviewDecision(caseId: CaseId): ReviewDecision {
+export function useReviewDecision({ caseId, proposalId }: ReviewedProposal): ReviewDecision {
   const client = useApiClient()
   const { state, pending, run } = useCaseCall()
 
-  const approve = (): void => {
-    run('approve', (idempotencyKey) => client.approveCase(caseId, { idempotencyKey }))
+  const approve = (note: string): void => {
+    run(`approve:${proposalId}:${note}`, (idempotencyKey) =>
+      client.approveCase(caseId, { idempotencyKey, proposalId, ...(note === '' ? {} : { note }) }),
+    )
   }
 
   const reject = (note: string): void => {
-    run(`reject:${note}`, (idempotencyKey) => client.rejectCase(caseId, { idempotencyKey, note }))
+    run(`reject:${proposalId}:${note}`, (idempotencyKey) =>
+      client.rejectCase(caseId, { idempotencyKey, proposalId, note }),
+    )
   }
 
   return { state, pending, approve, reject }

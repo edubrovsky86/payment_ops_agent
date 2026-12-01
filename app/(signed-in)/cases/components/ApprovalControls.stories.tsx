@@ -32,12 +32,12 @@ export const RejectNeedsANote: Story = {
     const reject = canvas.getByRole('button', { name: 'Reject' })
 
     await expect(reject).toHaveAttribute('aria-disabled', 'true')
-    await expect(reject).toHaveAccessibleDescription('A note is required to reject.')
+    await expect(reject).toHaveAccessibleDescription('Optional to approve, required to reject.')
 
-    await userEvent.type(canvas.getByRole('textbox', { name: 'Rejection note' }), '   ')
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Review note' }), '   ')
     await expect(reject).toHaveAttribute('aria-disabled', 'true')
 
-    await userEvent.type(canvas.getByRole('textbox', { name: 'Rejection note' }), 'Wrong beneficiary')
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Review note' }), 'Wrong beneficiary')
     await expect(reject).not.toHaveAttribute('aria-disabled')
   },
 }
@@ -82,7 +82,7 @@ export const Approving: Story = {
     approveSpy.mockReset()
     approveSpy.mockImplementation(() => new Promise<CaseDetail>((resolve) => (finishApproval = resolve)))
   },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const status = canvas.getByRole('status')
 
     await expect(status).toBeEmptyDOMElement()
@@ -91,12 +91,15 @@ export const Approving: Story = {
     await expect(status).toHaveTextContent('Sending decision…')
     await expect(canvas.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-disabled', 'true')
     await expect(approveSpy).toHaveBeenCalledOnce()
+    await expect(withoutKey(approveSpy.mock.lastCall?.[1])).toStrictEqual({
+      proposalId: args.proposal.id,
+    })
 
     finishApproval(closed)
 
     await expect(await canvas.findByText('Decision recorded. Case is now Closed.')).toBe(status)
     await expect(canvas.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-disabled', 'true')
-    await expect(canvas.getByRole('textbox', { name: 'Rejection note' })).toBeDisabled()
+    await expect(canvas.getByRole('textbox', { name: 'Review note' })).toBeDisabled()
   },
 }
 
@@ -108,12 +111,51 @@ export const Rejecting: Story = {
     rejectSpy.mockResolvedValue(closed)
   },
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.type(canvas.getByRole('textbox', { name: 'Rejection note' }), ' Wrong beneficiary ')
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Review note' }), ' Wrong beneficiary ')
     await userEvent.click(canvas.getByRole('button', { name: 'Reject' }))
 
     await expect(await canvas.findByText('Decision recorded. Case is now Closed.')).toBeVisible()
     await expect(rejectSpy.mock.lastCall?.[0]).toBe(args.caseId)
-    await expect(rejectSpy.mock.lastCall?.[1].note).toBe('Wrong beneficiary')
+    await expect(withoutKey(rejectSpy.mock.lastCall?.[1])).toStrictEqual({
+      proposalId: args.proposal.id,
+      note: 'Wrong beneficiary',
+    })
+  },
+}
+
+/** Approving with a note: the trimmed note goes with the approval, so the audit trail shows it. */
+export const ApprovingWithNote: Story = {
+  parameters: mockApiClient({ approveCase: approveSpy }),
+  beforeEach: () => {
+    approveSpy.mockReset()
+    approveSpy.mockResolvedValue(closed)
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Review note' }), ' Called the customer ')
+    await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
+
+    await expect(await canvas.findByText('Decision recorded. Case is now Closed.')).toBeVisible()
+    await expect(withoutKey(approveSpy.mock.lastCall?.[1])).toStrictEqual({
+      proposalId: args.proposal.id,
+      note: 'Called the customer',
+    })
+  },
+}
+
+/** What the API says when another reviewer's edit superseded the proposal on screen. */
+const PROPOSAL_CHANGED_MESSAGE =
+  'The proposal changed since you opened it (it is now superseded). Reload the case and review it again.'
+
+/** Another reviewer edited the proposal meanwhile: nothing is approved and the alert says to review it again. */
+export const ProposalChanged: Story = {
+  parameters: mockApiClient({
+    approveCase: () => Promise.reject(new ApiError(CONFLICT, 'conflict', PROPOSAL_CHANGED_MESSAGE)),
+  }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
+
+    await expect(await canvas.findByText(PROPOSAL_CHANGED_MESSAGE)).toBe(canvas.getByRole('alert'))
+    await expect(canvas.getByRole('status')).toBeEmptyDOMElement()
   },
 }
 
@@ -181,7 +223,7 @@ export const RejectWithNewNoteGetsNewKey: Story = {
     rejectSpy.mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValueOnce(closed)
   },
   play: async ({ canvas, userEvent }) => {
-    const note = canvas.getByRole('textbox', { name: 'Rejection note' })
+    const note = canvas.getByRole('textbox', { name: 'Review note' })
 
     await userEvent.type(note, 'Wrong beneficiary')
     await userEvent.click(canvas.getByRole('button', { name: 'Reject' }))
@@ -197,4 +239,12 @@ export const RejectWithNewNoteGetsNewKey: Story = {
     await expect(second?.note).toBe('Duplicate payment')
     await expect(second?.idempotencyKey).not.toBe(first?.idempotencyKey)
   },
+}
+
+/** A sent decision without its idempotency key, which is random: the key is checked by the retry stories. */
+function withoutKey(request: { readonly idempotencyKey: string } | undefined): object | undefined {
+  if (request === undefined) return undefined
+  const { idempotencyKey: _key, ...rest } = request
+
+  return rest
 }

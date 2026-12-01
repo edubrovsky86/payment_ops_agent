@@ -5,6 +5,9 @@ import { createApp } from '../../createApp'
 import { CASE_ID, caseDetail, mockAppServices, sessionCookie } from '../../__tests__/mockAppServices'
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../errors'
 import { Role } from '../../../../contract/auth/session'
+import { MAX_REVIEW_NOTE_LENGTH } from '../../../../contract/api/caseActionApi'
+import { ProposalStatus } from '../../../../contract/gateway/proposal'
+import { ProposalChangedError } from '../../../gateway/gatewayDecisions'
 
 import type { RequestHandler } from 'express'
 
@@ -13,6 +16,9 @@ const nextHandler: RequestHandler = (_req, res) => {
 }
 const ADA = { role: 'ops', displayName: 'Ada' }
 const KEY = { idempotencyKey: 'k-1' }
+const PROPOSAL_ID = 'proposal-1'
+const SHOWN = { ...KEY, proposalId: PROPOSAL_ID }
+const TOO_LONG_NOTE = MAX_REVIEW_NOTE_LENGTH + 1
 const RETURN_PROPOSAL = {
   action: 'return_to_sender',
   params: {},
@@ -70,60 +76,88 @@ describe('/api/cases', () => {
   })
 
   describe('POST /:id/approve', () => {
-    it('approves as the signed-in reviewer and returns the case', async () => {
+    it('approves the shown proposal as the signed-in reviewer and returns the case', async () => {
       const services = mockAppServices()
 
       const res = await api(services)
         .post(`/api/cases/${CASE_ID}/approve`)
         .set('cookie', sessionCookie(Role.Compliance, 'Dana'))
-        .send(KEY)
+        .send(SHOWN)
 
       expect({ status: res.status, id: res.body.summary.id }).toStrictEqual({
         status: 200,
         id: caseDetail().summary.id,
       })
 
-      expect(services.caseActions.approve).toHaveBeenCalledWith(CASE_ID, { role: 'compliance', displayName: 'Dana' })
+      expect(services.caseActions.approve).toHaveBeenCalledWith(
+        CASE_ID,
+        { role: 'compliance', displayName: 'Dana' },
+        { proposalId: PROPOSAL_ID },
+      )
     })
 
-    it('answers 400 without an idempotency key', async () => {
-      const res = await api().post(`/api/cases/${CASE_ID}/approve`).set('cookie', sessionCookie()).send({})
+    it('passes the trimmed note', async () => {
+      const services = mockAppServices()
 
-      expect(res.status).toBe(400)
+      await api(services)
+        .post(`/api/cases/${CASE_ID}/approve`)
+        .set('cookie', sessionCookie())
+        .send({ ...SHOWN, note: '  Checked the IBAN  ' })
+
+      expect(services.caseActions.approve).toHaveBeenCalledWith(CASE_ID, ADA, {
+        proposalId: PROPOSAL_ID,
+        note: 'Checked the IBAN',
+      })
     })
+
+    it.each([[{}], [{ ...KEY }], [{ proposalId: PROPOSAL_ID }], [{ ...SHOWN, note: 'x'.repeat(TOO_LONG_NOTE) }]])(
+      'answers 400 without an idempotency key or proposal id, or with a note too long: %j',
+      async (body) => {
+        const res = await api().post(`/api/cases/${CASE_ID}/approve`).set('cookie', sessionCookie()).send(body)
+
+        expect(res.status).toBe(400)
+      },
+    )
 
     it.each([
       [new ForbiddenError('Compliance cases are approved by the compliance role only'), 403],
       [new ConflictError('The case moved on'), 409],
+      [new ProposalChangedError(ProposalStatus.Superseded), 409],
     ])('maps %s to %i', async (error, status) => {
       const services = mockAppServices()
 
       vi.mocked(services.caseActions.approve).mockRejectedValue(error)
 
-      const res = await api(services).post(`/api/cases/${CASE_ID}/approve`).set('cookie', sessionCookie()).send(KEY)
+      const res = await api(services).post(`/api/cases/${CASE_ID}/approve`).set('cookie', sessionCookie()).send(SHOWN)
 
-      expect(res.status).toBe(status)
+      expect({ status: res.status, message: res.body.error.message }).toStrictEqual({ status, message: error.message })
     })
   })
 
   describe('POST /:id/reject', () => {
-    it('rejects with the note', async () => {
+    it('rejects the shown proposal with the note', async () => {
       const services = mockAppServices()
 
       const res = await api(services)
         .post(`/api/cases/${CASE_ID}/reject`)
         .set('cookie', sessionCookie())
-        .send({ ...KEY, note: '  wrong beneficiary  ' })
+        .send({ ...SHOWN, note: '  wrong beneficiary  ' })
 
       expect(res.status).toBe(200)
-      expect(services.caseActions.reject).toHaveBeenCalledWith(CASE_ID, ADA, 'wrong beneficiary')
+      expect(services.caseActions.reject).toHaveBeenCalledWith(CASE_ID, ADA, {
+        proposalId: PROPOSAL_ID,
+        note: 'wrong beneficiary',
+      })
     })
 
-    it.each([[{ ...KEY }], [{ ...KEY, note: '   ' }]])('answers 400 without a note: %j', async (body) => {
-      const res = await api().post(`/api/cases/${CASE_ID}/reject`).set('cookie', sessionCookie()).send(body)
+    it.each([[{ ...SHOWN }], [{ ...SHOWN, note: '   ' }], [{ ...KEY, note: 'wrong beneficiary' }]])(
+      'answers 400 without a note or proposal id: %j',
+      async (body) => {
+        const res = await api().post(`/api/cases/${CASE_ID}/reject`).set('cookie', sessionCookie()).send(body)
 
-      expect(res.status).toBe(400)
-    })
+        expect(res.status).toBe(400)
+      },
+    )
   })
 
   describe('POST /:id/proposals', () => {

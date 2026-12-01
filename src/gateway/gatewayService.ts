@@ -51,7 +51,8 @@ export interface Gateway {
    * @param request - the proposal and the reviewer
    * @returns the progress, the executed fix, or why the reviewer may not approve
    * @throws NotFoundError when the proposal does not exist
-   * @throws ConflictError when the proposal is no longer open, the case has moved on, or the reviewer already decided
+   * @throws ProposalChangedError when the proposal is no longer open (superseded by an edit, or decided)
+   * @throws ConflictError when the case has moved on, or the reviewer already decided
    */
   approve(request: ApproveProposalRequest): Promise<ApprovalOutcome>
 
@@ -61,7 +62,8 @@ export interface Gateway {
    * @returns the rejection, or why the reviewer may not reject
    * @throws NotFoundError when the proposal does not exist
    * @throws ValidationError when the note is empty
-   * @throws ConflictError when the proposal is no longer open, the case has moved on, or the reviewer already decided
+   * @throws ProposalChangedError when the proposal is no longer open (superseded by an edit, or decided)
+   * @throws ConflictError when the case has moved on, or the reviewer already decided
    */
   reject(request: RejectProposalRequest): Promise<RejectionOutcome>
 
@@ -100,12 +102,16 @@ export interface SubmitProposalRequest {
 
 /** An approval to record. The reviewer comes from the session. */
 export interface ApproveProposalRequest {
+  /** The proposal the reviewer saw. Only that one is approved: once superseded or decided, the call is refused. */
   readonly proposalId: ProposalId
   readonly approver: UserActor
+  /** The reviewer's optional remark, stored with the approval and shown in the audit trail. */
+  readonly note?: string
 }
 
 /** A rejection to record. */
 export interface RejectProposalRequest {
+  /** The proposal the reviewer saw, as for an approval. */
   readonly proposalId: ProposalId
   readonly reviewer: UserActor
   /** Why, shown to the next reviewer. Required. */

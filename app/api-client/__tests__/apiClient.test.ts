@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { caseIdSchema } from '../../../contract/ids/entityIds'
+import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { proposalSchema } from '../../../contract/gateway/proposal'
 import { buildCaseDetail } from '../../(signed-in)/cases/components/caseDetailData'
@@ -9,6 +9,7 @@ import { createApiClient, type FetchLike } from '../apiClient'
 import { settleCall } from '../settleCall'
 
 const CASE_ID = caseIdSchema.parse('case-1')
+const PROPOSAL_ID = proposalIdSchema.parse('proposal-1')
 
 interface SeenRequest {
   readonly url: string
@@ -92,8 +93,8 @@ describe('createApiClient', () => {
       })
 
       await client.listCases({ status: CaseStatus.Closed })
-      await client.approveCase(CASE_ID, { idempotencyKey: 'k1' })
-      await client.rejectCase(CASE_ID, { idempotencyKey: 'k2', note: 'wrong name' })
+      await client.approveCase(CASE_ID, { idempotencyKey: 'k1', proposalId: PROPOSAL_ID })
+      await client.rejectCase(CASE_ID, { idempotencyKey: 'k2', proposalId: PROPOSAL_ID, note: 'wrong name' })
       await client.submitProposal(CASE_ID, { idempotencyKey: 'k3', proposal })
       await client.replyToCase(CASE_ID, { idempotencyKey: 'k4', text: 'IBAN is DE00' })
       await client.getOverview()
@@ -122,8 +123,8 @@ describe('createApiClient', () => {
       ])
 
       expect(seen.slice(1, 5).map((request) => request.body)).toStrictEqual([
-        { idempotencyKey: 'k1' },
-        { idempotencyKey: 'k2', note: 'wrong name' },
+        { idempotencyKey: 'k1', proposalId: PROPOSAL_ID },
+        { idempotencyKey: 'k2', proposalId: PROPOSAL_ID, note: 'wrong name' },
         { idempotencyKey: 'k3', proposal },
         { idempotencyKey: 'k4', text: 'IBAN is DE00' },
       ])

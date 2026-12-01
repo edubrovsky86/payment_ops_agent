@@ -14,6 +14,8 @@ import { useReviewDecision } from '../useReviewDecision'
 import { ApprovalProgress } from './ApprovalProgress'
 import { CaseChangeStateType, type CaseChangeState } from '../caseChangeState'
 
+import { MAX_REVIEW_NOTE_LENGTH } from '../../../../contract/api/caseActionApi'
+
 import type { CaseId } from '../../../../contract/ids/entityIds'
 import type { ProposalView } from '../../../../contract/api'
 
@@ -27,19 +29,32 @@ interface ApprovalControlsProps {
   readonly approveBlockedReason: string | null
 }
 
-/** Approve and reject. Rejecting needs a note. Both are real buttons, reachable and operable by keyboard. */
+/**
+ * Approve and reject the proposal on screen: the decision names it, so one that changed meanwhile is refused. The
+ * note is stored with either decision and is required to reject. Both are real buttons, reachable by keyboard.
+ */
 export function ApprovalControls({ caseId, proposal, approveBlockedReason }: ApprovalControlsProps) {
-  const { state, pending, approve, reject } = useReviewDecision(caseId)
+  const { state, pending, approve, reject } = useReviewDecision({ caseId, proposalId: proposal.id })
   const [note, setNote] = useState('')
   const blockedId = useId()
   const noteHintId = useId()
   const busy = pending || state.type === CaseChangeStateType.Decided
 
   return (
-    <form aria-label="Review decision" action={approve} className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}>
+    <form
+      aria-label="Review decision"
+      action={() => approve(note.trim())}
+      className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}
+    >
       <ApprovalProgress view={proposal} />
-      <Field label="Rejection note" hint={{ id: noteHintId, text: 'A note is required to reject.' }}>
-        <TextArea value={note} onValueChange={setNote} rows={NOTE_ROWS} disabled={busy} />
+      <Field label="Review note" hint={{ id: noteHintId, text: 'Optional to approve, required to reject.' }}>
+        <TextArea
+          value={note}
+          onValueChange={setNote}
+          rows={NOTE_ROWS}
+          maxLength={MAX_REVIEW_NOTE_LENGTH}
+          disabled={busy}
+        />
       </Field>
       {approveBlockedReason ? <p id={blockedId}>Approve is disabled: {approveBlockedReason}</p> : null}
       <div className="flex justify-end gap-3">

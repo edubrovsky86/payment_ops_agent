@@ -44,14 +44,16 @@ export function createCaseRoutes(services: CaseRouteServices): Router {
   })
 
   router.post('/:id/approve', async (req, res) => {
-    parseInput(approveRequestSchema, req.body)
-    res.json(z.encode(caseDetailSchema, await actions.approve(caseIdOf(req), sessionOf(req))))
+    const { proposalId, note } = parseInput(approveRequestSchema, req.body)
+    const decision = note === undefined ? { proposalId } : { proposalId, note }
+
+    res.json(z.encode(caseDetailSchema, await actions.approve(caseIdOf(req), sessionOf(req), decision)))
   })
 
   router.post('/:id/reject', async (req, res) => {
-    const body = parseInput(rejectRequestSchema, req.body)
+    const { proposalId, note } = parseInput(rejectRequestSchema, req.body)
 
-    res.json(z.encode(caseDetailSchema, await actions.reject(caseIdOf(req), sessionOf(req), body.note)))
+    res.json(z.encode(caseDetailSchema, await actions.reject(caseIdOf(req), sessionOf(req), { proposalId, note })))
   })
 
   router.post('/:id/proposals', async (req, res) => {

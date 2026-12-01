@@ -51,6 +51,12 @@ export interface ProposalDecisionDependencies {
 /** Who the audit log names when the gateway acts on its own. */
 const INVALIDATION_ACTOR = 'gateway'
 
+/** A recorded approval: who, and their note if they wrote one. */
+interface Approval {
+  readonly approver: UserActor
+  readonly note: string | undefined
+}
+
 /** The result of a fix: where the case goes, and what moved. */
 type Execution = Pick<ProposalExecuted, 'transactionId' | 'resentPaymentId'> & {
   readonly caseStatus: DecidedCaseStatus
@@ -74,21 +80,24 @@ export class ProposalDecisions {
 
     if (refusal) return this._refuse(open, request.approver, refusal)
 
+    const note = request.note?.trim() || undefined
+
     const recorded = await this._deps.proposals.recordApproval({
       proposalId: open.stored.id,
       reviewer: request.approver.name,
       decision: ApprovalDecision.Approve,
+      ...(note === undefined ? {} : { note }),
     })
 
     if (!recorded) throw new ConflictError(`${request.approver.name} already decided on this proposal`)
 
     const approvals = await this._deps.proposals.countApprovals(open.stored.id)
     const approvalsRequired = requiredApprovals(open)
+    const approval = { approver: request.approver, note }
 
-    if (approvals < approvalsRequired)
-      return this._recordProgress(open, request.approver, { approvals, approvalsRequired })
+    if (approvals < approvalsRequired) return this._recordProgress(open, approval, { approvals, approvalsRequired })
 
-    return this._execute(open, request.approver)
+    return this._execute(open, approval)
   }
 
   /** See `Gateway.preview`. */
@@ -191,7 +200,7 @@ export class ProposalDecisions {
 
   private async _recordProgress(
     open: OpenProposal,
-    approver: UserActor,
+    approval: Approval,
     progress: Pick<ApprovalRecorded, 'approvals' | 'approvalsRequired'>,
   ): Promise<ApprovalRecorded> {
     await this._moveCase(open.record, CaseStatus.NeedsReview)
@@ -199,11 +208,11 @@ export class ProposalDecisions {
     await this._deps.audit.record({
       caseId: open.record.id,
       proposalId: open.stored.id,
-      actor: approver.name,
+      actor: approval.approver.name,
       event: GatewayEvent.ApprovalRecorded,
       action: open.real.action,
       decision: AuditDecision.Allowed,
-      reason: `${progress.approvals} of ${progress.approvalsRequired} approvals`,
+      reason: withNote(`${progress.approvals} of ${progress.approvalsRequired} approvals`, approval.note),
     })
 
     return {
@@ -213,7 +222,7 @@ export class ProposalDecisions {
     }
   }
 
-  private async _execute(open: OpenProposal, approver: UserActor): Promise<ProposalExecuted> {
+  private async _execute(open: OpenProposal, approval: Approval): Promise<ProposalExecuted> {
     const execution = await this._carryOut(open)
 
     await this._finish(open, ProposalStatus.Approved, execution.caseStatus)
@@ -221,11 +230,11 @@ export class ProposalDecisions {
     await this._deps.audit.record({
       caseId: open.record.id,
       proposalId: open.stored.id,
-      actor: approver.name,
+      actor: approval.approver.name,
       event: GatewayEvent.ProposalExecuted,
       action: open.real.action,
       decision: AuditDecision.Allowed,
-      reason: 'Last required approval recorded, fix carried out',
+      reason: withNote('Last required approval recorded, fix carried out', approval.note),
       ...(execution.transactionId === undefined ? {} : { reference: execution.transactionId }),
     })
 
@@ -287,4 +296,9 @@ export class ProposalDecisions {
       throw new ConflictError('The case moved on while the decision was recorded')
     }
   }
+}
+
+/** The audit reason of an approval, with the reviewer's note so the trail shows it. */
+function withNote(reason: string, note: string | undefined): string {
+  return note === undefined ? reason : `${reason}. Note: ${note}`
 }

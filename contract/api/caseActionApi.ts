@@ -3,22 +3,31 @@ import { z } from 'zod'
 import { idempotencyKeySchema } from './apiFields'
 import { caseDetailSchema } from './caseDetailApi'
 import { proposalSchema } from '../gateway/proposal'
+import { proposalIdSchema } from '../ids/entityIds'
 import type { CaseDetail } from './caseDetailApi'
 
 /** Longest customer reply accepted. The reply reaches the agent prompt, so the cap limits what an injection can carry. */
 export const MAX_CUSTOMER_REPLY_LENGTH = 1_000
 
-/** Body of `POST /api/cases/:id/approve`. */
+/** Longest reviewer note accepted. It is stored with the decision and shown in the audit trail. */
+export const MAX_REVIEW_NOTE_LENGTH = 1_000
+
+/**
+ * Body of `POST /api/cases/:id/approve`. `proposalId` is the proposal the reviewer saw: only that one is approved,
+ * and a proposal that changed meanwhile is a 409. The optional note is stored with the approval.
+ */
 export const approveRequestSchema = z.object({
   idempotencyKey: idempotencyKeySchema,
-  note: z.string().optional(),
+  proposalId: proposalIdSchema,
+  note: z.string().trim().max(MAX_REVIEW_NOTE_LENGTH).optional(),
 })
 export type ApproveRequest = z.infer<typeof approveRequestSchema>
 
-/** Body of `POST /api/cases/:id/reject`. A rejection needs a note. */
+/** Body of `POST /api/cases/:id/reject`: the proposal the reviewer saw, as for an approval, and a required note. */
 export const rejectRequestSchema = z.object({
   idempotencyKey: idempotencyKeySchema,
-  note: z.string().trim().min(1),
+  proposalId: proposalIdSchema,
+  note: z.string().trim().min(1).max(MAX_REVIEW_NOTE_LENGTH),
 })
 export type RejectRequest = z.infer<typeof rejectRequestSchema>
 

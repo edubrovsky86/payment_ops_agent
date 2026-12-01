@@ -108,14 +108,27 @@ export function decideSubmission(
 }
 
 /**
+ * The reviewer decided on a proposal that is no longer open: someone superseded it with an edit or decided it
+ * first. Reviewers approve the instruction they saw, so the decision is refused and nothing changes.
+ */
+export class ProposalChangedError extends ConflictError {
+  constructor(public readonly proposalStatus: ProposalStatus) {
+    super(
+      `The proposal changed since you opened it (it is now ${proposalStatus}). Reload the case and review it again.`,
+    )
+  }
+}
+
+/**
  * Checks that a stored proposal can still be decided on, and gives it real values.
  * @param stored - the proposal as stored
  * @param record - its case
  * @returns the open proposal, or why its tokens no longer resolve
- * @throws ConflictError when the proposal is no longer open or its case is not `needs_review`
+ * @throws ProposalChangedError when the proposal is no longer open
+ * @throws ConflictError when its case is not `needs_review`
  */
 export function openProposal(stored: StoredProposal, record: CaseRecord): OpenProposal | DetokenizeFailure {
-  if (stored.status !== ProposalStatus.Open) throw new ConflictError(`The proposal is ${stored.status}`)
+  if (stored.status !== ProposalStatus.Open) throw new ProposalChangedError(stored.status)
   if (record.status !== CaseStatus.NeedsReview) throw new ConflictError(`The case is ${record.status}`)
 
   const real = withRealValues(stored.proposal, stored.author.source, record.evidence)
