@@ -18,6 +18,8 @@ export const LlmCallOutcome = {
   Proposal: 'proposal',
   /** The model asked for another tool call after the last step the run allows. */
   StepLimit: 'step_limit',
+  /** The model ended its turn without calling `submit_proposal` and was reminded to; the run goes on. */
+  Reminded: 'reminded',
   ...FallbackCause,
 } as const
 export type LlmCallOutcome = (typeof LlmCallOutcome)[keyof typeof LlmCallOutcome]

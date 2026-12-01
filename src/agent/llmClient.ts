@@ -31,11 +31,13 @@ export const LlmRole = {
 export type LlmRole = (typeof LlmRole)[keyof typeof LlmRole]
 
 /** A piece of a message. */
-export type LlmContentBlock = LlmText | LlmToolUse | LlmToolResult
+export type LlmContentBlock = LlmText | LlmThinking | LlmRedactedThinking | LlmToolUse | LlmToolResult
 
 /** Tags of `LlmContentBlock`. */
 export const LlmContentBlockType = {
   LlmText: 'llmText',
+  LlmThinking: 'llmThinking',
+  LlmRedactedThinking: 'llmRedactedThinking',
   LlmToolUse: 'llmToolUse',
   LlmToolResult: 'llmToolResult',
 } as const
@@ -44,6 +46,23 @@ export const LlmContentBlockType = {
 export interface LlmText {
   readonly type: typeof LlmContentBlockType.LlmText
   readonly text: string
+}
+
+/**
+ * The model's reasoning. The provider signs it and may leave `thinking` empty. It must go back unchanged in the
+ * assistant turn of the next request: the API checks the signature, and a changed or missing block loses the
+ * reasoning or fails the request.
+ */
+export interface LlmThinking {
+  readonly type: typeof LlmContentBlockType.LlmThinking
+  readonly thinking: string
+  readonly signature: string
+}
+
+/** Reasoning the provider encrypted. Opaque: it goes back unchanged like `LlmThinking`. */
+export interface LlmRedactedThinking {
+  readonly type: typeof LlmContentBlockType.LlmRedactedThinking
+  readonly data: string
 }
 
 /** The model asks for a tool to run. */
@@ -67,6 +86,12 @@ export interface LlmToolDefinition {
   readonly name: string
   readonly description: string
   readonly inputSchema: Readonly<Record<string, unknown>>
+  /**
+   * The provider constrains the call to match `inputSchema` exactly. The schema must then set
+   * `additionalProperties: false` on every object and use no length or number bounds. The input is still
+   * validated with Zod.
+   */
+  readonly strict?: boolean
 }
 
 /** The model's reply. */

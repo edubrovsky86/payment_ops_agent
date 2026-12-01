@@ -1,6 +1,13 @@
 import { LlmCallOutcome } from './llmCallLog'
 import { LlmRole, LlmStopReason, LlmContentBlockType } from './llmClient'
-import { escalateProposal, FallbackCause, parseProposal, ProposalResultType } from './llm/proposalParser'
+import {
+  escalateProposal,
+  FallbackCause,
+  findSubmission,
+  parseProposal,
+  ProposalResultType,
+  SUBMIT_PROPOSAL_TOOL,
+} from './llm/proposalParser'
 
 import type { LlmToolUse, LlmClient, LlmContentBlock, LlmMessage, LlmRequest, LlmResponse } from './llmClient'
 import type { CaseId } from '../../contract/ids/entityIds'
@@ -18,8 +25,10 @@ export const AGENT_TIMEOUT_MS = 60_000
 /** Tool calls one run may make. A case needs two or three checks, so 12 leaves room and stops a model that loops on one tool. */
 export const MAX_TOOL_CALLS_PER_RUN = 12
 
-const TOOL_LIMIT_MESSAGE = 'Tool call limit reached. Answer now with the final JSON.'
-const LAST_STEP_NOTICE = 'This is your last step. Do not call a tool: answer now with the final JSON object.'
+const TOOL_LIMIT_MESSAGE = 'Tool call limit reached. Call submit_proposal now.'
+const LAST_STEP_NOTICE = 'This is your last step. Do not call another tool: call submit_proposal now.'
+/** Sent when the model ends its turn without `submit_proposal`: tool choice is `auto`, so a call is not guaranteed. */
+const SUBMIT_REMINDER = 'You ended your turn without an answer. Call submit_proposal with your final proposal.'
 
 /** How long a run may go on. */
 export interface AgentLimits {
@@ -53,8 +62,11 @@ export interface AgentRunResult {
 }
 
 /**
- * The tool-use loop: asks the model, runs the tools it calls, and ends with a validated proposal. Every failure
- * (timeout, step limit, provider error, refusal, invalid output) ends as an `escalate` proposal. `run` never throws.
+ * The tool-use loop: asks the model, runs the tools it calls, and ends when the model calls `submit_proposal`, whose
+ * input is validated as a proposal. A turn that ends without that call gets a reminder while steps remain. Each
+ * assistant turn goes back unchanged, thinking blocks included, and the history is only appended to. Every failure
+ * (timeout, step limit, provider error, refusal, output limit, invalid output) ends as an `escalate` proposal. `run`
+ * never throws.
  */
 export class AgentLoop {
   /**
@@ -88,15 +100,22 @@ export class AgentLoop {
         return fallbackResult(call.cause, call.cause, { model, steps: step, error: call.error })
 
       model = call.response.model
-      if (!isToolTurn(call.response)) return this._finish(conversation, call, { model, steps: step })
+      const lastStep = step === limits.maxSteps
 
-      if (step === limits.maxSteps) {
+      if (isFinal(call.response, lastStep)) return this._finish(conversation, call, { model, steps: step })
+
+      if (lastStep) {
         await this._record(conversation, call, LlmCallOutcome.StepLimit)
         return fallbackResult(LlmCallOutcome.StepLimit, FallbackCause.NotFinished, { model, steps: step })
       }
 
-      await this._record(conversation, call, LlmCallOutcome.ToolUse)
-      conversation.messages.push(...(await this._toolTurn(conversation, call.response)))
+      if (isToolTurn(call.response)) {
+        await this._record(conversation, call, LlmCallOutcome.ToolUse)
+        conversation.messages.push(...(await this._toolTurn(conversation, call.response)))
+      } else {
+        await this._record(conversation, call, LlmCallOutcome.Reminded)
+        conversation.messages.push(...reminderTurn(call.response))
+      }
     }
 
     return fallbackResult(LlmCallOutcome.StepLimit, FallbackCause.NotFinished, { model, steps: limits.maxSteps })
@@ -109,7 +128,7 @@ export class AgentLoop {
       promptVersion: run.promptVersion,
       system: run.system,
       messages: [...messages],
-      tools: run.toolbox.definitions(),
+      tools: [...run.toolbox.definitions(), SUBMIT_PROPOSAL_TOOL],
       signal,
     }
 
@@ -145,7 +164,12 @@ export class AgentLoop {
 
     for (const use of response.content.filter(isToolUse)) {
       if (conversation.toolCalls >= MAX_TOOL_CALLS_PER_RUN) {
-        results.push({ type: 'llmToolResult' as const, toolUseId: use.id, content: TOOL_LIMIT_MESSAGE, isError: true })
+        results.push({
+          type: LlmContentBlockType.LlmToolResult,
+          toolUseId: use.id,
+          content: TOOL_LIMIT_MESSAGE,
+          isError: true,
+        })
         continue
       }
 
@@ -212,9 +236,32 @@ interface Progress {
   readonly error?: unknown
 }
 
-/** The model wants tools run: it stopped for tool use and asked for at least one. */
+/**
+ * The run ends on this response: the model called `submit_proposal`, was cut off by the output limit, or answered
+ * without a tool call on its last step.
+ */
+function isFinal(response: LlmResponse, lastStep: boolean): boolean {
+  if (findSubmission(response) !== undefined || response.stopReason === LlmStopReason.MaxTokens) return true
+
+  return lastStep && !isToolTurn(response)
+}
+
+/** The model asked for at least one tool. Every call needs a result in the next message, whatever the stop reason. */
 function isToolTurn(response: LlmResponse): boolean {
-  return response.stopReason === LlmStopReason.ToolUse && response.content.some(isToolUse)
+  return response.content.some(isToolUse)
+}
+
+/**
+ * The model's turn, unchanged, and a reminder to call `submit_proposal`. An empty turn is not sent back: the API
+ * refuses an assistant message without content.
+ */
+function reminderTurn(response: LlmResponse): readonly LlmMessage[] {
+  const reminder: LlmMessage = {
+    role: LlmRole.User,
+    content: [{ type: LlmContentBlockType.LlmText, text: SUBMIT_REMINDER }],
+  }
+
+  return response.content.length === 0 ? [reminder] : [{ role: LlmRole.Assistant, content: response.content }, reminder]
 }
 
 function isToolUse(block: LlmContentBlock): block is LlmToolUse {

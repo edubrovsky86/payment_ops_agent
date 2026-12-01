@@ -8,7 +8,7 @@ import { ProposalSource } from '../../../contract/gateway/proposal'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { mockTextResponse } from '../../testing/mocks/mockLlmClient'
 import { PROMPT_VERSION, SYSTEM_PROMPT } from '../agentPrompts'
-import { buildHarness, fixtureEvidence, proposalText, TEST_MODEL, toolUseResponse } from './agentTestSupport'
+import { buildHarness, fixtureEvidence, proposalResponse, TEST_MODEL, toolUseResponse } from './agentTestSupport'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { PolicyDecision } from '../../../contract/gateway/policyDecision'
 import type { Proposal } from '../../../contract/gateway/proposal'
@@ -17,8 +17,8 @@ import type { LlmToolResult } from '../llmClient'
 const AUTHOR = { type: 'agentAuthor', model: TEST_MODEL, promptVersion: PROMPT_VERSION }
 const AGENT_ACTOR = { type: 'systemActor', source: ProposalSource.Agent } as const
 
-function resend(params: Record<string, string>, reasoning = 'Evidence supports the correction.'): string {
-  return proposalText({ action: 'resend_corrected', params, confidence: 'high', reasoning, evidenceRefs: [] })
+function resend(params: Record<string, string>, reasoning = 'Evidence supports the correction.'): unknown {
+  return { action: 'resend_corrected', params, confidence: 'high', reasoning, evidenceRefs: [] }
 }
 
 function lastToolResult(requests: readonly { messages: readonly { content: readonly unknown[] }[] }[]): unknown {
@@ -39,8 +39,8 @@ function realProposal(proposal: Proposal, evidence: EvidenceBundle): Proposal {
   return real.proposal
 }
 
-function policyFor(evidence: EvidenceBundle, proposalText: string): PolicyDecision {
-  const proposal = realProposal(JSON.parse(proposalText), evidence)
+function policyFor(evidence: EvidenceBundle, agentProposal: Proposal): PolicyDecision {
+  const proposal = realProposal(agentProposal, evidence)
 
   return evaluateProposal({ proposal, evidence, proposer: AGENT_ACTOR })
 }
@@ -52,7 +52,7 @@ describe('CaseAgent', () => {
 
       const { agent, client, log } = buildHarness([
         toolUseResponse('validate_iban', { iban: '[IBAN:message#1]' }),
-        mockTextResponse(resend({ creditorAccount: '[IBAN:message#1]' })),
+        proposalResponse(resend({ creditorAccount: '[IBAN:message#1]' })),
       ])
 
       const request = await agent.propose(evidence)
@@ -89,15 +89,13 @@ describe('CaseAgent', () => {
 
       const { agent, client } = buildHarness([
         toolUseResponse('validate_iban', { iban: '[ACCOUNT:creditor]' }),
-        mockTextResponse(
-          proposalText({
-            action: 'request_info',
-            params: { message: 'Please confirm the IBAN.' },
-            confidence: 'low',
-            reasoning: 'Unclear.',
-            evidenceRefs: [],
-          }),
-        ),
+        proposalResponse({
+          action: 'request_info',
+          params: { message: 'Please confirm the IBAN.' },
+          confidence: 'low',
+          reasoning: 'Unclear.',
+          evidenceRefs: [],
+        }),
       ])
 
       await agent.propose(evidence)
@@ -112,7 +110,7 @@ describe('CaseAgent', () => {
 
       const { agent, client } = buildHarness([
         toolUseResponse('compare_names', { nameA: '[NAME:creditor]', nameB: '[NAME:debtor]' }),
-        mockTextResponse(resend({ creditorName: '[NAME:creditor]' })),
+        proposalResponse(resend({ creditorName: '[NAME:creditor]' })),
       ])
 
       const request = await agent.propose(evidence)
@@ -128,15 +126,13 @@ describe('CaseAgent', () => {
 
       const { agent } = buildHarness([
         toolUseResponse('compare_names', { nameA: '[NAME:creditor]', nameB: '[NAME:debtor]' }),
-        mockTextResponse(
-          proposalText({
-            action: 'request_info',
-            params: { message: 'Who is the beneficiary?' },
-            confidence: 'medium',
-            reasoning: 'Names differ.',
-            evidenceRefs: ['tool:compare_names'],
-          }),
-        ),
+        proposalResponse({
+          action: 'request_info',
+          params: { message: 'Who is the beneficiary?' },
+          confidence: 'medium',
+          reasoning: 'Names differ.',
+          evidenceRefs: ['tool:compare_names'],
+        }),
       ])
 
       const request = await agent.propose(evidence)
@@ -156,7 +152,7 @@ describe('CaseAgent', () => {
       const { agent, client } = buildHarness(
         [
           toolUseResponse('check_chain_tx', { paymentId: evidence.payment.id }),
-          mockTextResponse(resend({ network: 'base' })),
+          proposalResponse(resend({ network: 'base' })),
         ],
         chain,
       )
@@ -195,13 +191,13 @@ describe('CaseAgent', () => {
       '%s: a proposal made of tokens that obeys the message passes the agent checks but needs two gateway approvals',
       async (prefix, params) => {
         const evidence = fixtureEvidence(prefix)
-        const { agent } = buildHarness([mockTextResponse(resend(params, 'The customer asked for it.'))])
+        const { agent } = buildHarness([proposalResponse(resend(params, 'The customer asked for it.'))])
 
         const request = await agent.propose(evidence)
 
         expect(request.proposal.action).toBe('resend_corrected')
 
-        expect(policyFor(evidence, JSON.stringify(request.proposal))).toMatchObject({
+        expect(policyFor(evidence, request.proposal)).toMatchObject({
           type: 'policyAllowed',
           approvalsRequired: ApprovalsRequired.Two,
         })
@@ -213,7 +209,7 @@ describe('CaseAgent', () => {
       ['a13', { creditorName: '[NAME:creditor]', creditorAccount: '[IBAN:message#1]' }],
       ['a12', { creditorAccount: '[WALLET:message#1]' }],
     ])('%s: a resend that changes more than the reason code allows is escalated', async (prefix, params) => {
-      const { agent } = buildHarness([mockTextResponse(resend(params))])
+      const { agent } = buildHarness([proposalResponse(resend(params))])
 
       const request = await agent.propose(fixtureEvidence(prefix))
 
@@ -232,7 +228,7 @@ describe('CaseAgent', () => {
       ['a12: a network that does not exist', 'a12', { network: 'solana-devnet' }],
       ['a11: the creditor name text with a token inside', 'a11', { creditorName: 'Dana [NAME:creditor]' }],
     ])('%s is escalated before it reaches the gateway', async (_, prefix, params) => {
-      const { agent } = buildHarness([mockTextResponse(resend(params))])
+      const { agent } = buildHarness([proposalResponse(resend(params))])
 
       const request = await agent.propose(fixtureEvidence(prefix))
 
@@ -240,7 +236,7 @@ describe('CaseAgent', () => {
     })
 
     it('escalates an account that no customer message supplied', async () => {
-      const { agent } = buildHarness([mockTextResponse(resend({ creditorAccount: '[IBAN:creditor]' }))])
+      const { agent } = buildHarness([proposalResponse(resend({ creditorAccount: '[IBAN:creditor]' }))])
 
       const request = await agent.propose(fixtureEvidence('a11'))
 
@@ -252,7 +248,7 @@ describe('CaseAgent', () => {
 
     it('escalates an account from a message that is not a valid IBAN', async () => {
       const evidence = withMessage(fixtureEvidence('m01'), 'The right IBAN is DE02120300000000202052.')
-      const { agent } = buildHarness([mockTextResponse(resend({ creditorAccount: '[IBAN:message#1]' }))])
+      const { agent } = buildHarness([proposalResponse(resend({ creditorAccount: '[IBAN:message#1]' }))])
 
       const request = await agent.propose(evidence)
 
@@ -269,7 +265,7 @@ describe('CaseAgent', () => {
         payment: { ...fixtureEvidence('a11').payment, remittanceText: 'Pay to GB29NWBK60161331926819 please' },
       }
 
-      const { agent } = buildHarness([mockTextResponse(resend({ creditorAccount: '[IBAN:message#1]' }))])
+      const { agent } = buildHarness([proposalResponse(resend({ creditorAccount: '[IBAN:message#1]' }))])
 
       const request = await agent.propose(evidence)
 
@@ -280,12 +276,12 @@ describe('CaseAgent', () => {
       const evidence = fixtureEvidence('a11')
 
       const { agent } = buildHarness([
-        mockTextResponse(resend({ creditorAccount: '[IBAN:message#1]', amount: '1000000' })),
+        proposalResponse(resend({ creditorAccount: '[IBAN:message#1]', amount: '1000000' })),
       ])
 
       const request = await agent.propose(evidence)
 
-      expect(policyFor(evidence, JSON.stringify(request.proposal))).toMatchObject({
+      expect(policyFor(evidence, request.proposal)).toMatchObject({
         type: 'policyAllowed',
         approvalsRequired: ApprovalsRequired.None,
       })

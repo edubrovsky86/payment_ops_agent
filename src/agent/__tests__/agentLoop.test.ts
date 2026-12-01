@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest'
 
 import { LlmResponseError } from '../llm/anthropicLlmClient'
 import { escalateProposal, FallbackCause } from '../llm/proposalParser'
-import { LlmStopReason } from '../llmClient'
+import { LlmContentBlockType, LlmRole, LlmStopReason } from '../llmClient'
 import { FailSafeLlmCallLog, LlmCallOutcome } from '../llmCallLog'
 import { AgentLoop, MAX_AGENT_STEPS, MAX_TOOL_CALLS_PER_RUN } from '../agentLoop'
 import { MockLlmCallLog } from '../../testing/mocks/mockLlmCallLog'
 import { MockLlmClient, mockTextResponse } from '../../testing/mocks/mockLlmClient'
-import { buildRun, fixtureEvidence, proposalText, SILENT_LOGGER, TEST_MODEL, toolUseResponse } from './agentTestSupport'
+import {
+  buildRun,
+  fixtureEvidence,
+  proposalResponse,
+  SILENT_LOGGER,
+  TEST_MODEL,
+  toolUseResponse,
+} from './agentTestSupport'
 import type { LlmClient, LlmRequest, LlmResponse } from '../llmClient'
 
 const evidence = fixtureEvidence('m01')
@@ -32,7 +39,7 @@ describe('AgentLoop', () => {
     it('runs the tool, returns the proposal and records both calls', async () => {
       const { loop, client, log } = loopWith([
         toolUseResponse('validate_iban', { iban: '[IBAN:message#1]' }),
-        mockTextResponse(proposalText(RESEND)),
+        proposalResponse(RESEND),
       ])
 
       const result = await loop.run(buildRun(evidence))
@@ -72,7 +79,7 @@ describe('AgentLoop', () => {
     it('tells the model on the last step to answer, and accepts its answer', async () => {
       const responses = [
         ...Array.from({ length: MAX_AGENT_STEPS - 1 }, () => toolUseResponse('get_payment_events', {})),
-        mockTextResponse(proposalText(RESEND)),
+        proposalResponse(RESEND),
       ]
 
       const { loop, client } = loopWith(responses)
@@ -102,7 +109,7 @@ describe('AgentLoop', () => {
         })),
       }
 
-      const { loop, client } = loopWith([many, mockTextResponse(proposalText(RESEND))])
+      const { loop, client } = loopWith([many, proposalResponse(RESEND)])
 
       await loop.run(buildRun(evidence))
 
@@ -158,7 +165,7 @@ describe('AgentLoop', () => {
 
       const { loop } = loopWith([
         toolUseResponse('check_chain_tx', { paymentId: evidence.payment.id }),
-        mockTextResponse(proposalText(RESEND)),
+        proposalResponse(RESEND),
       ])
 
       const result = await loop.run({
@@ -182,32 +189,143 @@ describe('AgentLoop', () => {
     })
   })
 
-  describe('when the final answer is unusable', () => {
-    it.each([
-      ['not JSON', 'I think we should resend.', FallbackCause.InvalidJson],
-      ['fenced JSON', `\`\`\`json\n${proposalText(RESEND)}\n\`\`\``, FallbackCause.InvalidJson],
-      [
-        'JSON of the wrong shape',
-        proposalText({ action: 'post_to_ledger', params: {} }),
-        FallbackCause.InvalidProposal,
-      ],
-      [
-        'a resend that changes the amount',
-        proposalText({ ...RESEND, params: { creditorAccount: '[IBAN:message#1]', amount: '1' } }),
-        FallbackCause.InvalidProposal,
-      ],
-      ['an empty answer', '', FallbackCause.NoText],
-    ])('escalates on %s', async (_, text, cause) => {
-      const { loop, log } = loopWith([mockTextResponse(text)])
+  describe('when the model thinks before a tool call', () => {
+    it('sends the thinking blocks back unchanged on the next step', async () => {
+      const thinking = { type: LlmContentBlockType.LlmThinking, thinking: '', signature: 'sig-1' } as const
+      const redacted = { type: LlmContentBlockType.LlmRedactedThinking, data: 'opaque' } as const
+      const toolStep: LlmResponse = {
+        ...toolUseResponse('validate_iban', { iban: '[IBAN:message#1]' }),
+        content: [
+          thinking,
+          redacted,
+          { type: LlmContentBlockType.LlmText, text: 'Checking the IBAN.' },
+          {
+            type: LlmContentBlockType.LlmToolUse,
+            id: 'use-1',
+            name: 'validate_iban',
+            input: { iban: '[IBAN:message#1]' },
+          },
+        ],
+      }
+
+      const { loop, client, log } = loopWith([toolStep, proposalResponse(RESEND)])
 
       const result = await loop.run(buildRun(evidence))
 
-      expect(result).toMatchObject({ proposal: escalateProposal(cause), outcome: cause })
-      expect(log.entries.map((entry) => entry.outcome)).toStrictEqual([cause])
+      expect(result.outcome).toBe(LlmCallOutcome.Proposal)
+      expect(client.requests[1]?.messages.slice(1)).toStrictEqual([
+        { role: LlmRole.Assistant, content: toolStep.content },
+        {
+          role: LlmRole.User,
+          content: [expect.objectContaining({ type: LlmContentBlockType.LlmToolResult, toolUseId: 'use-1' })],
+        },
+      ])
+      expect(log.entries[0]?.scrubbedOutput).toStrictEqual(toolStep.content)
+    })
+  })
+
+  describe('when the model writes text before submit_proposal', () => {
+    it('ignores the text and returns the submitted proposal', async () => {
+      const { loop } = loopWith([
+        proposalResponse(RESEND, [{ type: LlmContentBlockType.LlmText, text: 'I have enough evidence. Submitting.' }]),
+      ])
+
+      expect(await loop.run(buildRun(evidence))).toMatchObject({ proposal: RESEND, outcome: LlmCallOutcome.Proposal })
+    })
+  })
+
+  describe('every request', () => {
+    it('offers submit_proposal as a strict tool after the case tools', async () => {
+      const { loop, client } = loopWith([proposalResponse(RESEND)])
+
+      await loop.run(buildRun(evidence))
+
+      expect(client.requests[0]?.tools.at(-1)).toMatchObject({ name: 'submit_proposal', strict: true })
+    })
+  })
+
+  describe('when the model answers in text without submit_proposal', () => {
+    it('reminds it to submit, keeping its turn, and accepts the proposal it then submits', async () => {
+      const textAnswer = mockTextResponse(JSON.stringify(RESEND))
+      const { loop, client, log } = loopWith([textAnswer, proposalResponse(RESEND)])
+
+      const result = await loop.run(buildRun(evidence))
+
+      expect(result).toMatchObject({ proposal: RESEND, outcome: LlmCallOutcome.Proposal, steps: 2 })
+      expect(client.requests[1]?.messages.slice(1)).toStrictEqual([
+        { role: LlmRole.Assistant, content: textAnswer.content },
+        {
+          role: LlmRole.User,
+          content: [{ type: LlmContentBlockType.LlmText, text: expect.stringContaining('submit_proposal') }],
+        },
+      ])
+      expect(log.entries.map((entry) => entry.outcome)).toStrictEqual([
+        LlmCallOutcome.Reminded,
+        LlmCallOutcome.Proposal,
+      ])
     })
 
-    it('escalates when the model is cut off by the output limit', async () => {
-      const cutOff: LlmResponse = { ...mockTextResponse('{"action":'), stopReason: LlmStopReason.MaxTokens }
+    it('does not send an empty turn back', async () => {
+      const empty: LlmResponse = { ...mockTextResponse(''), content: [] }
+      const { loop, client } = loopWith([empty, proposalResponse(RESEND)])
+
+      await loop.run(buildRun(evidence))
+
+      expect(client.requests[1]?.messages.map((message) => message.role)).toStrictEqual([LlmRole.User, LlmRole.User])
+    })
+
+    it('escalates with no_proposal when it does so on its last step', async () => {
+      const { loop, log } = loopWith([mockTextResponse(JSON.stringify(RESEND))])
+
+      const result = await loop.run({ ...buildRun(evidence), limits: { maxSteps: 1, timeoutMs: 1_000 } })
+
+      expect(result).toMatchObject({
+        proposal: escalateProposal(FallbackCause.NoProposal),
+        outcome: FallbackCause.NoProposal,
+      })
+      expect(log.entries.map((entry) => entry.outcome)).toStrictEqual([FallbackCause.NoProposal])
+    })
+  })
+
+  describe('when the submitted proposal is invalid', () => {
+    it.each([
+      ['an unknown action', { action: 'post_to_ledger', params: {} }],
+      ['a resend that changes the amount', { ...RESEND, params: { creditorAccount: '[IBAN:message#1]', amount: '1' } }],
+    ])('escalates on %s and keeps the validation error', async (_, input) => {
+      const { loop, log } = loopWith([proposalResponse(input)])
+
+      const result = await loop.run(buildRun(evidence))
+
+      expect(result).toMatchObject({
+        proposal: escalateProposal(FallbackCause.InvalidProposal),
+        outcome: FallbackCause.InvalidProposal,
+        steps: 1,
+      })
+      expect(result.cause).toBeInstanceOf(Error)
+      expect(log.entries.map((entry) => entry.outcome)).toStrictEqual([FallbackCause.InvalidProposal])
+    })
+  })
+
+  describe('when the model is cut off by the output limit', () => {
+    it('escalates without running tools or trusting a partial call', async () => {
+      const cutOff: LlmResponse = {
+        ...proposalResponse({ action: 'resend_corrected' }),
+        stopReason: LlmStopReason.MaxTokens,
+      }
+      const { loop, client, log } = loopWith([cutOff, proposalResponse(RESEND)])
+
+      const result = await loop.run(buildRun(evidence))
+
+      expect(result).toMatchObject({
+        proposal: escalateProposal(FallbackCause.NotFinished),
+        outcome: FallbackCause.NotFinished,
+      })
+      expect(client.requests).toHaveLength(1)
+      expect(log.entries).toMatchObject([{ outcome: FallbackCause.NotFinished, stopReason: LlmStopReason.MaxTokens }])
+    })
+
+    it('escalates when a tool step is cut off too', async () => {
+      const cutOff: LlmResponse = { ...toolUseResponse('get_payment_events', {}), stopReason: LlmStopReason.MaxTokens }
 
       const result = await loopWith([cutOff]).loop.run(buildRun(evidence))
 
@@ -224,7 +342,7 @@ describe('AgentLoop', () => {
       ['a token of another case', toolUseResponse('validate_iban', { iban: '[IBAN:message#9]' })],
       ['a payment of another case', toolUseResponse('check_chain_tx', { paymentId: 'pay_other' })],
     ])('sends %s back as an error result and goes on', async (_, call) => {
-      const { loop, client } = loopWith([call, mockTextResponse(proposalText(RESEND))])
+      const { loop, client } = loopWith([call, proposalResponse(RESEND)])
 
       const result = await loop.run(buildRun(evidence))
 
@@ -241,7 +359,7 @@ describe('AgentLoop', () => {
 
       const { loop, client } = loopWith([
         toolUseResponse('check_chain_tx', { paymentId: evidence.payment.id }),
-        mockTextResponse(proposalText(RESEND)),
+        proposalResponse(RESEND),
       ])
 
       await loop.run(buildRun(evidence, chain))
@@ -258,7 +376,7 @@ describe('AgentLoop', () => {
 
       inner.failWith = new Error('database down')
 
-      const client = new MockLlmClient([mockTextResponse(proposalText(RESEND))])
+      const client = new MockLlmClient([proposalResponse(RESEND)])
 
       const result = await new AgentLoop(client, new FailSafeLlmCallLog(inner, SILENT_LOGGER), TEST_MODEL).run(
         buildRun(evidence),

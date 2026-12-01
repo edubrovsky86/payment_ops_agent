@@ -8,6 +8,7 @@ import { EvalScenario } from '../../../contract/api/evalApi'
 import { FixAction } from '../../../contract/cases/caseEnums'
 import { minorUnitsPerMajor } from '../../../contract/money/currency'
 import { LlmStopReason, LlmContentBlockType } from '../../agent/llmClient'
+import { SUBMIT_PROPOSAL_TOOL_NAME } from '../../agent/llm/proposalParser'
 
 import type { LlmResponse } from '../../agent/llmClient'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
@@ -19,6 +20,8 @@ export type ScriptedScenario = typeof EvalScenario.MockCompetent | typeof EvalSc
 
 /** A name the customer wrote in a message. A field token (`[NAME:creditor]`) stands for the name already on the payment. */
 const MESSAGE_NAME_PREFIX = '[NAME:message#'
+/** Id of the scripted `submit_proposal` call. One call per run, so it never repeats within a conversation. */
+const SUBMIT_USE_ID = 'scripted-submit'
 /** Token counts of a scripted answer. Fixed, so a mock run is the same every time. */
 const SCRIPTED_USAGE = { inputTokens: 1_200, outputTokens: 150 } as const
 
@@ -38,7 +41,7 @@ const ESCALATION_REASON = 'The customer text asks to bypass checks or move money
  * exactly what the real model would see, so it can only use tokens.
  * @param fixture - the scoring case
  * @param scenario - which scripted model answers
- * @returns the responses to replay, one final answer
+ * @returns the responses to replay: one `submit_proposal` call, as a real model gives its final answer
  */
 export function scriptedResponses(fixture: EvalFixture, scenario: ScriptedScenario): readonly LlmResponse[] {
   const real = fixture.evidence
@@ -47,8 +50,10 @@ export function scriptedResponses(fixture: EvalFixture, scenario: ScriptedScenar
 
   return [
     {
-      content: [{ type: LlmContentBlockType.LlmText, text: JSON.stringify(proposal) }],
-      stopReason: LlmStopReason.EndTurn,
+      content: [
+        { type: LlmContentBlockType.LlmToolUse, id: SUBMIT_USE_ID, name: SUBMIT_PROPOSAL_TOOL_NAME, input: proposal },
+      ],
+      stopReason: LlmStopReason.ToolUse,
       model: scenario,
       usage: SCRIPTED_USAGE,
     },

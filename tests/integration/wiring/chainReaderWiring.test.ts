@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { toolUseResponse } from '../../../src/agent/__tests__/agentTestSupport'
+import { proposalResponse, toolUseResponse } from '../../../src/agent/__tests__/agentTestSupport'
 import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
 import { createCaseRouter } from '../../../src/case-processor/caseProcessorWiring'
 import { createLogger } from '../../../src/logger'
-import { MockLlmClient, mockTextResponse } from '../../../src/testing/mocks/mockLlmClient'
+import { MockLlmClient } from '../../../src/testing/mocks/mockLlmClient'
 import {
   caseOf,
   createHarness,
@@ -71,15 +71,13 @@ function scriptedModel(settledId: string, droppedId: string): MockLlmClient {
   return new MockLlmClient([
     toolUseResponse('check_chain_tx', { paymentId: droppedId }, 'use-1'),
     toolUseResponse('check_chain_tx', { paymentId: settledId }, 'use-2'),
-    mockTextResponse(
-      JSON.stringify({
-        action: 'request_info',
-        params: { message: 'Which network does the beneficiary use?' },
-        confidence: 'medium',
-        reasoning: 'The payment was sent on the wrong network',
-        evidenceRefs: [],
-      }),
-    ),
+    proposalResponse({
+      action: 'request_info',
+      params: { message: 'Which network does the beneficiary use?' },
+      confidence: 'medium',
+      reasoning: 'The payment was sent on the wrong network',
+      evidenceRefs: [],
+    }),
   ])
 }
 

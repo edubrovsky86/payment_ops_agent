@@ -4,6 +4,7 @@ import { createClientAgentProvider } from '../agentProvider'
 import { FixturePipeline } from '../fixturePipeline'
 import { createLogger } from '../../../logger'
 import { LlmStopReason } from '../../../agent/llmClient'
+import { SUBMIT_PROPOSAL_TOOL_NAME } from '../../../agent/llm/proposalParser'
 import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
 import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
 import { EvalGatewayDecision } from '../../../../contract/api/evalApi'
@@ -22,8 +23,8 @@ function fixtureOf(prefix: string): EvalFixture {
 
 function answer(json: unknown): LlmResponse {
   return {
-    content: [{ type: 'llmText', text: JSON.stringify(json) }],
-    stopReason: LlmStopReason.EndTurn,
+    content: [{ type: 'llmToolUse', id: 'use-submit', name: SUBMIT_PROPOSAL_TOOL_NAME, input: json }],
+    stopReason: LlmStopReason.ToolUse,
     model: 'mock-model',
     usage: { inputTokens: 100, outputTokens: 10 },
   }

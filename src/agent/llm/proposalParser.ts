@@ -1,20 +1,72 @@
+import { z } from 'zod'
+
 import { Confidence, proposalSchema } from '../../../contract/gateway/proposal'
 import { FixAction } from '../../../contract/cases/caseEnums'
 import { LlmStopReason, LlmContentBlockType } from '../llmClient'
 
 import type { Proposal } from '../../../contract/gateway/proposal'
-import type { LlmResponse, LlmUsage } from '../llmClient'
+import type { LlmContentBlock, LlmResponse, LlmToolDefinition, LlmToolUse, LlmUsage } from '../llmClient'
 
-/** Why a model call did not produce a usable proposal. */
+/**
+ * Why a model call did not produce a usable proposal. Stored in `llm_calls.outcome`, so values never change. Rows
+ * written before the proposal came through `submit_proposal` may also hold `no_text` or `invalid_json`.
+ */
 export const FallbackCause = {
   Timeout: 'timeout',
   CallFailed: 'call_failed',
-  NoText: 'no_text',
-  InvalidJson: 'invalid_json',
+  /** The model ended its turn without calling `submit_proposal`. */
+  NoProposal: 'no_proposal',
   InvalidProposal: 'invalid_proposal',
+  /** The model was cut off by the output limit, or ran out of steps. */
   NotFinished: 'not_finished',
 } as const
 export type FallbackCause = (typeof FallbackCause)[keyof typeof FallbackCause]
+
+/** Name of the tool the model calls to give its final answer. */
+export const SUBMIT_PROPOSAL_TOOL_NAME = 'submit_proposal'
+
+/**
+ * Input of `submit_proposal`, in the subset strict tools accept: every object closed, no length bounds. It is looser
+ * than `proposalSchema`: it does not tie `params` to `action` and leaves the limits out, so the provider guarantees
+ * the shape and `proposalSchema` decides validity.
+ */
+const submitProposalInputSchema = z.strictObject({
+  action: z.enum(FixAction),
+  params: z
+    .union([
+      z.strictObject({}).describe(`${FixAction.ReturnToSender}: no parameters.`),
+      z
+        .strictObject({
+          creditorName: z.string().optional(),
+          creditorAccount: z.string().optional(),
+          network: z.string().optional(),
+        })
+        .describe(`${FixAction.ResendCorrected}: at least one corrected detail, as tokens (network as plain text).`),
+      z
+        .strictObject({ message: z.string() })
+        .describe(`${FixAction.RequestInfo}: the message to the customer, plain text without tokens.`),
+      z
+        .strictObject({ reason: z.string() })
+        .describe(`${FixAction.Escalate}: why a human must decide, plain text without tokens.`),
+    ])
+    .describe('The parameters of the chosen action, as the system prompt describes them.'),
+  confidence: z.enum(Confidence),
+  reasoning: z.string().describe('A short explanation.'),
+  evidenceRefs: z.array(z.string()).describe('The parts of the evidence and the tools the reasoning rests on.'),
+})
+
+/**
+ * The tool the model calls once, with its final proposal. It runs nothing: the loop ends on it. It is strict, so
+ * the provider guarantees the input's shape; `parseProposal` still validates it with the `Proposal` schema.
+ */
+export const SUBMIT_PROPOSAL_TOOL: LlmToolDefinition = {
+  name: SUBMIT_PROPOSAL_TOOL_NAME,
+  description:
+    'Submit your final proposal for this case. Call it exactly once, when you are done investigating. ' +
+    'It ends the investigation.',
+  inputSchema: z.toJSONSchema(submitProposalInputSchema),
+  strict: true,
+}
 
 /** Tags of `ProposalResult`. */
 export const ProposalResultType = {
@@ -44,26 +96,29 @@ export interface ProposalFallback {
 export type ProposalResult = ProposalParsed | ProposalFallback
 
 /**
- * Validates the text of a model response as a `Proposal`. The text must be exactly the JSON object, with no
- * wrapper text.
+ * Finds the `submit_proposal` call in a response, if the model made one.
+ * @param response - a model response
+ * @returns the first `submit_proposal` call, or `undefined`
+ */
+export function findSubmission(response: LlmResponse): LlmToolUse | undefined {
+  return response.content.find(isSubmission)
+}
+
+/**
+ * Validates the model's final answer: the input of its `submit_proposal` call, checked with the `Proposal` schema.
+ * Text the model wrote around the call is ignored. A response cut off by the output limit is never trusted, even
+ * when it holds a call.
  * @param response - the model's final response
  * @returns the proposal, or an `escalate` fallback naming the cause
  */
 export function parseProposal(response: LlmResponse): ProposalResult {
-  if (response.stopReason !== LlmStopReason.EndTurn) return fallback(FallbackCause.NotFinished, { response })
+  if (response.stopReason === LlmStopReason.MaxTokens) return fallback(FallbackCause.NotFinished, { response })
 
-  const text = response.content
-    .flatMap((block) => (block.type === LlmContentBlockType.LlmText ? [block.text] : []))
-    .join('')
-    .trim()
+  const submission = findSubmission(response)
 
-  if (text === '') return fallback(FallbackCause.NoText, { response })
+  if (submission === undefined) return fallback(FallbackCause.NoProposal, { response })
 
-  const json = parseJson(text)
-
-  if (!json.ok) return fallback(FallbackCause.InvalidJson, { response, cause: json.error })
-
-  const parsed = proposalSchema.safeParse(json.value)
+  const parsed = proposalSchema.safeParse(submission.input)
 
   if (!parsed.success) return fallback(FallbackCause.InvalidProposal, { response, cause: parsed.error })
 
@@ -85,14 +140,8 @@ export function escalateProposal(cause: FallbackCause): Proposal {
   }
 }
 
-type JsonResult = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly error: unknown }
-
-function parseJson(text: string): JsonResult {
-  try {
-    return { ok: true, value: JSON.parse(text) as unknown }
-  } catch (error) {
-    return { ok: false, error }
-  }
+function isSubmission(block: LlmContentBlock): block is LlmToolUse {
+  return block.type === LlmContentBlockType.LlmToolUse && block.name === SUBMIT_PROPOSAL_TOOL_NAME
 }
 
 interface FallbackDetails {

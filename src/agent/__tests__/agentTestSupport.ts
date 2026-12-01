@@ -1,5 +1,6 @@
 import { loadEvalFixtures } from '../../evals/fixtures/loadEvalFixtures'
-import { LlmStopReason } from '../llmClient'
+import { LlmContentBlockType, LlmStopReason } from '../llmClient'
+import { SUBMIT_PROPOSAL_TOOL_NAME } from '../llm/proposalParser'
 import { buildTokenMap, tokenizeEvidence } from '../../pseudonym'
 import { createLogger } from '../../logger'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
@@ -13,7 +14,7 @@ import { createCaseTools } from '../tools/caseTools'
 import type { Logger } from '../../logger'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { AgentRun } from '../agentLoop'
-import type { LlmResponse } from '../llmClient'
+import type { LlmContentBlock, LlmResponse } from '../llmClient'
 import type { ChainReader } from '../tools/chainReader'
 
 export const TEST_MODEL = 'mock-model'
@@ -40,9 +41,17 @@ export function toolUseResponse(name: string, input: unknown, id = `use-${name}`
   }
 }
 
-/** A final model reply holding the proposal as bare JSON. */
-export function proposalText(proposal: unknown): string {
-  return JSON.stringify(proposal)
+/** A final model reply: the blocks given first (text, thinking), then a `submit_proposal` call holding the proposal. */
+export function proposalResponse(proposal: unknown, before: readonly LlmContentBlock[] = []): LlmResponse {
+  return {
+    content: [
+      ...before,
+      { type: LlmContentBlockType.LlmToolUse, id: 'use-submit', name: SUBMIT_PROPOSAL_TOOL_NAME, input: proposal },
+    ],
+    stopReason: LlmStopReason.ToolUse,
+    model: TEST_MODEL,
+    usage: { inputTokens: 100, outputTokens: 20 },
+  }
 }
 
 /** Everything a test needs to run the agent against a scripted model. */

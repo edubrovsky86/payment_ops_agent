@@ -5,7 +5,7 @@ import { AGENT_NOT_CONFIGURED_REASON } from '../../../src/case-processor/caseRou
 import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../contract/api/caseActionApi'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { createLogger } from '../../../src/logger'
-import { mockTextResponse } from '../../../src/testing/mocks/mockLlmClient'
+import { proposalResponse } from '../../../src/agent/__tests__/agentTestSupport'
 import {
   BAD_IBAN_ACCOUNT,
   balanceOf,
@@ -203,24 +203,20 @@ describe('the system wired end to end', () => {
   describe('a wrong IBAN with the corrected one in a customer message (AC01, the agent)', () => {
     it('asks the customer, runs again with the reply, and funds the resent payment from suspense', async () => {
       const h = await start(
-        mockTextResponse(
-          JSON.stringify({
-            action: 'request_info',
-            params: { message: 'Please send the correct IBAN' },
-            confidence: 'medium',
-            reasoning: 'The IBAN was rejected as incorrect and no corrected one is known',
-            evidenceRefs: [],
-          }),
-        ),
-        mockTextResponse(
-          JSON.stringify({
-            action: 'resend_corrected',
-            params: { creditorAccount: '[IBAN:message#1]' },
-            confidence: 'high',
-            reasoning: 'The customer sent a corrected IBAN',
-            evidenceRefs: [],
-          }),
-        ),
+        proposalResponse({
+          action: 'request_info',
+          params: { message: 'Please send the correct IBAN' },
+          confidence: 'medium',
+          reasoning: 'The IBAN was rejected as incorrect and no corrected one is known',
+          evidenceRefs: [],
+        }),
+        proposalResponse({
+          action: 'resend_corrected',
+          params: { creditorAccount: '[IBAN:message#1]' },
+          confidence: 'high',
+          reasoning: 'The customer sent a corrected IBAN',
+          evidenceRefs: [],
+        }),
       )
 
       const { paymentId, id: caseId } = await openCaseOf(h, BAD_IBAN_ACCOUNT, SMALL_AMOUNT)
@@ -514,15 +510,13 @@ describe('the system wired end to end', () => {
   describe('the customer reply and payment replays', () => {
     it('names who entered the reply and caps its length', async () => {
       const h = await start(
-        mockTextResponse(
-          JSON.stringify({
-            action: 'request_info',
-            params: { message: 'Please send the correct IBAN' },
-            confidence: 'medium',
-            reasoning: 'No corrected IBAN is known',
-            evidenceRefs: [],
-          }),
-        ),
+        proposalResponse({
+          action: 'request_info',
+          params: { message: 'Please send the correct IBAN' },
+          confidence: 'medium',
+          reasoning: 'No corrected IBAN is known',
+          evidenceRefs: [],
+        }),
       )
 
       const { id: caseId } = await openCaseOf(h, BAD_IBAN_ACCOUNT, SMALL_AMOUNT)

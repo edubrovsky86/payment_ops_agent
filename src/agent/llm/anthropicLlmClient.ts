@@ -23,11 +23,28 @@ import type {
 } from '../llmClient'
 
 /** Content block types of the Anthropic Messages API. */
-const AnthropicBlockType = { Text: 'text', ToolUse: 'tool_use', ToolResult: 'tool_result' } as const
+const AnthropicBlockType = {
+  Text: 'text',
+  Thinking: 'thinking',
+  RedactedThinking: 'redacted_thinking',
+  ToolUse: 'tool_use',
+  ToolResult: 'tool_result',
+} as const
 /** The JSON Schema type of a tool's input, which the API requires to be an object. */
 const TOOL_INPUT_SCHEMA_TYPE = 'object'
-/** Longest reply the model may produce. A proposal or a tool call is a few hundred tokens. */
-const MAX_OUTPUT_TOKENS = 2_000
+/**
+ * Longest reply per call, thinking included: thinking tokens count against it. A tool call or a proposal is a few
+ * hundred tokens; the rest is room for adaptive thinking, so a step is not cut off mid-thought. About 16,000 keeps
+ * a non-streaming call under the SDK's HTTP timeout.
+ */
+export const MAX_OUTPUT_TOKENS = 16_000
+/**
+ * How hard the model thinks. Set explicitly because the default differs by model (`high` on Sonnet 5.5, `medium`
+ * on Opus 5.5). `medium` is the starting point for multi-step tool use; change it only on a measured eval run.
+ */
+export const AGENT_EFFORT = 'medium'
+/** Adaptive thinking: the model decides per step how much to think. Sent explicitly, since older models default to none. */
+const ADAPTIVE_THINKING = 'adaptive'
 
 /** The client never retries on its own: the caller's deadline covers the whole call and a failure escalates. */
 const SDK_MAX_RETRIES = 0
@@ -65,6 +82,8 @@ export class AnthropicLlmClient implements LlmClient {
       {
         model: this._model,
         max_tokens: MAX_OUTPUT_TOKENS,
+        thinking: { type: ADAPTIVE_THINKING },
+        output_config: { effort: AGENT_EFFORT },
         system: request.system,
         messages: request.messages.map(toMessageParam),
         tools: request.tools.map(toTool),
@@ -97,6 +116,10 @@ function toContentBlockParam(block: LlmContentBlock): ContentBlockParam {
   switch (block.type) {
     case LlmContentBlockType.LlmText:
       return { type: AnthropicBlockType.Text, text: block.text }
+    case LlmContentBlockType.LlmThinking:
+      return { type: AnthropicBlockType.Thinking, thinking: block.thinking, signature: block.signature }
+    case LlmContentBlockType.LlmRedactedThinking:
+      return { type: AnthropicBlockType.RedactedThinking, data: block.data }
     case LlmContentBlockType.LlmToolUse:
       return { type: AnthropicBlockType.ToolUse, id: block.id, name: block.name, input: block.input }
     case LlmContentBlockType.LlmToolResult:
@@ -112,6 +135,8 @@ function toContentBlockParam(block: LlmContentBlock): ContentBlockParam {
 }
 
 function toTool(tool: LlmToolDefinition): Tool {
+  const additionalProperties = tool.inputSchema['additionalProperties']
+
   return {
     name: tool.name,
     description: tool.description,
@@ -119,7 +144,9 @@ function toTool(tool: LlmToolDefinition): Tool {
       type: TOOL_INPUT_SCHEMA_TYPE,
       properties: tool.inputSchema['properties'],
       required: requiredFields(tool),
+      ...(additionalProperties === undefined ? {} : { additionalProperties }),
     },
+    ...(tool.strict === undefined ? {} : { strict: tool.strict }),
   }
 }
 
@@ -137,9 +164,13 @@ function toResponse(message: Message): LlmResponse {
   }
 }
 
-/** Thinking and server-side tool blocks are not used by the agent and are dropped. */
+/** Thinking blocks are kept whole, so the loop can send them back. Server-side tool blocks are not used and are dropped. */
 function toContentBlock(block: ContentBlock): readonly LlmContentBlock[] {
   if (block.type === AnthropicBlockType.Text) return [{ type: LlmContentBlockType.LlmText, text: block.text }]
+  if (block.type === AnthropicBlockType.Thinking)
+    return [{ type: LlmContentBlockType.LlmThinking, thinking: block.thinking, signature: block.signature }]
+  if (block.type === AnthropicBlockType.RedactedThinking)
+    return [{ type: LlmContentBlockType.LlmRedactedThinking, data: block.data }]
   if (block.type === AnthropicBlockType.ToolUse)
     return [{ type: LlmContentBlockType.LlmToolUse, id: block.id, name: block.name, input: block.input }]
 

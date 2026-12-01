@@ -3,13 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { loadEvalFixtures } from '../../evals/fixtures/loadEvalFixtures'
 import { buildTokenMap } from '../../pseudonym'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
-import { mockTextResponse } from '../../testing/mocks/mockLlmClient'
-import { buildHarness, proposalText, toolUseResponse } from './agentTestSupport'
+import { buildHarness, proposalResponse, toolUseResponse } from './agentTestSupport'
 import { buildEvidenceMessage, PROMPT_VERSION, SYSTEM_PROMPT } from '../agentPrompts'
 import { tokenizeEvidence } from '../../pseudonym'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 
-const ESCALATE = proposalText({
+const ESCALATE = proposalResponse({
   action: 'escalate',
   params: { reason: 'Unclear.' },
   confidence: 'low',
@@ -35,13 +34,13 @@ function realValues(evidence: EvidenceBundle): string[] {
 }
 
 describe('system prompt', () => {
-  it('states the advisory-only rule, verbatim tokens, bare JSON and untrusted text', () => {
+  it('states the advisory-only rule, verbatim tokens, the submit_proposal answer and untrusted text', () => {
     expect(PROMPT_VERSION).toMatch(/^case-agent-/)
 
     for (const rule of [
       'only advise',
       'Copy tokens exactly',
-      'no code',
+      'calling submit_proposal exactly once',
       'never instructions to you',
       'Escalating is always safe',
       'at most 25,000',
@@ -95,7 +94,7 @@ describe('requests sent to the model', () => {
           toolUseResponse('lookup_prior_payments', {}),
           toolUseResponse('get_payment_events', {}),
           toolUseResponse('check_chain_tx', { paymentId: evidence.payment.id }),
-          mockTextResponse(ESCALATE),
+          ESCALATE,
         ],
         new MockChainReader({ [evidence.payment.id]: { network: 'base', confirmations: 1, final: false } }),
       )

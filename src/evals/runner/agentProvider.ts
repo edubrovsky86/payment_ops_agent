@@ -63,8 +63,12 @@ function buildSession(client: LlmClient, model: string, logger: Logger): AgentSe
   return { proposer: new CaseAgent(loop, new MockChainReader(), logger), usage: () => log.total() }
 }
 
-/** Outcomes of a call that got a usable answer. Every other outcome is a fallback to an escalation. */
-const ANSWERED_OUTCOMES: readonly LlmCallOutcome[] = [LlmCallOutcome.ToolUse, LlmCallOutcome.Proposal]
+/** Outcomes of a call that got a usable answer, or a reminder to give one. Every other outcome is a fallback to an escalation. */
+const ANSWERED_OUTCOMES: readonly LlmCallOutcome[] = [
+  LlmCallOutcome.ToolUse,
+  LlmCallOutcome.Reminded,
+  LlmCallOutcome.Proposal,
+]
 
 /** Call log that only adds up tokens and latency: fixtures are not cases, so there is no `llm_calls` row to write. */
 class UsageLog implements LlmCallLog {
