@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { parseCaseFilters } from '../caseFilters'
 import { IDLE_REVIEW_DECISION, reviewDecisionReducer } from '../reviewDecisionState'
 import { countApprovals, getReviewAvailability } from '../reviewAvailability'
-import { buildCaseDetail } from './caseDetailData'
+import { buildCaseDetail } from '../components/caseDetailData'
+
+import type { ProposalView } from '../../../../contract/api'
 
 describe('parseCaseFilters', () => {
   it('keeps valid filters and ignores empty ones', () => {
@@ -44,7 +46,7 @@ describe('getReviewAvailability', () => {
 
 describe('countApprovals', () => {
   it('counts approvals only', () => {
-    const approvals = [
+    const approvals: ProposalView['approvals'] = [
       { reviewer: 'Ana', decision: 'approve', note: null, at: '2026-03-02T10:05:00.000Z' },
       { reviewer: 'Ben', decision: 'reject', note: 'no', at: '2026-03-02T10:06:00.000Z' },
     ]

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { editableActions, initialFormValues } from '../proposalFormValues'
-import { buildCaseDetail } from './caseDetailData'
+import { buildCaseDetail } from '../components/caseDetailData'
 import { BLANK } from './proposalFormData'
 
 describe('editableActions', () => {
