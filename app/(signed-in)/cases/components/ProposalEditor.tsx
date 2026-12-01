@@ -71,20 +71,25 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
         <Select
           value={values.action}
           disabled={busy}
-          onChange={changeAction}
+          onValueChange={changeAction}
           options={editableActions(route).map((action) => ({ value: action, label: FIX_ACTION_LABEL[action] }))}
         />
       </Field>
       <ProposalParams values={values} disabled={busy} onChange={change} />
       <Field label="Confidence">
-        <Select value={values.confidence} disabled={busy} onChange={changeConfidence} options={CONFIDENCE_OPTIONS} />
+        <Select
+          value={values.confidence}
+          disabled={busy}
+          onValueChange={changeConfidence}
+          options={CONFIDENCE_OPTIONS}
+        />
       </Field>
       <Field label="Reasoning">
         <TextArea
           value={values.reasoning}
           rows={REASONING_ROWS}
           disabled={busy}
-          onChange={(reasoning) => change({ reasoning })}
+          onValueChange={(reasoning) => change({ reasoning })}
         />
       </Field>
       <Button type="submit" variant="primary" className={styles.save} disabled={busy}>
@@ -113,7 +118,7 @@ function ProposalParams({ values, disabled, onChange }: ProposalParamsProps) {
           value={values.message}
           rows={MESSAGE_ROWS}
           disabled={disabled}
-          onChange={(message) => onChange({ message })}
+          onValueChange={(message) => onChange({ message })}
         />
       </Field>
     )
@@ -126,18 +131,18 @@ function ProposalParams({ values, disabled, onChange }: ProposalParamsProps) {
           <TextInput
             value={values.creditorName}
             disabled={disabled}
-            onChange={(creditorName) => onChange({ creditorName })}
+            onValueChange={(creditorName) => onChange({ creditorName })}
           />
         </Field>
         <Field label="Corrected IBAN or wallet address">
           <TextInput
             value={values.creditorAccount}
             disabled={disabled}
-            onChange={(creditorAccount) => onChange({ creditorAccount })}
+            onValueChange={(creditorAccount) => onChange({ creditorAccount })}
           />
         </Field>
         <Field label="Network (stablecoin)">
-          <TextInput value={values.network} disabled={disabled} onChange={(network) => onChange({ network })} />
+          <TextInput value={values.network} disabled={disabled} onValueChange={(network) => onChange({ network })} />
         </Field>
       </>
     )

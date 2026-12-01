@@ -46,7 +46,7 @@ export function LoginForm() {
           maxLength={MAX_DISPLAY_NAME_LENGTH}
           required
           autoComplete="name"
-          onChange={setDisplayName}
+          onValueChange={setDisplayName}
         />
       </Field>
       <Button type="submit" variant="primary" disabled={busy || displayName.trim() === ''}>

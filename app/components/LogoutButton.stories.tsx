@@ -23,7 +23,7 @@ export const SignsOut: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Sign out' }))
     await expect(logout).toHaveBeenCalledOnce()
-    await expect(canvas.queryByRole('alert')).toBeNull()
+    await expect(canvas.getByRole('alert')).toBeEmptyDOMElement()
   },
 }
 

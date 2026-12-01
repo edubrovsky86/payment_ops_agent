@@ -23,7 +23,7 @@ export const Default: Story = {
 export const WithHint: Story = {
   args: {
     label: 'Rejection note',
-    hint: { id: 'rejection-note-hint', text: 'A note is required to reject.' },
+    hint: { text: 'A note is required to reject.' },
     children: <TextArea rows={3} />,
   },
   play: async ({ canvas }) => {

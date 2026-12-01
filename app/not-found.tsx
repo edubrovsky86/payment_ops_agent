@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 import { PageHeader } from './components/PageHeader'
 
-export const metadata: Metadata = { title: 'Page not found · Payment Ops Agent' }
+export const metadata: Metadata = { title: 'Page not found' }
 
 /**
  * A URL that matches no page. It stays outside the shell: the shell reads the session, which would make every route

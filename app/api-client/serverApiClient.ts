@@ -1,5 +1,9 @@
 import { headers } from 'next/headers'
+import { cache } from 'react'
 
+import type { CaseDetail } from '../../contract/api'
+import type { Session } from '../../contract/auth/session'
+import type { CaseId } from '../../contract/ids/entityIds'
 import { internalApiBaseUrl, loadEnv } from '../../src/config/env'
 import { createApiClient, type ApiClient } from './apiClient'
 
@@ -17,3 +21,9 @@ export async function getServerApiClient(): Promise<ApiClient> {
     ...(cookie === undefined ? {} : { cookie }),
   })
 }
+
+/** The signed-in session, fetched once per request however many Server Components ask for it. */
+export const getCurrentSession = cache(async (): Promise<Session> => (await getServerApiClient()).getSession())
+
+/** One case, fetched once per request: the page's metadata and its content share the call. */
+export const getCaseDetail = cache(async (id: CaseId): Promise<CaseDetail> => (await getServerApiClient()).getCase(id))

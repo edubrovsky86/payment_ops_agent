@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, use, type ComponentProps, type ReactNode } from 'react'
+import { createContext, use, useId, type ComponentProps, type ReactNode } from 'react'
 
 /** The id of the hint of the `Field` around a control, which the control's `aria-describedby` points to. */
 const FieldHintContext = createContext<string | undefined>(undefined)
@@ -17,11 +17,14 @@ export function useFieldDescribedBy(own: string | undefined): string | undefined
   return ids.length === 0 ? undefined : ids.join(' ')
 }
 
-/** Props of `Field`. `hint` is a short help text; other elements (a button) can point to it with its `id`. */
+/**
+ * Props of `Field`. `hint` is a short help text. Give it an `id` only when another element (a button) points to it
+ * too; otherwise one is generated.
+ */
 interface FieldProps {
   readonly label: string
   readonly children: ReactNode
-  readonly hint?: { readonly id: string; readonly text: string }
+  readonly hint?: { readonly id?: string; readonly text: string }
 }
 
 /**
@@ -29,6 +32,7 @@ interface FieldProps {
  * sits outside the label, and the kit's controls point to it with `aria-describedby`.
  */
 export function Field({ label, children, hint }: FieldProps) {
+  const generatedHintId = useId()
   const labelled = (
     <label className="flex flex-col gap-1 text-sm font-semibold">
       {label}
@@ -38,11 +42,13 @@ export function Field({ label, children, hint }: FieldProps) {
 
   if (!hint) return labelled
 
+  const hintId = hint.id ?? generatedHintId
+
   return (
-    <FieldHintContext value={hint.id}>
+    <FieldHintContext value={hintId}>
       <div className="flex flex-col gap-1">
         {labelled}
-        <p id={hint.id} className="m-0 text-sm text-muted">
+        <p id={hintId} className="m-0 text-sm text-muted">
           {hint.text}
         </p>
       </div>

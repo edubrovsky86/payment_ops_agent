@@ -13,12 +13,12 @@ const ACTION_OPTIONS = [
 
 /** The args every story gets: a spy for the control's value-change handler. */
 interface ControlArgs {
-  readonly onChange: (value: string) => void
+  readonly onValueChange: (value: string) => void
 }
 
 const meta: Meta<ControlArgs> = {
   title: 'components/ui/FormControls',
-  args: { onChange: fn() },
+  args: { onValueChange: fn() },
 }
 
 export default meta
@@ -27,14 +27,14 @@ type Story = StoryObj<ControlArgs>
 
 export const TextInputControl: Story = {
   name: 'TextInput',
-  render: ({ onChange }) => (
+  render: ({ onValueChange }) => (
     <Field label="Corrected beneficiary name">
-      <TextInput onChange={onChange} />
+      <TextInput onValueChange={onValueChange} />
     </Field>
   ),
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.type(canvas.getByRole('textbox', { name: 'Corrected beneficiary name' }), 'Jane')
-    await expect(args.onChange).toHaveBeenLastCalledWith('Jane')
+    await expect(args.onValueChange).toHaveBeenLastCalledWith('Jane')
   },
 }
 
@@ -48,14 +48,14 @@ export const TextInputDisabled: Story = {
 
 export const TextAreaControl: Story = {
   name: 'TextArea',
-  render: ({ onChange }) => (
+  render: ({ onValueChange }) => (
     <Field label="Message to the customer">
-      <TextArea rows={4} onChange={onChange} />
+      <TextArea rows={4} onValueChange={onValueChange} />
     </Field>
   ),
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.type(canvas.getByRole('textbox', { name: 'Message to the customer' }), 'Hi')
-    await expect(args.onChange).toHaveBeenLastCalledWith('Hi')
+    await expect(args.onValueChange).toHaveBeenLastCalledWith('Hi')
   },
 }
 
@@ -69,14 +69,14 @@ export const TextAreaDisabled: Story = {
 
 export const SelectControl: Story = {
   name: 'Select',
-  render: ({ onChange }) => (
+  render: ({ onValueChange }) => (
     <Field label="Action">
-      <Select options={ACTION_OPTIONS} defaultValue="returnToSender" onChange={onChange} />
+      <Select options={ACTION_OPTIONS} defaultValue="returnToSender" onValueChange={onValueChange} />
     </Field>
   ),
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Action' }), 'Escalate')
-    await expect(args.onChange).toHaveBeenLastCalledWith('escalate')
+    await expect(args.onValueChange).toHaveBeenLastCalledWith('escalate')
   },
 }
 

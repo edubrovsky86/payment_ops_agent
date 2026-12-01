@@ -38,7 +38,7 @@ export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
           rows={REPLY_ROWS}
           maxLength={MAX_CUSTOMER_REPLY_LENGTH}
           disabled={busy}
-          onChange={setText}
+          onValueChange={setText}
         />
       </Field>
       <Button type="submit" variant="primary" className={styles.send} disabled={busy || text.trim() === ''}>

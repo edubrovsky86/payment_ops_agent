@@ -28,7 +28,10 @@ export function LogoutButton() {
       <Button type="button" onClick={signOut}>
         Sign out
       </Button>
-      {error ? <span role="alert">{error}</span> : null}
+      {/* Always present, so the message is announced when it appears; while empty it takes no room in the bar. */}
+      <span role="alert" className="empty:absolute">
+        {error ?? ''}
+      </span>
     </>
   )
 }

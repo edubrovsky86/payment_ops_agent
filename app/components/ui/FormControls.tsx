@@ -6,14 +6,13 @@ import { cn } from './classNames'
 import { useFieldDescribedBy } from './Field'
 
 /**
- * The look of a text control or select. Controls sit in a `Field`, whose label sets the font; `box` repeats the
- * label's family, size and line height at normal weight.
+ * The look of a text control or select. Controls sit in a `Field`, whose label sets the font; this repeats the label's
+ * family, size and line height at normal weight.
  */
-const CONTROL_CLASS = {
-  box: 'rounded-sm border border-border bg-surface p-2 font-sans text-sm leading-normal font-normal text-fg',
-} as const
+const CONTROL_CLASS =
+  'rounded-sm border border-border bg-surface p-2 font-sans text-sm leading-normal font-normal text-fg'
 
-/** A control's value-change handler: it gets the new value, not the event. */
+/** Called with the control's new value. The native `onChange`, which gets the event, still works too. */
 type ValueChange = (value: string) => void
 
 /** One choice of a `Select`. */
@@ -23,22 +22,32 @@ export interface SelectOption {
 }
 
 /**
- * Props of `Select`: the native select props, with `options` instead of children. Set `value` and `onChange` for a
+ * Props of `Select`: the native select props, with `options` instead of children. Set `value` and `onValueChange` for a
  * controlled select, or `name` and `defaultValue` in a plain form.
  */
-type SelectProps = Omit<ComponentProps<'select'>, 'children' | 'onChange'> & {
+type SelectProps = Omit<ComponentProps<'select'>, 'children'> & {
   readonly options: readonly SelectOption[]
-  readonly onChange?: ValueChange
+  readonly onValueChange?: ValueChange
 }
 
 /** A drop-down choice. Put it in a `Field` for its label. */
-export function Select({ options, onChange, className, 'aria-describedby': describedBy, ...native }: SelectProps) {
+export function Select({
+  options,
+  onChange,
+  onValueChange,
+  className,
+  'aria-describedby': describedBy,
+  ...native
+}: SelectProps) {
   return (
     <select
       {...native}
       aria-describedby={useFieldDescribedBy(describedBy)}
-      className={cn(CONTROL_CLASS.box, className)}
-      onChange={onChange ? (event) => onChange(event.target.value) : undefined}
+      className={cn(CONTROL_CLASS, className)}
+      onChange={(event) => {
+        onChange?.(event)
+        onValueChange?.(event.target.value)
+      }}
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>
@@ -49,33 +58,51 @@ export function Select({ options, onChange, className, 'aria-describedby': descr
   )
 }
 
-/** Props of `TextInput`: the native input props for one line of text. `onChange` gets the new value. */
-type TextInputProps = Omit<ComponentProps<'input'>, 'type' | 'onChange'> & { readonly onChange?: ValueChange }
+/** Props of `TextInput`: the native input props for one line of text. `onValueChange` gets the new value. */
+type TextInputProps = Omit<ComponentProps<'input'>, 'type'> & { readonly onValueChange?: ValueChange }
 
 /** A single line of text. Put it in a `Field` for its label. */
-export function TextInput({ onChange, className, 'aria-describedby': describedBy, ...native }: TextInputProps) {
+export function TextInput({
+  onChange,
+  onValueChange,
+  className,
+  'aria-describedby': describedBy,
+  ...native
+}: TextInputProps) {
   return (
     <input
       {...native}
       type="text"
       aria-describedby={useFieldDescribedBy(describedBy)}
-      className={cn(CONTROL_CLASS.box, className)}
-      onChange={onChange ? (event) => onChange(event.target.value) : undefined}
+      className={cn(CONTROL_CLASS, className)}
+      onChange={(event) => {
+        onChange?.(event)
+        onValueChange?.(event.target.value)
+      }}
     />
   )
 }
 
-/** Props of `TextArea`: the native textarea props. `rows` is the visible height in lines; `onChange` gets the value. */
-type TextAreaProps = Omit<ComponentProps<'textarea'>, 'onChange'> & { readonly onChange?: ValueChange }
+/** Props of `TextArea`: the native textarea props. `rows` is the visible height in lines; `onValueChange` gets the value. */
+type TextAreaProps = ComponentProps<'textarea'> & { readonly onValueChange?: ValueChange }
 
 /** Several lines of text. Put it in a `Field` for its label. */
-export function TextArea({ onChange, className, 'aria-describedby': describedBy, ...native }: TextAreaProps) {
+export function TextArea({
+  onChange,
+  onValueChange,
+  className,
+  'aria-describedby': describedBy,
+  ...native
+}: TextAreaProps) {
   return (
     <textarea
       {...native}
       aria-describedby={useFieldDescribedBy(describedBy)}
-      className={cn(CONTROL_CLASS.box, className)}
-      onChange={onChange ? (event) => onChange(event.target.value) : undefined}
+      className={cn(CONTROL_CLASS, className)}
+      onChange={(event) => {
+        onChange?.(event)
+        onValueChange?.(event.target.value)
+      }}
     />
   )
 }

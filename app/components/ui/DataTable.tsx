@@ -48,8 +48,11 @@ interface CellAlignment {
   readonly align?: keyof typeof CELL_ALIGN_CLASS
 }
 
-/** Every cell's box (padding and the rule under its row), and a header cell's text. */
-const CELL_CLASS = { box: 'border-b border-border px-3 py-2', header: 'text-sm font-semibold text-muted' } as const
+/** Every cell's box: padding and the rule under its row. */
+const CELL_CLASS = 'border-b border-border px-3 py-2'
+
+/** A header cell's text. */
+const HEADER_CELL_CLASS = 'text-sm font-semibold text-muted'
 
 /** The header of a column. */
 export function ColumnHeader({
@@ -58,16 +61,16 @@ export function ColumnHeader({
   ...native
 }: Omit<ComponentProps<'th'>, 'align'> & CellAlignment) {
   return (
-    <th {...native} scope="col" className={cn(CELL_CLASS.box, CELL_CLASS.header, CELL_ALIGN_CLASS[align], className)} />
+    <th {...native} scope="col" className={cn(CELL_CLASS, HEADER_CELL_CLASS, CELL_ALIGN_CLASS[align], className)} />
   )
 }
 
 /** The cell that names its row. */
 export function RowHeader({ className, ...native }: ComponentProps<'th'>) {
-  return <th {...native} scope="row" className={cn(CELL_CLASS.box, CELL_CLASS.header, 'text-start', className)} />
+  return <th {...native} scope="row" className={cn(CELL_CLASS, HEADER_CELL_CLASS, 'text-start', className)} />
 }
 
 /** A data cell. */
 export function Cell({ align = 'start', className, ...native }: Omit<ComponentProps<'td'>, 'align'> & CellAlignment) {
-  return <td {...native} className={cn(CELL_CLASS.box, CELL_ALIGN_CLASS[align], className)} />
+  return <td {...native} className={cn(CELL_CLASS, CELL_ALIGN_CLASS[align], className)} />
 }

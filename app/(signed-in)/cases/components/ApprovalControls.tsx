@@ -45,7 +45,7 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
     >
       <ApprovalProgress view={proposal} />
       <Field label="Rejection note" hint={{ id: noteHintId, text: 'A note is required to reject.' }}>
-        <TextArea value={note} onChange={setNote} rows={NOTE_ROWS} disabled={busy} />
+        <TextArea value={note} onValueChange={setNote} rows={NOTE_ROWS} disabled={busy} />
       </Field>
       {approveBlockedReason ? <Text id={blockedId}>Approve is disabled: {approveBlockedReason}</Text> : null}
       <Box className={styles.actions}>

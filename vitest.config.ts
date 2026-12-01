@@ -37,6 +37,8 @@ export default defineConfig({
       // Every story in app/ runs as a render test in headless Chromium, with its play function and an axe scan.
       {
         plugins: [storybookTest({ configDir: '.storybook', storybookScript: 'npm run storybook -- --no-open' })],
+        // Pre-bundled up front: if Vite discovers React mid-run it reloads and loads a second copy, failing the stories.
+        optimizeDeps: { include: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'] },
         test: {
           name: 'stories',
           browser: {

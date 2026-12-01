@@ -1,11 +1,7 @@
-import { cache, Suspense, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 
-import type { Session } from '../../contract/auth/session'
-import { getServerApiClient } from '../api-client/serverApiClient'
+import { getCurrentSession } from '../api-client/serverApiClient'
 import { AppShell, SessionBar } from './AppShell'
-
-/** The signed-in session, fetched once per request however many Server Components ask for it. */
-export const getCurrentSession = cache(async (): Promise<Session> => (await getServerApiClient()).getSession())
 
 /** The top bar's session part for the signed-in user. */
 async function CurrentSessionBar() {

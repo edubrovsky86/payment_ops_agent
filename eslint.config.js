@@ -66,11 +66,14 @@ const uiKitFiles = ['app/components/ui/**']
 const jsxA11y = nextVitals.find((config) => config.plugins?.['jsx-a11y'])?.plugins['jsx-a11y']
 if (jsxA11y === undefined) throw new Error('eslint-config-next no longer registers jsx-a11y; add it directly.')
 
-// The design tokens are the only classes (app/CLAUDE.md, Styling). Variant maps (`*_CLASS` constants) are linted too.
+// The design tokens are the only classes (app/CLAUDE.md, Styling). Class constants (`*_CLASS`, a string or a variant
+// map) are linted too.
 const tailwindSettings = {
   entryPoint: 'app/styles/globals.css',
   selectors: {
-    extends: [{ kind: 'variable', name: '^[A-Z_]*_CLASS(?:ES)?$', match: [{ type: 'objectValues' }] }],
+    extends: [
+      { kind: 'variable', name: '^[A-Z_]*_CLASS(?:ES)?$', match: [{ type: 'strings' }, { type: 'objectValues' }] },
+    ],
   },
 }
 

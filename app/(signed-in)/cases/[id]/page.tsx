@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { cache, Suspense } from 'react'
+import { Suspense } from 'react'
 
 import { caseIdSchema } from '../../../../contract/ids/entityIds'
-import { getServerApiClient } from '../../../api-client/serverApiClient'
+import { ApiError } from '../../../api-client/ApiError'
+import { getCaseDetail } from '../../../api-client/serverApiClient'
 import { LoadingState } from '../../../components/LoadingState'
 import { CaseDetailSection } from '../components/CaseDetailSection'
 
@@ -12,22 +13,26 @@ interface CaseDetailPageProps {
   readonly params: Promise<{ id: string }>
 }
 
-/** The case's payment reference for the page title, or `null` when the id is invalid or the case can't be read. */
-const getCaseReference = cache(async (id: string): Promise<string | null> => {
-  const caseId = caseIdSchema.safeParse(id)
+/** The title fallback when the case can't be read for another reason (the page then shows why). */
+const UNKNOWN_CASE_TITLE = 'Case'
 
-  if (!caseId.success) return null
-
-  const client = await getServerApiClient()
-
-  return client.getCase(caseId.data).then(
-    (detail) => detail.summary.reference,
-    () => null,
-  )
-})
+const NOT_FOUND_STATUS = 404
 
 export async function generateMetadata({ params }: CaseDetailPageProps): Promise<Metadata> {
-  return { title: (await getCaseReference((await params).id)) ?? 'Case' }
+  const caseId = caseIdSchema.safeParse((await params).id)
+
+  if (!caseId.success) notFound()
+
+  const reference = await getCaseDetail(caseId.data).then(
+    (detail) => detail.summary.reference,
+    (error: unknown) => {
+      if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) notFound()
+
+      return UNKNOWN_CASE_TITLE
+    },
+  )
+
+  return { title: reference }
 }
 
 export default async function CaseDetailPage({ params }: CaseDetailPageProps) {

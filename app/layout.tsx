@@ -5,7 +5,9 @@ import { ApiClientProvider } from './api-client/ApiClientProvider'
 import './styles/globals.css'
 import './styles/tokens.css'
 
-export const metadata: Metadata = { title: 'Payment Ops Agent' }
+export const metadata: Metadata = {
+  title: { template: '%s · Payment Ops Agent', default: 'Payment Ops Agent' },
+}
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
