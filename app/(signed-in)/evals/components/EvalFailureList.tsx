@@ -1,8 +1,4 @@
-import { Disclosure } from '../../../components/ui/Disclosure'
-import { List, ListItem } from '../../../components/ui/List'
-import { Code, Text } from '../../../components/ui/Text'
 import { EVAL_CATEGORY_LABEL, EVAL_GATEWAY_LABEL } from '../evalResultLabels'
-import styles from './EvalFailureList.module.css'
 
 import type { EvalFailure } from '../evalFailures'
 
@@ -15,33 +11,29 @@ interface EvalFailureListProps {
 /** The fixtures a configuration did not resolve, each with the fixture id and the grader's reason. */
 export function EvalFailureList({ title, failures }: EvalFailureListProps) {
   return (
-    <Disclosure
-      className={styles.details}
+    <details
+      className="rounded-md border border-border bg-surface p-4"
       open={failures.length > 0 && failures.length <= OPEN_LIMIT}
-      summary={
-        <>
-          {title} ({failures.length})
-        </>
-      }
     >
+      <summary>
+        {title} ({failures.length})
+      </summary>
       {failures.length === 0 ? (
-        <Text className={styles.none}>Every fixture was resolved correctly.</Text>
+        <p className="mt-3 mb-0 text-sm text-muted">Every fixture was resolved correctly.</p>
       ) : (
-        <List className={styles.list}>
+        <ul className="mt-3 mb-0 pl-6">
           {failures.map((failure) => (
-            <ListItem key={failure.fixture}>
-              <Code>{failure.fixture}</Code>{' '}
-              <Text inline className={styles.meta}>
-                {EVAL_CATEGORY_LABEL[failure.category]}
-              </Text>
-              <Text inline className={styles.reason}>
+            <li key={failure.fixture}>
+              <code>{failure.fixture}</code>{' '}
+              <span className="text-sm text-muted">{EVAL_CATEGORY_LABEL[failure.category]}</span>
+              <span className="block text-sm text-muted">
                 {failure.detail} ({EVAL_GATEWAY_LABEL[failure.gateway]})
-              </Text>
-            </ListItem>
+              </span>
+            </li>
           ))}
-        </List>
+        </ul>
       )}
-    </Disclosure>
+    </details>
   )
 }
 

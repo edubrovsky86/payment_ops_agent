@@ -1,11 +1,9 @@
-import { Box } from '../../../components/ui/Box'
 import { Panel } from '../../../components/ui/Panel'
 import { listFailures } from '../evalFailures'
 import { EvalFailureList } from './EvalFailureList'
 import { EvalRunSummary } from './EvalRunSummary'
 import { EvalScoreTable } from './EvalScoreTable'
 import { KnownGapNote } from './KnownGapNote'
-import styles from './EvalRunView.module.css'
 
 import type { EvalRun } from '../../../../contract/api'
 
@@ -19,13 +17,13 @@ interface EvalRunViewProps {
 export function EvalRunView({ title, run }: EvalRunViewProps) {
   return (
     <Panel title={title}>
-      <Box className={styles.stack}>
+      <div className="grid gap-4">
         <EvalRunSummary run={run} />
         <EvalScoreTable run={run} />
         <KnownGapNote count={run.rulesAndAgent.knownGapCount} />
         <EvalFailureList title="Not resolved by rules + agent" failures={listFailures(run, 'rulesAndAgent')} />
         <EvalFailureList title="Not resolved by rules only" failures={listFailures(run, 'rulesOnly')} />
-      </Box>
+      </div>
     </Panel>
   )
 }

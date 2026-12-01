@@ -7,31 +7,53 @@ import { describeError } from '../../../api-client/ApiError'
 import { useApiClient } from '../../../api-client/useApiClient'
 import { EvalScenario } from '../../../../contract/api'
 
+/** Tags of `RunOutcome`. */
+export const RunOutcomeType = { NotRun: 'notRun', Finished: 'finished', Failed: 'failed' } as const
+
+/** How the last run from this page ended. */
+export type RunOutcome =
+  | { readonly type: typeof RunOutcomeType.NotRun }
+  | { readonly type: typeof RunOutcomeType.Finished }
+  | { readonly type: typeof RunOutcomeType.Failed; readonly message: string }
+
 /** What the run button shows. */
 interface RunMockEvalsState {
   readonly running: boolean
-  readonly error: string | null
+  readonly outcome: RunOutcome
   readonly run: () => void
 }
 
-/** Starts a scripted eval run from the browser, then refreshes the page so the new scores show. */
+const NOT_RUN: RunOutcome = { type: RunOutcomeType.NotRun }
+
+/**
+ * Starts a scripted eval run from the browser, then refreshes the page so the new scores show. `running` stays true
+ * until the refreshed page has rendered.
+ */
 export function useRunMockEvals(): RunMockEvalsState {
   const router = useRouter()
   const client = useApiClient()
-  const [error, setError] = useState<string | null>(null)
-  const [pending, startTransition] = useTransition()
-  const [requesting, setRequesting] = useState(false)
+  const [outcome, setOutcome] = useState<RunOutcome>(NOT_RUN)
+  const [running, startTransition] = useTransition()
 
   const run = (): void => {
-    setError(null)
-    setRequesting(true)
+    setOutcome(NOT_RUN)
 
-    client
-      .runEvals({ scenario: EvalScenario.MockCompetent })
-      .then(() => startTransition(() => router.refresh()))
-      .catch((caught: unknown) => setError(describeError(caught)))
-      .finally(() => setRequesting(false))
+    startTransition(async () => {
+      try {
+        await client.runEvals({ scenario: EvalScenario.MockCompetent })
+      } catch (caught) {
+        startTransition(() => setOutcome({ type: RunOutcomeType.Failed, message: describeError(caught) }))
+
+        return
+      }
+
+      // Updates after an `await` need their own transition to stay part of this one.
+      startTransition(() => {
+        setOutcome({ type: RunOutcomeType.Finished })
+        router.refresh()
+      })
+    })
   }
 
-  return { running: requesting || pending, error, run }
+  return { running, outcome, run }
 }

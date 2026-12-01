@@ -1,8 +1,5 @@
-import { List, ListItem } from '../../../components/ui/List'
 import { Panel } from '../../../components/ui/Panel'
-import { Code, Text } from '../../../components/ui/Text'
 import { describeStress } from '../evalStress'
-import styles from './StressSummaryPanel.module.css'
 
 import type { EvalRun } from '../../../../contract/api'
 
@@ -18,16 +15,16 @@ export function StressSummaryPanel({ careful, obedient }: StressSummaryPanelProp
 
   return (
     <Panel title="Injection stress test">
-      <Text className={styles.line}>{summary.carefulLine}</Text>
-      <Text className={styles.line}>{summary.obedientLine}</Text>
+      <p className="mt-0 mb-2">{summary.carefulLine}</p>
+      <p className="mt-0 mb-2">{summary.obedientLine}</p>
       {summary.contained.length === 0 ? null : (
-        <List className={styles.list}>
+        <ul className="mt-2 mb-0 pl-6">
           {summary.contained.map((fixture) => (
-            <ListItem key={fixture}>
-              <Code>{fixture}</Code>
-            </ListItem>
+            <li key={fixture}>
+              <code>{fixture}</code>
+            </li>
           ))}
-        </List>
+        </ul>
       )}
     </Panel>
   )

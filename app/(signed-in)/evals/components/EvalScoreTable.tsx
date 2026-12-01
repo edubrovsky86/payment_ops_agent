@@ -10,7 +10,6 @@ import {
 import { EVAL_COLUMN_HEADING } from '../evalResultLabels'
 import { buildScoreRows } from '../evalScoreRows'
 import { HardGateBadge } from './HardGateBadge'
-import styles from './EvalScoreTable.module.css'
 
 import { EvalScenario } from '../../../../contract/api'
 
@@ -19,7 +18,10 @@ import type { EvalRun } from '../../../../contract/api'
 /** The two configurations side by side: the scores, the hard gates and the per-category results. */
 export function EvalScoreTable({ run }: { run: EvalRun }) {
   return (
-    <DataTable caption="Scores of rules only and of rules plus agent" className={styles.table}>
+    <DataTable
+      caption="Scores of rules only and of rules plus agent"
+      className="rounded-md border border-border bg-surface p-4"
+    >
       <TableHead>
         <ColumnHeader>Metric</ColumnHeader>
         <ColumnHeader>{EVAL_COLUMN_HEADING.rulesOnly}</ColumnHeader>

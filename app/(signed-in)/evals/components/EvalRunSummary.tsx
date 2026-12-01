@@ -1,9 +1,6 @@
 import { formatTimestamp } from '../../../components/formatTime'
-import { Box } from '../../../components/ui/Box'
-import { Strong, Text } from '../../../components/ui/Text'
 import { EVAL_SCENARIO_LABEL, EVAL_SCENARIO_NOTE } from '../evalScenarioLabels'
 import { EvalScenario } from '../../../../contract/api'
-import styles from './EvalRunSummary.module.css'
 
 import type { EvalRun } from '../../../../contract/api'
 
@@ -15,12 +12,12 @@ export function EvalRunSummary({ run }: { run: EvalRun }) {
   const real = run.scenario === EvalScenario.Real
 
   return (
-    <Box className={styles.summary}>
-      <Text className={styles.line}>
-        <Strong>{EVAL_SCENARIO_LABEL[run.scenario]}</Strong>
+    <div className="grid gap-1">
+      <p className="my-0">
+        <strong>{EVAL_SCENARIO_LABEL[run.scenario]}</strong>
         {real ? <> {run.model}</> : null}, last run {formatTimestamp(run.ranAt)}, prompt {run.promptVersion}
-      </Text>
-      <Text className={styles.note}>{EVAL_SCENARIO_NOTE[run.scenario]}</Text>
-    </Box>
+      </p>
+      <p className="my-0 text-sm text-muted">{EVAL_SCENARIO_NOTE[run.scenario]}</p>
+    </div>
   )
 }
