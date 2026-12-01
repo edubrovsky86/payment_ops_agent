@@ -60,8 +60,26 @@ async function start(...responses: LlmResponse[]): Promise<Harness> {
   return harness
 }
 
-function act(harness: Harness, session: Session, caseId: string, action: string, body: object = KEY) {
-  return harness.api.post(`/api/cases/${caseId}/${action}`).set('cookie', cookieOf(session)).send(body)
+/** Decisions name the proposal the reviewer sees: the case's latest, or a placeholder when it has none. */
+const DECISIONS: readonly string[] = ['approve', 'reject']
+const NO_PROPOSAL = 'no-proposal'
+
+async function act(harness: Harness, session: Session, caseId: string, action: string, body: object = KEY) {
+  const sent = DECISIONS.includes(action) ? { proposalId: await latestProposalId(harness, caseId), ...body } : body
+
+  return harness.api.post(`/api/cases/${caseId}/${action}`).set('cookie', cookieOf(session)).send(sent)
+}
+
+async function latestProposalId(harness: Harness, caseId: string): Promise<string> {
+  const row = await harness.db
+    .selectFrom('proposals')
+    .select('id')
+    .where('case_id', '=', caseId)
+    .orderBy('created_at', 'desc')
+    .limit(1)
+    .executeTakeFirst()
+
+  return row?.id ?? NO_PROPOSAL
 }
 
 async function openCaseOf(harness: Harness, creditorAccount: string, amount: bigint, creditorName?: string) {
@@ -116,25 +134,29 @@ describe('the system wired end to end', () => {
       }).toStrictEqual({ customer: FUNDED, suspense: [0n, 0n], payment: 'resolved', llmCalls: 0 })
     })
 
-    it('needs a second reviewer above the dual approval amount, and refuses a second approval by the same one', async () => {
+    it('needs a second reviewer above the dual approval amount, and answers a repeated approval as a replay', async () => {
       const h = await start()
       const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, LARGE_AMOUNT)
 
       await processAll(h.processorFor('worker-1'))
 
       const first = await act(h, OPS_ANA, caseId, 'approve')
+      const auditAfterFirst = await h.db.selectFrom('audit_log').select('id').execute()
       const repeated = await act(h, OPS_ANA, caseId, 'approve')
+      const auditAfterRepeat = await h.db.selectFrom('audit_log').select('id').execute()
       const second = await act(h, OPS_BEN, caseId, 'approve')
 
       expect({
         first: [first.status, first.body.proposal.approvals.length, first.body.summary.status],
-        repeated: repeated.status,
+        repeated: [repeated.status, repeated.body.proposal.approvals, repeated.body.summary.status],
+        auditUnchanged: auditAfterRepeat.length === auditAfterFirst.length,
         second: [second.status, second.body.summary.status],
         customer: await balanceOf(h, 'acme_gmbh_eur'),
         suspense: await suspenseBalances(h),
       }).toStrictEqual({
         first: [200, 1, 'needs_review'],
-        repeated: 409,
+        repeated: [200, first.body.proposal.approvals, 'needs_review'],
+        auditUnchanged: true,
         second: [200, 'closed'],
         customer: FUNDED,
         suspense: [0n, 0n],
