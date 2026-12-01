@@ -54,6 +54,7 @@ You need Node 24 (`.nvmrc`), npm and either Docker or a local Postgres 16.
 ```bash
 npm ci
 cp .env.example .env            # set SESSION_SECRET (32+ characters); ANTHROPIC_API_KEY is optional
+                                # machine-specific values (such as DATABASE_URL) can go in .env.local, which wins
 docker compose up -d postgres   # or point DATABASE_URL at your own Postgres
 npm run db:migrate              # tables, triggers, constraints
 npm run db:seed                 # demo accounts and opening balances

@@ -1,8 +1,8 @@
 docs/_*
 node_modules
 
-.env
-.env*.local
+.env*
+!.env.example
 .claude/worktrees/
 .next
 dist

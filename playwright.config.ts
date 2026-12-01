@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { localEnvValue } from './scripts/localEnv'
+import { readLocalEnv } from './scripts/localEnv'
 
 /*
  * The demo path runs against a real web process and a real case processor process, both on the database in
@@ -13,7 +13,7 @@ const STARTUP_TIMEOUT_MS = 180_000
 const TEST_TIMEOUT_MS = 120_000
 const SESSION_SECRET_FOR_TESTS = 'e2e-session-secret-of-at-least-32-characters'
 
-const databaseUrl = process.env['DATABASE_URL'] ?? localEnvValue('DATABASE_URL')
+const databaseUrl = process.env['DATABASE_URL'] ?? readLocalEnv(import.meta.dirname)['DATABASE_URL']
 if (!databaseUrl) throw new Error('Set DATABASE_URL to a throwaway Postgres database to run the e2e test')
 
 const processEnv = {

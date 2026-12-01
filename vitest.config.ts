@@ -1,8 +1,12 @@
 import { defineConfig } from 'vitest/config'
-import { localEnvValue } from './scripts/localEnv'
+import { readLocalEnv } from './scripts/localEnv'
 
-// Integration tests take DATABASE_URL from the shell, else from .env.local or .env.
-process.env['DATABASE_URL'] ??= localEnvValue('DATABASE_URL')
+// Integration tests take DATABASE_URL from the shell, else from .env.local or .env. Assign only a real value:
+// process.env turns undefined into the string "undefined".
+const localDatabaseUrl = readLocalEnv(import.meta.dirname)['DATABASE_URL']
+if (process.env['DATABASE_URL'] === undefined && localDatabaseUrl !== undefined) {
+  process.env['DATABASE_URL'] = localDatabaseUrl
+}
 
 export default defineConfig({
   test: {
