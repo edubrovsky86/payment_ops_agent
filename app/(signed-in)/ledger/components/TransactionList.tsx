@@ -4,38 +4,32 @@ import type { TransactionView } from '../../../../contract/api'
 import { formatTimestamp } from '../../../components/formatTime'
 import { LEDGER_REASON_LABEL } from '../../../components/ledgerLabels'
 import { MoneyText } from '../../../components/MoneyText'
-import { List, ListItem } from '../../../components/ui/List'
-import { Strong, Text } from '../../../components/ui/Text'
-import styles from './TransactionList.module.css'
 
 /** Ledger transactions, newest first, each with its entries (negative leaves the account, positive enters it). */
 export function TransactionList({ transactions }: { transactions: readonly TransactionView[] }) {
   return (
-    <List ordered className={styles.list} label="Transactions">
+    <ol aria-label="Transactions" className="m-0 flex list-none flex-col gap-3 p-0">
       {transactions.map((transaction) => (
-        <ListItem key={transaction.id} className={styles.item}>
-          <Text className={styles.heading}>
-            <Strong>{LEDGER_REASON_LABEL[transaction.reason]}</Strong>
-            <Text inline className={styles.meta}>
-              {formatTimestamp(transaction.createdAt)}
-            </Text>
+        <li key={transaction.id} className="rounded-md border border-border bg-surface p-4">
+          <p className="mt-0 mb-2 flex flex-wrap items-baseline gap-3">
+            <strong>{LEDGER_REASON_LABEL[transaction.reason]}</strong>
+            <span className="text-sm text-muted">{formatTimestamp(transaction.createdAt)}</span>
             {transaction.reversesId ? (
-              <Text inline className={styles.meta}>
-                reverses {transaction.reversesId}
-              </Text>
+              <span className="text-sm text-muted">reverses {transaction.reversesId}</span>
             ) : null}
             {transaction.caseId ? <Link href={`/cases/${encodeURIComponent(transaction.caseId)}`}>Case</Link> : null}
-          </Text>
-          <List className={styles.entries}>
+          </p>
+          <ul className="m-0 grid list-none gap-1 p-0">
+            {/* Entries have no id; a posted transaction's entries never change or reorder, so the position is stable. */}
             {transaction.entries.map((entry, index) => (
-              <ListItem key={`${entry.accountName}-${index}`}>
-                <Text inline>{entry.accountName}</Text>
+              <li key={`${entry.accountName}-${index}`} className="flex max-w-md justify-between gap-4">
+                <span>{entry.accountName}</span>
                 <MoneyText money={{ amount: entry.amount, currency: entry.currency }} />
-              </ListItem>
+              </li>
             ))}
-          </List>
-        </ListItem>
+          </ul>
+        </li>
       ))}
-    </List>
+    </ol>
   )
 }
