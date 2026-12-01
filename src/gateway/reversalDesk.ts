@@ -1,5 +1,4 @@
 import { AuditLogRepository } from '../cases/auditLogRepository'
-import { withTransaction } from '../db/withTransaction'
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { LedgerKey } from '../ledger/ledger'
 import { AuditDecision } from '../../contract/cases/caseEnums'
@@ -148,7 +147,7 @@ export class ReversalDesk {
    * @throws ConflictError when the idempotency key was used for another request
    */
   public request(request: RequestReversal): Promise<ReversalRequestOutcome> {
-    return withTransaction(this._deps.db, async (trx) => {
+    return this._deps.db.transaction().execute(async (trx) => {
       const repository = new ReversalRequestRepository(trx)
       const target = await this._lockTarget(repository, request.transactionId, request.requester)
       const replayed = await this._replay(repository, request)
@@ -196,7 +195,7 @@ export class ReversalDesk {
    * @throws ConflictError when the request is closed, or this reviewer already rejected it
    */
   public approve(decision: DecideReversal): Promise<ReversalApprovalOutcome> {
-    return withTransaction(this._deps.db, async (trx) => {
+    return this._deps.db.transaction().execute(async (trx) => {
       const { repository, stored, target } = await this._lockRequest(trx, decision)
       const audit = auditFor(trx, target, stored.transactionId)
       const replayed = replayOf(stored, decision.reviewer, ApprovalDecision.Approve)
@@ -279,7 +278,7 @@ export class ReversalDesk {
   public reject(decision: DecideReversal & { readonly note: string }): Promise<ReversalRejectionOutcome> {
     if (decision.note.trim() === '') return Promise.reject(new ValidationError('A rejection needs a note'))
 
-    return withTransaction(this._deps.db, async (trx) => {
+    return this._deps.db.transaction().execute(async (trx) => {
       const { repository, stored, target } = await this._lockRequest(trx, decision)
       const replayed = replayOf(stored, decision.reviewer, ApprovalDecision.Reject)
 
