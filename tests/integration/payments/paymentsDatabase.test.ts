@@ -217,6 +217,43 @@ describe('payments', () => {
     })
   })
 
+  describe('creating a payment to a listed name', () => {
+    it('rejects it in the database before the hold: no posting, no rail call, and replays get the same answer', async () => {
+      const env = await setup()
+      const submit = vi.spyOn(env.sepa, 'submit')
+      const listed: CreatePaymentRequest = {
+        ...request('k1', CLOSED_ACCOUNT),
+        creditor: { name: 'Northern Star Trading Co', account: CLOSED_ACCOUNT },
+      }
+
+      const results = await Promise.all(Array.from({ length: 3 }, () => env.service.createPaymentOutcome(listed)))
+      const payment = results[0]?.payment
+      await deliverAndHandle(env)
+
+      const payments = await env.db.selectFrom('payments').select(['id', 'status']).execute()
+      const events = await env.db.selectFrom('payment_events').select(['id', 'type']).execute()
+      const postings = await env.db
+        .selectFrom('ledger_transactions')
+        .select('id')
+        .where('payment_id', 'is not', null)
+        .execute()
+
+      expect({
+        answers: results.map((result) => result.payment),
+        stored: results.filter((result) => result.created).length,
+      }).toStrictEqual({ answers: [payment, payment, payment], stored: 1 })
+
+      expect({ payments, events, postings, calls: submit.mock.calls.length }).toStrictEqual({
+        payments: [{ id: payment?.id, status: PaymentStatus.Rejected }],
+        events: [{ id: `${payment?.id}:screened`, type: 'rejected' }],
+        postings: [],
+        calls: 0,
+      })
+
+      expect(await balance(env.ledger, 'acme_gmbh_eur')).toBe(FUNDED)
+    })
+  })
+
   describe('rail events', () => {
     it('settles a payment from holds to rail settlement', async () => {
       const env = await setup()

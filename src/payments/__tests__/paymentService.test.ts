@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { ConflictError, ValidationError } from '../../errors'
 import { PaymentStatus, PaymentEventType } from '../../../contract/payments/payment'
@@ -40,6 +40,44 @@ describe('PaymentService', () => {
           [`${payment.id}:created`, PaymentEventType.Created],
           [`${payment.id}:submitted`, PaymentEventType.Submitted],
         ])
+      })
+    })
+
+    describe('when sanctions screening matches a party', () => {
+      it.each([
+        ['the creditor name', { creditor: { name: 'Viktor Morozoff', account: 'DE00000000000000000001' } }],
+        ['the debtor name', { debtor: { name: 'Northern Star Trading Co', account: 'DE00000000000000000099' } }],
+      ])('rejects on %s before the hold: no posting, no rail call, the same answer on a replay', async (_n, party) => {
+        const { service, ledger, store, rail } = await buildHarness()
+        const submit = vi.spyOn(rail, 'submit')
+        store.setOpenCases(MAX_OPEN_CASES)
+
+        const first = await service.createPaymentOutcome({ ...sepaRequest('k1'), ...party })
+        const replay = await service.createPaymentOutcome({ ...sepaRequest('k1'), ...party })
+
+        expect(first.payment.status).toBe(PaymentStatus.Rejected)
+        expect(replay).toStrictEqual({ payment: first.payment, created: false })
+        expect(submit).not.toHaveBeenCalled()
+
+        expect(await balances(ledger)).toStrictEqual({
+          customer_eur: FUNDED_MINOR_UNITS,
+          holds_sepa: 0n,
+          suspense_sepa: 0n,
+          rail_settlement_sepa: 0n,
+        })
+
+        expect(store.events().map((event) => [event.id, event.type])).toStrictEqual([
+          [`${first.payment.id}:screened`, PaymentEventType.Rejected],
+        ])
+      })
+
+      it('refuses a listed party even when the balance could not cover the amount', async () => {
+        const { service } = await buildHarness()
+        const listed = { creditor: { name: 'Victor Morozov', account: 'DE00000000000000000001' } }
+
+        const payment = await service.createPayment({ ...sepaRequest('k1', FUNDED_MINOR_UNITS + 1n), ...listed })
+
+        expect(payment.status).toBe(PaymentStatus.Rejected)
       })
     })
 

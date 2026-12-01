@@ -6,8 +6,10 @@ import { expectNoAxeViolations, reloadUntilVisible, signIn } from './helpers'
 const RULES_CASE_AMOUNT = '1,200.00 EUR'
 /** A closed-account payment at or above DUAL_APPROVAL_AMOUNT (10,000): two different reviewers must approve. */
 const DUAL_APPROVAL_CASE_AMOUNT = '18,500.00 EUR'
-/** A sanctions near-match of the demo batch: the case is for `compliance` only. */
-const SANCTIONS_CASE_AMOUNT = '12,000.00 EUR'
+/** The regulatory (RR04) payment of the demo batch: the case is for `compliance` only, and its funds stay held. */
+const COMPLIANCE_CASE_AMOUNT = '9,000.00 EUR'
+/** A payment to a listed name: screening refuses it at creation, so it never becomes a case. */
+const SCREENED_PAYMENT_AMOUNT = '12,000.00 EUR'
 
 test.describe('demo path', () => {
   test('loads the batch, approves a fix and shows the money back, with compliance cases hidden from ops', async ({
@@ -105,7 +107,7 @@ test.describe('demo path', () => {
     await ops.goto('/cases')
 
     await expect(ops.getByText(/cases with compliance are not shown for your role/)).toBeVisible()
-    await expect(ops.getByRole('row').filter({ hasText: SANCTIONS_CASE_AMOUNT })).toHaveCount(0)
+    await expect(ops.getByRole('row').filter({ hasText: COMPLIANCE_CASE_AMOUNT })).toHaveCount(0)
     await expectNoAxeViolations(ops)
 
     const complianceContext = await browser.newContext()
@@ -113,15 +115,23 @@ test.describe('demo path', () => {
 
     await signIn(compliance, { role: 'Compliance', name: 'Dana' })
     await compliance.goto('/cases?route=compliance')
-    const sanctionsRow = compliance.getByRole('row').filter({ hasText: SANCTIONS_CASE_AMOUNT }).first()
+    const complianceRow = compliance.getByRole('row').filter({ hasText: COMPLIANCE_CASE_AMOUNT }).first()
 
-    await reloadUntilVisible(compliance, sanctionsRow)
+    await reloadUntilVisible(compliance, complianceRow)
+    await expect(compliance.getByRole('row').filter({ hasText: SCREENED_PAYMENT_AMOUNT })).toHaveCount(0)
     await expectNoAxeViolations(compliance)
-    const sanctionsHref = await sanctionsRow.getByRole('link').getAttribute('href')
+    const complianceHref = await complianceRow.getByRole('link').getAttribute('href')
 
-    expect(sanctionsHref).toMatch(/^\/cases\//)
+    expect(complianceHref).toMatch(/^\/cases\//)
 
-    await ops.goto(sanctionsHref ?? '/cases/none')
+    await compliance.goto(complianceHref ?? '/cases/none')
+    await expect(compliance.getByText(/funds stay held in suspense/)).toBeVisible()
+    await expect(compliance.getByRole('combobox', { name: 'Action' }).getByRole('option')).toHaveText([
+      'Request information',
+    ])
+    await expectNoAxeViolations(compliance)
+
+    await ops.goto(complianceHref ?? '/cases/none')
 
     await expect(ops.getByRole('heading', { name: 'Page not found' })).toBeVisible()
     await expectNoAxeViolations(ops)

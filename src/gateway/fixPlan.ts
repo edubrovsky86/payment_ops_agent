@@ -3,6 +3,7 @@ import { transferEntries } from '../payments'
 import { CaseStatus, FixAction } from '../../contract/cases/caseEnums'
 import { LedgerReason } from '../../contract/ledger/ledgerEnums'
 import { ProposalOutcomeType } from './proposalOutcomes'
+import { resendCreditor } from './policy'
 
 import type { LedgerEntry } from '../ledger/ledger'
 import type { CreatePaymentRequest } from '../payments'
@@ -147,7 +148,6 @@ export function buildResendRequest(
   proposalId: ProposalId,
 ): CreatePaymentRequest {
   const { payment, debtorAccount } = evidence
-  const network = proposal.params.network ?? payment.creditor.network
 
   return {
     idempotencyKey: `proposal:${proposalId}:resend`,
@@ -156,11 +156,8 @@ export function buildResendRequest(
     amount: payment.amount,
     currency: payment.currency,
     debtor: payment.debtor,
-    creditor: {
-      name: proposal.params.creditorName ?? payment.creditor.name,
-      account: proposal.params.creditorAccount ?? payment.creditor.account,
-      ...(network === undefined ? {} : { network }),
-    },
+    // The same beneficiary policy screened, so what is paid is what was screened.
+    creditor: resendCreditor(proposal, evidence),
     remittanceText: payment.remittanceText,
     resendsPaymentId: payment.id,
   }

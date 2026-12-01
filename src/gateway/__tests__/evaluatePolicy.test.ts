@@ -108,7 +108,7 @@ describe('evaluateProposal', () => {
       [CaseRoute.Agent, FixAction.ResendCorrected, AGENT, true],
       [CaseRoute.Agent, FixAction.RequestInfo, AGENT, true],
       [CaseRoute.Agent, FixAction.Escalate, AGENT, true],
-      [CaseRoute.Compliance, FixAction.ReturnToSender, CY_COMPLIANCE, true],
+      [CaseRoute.Compliance, FixAction.ReturnToSender, CY_COMPLIANCE, false],
       [CaseRoute.Compliance, FixAction.RequestInfo, CY_COMPLIANCE, true],
       [CaseRoute.Compliance, FixAction.ResendCorrected, CY_COMPLIANCE, false],
       [CaseRoute.Compliance, FixAction.Escalate, CY_COMPLIANCE, false],
@@ -127,6 +127,20 @@ describe('evaluateProposal', () => {
       const decision = decide(proposal(action, params), evidence({ route, prior: [settledTo(IBAN)] }), proposer)
 
       expect(decision.type === 'policyAllowed').toBe(isAllowed)
+    })
+
+    it('holds the funds of a compliance case: a return is blocked by route', () => {
+      const decision = decide(
+        proposal(FixAction.ReturnToSender),
+        evidence({ route: CaseRoute.Compliance }),
+        CY_COMPLIANCE,
+      )
+
+      expect(decision).toStrictEqual({
+        type: 'policyBlocked',
+        code: BlockCode.ActionNotAllowedOnRoute,
+        reason: 'return_to_sender is not allowed on route compliance',
+      })
     })
 
     it('blocks with the route code', () => {
@@ -161,7 +175,7 @@ describe('evaluateProposal', () => {
     })
 
     it('lets only the compliance role handle compliance cases', () => {
-      const p = proposal(FixAction.ReturnToSender)
+      const p = proposal(FixAction.RequestInfo, { message: 'Source of funds, please' })
       const e = evidence({ route: CaseRoute.Compliance })
 
       expect(decide(p, e, CY_COMPLIANCE).type).toBe('policyAllowed')
@@ -204,6 +218,34 @@ describe('evaluateProposal', () => {
           reason: `A resend cannot change ${key}`,
         })
       }
+    })
+  })
+
+  describe('sanctions screening of a resend', () => {
+    it.each([
+      ['a listed name', { creditorName: 'Viktor Morozoff' }, 'creditor (name) to list entry SAMPLE-1001, score 1.00'],
+      ['a spelling variant', { creditorName: 'Viktor A. Morozov' }, 'creditor (name) to list entry SAMPLE-1001'],
+      [
+        'a listed wallet address',
+        { creditorAccount: '0x7F3A9C1D5E8B2046A1C9D3E7F5B80246ACDE1357' },
+        'creditor (walletAddress) to list entry SAMPLE-1004, score 1.00',
+      ],
+    ])('blocks a resend to %s, by any proposer', (_name, params, reason) => {
+      const e = evidence({ prior: [settledTo(IBAN)] })
+
+      for (const proposer of [AGENT, ANA_OPS]) {
+        const decision = decide(proposal(FixAction.ResendCorrected, params), e, proposer)
+
+        expect(decision).toMatchObject({ type: 'policyBlocked', code: BlockCode.SanctionsMatch })
+        expect(decision.reason).toContain(`Sanctions screening matched the resend's ${reason}`)
+      }
+    })
+
+    it('allows a resend to a clear name, and screens nothing for other actions', () => {
+      const e = evidence({ prior: [settledTo(IBAN)] })
+
+      expect(decide(proposal(FixAction.ResendCorrected, { creditorName: 'Bob Smyth' }), e).type).toBe('policyAllowed')
+      expect(decide(proposal(FixAction.ReturnToSender), e).type).toBe('policyAllowed')
     })
   })
 

@@ -31,6 +31,7 @@ export const BlockCode = {
   AuthorCannotApprove: 'author_cannot_approve',
   NoApprovalNeeded: 'no_approval_needed',
   ProposerNotForRoute: 'proposer_not_for_route',
+  SanctionsMatch: 'sanctions_match',
 } as const
 export type BlockCode = (typeof BlockCode)[keyof typeof BlockCode]
 

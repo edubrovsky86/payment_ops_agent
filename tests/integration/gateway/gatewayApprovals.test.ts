@@ -32,12 +32,15 @@ import {
   transactionsOf,
 } from './gatewayHarness'
 
+import { proposalIdSchema } from '../../../contract/ids/entityIds'
+
 import type { CaseId, ProposalId } from '../../../contract/ids/entityIds'
 import type { Harness } from './gatewayHarness'
 
 afterAll(() => databases.dropAll())
 
 const RETURN = proposal({ action: 'return_to_sender' })
+const INFO = proposal({ action: 'request_info', params: { message: 'Please send the contract.' } })
 const DUAL_APPROVAL_MAJOR = 10_000n
 const AMOUNT = 10_000n
 const NEGATIVE_AMOUNT = -10_000n
@@ -50,6 +53,37 @@ async function paymentStatus(harness: Harness, paymentId: string): Promise<strin
   const row = await harness.db.selectFrom('payments').select('status').where('id', '=', paymentId).executeTakeFirst()
 
   return row?.status
+}
+
+/**
+ * Stores an open human resend to `creditorName` straight in the database, as one stored before screening covered
+ * resends (or before the name was listed) would be, and moves the case to `needs_review`.
+ */
+async function storeOpenResendUnscreened(harness: Harness, caseId: CaseId, creditorName: string): Promise<ProposalId> {
+  const id = proposalIdSchema.parse(`proposal-${caseId}`)
+
+  await harness.db
+    .insertInto('proposals')
+    .values({
+      id,
+      case_id: caseId,
+      source: 'human',
+      status: ProposalStatus.Open,
+      action: 'resend_corrected',
+      params: { creditorName },
+      confidence: 'high',
+      reasoning: 'The customer gave a new beneficiary',
+      author: ANA.name,
+    })
+    .execute()
+
+  await harness.db
+    .updateTable('cases')
+    .set({ status: CaseStatus.NeedsReview, locked_by: null, lock_expires_at: null })
+    .where('id', '=', caseId)
+    .execute()
+
+  return id
 }
 
 async function ledgerTransactionCount(harness: Harness): Promise<number> {
@@ -191,14 +225,57 @@ describe('GatewayService.approve', () => {
     it('lets only a compliance reviewer approve', async () => {
       const h = await createHarness()
       const creditorName = SAMPLE_SANCTIONS_LIST[0]?.name ?? ''
-      const { caseId } = await openClaimedCase(h, { creditorName })
-      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: humanAuthor(COMPLIANCE) })
+      const { caseId, amount } = await openClaimedCase(h, { creditorName })
+      const proposalId = await submitStored(h, { caseId, proposal: INFO, author: humanAuthor(COMPLIANCE) })
 
       const byOps = await h.gateway.approve({ caseId, proposalId, approver: ANA })
       const byCompliance = await h.gateway.approve({ caseId, proposalId, approver: reviewer('Eve', Role.Compliance) })
 
       expect(byOps).toMatchObject({ type: 'approvalRefused', code: 'role_not_permitted' })
-      expect(byCompliance).toMatchObject({ type: 'proposalExecuted' })
+      expect(byCompliance).toStrictEqual({
+        type: 'proposalExecuted',
+        action: 'request_info',
+        caseStatus: CaseStatus.AwaitingInfo,
+      })
+      expect(await balanceOf(h, 'suspense_sepa')).toBe(amount)
+    })
+  })
+
+  describe('when an open resend would pay a listed name', () => {
+    it('invalidates it instead of approving: audited, case escalated, nothing posted or created', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h)
+      const proposalId = await storeOpenResendUnscreened(h, caseId, 'Viktor Morozoff')
+
+      const result = await h.gateway.approve({ caseId, proposalId, approver: BEN })
+
+      const reason = "Sanctions screening matched the resend's creditor (name) to list entry SAMPLE-1001, score 1.00"
+
+      expect(result).toStrictEqual({ type: 'proposalInvalidated', reason })
+
+      expect((await h.audit.listForCase(caseId)).at(-1)).toMatchObject({
+        actor: 'gateway',
+        event: 'proposal_blocked',
+        action: 'resend_corrected',
+        decision: AuditDecision.Blocked,
+        reason,
+      })
+
+      expect({
+        caseStatus: await caseStatus(h, caseId),
+        proposal: (await h.db.selectFrom('proposals').select('status').executeTakeFirst())?.status,
+        approvals: await h.db.selectFrom('approvals').select('id').execute(),
+        posted: await transactionsOf(h, LedgerReason.FixResendCorrected),
+        resends: h.resendPayments.requests,
+        suspense: await balanceOf(h, 'suspense_sepa'),
+      }).toStrictEqual({
+        caseStatus: CaseStatus.Escalated,
+        proposal: ProposalStatus.Rejected,
+        approvals: [],
+        posted: [],
+        resends: [],
+        suspense: AMOUNT,
+      })
     })
   })
 
@@ -507,7 +584,7 @@ describe('GatewayService.reject', () => {
       const h = await createHarness()
       const creditorName = SAMPLE_SANCTIONS_LIST[0]?.name ?? ''
       const { caseId } = await openClaimedCase(h, { creditorName })
-      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: humanAuthor(COMPLIANCE) })
+      const proposalId = await submitStored(h, { caseId, proposal: INFO, author: humanAuthor(COMPLIANCE) })
 
       const result = await h.gateway.reject({ caseId, proposalId, reviewer: ANA, note: 'No' })
 

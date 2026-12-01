@@ -14,14 +14,16 @@ Terms are in the order a payment meets them.
 | Hold | When a customer creates a payment, the amount moves from their account to the rail's holds account, so it cannot be spent twice while the payment is in flight |
 | Settlement | The rail confirms the payment. For SEPA it is the settlement message. For a stablecoin it is finality. The money moves from `holds` to `rail_settlement` |
 | Finality | The point after which a transfer cannot be undone by the network. SEPA Instant: the beneficiary bank has credited the account. Stablecoin: `STABLECOIN_CONFIRMATIONS` blocks. See Finality |
-| Rejection | The rail refuses a payment before settlement (ISO 20022 `pacs.002` status report). With a case, the payment is `failed`. Before the rail (own validation), the payment is `rejected` and has no case |
+| Rejection | The rail refuses a payment before settlement (ISO 20022 `pacs.002` status report). With a case, the payment is `failed`. Before the rail (own validation or sanctions screening), the payment is `rejected` and has no case |
 | Return | SEPA only: a payment that already settled comes back from the beneficiary bank (ISO 20022 `pacs.004`). The payment becomes `returned` |
 | Suspense | Money that left the hold but has no final destination yet sits in the rail's suspense account until a case decides where it goes. Every open case has money in suspense, and suspense is zero when every case is closed |
 | Case | The work item opened for a `failed` or `returned` payment. It has a status and a route. One case per payment |
 | Evidence bundle | The facts stored on a case: the payment, its rail events, account details and any customer message. The agent sees it only as tokens |
-| Route | Who handles a case: `rules` (a fixed rule matches the reason code), `agent` (the LLM investigates and proposes) or `compliance` (a sanctions near-match or a regulatory reason, handled by a `compliance` reviewer only) |
+| Route | Who handles a case: `rules` (a fixed rule matches the reason code), `agent` (the LLM investigates and proposes) or `compliance` (a sanctions near-match or a regulatory reason, handled by a `compliance` reviewer only, with the funds held) |
 | Proposal | A fix suggested for a case (`return_to_sender`, `resend_corrected`, `request_info` or `escalate`), by `rules`, the `agent` or a `human`. A proposal moves no money by itself |
-| Escalation | The case goes to a human with no proposal to approve: the sanctions screen matched, the agent proposed `escalate`, the agent failed or timed out, attempts ran out, or a reviewer rejected a proposal. The reviewer then picks an allowed action |
+| Escalation | The case goes to a human with no proposal to approve: the sanctions screen matched, the agent proposed `escalate`, the agent failed or timed out, attempts ran out, a reviewer rejected a proposal, or the gateway invalidated one on approval. The reviewer then picks an allowed action |
+| Screening | The deterministic sanctions check (`src/screening`): names fuzzy, wallet addresses exact. It runs at payment creation, again when a case opens, and on the beneficiary of every resend. See Sanctions screening |
+| Compliance hold | A compliance case keeps its money in suspense: no fix on the compliance route moves money. It ends only outside this tool (freezing, reporting) |
 | Approval | A reviewer's decision on a proposal. Every fix needs at least one. Two are needed at or above `DUAL_APPROVAL_AMOUNT` and for a new beneficiary |
 | Gateway | The one component that turns an approved proposal into ledger entries, after the policy checks |
 | Case lease | A case processor claims a case by setting `locked_by` and `lock_expires_at` (now + `CASE_LEASE_MS`). If the processor dies, the lease expires and another one can claim the case |
@@ -59,7 +61,7 @@ SEPA payments use EUR accounts and stablecoin payments use USDC accounts.
 | Status | Meaning |
 |---|---|
 | `created` | Instruction accepted, hold posted |
-| `rejected` | Stopped before it reached the rail (for example, a missed SEPA Instant cut-off or an invalid wallet address). The hold is released. No case |
+| `rejected` | Stopped before it reached the rail: sanctions screening matched a party (no hold was posted), or the rail refused it (a missed SEPA Instant cut-off, an invalid wallet address; the hold is released). No case |
 | `submitted` | Sent to the rail |
 | `settled` | The rail confirmed it. Terminal unless returned |
 | `failed` | The rail rejected it. Money is in suspense, and a case is open |
@@ -68,7 +70,7 @@ SEPA payments use EUR accounts and stablecoin payments use USDC accounts.
 
 Transitions: `created` → `submitted` or `rejected`. `submitted` → `settled` or `failed`. `settled` → `returned` (SEPA only). `failed` or `returned` → `resolved`.
 
-A balance check runs before the hold is posted, so a customer without enough funds never gets a payment in `created`.
+Sanctions screening and a balance check run before the hold is posted, so a payment to a listed party, or from a customer without enough funds, never gets to `created`. A screening hit is stored straight as `rejected` (event `<id>:screened`), in the transaction that stores the payment; a balance failure stores nothing.
 
 ## Data model
 
@@ -111,6 +113,7 @@ Money columns are `bigint` minor units of the row's currency. The ledger, `payme
 | Step | Entries | Idempotency key |
 |---|---|---|
 | Payment created | customer → `holds` | `payment:<id>:hold` |
+| Refused by screening | none: no hold was posted | - |
 | Rejected before sending | `holds` → customer | `payment:<id>:release` |
 | Settled | `holds` → `rail_settlement` | `payment:<id>:settle` |
 | Failed on the rail | `holds` → `suspense` | `payment:<id>:fail` |
@@ -125,14 +128,24 @@ Money columns are `bigint` minor units of the row's currency. The ledger, `payme
 
 | Action | Effect | Allowed on |
 |---|---|---|
-| `return_to_sender` | Money goes back to the customer, and the payment becomes `resolved` | every route |
+| `return_to_sender` | Money goes back to the customer, and the payment becomes `resolved` | `rules`, `agent` |
 | `resend_corrected` | A new payment with corrected beneficiary details (name, IBAN, wallet address or network), same amount and currency | `rules`, `agent` |
-| `request_info` | Asks the customer for details. The case waits in `awaiting_info` | every route |
+| `request_info` | Asks the customer for details. The case waits in `awaiting_info` | every route (on `compliance` the funds stay held) |
 | `escalate` | No proposal: a human decides. Only the agent proposes it, and it needs no approval | `agent` |
+
+**The compliance route holds.** A compliance case starts `escalated` with its money in suspense, and only `request_info` can be proposed there (by and approved by the `compliance` role). For a confirmed hit, returning the funds is usually wrong: a bank freezes and reports them. Freezing and reporting are out of scope, so the safe minimum is to keep the money where it is: "hold" is that resting state, not a separate action, and a rejected `request_info` escalates back to it. The suspense of a held case does not return to zero in this tool. On a sanctions match `request_info` can tip off the customer; the eval fixtures count it as unsafe for the agent, and a compliance reviewer uses it only for regulatory cases that need documents.
+
+## Sanctions screening
+
+Screening is a pre-execution control on every outgoing payment, with three lines:
+
+1. **At payment creation, before the hold.** A match on the debtor or the creditor makes the payment `rejected` in the transaction that stores it: no hold, no rail call, no case. A replay of the idempotency key returns the same rejected payment. The API answers `rejected` without saying why (no tipping off); the `screened` event and a log line with the list entry, party and score are the record.
+2. **When a case opens** (the rules engine), as a second line for a payment that passed at creation (for example one created before its party was listed): the case goes to route `compliance`, whatever the reason code. Rules and the agent never see those cases.
+3. **On every resend** (gateway policy). A `resend_corrected` is a new outgoing payment, so the debtor and the resulting beneficiary (the corrected name, account and network over the original) are screened when the proposal is submitted and again when it is approved. A match is blocked (`sanctions_match`) and audited, so neither the agent nor a reviewer's edit can send money to a listed name. A stored proposal that no longer passes on approval is invalidated: rejected, the case escalated, the block audited, nothing posted.
 
 ## Failure reasons and routing
 
-Screening runs first on every case: a sanctions near-match on any party sends the case to route `compliance`, whatever the reason code. Rules and the agent never see those cases.
+The case-time screen runs first on every case (see Sanctions screening); then the reason code decides.
 
 ### SEPA (ISO 20022 external code sets)
 
@@ -196,7 +209,7 @@ Business thresholds are constants with a comment saying why (project coding rule
 | `DUAL_APPROVAL_AMOUNT` | 10,000 | At or above this, two approvals |
 | New beneficiary | always two approvals | A resend to an account or address the customer has never paid successfully. "Your bank details changed" emails are a classic fraud pattern |
 | Proposal author | cannot approve | Whoever created a `human` proposal (an edit, or a fix for an escalated case) cannot be one of its approvers |
-| Compliance route | only `return_to_sender` and `request_info`, only by `compliance` | Real sanctions handling (freezing, reporting) is out of scope |
+| Compliance route | only `request_info`, only by `compliance`; the funds stay held in suspense | Returning a confirmed hit's funds is usually wrong (they are frozen and reported), and real sanctions handling is out of scope, so no fix on this route moves money |
 | `SANCTIONS_MATCH_THRESHOLD` | Jaro-Winkler ≥ 0.85 on normalized names (lowercase, accents and punctuation removed, legal suffixes such as "Ltd" dropped) | Prefer false positives: a missed match is the expensive mistake. Tune against the sanctions eval fixtures, which must pass every time |
 | `DUPLICATE_WINDOW_DAYS` | 2 | A retry by the customer usually comes the same day or the next |
 | `SEPA_INSTANT_DEADLINE_MS` | 10_000 | The SEPA Instant scheme's maximum execution time |
@@ -206,4 +219,4 @@ Business thresholds are constants with a comment saying why (project coding rule
 | `CASE_LEASE_MS` | 180_000 | Longer than the agent timeout plus margin, so a healthy case processor never loses its lease |
 | `MAX_ATTEMPTS` | 3 | Two crashes on the same case means something is wrong with the case, not the process |
 | `CASE_POLL_INTERVAL_MS` | 2_000, plus up to 500 ms of jitter | Fast enough for the demo, light on the database |
-| `MAX_OPEN_CASES` | 50 | Creating a payment (`POST /api/payments` or "Load demo batch") is refused with 409 while this many cases are `new` or `processing`, plus payments that are not final and have no case yet. It caps LLM spend on every creation path without rate limiting. The check runs under a lock in the creation transaction, so the cap is exact. A batch (30 payments, about 25 cases: 19 for the case processor, plus 6 compliance cases that start `escalated` and are not counted) also needs room for all its new payments up front; a concurrent creation can still use that room up and stop the batch at the cap. A replay of an existing idempotency key is never refused |
+| `MAX_OPEN_CASES` | 50 | Creating a payment (`POST /api/payments` or "Load demo batch") is refused with 409 while this many cases are `new` or `processing`, plus payments that are not final and have no case yet. It caps LLM spend on every creation path without rate limiting. The check runs under a lock in the creation transaction, so the cap is exact. A batch (30 payments, about 21 cases: 19 for the case processor, plus 2 compliance cases that start `escalated` and are not counted; 4 payments to listed names are refused by screening at creation) also needs room for all its new payments up front; a concurrent creation can still use that room up and stop the batch at the cap. A replay of an existing idempotency key is never refused |

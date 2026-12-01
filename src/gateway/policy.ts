@@ -5,11 +5,14 @@ import { PaymentStatus } from '../../contract/payments/payment'
 import { ProposalSource } from '../../contract/gateway/proposal'
 import { Role } from '../../contract/auth/session'
 import { minorUnitsPerMajor } from '../../contract/money/currency'
+import { screenPayment } from '../screening'
+import { ScreeningResultType } from '../screening/screenPayment'
 
 import type { PolicyBlocked, PolicyDecision } from '../../contract/gateway/policyDecision'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Currency } from '../../contract/money/currency'
 import type { Proposal } from '../../contract/gateway/proposal'
+import type { Party } from '../../contract/rails/railTypes'
 
 /** Who or what made a proposal or an approval. */
 export type PolicyActor = SystemActor | UserActor
@@ -78,12 +81,19 @@ export const MAX_RESEND_AMOUNT = 25_000n
 /** At or above this amount, in major units of the payment currency, a money-moving fix needs two approvals. */
 export const DUAL_APPROVAL_AMOUNT = 10_000n
 
-/** Fixes each route allows (docs/domain.md, Fix actions). Screening sends sanctions matches to `compliance`, where real sanctions handling is out of scope. */
+/**
+ * Fixes each route allows (docs/domain.md, Fix actions). On `compliance` no fix moves money: the case is held, its
+ * funds stay in suspense, and only `request_info` can be proposed. Returning the funds of a confirmed hit is usually
+ * wrong (they are frozen and reported), and freezing and reporting are out of scope.
+ */
 const ALLOWED_ACTIONS_BY_ROUTE: Readonly<Record<CaseRoute, readonly FixAction[]>> = {
   [CaseRoute.Rules]: [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo],
   [CaseRoute.Agent]: [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo, FixAction.Escalate],
-  [CaseRoute.Compliance]: [FixAction.ReturnToSender, FixAction.RequestInfo],
+  [CaseRoute.Compliance]: [FixAction.RequestInfo],
 }
+
+/** Decimals of a screening score in a block reason: enough to compare it with the 0.85 threshold. */
+const SCORE_DECIMALS = 2
 
 /** Resend parameters that would change what is sent. A resend keeps the original amount and currency (no foreign exchange). */
 const IMMUTABLE_RESEND_PARAMS: readonly string[] = ['amount', 'currency']
@@ -92,7 +102,8 @@ type ResendProposal = Extract<Proposal, { action: typeof FixAction.ResendCorrect
 
 /**
  * Decides whether a proposal is allowed and how many approvals it needs. Pure: the same request always gives
- * the same decision. Checks run in this order: route, actor, resend immutability, amount limit, approval count.
+ * the same decision. Checks run in this order: route, actor, resend immutability, sanctions screening of the
+ * resend's beneficiary, amount limit, approval count.
  */
 export function evaluateProposal(request: PolicyRequest): PolicyDecision {
   const { proposal, evidence, proposer } = request
@@ -101,9 +112,27 @@ export function evaluateProposal(request: PolicyRequest): PolicyDecision {
     checkRoute(proposal.action, evidence.route) ??
     checkProposer(proposal.action, evidence.route, proposer) ??
     checkResendImmutable(proposal) ??
+    checkResendScreening(proposal, evidence) ??
     checkAmountLimit(proposal.action, evidence) ??
     allow(proposal, evidence)
   )
+}
+
+/**
+ * The beneficiary a resend would pay: the original creditor with the proposal's corrections applied.
+ * @param proposal - the resend, with real values
+ * @param evidence - the case evidence
+ * @returns the resulting creditor
+ */
+export function resendCreditor(proposal: ResendProposal, evidence: EvidenceBundle): Party {
+  const { creditor } = evidence.payment
+  const network = proposal.params.network ?? creditor.network
+
+  return {
+    name: proposal.params.creditorName ?? creditor.name,
+    account: proposal.params.creditorAccount ?? creditor.account,
+    ...(network === undefined ? {} : { network }),
+  }
 }
 
 /**
@@ -200,6 +229,21 @@ function checkResendImmutable(proposal: Proposal): PolicyBlocked | undefined {
   return blocked(BlockCode.ResendChangesAmountOrCurrency, `A resend cannot change ${changed.join(' or ')}`)
 }
 
+/** A resend is a new outgoing payment, so its parties are screened like one: an edit cannot pay a listed name. */
+function checkResendScreening(proposal: Proposal, evidence: EvidenceBundle): PolicyBlocked | undefined {
+  if (proposal.action !== FixAction.ResendCorrected) return undefined
+
+  const screening = screenPayment({ debtor: evidence.payment.debtor, creditor: resendCreditor(proposal, evidence) })
+
+  if (screening.type === ScreeningResultType.ScreeningClear) return undefined
+
+  return blocked(
+    BlockCode.SanctionsMatch,
+    `Sanctions screening matched the resend's ${screening.party} (${screening.basis}) to list entry ${screening.entry.id}, ` +
+      `score ${screening.score.toFixed(SCORE_DECIMALS)}`,
+  )
+}
+
 function checkAmountLimit(action: FixAction, evidence: EvidenceBundle): PolicyBlocked | undefined {
   const limit = maxAmountMajor(action)
 
@@ -233,9 +277,8 @@ function isAtOrAboveDualApproval(evidence: EvidenceBundle): boolean {
 
 /** True when the same debtor has no settled payment to the account (and network) the resend would pay. */
 function isNewBeneficiary(proposal: ResendProposal, evidence: EvidenceBundle): boolean {
-  const { creditor, debtor, currency } = evidence.payment
-  const account = proposal.params.creditorAccount ?? creditor.account
-  const network = proposal.params.network ?? creditor.network
+  const { debtor, currency } = evidence.payment
+  const { account, network } = resendCreditor(proposal, evidence)
 
   return !evidence.priorPayments.some(
     (prior) =>

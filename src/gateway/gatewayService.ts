@@ -47,9 +47,12 @@ export interface Gateway {
 
   /**
    * Records an approval. The last approval a proposal needs carries the fix out in the same database
-   * transaction: the posting, the proposal and case status, and the audit entry.
+   * transaction: the posting, the proposal and case status, and the audit entry. Policy runs again first: a proposal
+   * it no longer allows (for example a resend whose beneficiary screening now matches) is invalidated, its case
+   * escalated and the block audited, and nothing is posted.
    * @param request - the proposal and the reviewer
-   * @returns the progress, the executed fix, why the reviewer may not approve, or a replay of their earlier approval
+   * @returns the progress, the executed fix, the invalidation, why the reviewer may not approve, or a replay of their
+   *   earlier approval
    * @throws NotFoundError when the proposal does not exist or belongs to another case
    * @throws ProposalChangedError when the proposal is no longer open (superseded by an edit, or decided)
    * @throws ConflictError when the case has moved on, or the reviewer already decided

@@ -5,9 +5,9 @@ import { buildCaseDetail } from '../components/caseDetailData'
 import { BLANK } from './proposalFormData'
 
 describe('editableActions', () => {
-  it('leaves out resend and escalate for a compliance case', () => {
+  it('offers only request information for a compliance case, whose funds stay held', () => {
     expect([editableActions('compliance'), editableActions('agent')]).toStrictEqual([
-      ['return_to_sender', 'request_info'],
+      ['request_info'],
       ['resend_corrected', 'return_to_sender', 'request_info'],
     ])
   })
@@ -36,6 +36,9 @@ describe('initialFormValues', () => {
   })
 
   it('starts empty for an escalated case, with the first allowed action', () => {
-    expect(initialFormValues(null, 'compliance')).toStrictEqual({ ...BLANK, reasoning: '' })
+    expect([initialFormValues(null, 'compliance'), initialFormValues(null, 'agent')]).toStrictEqual([
+      { ...BLANK, action: 'request_info', reasoning: '' },
+      { ...BLANK, action: 'resend_corrected', reasoning: '' },
+    ])
   })
 })

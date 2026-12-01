@@ -20,8 +20,12 @@ const databases = new TestDatabases(databaseUrl)
 const SESSION_SECRET = 'demo-batch-test-secret-of-at-least-32-chars'
 const PAST_ALL_DELAYS_MS = 1_000_000
 const COOKIE = `${SESSION_COOKIE_NAME}=${signSession({ role: Role.Ops, displayName: 'Ana' }, SESSION_SECRET)}`
-/** Cases of one demo batch once the rails have answered (6 of them are compliance cases that start escalated). */
-const CASES_PER_BATCH = 25
+/**
+ * Cases of one demo batch once the rails have answered (2 of them are compliance cases that start escalated). The four
+ * payments to listed names are refused by screening at creation and never become a case.
+ */
+const CASES_PER_BATCH = 21
+const SCREENED_PER_BATCH = 4
 
 const wirings: ServerWiring[] = []
 afterEach(async () => {
@@ -69,6 +73,13 @@ describe('POST /api/demo/batch', () => {
 
       const cases = await db.selectFrom('cases').select(['route', 'status']).execute()
 
+      const screened = await db
+        .selectFrom('payment_events')
+        .innerJoin('payments', 'payments.id', 'payment_events.payment_id')
+        .select('payments.status')
+        .where('payment_events.id', 'like', '%:screened')
+        .execute()
+
       const reasonCodes = await db
         .selectFrom('payment_events')
         .select('reason_code')
@@ -89,6 +100,7 @@ describe('POST /api/demo/batch', () => {
       })
 
       expect([...new Set(cases.map((row) => row.route))].sort()).toStrictEqual(['agent', 'compliance', 'rules'])
+      expect(screened).toStrictEqual(Array.from({ length: SCREENED_PER_BATCH }, () => ({ status: 'rejected' })))
 
       expect(reasonCodes.map((row) => row.reason_code).sort()).toStrictEqual(
         [
@@ -132,11 +144,12 @@ describe('POST /api/demo/batch', () => {
       expect(statuses).toStrictEqual([200, 409])
     })
 
-    it('never loads two batches sent at the same moment in full', async () => {
+    // Two batches' open work fits the budget (screening and the rail's own refusals leave 24 payments each in flight).
+    it('never loads three batches sent at the same moment in full', async () => {
       const { api } = await start()
       const load = (batchId: string) => api.post('/api/demo/batch').set('cookie', COOKIE).send({ batchId })
 
-      const statuses = (await Promise.all([load('a'), load('b')])).map((res) => res.status)
+      const statuses = (await Promise.all([load('a'), load('b'), load('c')])).map((res) => res.status)
 
       expect(statuses).toContain(409)
     })

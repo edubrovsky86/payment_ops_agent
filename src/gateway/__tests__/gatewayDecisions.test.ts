@@ -5,7 +5,7 @@ import {
   checkCaseTakesProposal,
   decideSubmission,
   openProposal,
-  requiredApprovals,
+  approvalPolicy,
   reviewerRefusal,
   OpenProposalType,
 } from '../gatewayDecisions'
@@ -244,19 +244,33 @@ describe('reviewerRefusal', () => {
   })
 })
 
-describe('requiredApprovals', () => {
+describe('approvalPolicy', () => {
   it.each([
     ['a small return', SMALL, 1],
     ['a return at the dual approval amount', DUAL, 2],
-  ])('needs the policy count for %s', (_name, amount, expected) => {
-    expect(requiredApprovals(open(RETURN, STORED_AGENT, evidenceFixture({ amount })))).toBe(expected)
+  ])('gives the policy count for %s', (_name, amount, expected) => {
+    expect(approvalPolicy(open(RETURN, STORED_AGENT, evidenceFixture({ amount })))).toMatchObject({
+      type: 'policyAllowed',
+      approvalsRequired: expected,
+    })
   })
 
-  it('refuses a proposal that policy no longer allows', () => {
+  it('blocks a proposal that policy no longer allows', () => {
     const overLimit = open(RETURN, STORED_AGENT, evidenceFixture({ amount: OVER_RETURN_LIMIT }))
 
-    expect(() => requiredApprovals(overLimit)).toThrow(
-      new ConflictError('Policy no longer allows this proposal: return_to_sender is limited to 100000 EUR'),
-    )
+    expect(approvalPolicy(overLimit)).toStrictEqual({
+      type: 'policyBlocked',
+      code: BlockCode.AmountAboveLimit,
+      reason: 'return_to_sender is limited to 100000 EUR',
+    })
+  })
+
+  it('blocks a resend whose beneficiary is a listed name', () => {
+    const resend = proposal(FixAction.ResendCorrected, { creditorName: 'Viktor Morozoff' })
+
+    expect(approvalPolicy(open(resend, STORED_ANA))).toMatchObject({
+      type: 'policyBlocked',
+      code: BlockCode.SanctionsMatch,
+    })
   })
 })

@@ -3,7 +3,7 @@
 import { startTransition, useState, type FormEvent } from 'react'
 
 import { Confidence } from '../../../../contract/gateway/proposal'
-import { FixAction, type CaseRoute } from '../../../../contract/cases/caseEnums'
+import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../../contract/ids/entityIds'
 import { type ProposalView } from '../../../../contract/api'
 import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../../components/caseLabels'
@@ -27,6 +27,10 @@ const REASONING_ROWS = 3
 const MESSAGE_ROWS = 2
 /** Every confidence level, as select choices. */
 const CONFIDENCE_OPTIONS = Object.values(Confidence).map((level) => ({ value: level, label: CONFIDENCE_LABEL[level] }))
+/** Why a compliance case offers only request information. */
+const COMPLIANCE_HOLD_HINT =
+  'The funds stay held in suspense: on a compliance case no fix moves money. Freezing and reporting happen outside this tool.'
+
 /** Props of `ProposalEditor`. `current` is the open proposal to edit, or `null` to propose a fix for an escalated case. */
 interface ProposalEditorProps {
   readonly caseId: CaseId
@@ -74,6 +78,7 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
       <Heading level="section" className="text-lg font-bold">
         {current ? 'Edit proposal' : 'Propose a fix'}
       </Heading>
+      {route === CaseRoute.Compliance && <p className="text-muted">{COMPLIANCE_HOLD_HINT}</p>}
       <Field label="Action">
         <Select
           value={values.action}

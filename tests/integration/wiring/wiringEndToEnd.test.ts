@@ -24,8 +24,9 @@ import {
   OPS_BEN,
   paymentStatusOf,
   processAll,
-  SANCTIONED_ACCOUNT,
+  REGULATORY_ACCOUNT,
   SANCTIONED_NAME,
+  sepaPaymentBody,
 } from './wiringHarness'
 
 import { accountIdSchema, caseIdSchema } from '../../../contract/ids/entityIds'
@@ -186,7 +187,7 @@ describe('the system wired end to end', () => {
       const h = await start()
 
       await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
-      await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
+      await openCaseOf(h, REGULATORY_ACCOUNT, SMALL_AMOUNT)
       await processAll(h.processorFor('worker-1'))
 
       const get = async (query: string, session: Session): Promise<CaseListResponseBody> => {
@@ -358,10 +359,56 @@ describe('the system wired end to end', () => {
     })
   })
 
-  describe('a sanctions near-match', () => {
+  describe('a sanctions near-match at creation', () => {
+    it('is rejected before the hold: no posting, no rail event, no case, and a replay gets the same answer', async () => {
+      const h = await start()
+      const body = sepaPaymentBody({
+        creditorAccount: CLOSED_ACCOUNT,
+        amount: SMALL_AMOUNT,
+        creditorName: SANCTIONED_NAME,
+      })
+      const post = () => h.api.post('/api/payments').set('cookie', cookieOf(OPS_ANA)).send(body)
+
+      const created = await post()
+      const replay = await post()
+
+      await deliverRailEvents(h)
+      await processAll(h.processorFor('worker-1'))
+      const paymentId = String(created.body.id)
+
+      const inbox = await h.db.selectFrom('rail_event_inbox').select('id').where('payment_id', '=', paymentId).execute()
+      const events = await h.db
+        .selectFrom('payment_events')
+        .select(['id', 'type'])
+        .where('payment_id', '=', paymentId)
+        .execute()
+      const cases = await h.db.selectFrom('cases').select('id').execute()
+      const postings = await h.db
+        .selectFrom('ledger_transactions')
+        .select('id')
+        .where('payment_id', '=', paymentId)
+        .execute()
+
+      expect({ status: created.status, payment: created.body.status, replay: replay.body }).toStrictEqual({
+        status: 201,
+        payment: 'rejected',
+        replay: created.body,
+      })
+
+      expect({ inbox, events, cases, postings, customer: await balanceOf(h, 'acme_gmbh_eur') }).toStrictEqual({
+        inbox: [],
+        events: [{ id: `${paymentId}:screened`, type: 'rejected' }],
+        cases: [],
+        postings: [],
+        customer: FUNDED,
+      })
+    })
+  })
+
+  describe('a compliance case (RR04)', () => {
     it('goes to compliance: no rules or agent proposal, hidden from ops, handled by compliance reviewers', async () => {
       const h = await start()
-      const { id: caseId, route, status } = await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
+      const { id: caseId, route, status } = await openCaseOf(h, REGULATORY_ACCOUNT, SMALL_AMOUNT)
 
       const processed = await processAll(h.processorFor('worker-1'))
       const asOps = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
@@ -392,37 +439,40 @@ describe('the system wired end to end', () => {
       expect([auditAsOps.body.rows.length, auditAsCompliance.body.rows.length > 0]).toStrictEqual([0, true])
     })
 
-    it('is returned to the sender by a compliance reviewer proposal and a second compliance approval', async () => {
+    it('holds the funds: no return or resend, only a request for information approved by a second compliance reviewer', async () => {
       const h = await start()
-      const { id: caseId, paymentId } = await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
+      const { id: caseId, paymentId } = await openCaseOf(h, REGULATORY_ACCOUNT, SMALL_AMOUNT)
+      const base = { confidence: 'high', reasoning: 'Compliance decision', evidenceRefs: [] }
+      const returnToSender = { ...base, action: 'return_to_sender', params: {} }
+      const resend = { ...base, action: 'resend_corrected', params: { creditorName: 'Hans Becker GmbH' } }
+      const requestInfo = { ...base, action: 'request_info', params: { message: 'Please send the contract.' } }
 
-      const proposal = {
-        action: 'return_to_sender',
-        params: {},
-        confidence: 'high',
-        reasoning: 'Compliance decided to return the funds',
-        evidenceRefs: [],
-      }
-
-      const asOps = await act(h, OPS_ANA, caseId, 'proposals', { ...KEY, proposal })
-      const proposed = await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal })
+      const returned = await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal: returnToSender })
+      const resent = await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal: resend })
+      const asOps = await act(h, OPS_ANA, caseId, 'proposals', { ...KEY, proposal: requestInfo })
+      const proposed = await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal: requestInfo })
       const byAuthor = await act(h, COMPLIANCE_DANA, caseId, 'approve')
       const byOps = await act(h, OPS_BEN, caseId, 'approve')
       const approved = await act(h, COMPLIANCE_EVE, caseId, 'approve')
+      const audit = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(COMPLIANCE_DANA))
 
       expect([
+        returned.status,
+        resent.status,
         asOps.status,
         proposed.body.summary.status,
         byAuthor.status,
         byOps.status,
         approved.body.summary.status,
-      ]).toStrictEqual([404, 'needs_review', 403, 404, 'closed'])
+      ]).toStrictEqual([400, 400, 404, 'needs_review', 403, 404, 'awaiting_info'])
+
+      expect(JSON.stringify(audit.body)).toContain('return_to_sender is not allowed on route compliance')
 
       expect({
         customer: await balanceOf(h, 'acme_gmbh_eur'),
         suspense: await suspenseBalances(h),
         payment: await paymentStatusOf(h, paymentId),
-      }).toStrictEqual({ customer: FUNDED, suspense: [0n, 0n], payment: 'resolved' })
+      }).toStrictEqual({ customer: FUNDED - SMALL_AMOUNT, suspense: [SMALL_AMOUNT, 0n], payment: 'failed' })
     })
   })
 
@@ -431,18 +481,7 @@ describe('the system wired end to end', () => {
       const h = await start()
 
       await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
-      const { id: caseId } = await openCaseOf(h, SANCTIONED_ACCOUNT, SMALL_AMOUNT, SANCTIONED_NAME)
-
-      const proposal = {
-        action: 'return_to_sender',
-        params: {},
-        confidence: 'high',
-        reasoning: 'Compliance decided to return the funds',
-        evidenceRefs: [],
-      }
-
-      await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal })
-      await act(h, COMPLIANCE_EVE, caseId, 'approve')
+      const { id: caseId } = await openCaseOf(h, REGULATORY_ACCOUNT, SMALL_AMOUNT)
 
       const reasons = async (path: string, session: Session): Promise<string[]> => {
         const res = await h.api.get(path).set('cookie', cookieOf(session))
@@ -460,8 +499,9 @@ describe('the system wired end to end', () => {
         // the two funding postings and the control payment's hold and failure
         opsAll: ['payment_fail', 'payment_hold', 'payment_release', 'payment_release'],
         opsCase: ['status 404'],
-        complianceAll: 7,
-        complianceCase: ['fix_return_to_sender'],
+        // plus the compliance payment's hold and failure; its funds stay held, so the case itself has no posting
+        complianceAll: 6,
+        complianceCase: [],
       })
     })
 

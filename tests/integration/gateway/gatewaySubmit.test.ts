@@ -13,7 +13,9 @@ import {
   CORRECTED_IBAN,
   RULES_AUTHOR,
   addCustomerMessage,
+  balanceOf,
   createHarness,
+  escalateCase,
   databases,
   previewEntries,
   submit,
@@ -28,10 +30,21 @@ import type { Harness } from './gatewayHarness'
 afterAll(() => databases.dropAll())
 
 const RETURN = proposal({ action: 'return_to_sender' })
+const INFO = proposal({ action: 'request_info', params: { message: 'Please send the contract.' } })
 const NOT_A_REAL_TOKEN = '[IBAN:nobody]'
 
 async function statusOf(harness: Harness, caseId: string): Promise<string | undefined> {
   return (await harness.cases.findCase(caseId as never))?.status
+}
+
+async function tokenOf(harness: Harness, caseId: string, value: string): Promise<string | undefined> {
+  const evidence = (await harness.cases.findCase(caseId as never))?.evidence
+
+  if (!evidence) throw new Error('missing evidence')
+
+  return buildTokenMap(evidence)
+    .entries()
+    .find((entry) => entry.value === value)?.token
 }
 
 async function proposalRows(harness: Harness): Promise<{ id: string; status: string; params: unknown }[]> {
@@ -211,11 +224,82 @@ describe('GatewayService.submit', () => {
       const creditorName = SAMPLE_SANCTIONS_LIST[0]?.name ?? ''
       const { caseId } = await openClaimedCase(h, { creditorName })
 
-      const byOps = await submit(h, { caseId, proposal: RETURN, author: humanAuthor(ANA) })
-      const byCompliance = await submit(h, { caseId, proposal: RETURN, author: humanAuthor(COMPLIANCE) })
+      const byOps = await submit(h, { caseId, proposal: INFO, author: humanAuthor(ANA) })
+      const byCompliance = await submit(h, { caseId, proposal: INFO, author: humanAuthor(COMPLIANCE) })
 
       expect([byOps.type, byCompliance.type]).toStrictEqual(['proposalBlocked', 'proposalStored'])
       expect(await statusOf(h, caseId)).toBe(CaseStatus.NeedsReview)
+    })
+  })
+
+  describe('when a compliance case holds its funds', () => {
+    it('blocks a return or a resend, audits each block, and keeps the money in suspense', async () => {
+      const h = await createHarness()
+      const creditorName = SAMPLE_SANCTIONS_LIST[0]?.name ?? ''
+      const { caseId, amount } = await openClaimedCase(h, { creditorName })
+      const resend = proposal({ action: 'resend_corrected', params: { creditorName: 'Hans Becker' } })
+
+      const returned = await submit(h, { caseId, proposal: RETURN, author: humanAuthor(COMPLIANCE) })
+      const resent = await submit(h, { caseId, proposal: resend, author: humanAuthor(COMPLIANCE) })
+
+      expect([returned, resent]).toStrictEqual([
+        { type: 'proposalBlocked', reason: 'return_to_sender is not allowed on route compliance' },
+        { type: 'proposalBlocked', reason: 'resend_corrected is not allowed on route compliance' },
+      ])
+
+      expect(
+        (await h.audit.listForCase(caseId)).filter((entry) => entry.event === 'proposal_blocked').map((e) => e.action),
+      ).toStrictEqual(['return_to_sender', 'resend_corrected'])
+
+      expect({ status: await statusOf(h, caseId), suspense: await balanceOf(h, 'suspense_sepa') }).toStrictEqual({
+        status: CaseStatus.Escalated,
+        suspense: amount,
+      })
+    })
+  })
+
+  describe('when a resend would pay a listed name', () => {
+    it('blocks a reviewer edit with the screening reason in the audit, and stores nothing', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h)
+
+      await escalateCase(h, caseId)
+      const resend = proposal({ action: 'resend_corrected', params: { creditorName: 'Viktor Morozoff' } })
+
+      const result = await submit(h, { caseId, proposal: resend, author: humanAuthor(ANA) })
+
+      const reason = "Sanctions screening matched the resend's creditor (name) to list entry SAMPLE-1001, score 1.00"
+
+      expect(result).toStrictEqual({ type: 'proposalBlocked', reason })
+      expect((await proposalRows(h)).filter((row) => row.status === 'open')).toStrictEqual([])
+      expect(await statusOf(h, caseId)).toBe(CaseStatus.Escalated)
+
+      expect((await h.audit.listForCase(caseId)).at(-1)).toMatchObject({
+        actor: 'Ana',
+        event: 'proposal_blocked',
+        action: 'resend_corrected',
+        decision: AuditDecision.Blocked,
+        reason,
+      })
+    })
+
+    it('blocks an agent resend to a listed wallet address taken from the customer message, and escalates', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, { stablecoin: true })
+      const listedWallet = SAMPLE_SANCTIONS_LIST.flatMap((entry) => entry.walletAddresses)[0] ?? ''
+
+      await addCustomerMessage(h, caseId, `Please send it to ${listedWallet} instead`)
+      const token = await tokenOf(h, caseId, listedWallet)
+      const resend = proposal({ action: 'resend_corrected', params: { creditorAccount: token } })
+
+      const result = await submit(h, { caseId, proposal: resend, author: AGENT_AUTHOR })
+
+      expect(result).toStrictEqual({
+        type: 'proposalBlocked',
+        reason:
+          "Sanctions screening matched the resend's creditor (walletAddress) to list entry SAMPLE-1004, score 1.00",
+      })
+      expect(await statusOf(h, caseId)).toBe(CaseStatus.Escalated)
     })
   })
 

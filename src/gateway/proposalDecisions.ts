@@ -2,7 +2,8 @@ import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { LedgerKey } from '../ledger/ledger'
 import { ApprovalDecision, ProposalStatus } from '../../contract/gateway/proposal'
 import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
-import { openProposal, requiredApprovals, reviewerRefusal } from './gatewayDecisions'
+import { PolicyDecisionType } from '../../contract/gateway/policyDecision'
+import { approvalPolicy, openProposal, reviewerRefusal } from './gatewayDecisions'
 import { FixPlanType, planFix, previewFix } from './fixPlan'
 import { RealValuesType } from './proposalDetokenization'
 import { GatewayEvent, ProposalOutcomeType } from './proposalOutcomes'
@@ -84,6 +85,11 @@ export class ProposalDecisions {
 
     if (open.type === ProposalOutcomeType.ProposalInvalidated) return open
 
+    // Policy runs again on approval: a proposal it no longer allows (a resend to a name now listed) never executes.
+    const policy = approvalPolicy(open)
+
+    if (policy.type === PolicyDecisionType.PolicyBlocked) return this._invalidate(open, policy.reason)
+
     const refusal = reviewerRefusal(open, request.approver, ApprovalDecision.Approve)
 
     if (refusal) return this._refuse(open, request.approver, refusal)
@@ -100,7 +106,7 @@ export class ProposalDecisions {
     if (!recorded) throw new ConflictError(`${request.approver.name} already decided on this proposal`)
 
     const approvals = await this._deps.proposals.countApprovals(open.stored.id)
-    const approvalsRequired = requiredApprovals(open)
+    const { approvalsRequired } = policy
     const approval = { approver: request.approver, note }
 
     if (approvals < approvalsRequired) return this._recordProgress(open, approval, { approvals, approvalsRequired })

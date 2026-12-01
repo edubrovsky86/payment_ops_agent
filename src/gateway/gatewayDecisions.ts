@@ -11,7 +11,7 @@ import { PROPOSAL_CHANGED_ERROR_CODE } from '../../contract/api/caseActionApi'
 import type { CaseRecord } from '../cases/caseStore'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../contract/gateway/proposal'
-import type { PolicyAllowed } from '../../contract/gateway/policyDecision'
+import type { PolicyAllowed, PolicyDecision } from '../../contract/gateway/policyDecision'
 import type { UserActor } from './policy'
 import type { ProposalAuthor } from './proposalAuthors'
 import type { DetokenizeFailure } from './proposalDetokenization'
@@ -168,22 +168,18 @@ export function reviewerRefusal(
 }
 
 /**
- * How many approvals a proposal needs, by policy as it stands at the time of the approval.
+ * Policy on an open proposal as it stands at the time of the approval: how many approvals it needs, or why it is no
+ * longer allowed (for example a resend whose beneficiary sanctions screening now matches). The caller invalidates a
+ * blocked proposal, so an approval never carries out a fix policy refuses.
  * @param open - the proposal
- * @returns the approval count
- * @throws ConflictError when policy no longer allows the proposal
+ * @returns the policy decision
  */
-export function requiredApprovals(open: OpenProposal): number {
-  const policy = evaluateProposal({
+export function approvalPolicy(open: OpenProposal): PolicyDecision {
+  return evaluateProposal({
     proposal: open.real,
     evidence: open.record.evidence,
     proposer: storedPolicyActor(open.stored.author, open.record.route),
   })
-
-  if (policy.type === PolicyDecisionType.PolicyBlocked)
-    throw new ConflictError(`Policy no longer allows this proposal: ${policy.reason}`)
-
-  return policy.approvalsRequired
 }
 
 function blocked(author: ProposalAuthor, reason: string): SubmissionBlocked {

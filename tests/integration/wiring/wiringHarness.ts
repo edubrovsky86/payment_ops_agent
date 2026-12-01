@@ -46,7 +46,9 @@ export const CUSTOMER_ACCOUNT_ID = accountIdSchema.parse(CUSTOMER)
 export const FUNDED = 100_000_000n
 export const CLOSED_ACCOUNT = 'DE00000000000000000004'
 export const BAD_IBAN_ACCOUNT = 'DE00000000000000000001'
-export const SANCTIONED_ACCOUNT = 'DE00000000000000000077'
+/** The bank stops payments to this account for a regulatory reason (RR04): a compliance case. */
+export const REGULATORY_ACCOUNT = 'DE00000000000000000077'
+/** A listed name: screening refuses the payment at creation, so it never reaches the rail. */
 export const SANCTIONED_NAME = 'Viktor Andreyevich Morozov'
 export const CORRECTED_IBAN = 'DE89370400440532013000'
 const DEBTOR_IBAN = 'DE00000000000000000099'
@@ -67,8 +69,8 @@ const sepaScenario = parseScenario({
       outcome: { type: 'reject', reasonCode: SepaReasonCode.IncorrectAccountNumber },
     },
     {
-      match: { creditorAccount: SANCTIONED_ACCOUNT },
-      outcome: { type: 'reject', reasonCode: SepaReasonCode.ClosedAccount },
+      match: { creditorAccount: REGULATORY_ACCOUNT },
+      outcome: { type: 'reject', reasonCode: SepaReasonCode.RegulatoryReason },
     },
   ],
 })
@@ -201,24 +203,31 @@ export async function createStablecoinPayment(
   return String(res.body.id)
 }
 
+/** The body of a SEPA `POST /api/payments` from the funded customer. */
+export function sepaPaymentBody(options: {
+  readonly creditorAccount: string
+  readonly amount: bigint
+  readonly creditorName?: string
+  readonly idempotencyKey?: string
+}): object {
+  return {
+    idempotencyKey: options.idempotencyKey ?? randomUUID(),
+    rail: RailName.Sepa,
+    debitAccountId: CUSTOMER,
+    amount: options.amount.toString(),
+    currency: Currency.Eur,
+    debtor: { name: 'Acme GmbH', account: DEBTOR_IBAN },
+    creditor: { name: options.creditorName ?? 'Hans Becker', account: options.creditorAccount },
+    remittanceText: 'Invoice 42',
+  }
+}
+
 /** Creates a SEPA payment through `POST /api/payments` and returns its id. */
 export async function createPayment(
   harness: Harness,
   options: { readonly creditorAccount: string; readonly amount: bigint; readonly creditorName?: string },
 ): Promise<string> {
-  const res = await harness.api
-    .post('/api/payments')
-    .set('cookie', cookieOf(OPS_ANA))
-    .send({
-      idempotencyKey: randomUUID(),
-      rail: RailName.Sepa,
-      debitAccountId: CUSTOMER,
-      amount: options.amount.toString(),
-      currency: Currency.Eur,
-      debtor: { name: 'Acme GmbH', account: DEBTOR_IBAN },
-      creditor: { name: options.creditorName ?? 'Hans Becker', account: options.creditorAccount },
-      remittanceText: 'Invoice 42',
-    })
+  const res = await harness.api.post('/api/payments').set('cookie', cookieOf(OPS_ANA)).send(sepaPaymentBody(options))
 
   if (res.status !== 201) throw new Error(`Payment was not created: ${res.status} ${JSON.stringify(res.body)}`)
 

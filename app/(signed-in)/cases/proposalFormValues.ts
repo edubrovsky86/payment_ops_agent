@@ -16,16 +16,22 @@ export interface ProposalFormValues {
   readonly message: string
 }
 
-const ACTIONS_FOR_ANY_ROUTE: readonly EditableAction[] = [FixAction.ReturnToSender, FixAction.RequestInfo]
+const ACTIONS_OFF_COMPLIANCE: readonly EditableAction[] = [
+  FixAction.ResendCorrected,
+  FixAction.ReturnToSender,
+  FixAction.RequestInfo,
+]
+/** A compliance case holds its funds in suspense: no fix moves money, so only request information is offered. */
+const ACTIONS_ON_COMPLIANCE: readonly EditableAction[] = [FixAction.RequestInfo]
 
 /**
- * The actions a reviewer may pick. A compliance case allows only return to sender and request information
- * (docs/domain.md); the server enforces it too.
+ * The actions a reviewer may pick. A compliance case allows only request information (docs/domain.md); the server
+ * enforces it too.
  * @param route - the route of the case
  * @returns the actions, in display order
  */
 export function editableActions(route: CaseRoute): readonly EditableAction[] {
-  return route === CaseRoute.Compliance ? ACTIONS_FOR_ANY_ROUTE : [FixAction.ResendCorrected, ...ACTIONS_FOR_ANY_ROUTE]
+  return route === CaseRoute.Compliance ? ACTIONS_ON_COMPLIANCE : ACTIONS_OFF_COMPLIANCE
 }
 
 /**

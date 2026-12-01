@@ -7,11 +7,14 @@ import { assertPayableRequest, isSameRequest } from './paymentRequest'
 import { withTimeout } from './boundedAsync'
 import { assertOpenCaseRoom, MAX_OPEN_CASES } from './openCaseBudget'
 import { RailSubmitResultType } from '../rails/rail'
+import { screenPayment } from '../screening'
+import { ScreeningResultType } from '../screening/screenPayment'
 
 import type { LedgerReader } from '../ledger/ledger'
 import type { Rail, RailInstruction, RailSubmitResult } from '../rails/rail'
 import type { Logger } from '../logger'
 import type { Clock } from '../types/clock'
+import type { ScreeningMatch } from '../screening'
 import type { RailName } from '../../contract/rails/railTypes'
 import type { PaymentPoster } from './paymentPostings'
 import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
@@ -22,6 +25,7 @@ export const InternalEventKind = {
   Created: 'created',
   Submitted: 'submitted',
   Refused: 'refused',
+  Screened: 'screened',
 } as const
 
 /** A rail that has not answered by now is treated as down: the payment stays `created` until recovery sends it again. SEPA Instant allows 10 s end to end. */
@@ -54,7 +58,8 @@ interface InternalEvent {
 }
 
 /**
- * Creates payments: checks the open-case budget and the balance, holds the money, and sends the payment to its rail.
+ * Creates payments: screens the parties, checks the open-case budget and the balance, holds the money, and sends the
+ * payment to its rail.
  */
 export class PaymentService {
   constructor(deps: PaymentServiceDependencies) {
@@ -72,9 +77,10 @@ export class PaymentService {
    * Creates a payment, or returns the one the same `idempotencyKey` created before. The hold is posted with the
    * payment, in one transaction. A repeated request whose payment never reached the rail is sent again.
    * @param request - the payment instruction
-   * @returns the payment as it stands: `submitted`, `rejected` when the rail refused it before sending, or
-   *   `created` when the rail did not answer. A `created` payment has its hold and is sent again by the same key
-   *   or by `PaymentRecovery`, so the caller must not treat it as an error
+   * @returns the payment as it stands: `submitted`, `rejected` when sanctions screening matched a party (no hold,
+   *   never sent) or the rail refused it before sending, or `created` when the rail did not answer. A `created`
+   *   payment has its hold and is sent again by the same key or by `PaymentRecovery`, so the caller must not treat it
+   *   as an error
    * @throws ValidationError when the amount, currency or paying account is wrong
    * @throws InsufficientFundsError when the account cannot cover the amount
    * @throws ConflictError when the key was used for a different request, or a new key finds the open-case budget
@@ -152,6 +158,12 @@ export class PaymentService {
     const inserted = await tx.insertPayment(request)
     if (!inserted) return { payment: await this._findSame(tx, request), created: false }
 
+    // Screening comes first: a listed party is refused before any money is held, whatever the budget or balance.
+    const screening = screenPayment(inserted)
+    if (screening.type === ScreeningResultType.ScreeningMatch) {
+      return { payment: await this._refuseListed(tx, inserted, screening), created: true }
+    }
+
     // The count includes the payment just inserted; a refusal rolls the insert back.
     assertOpenCaseRoom({ open: (await tx.lockAndCountOpenCases()) - 1, adding: 1 }, this._maxOpenCases)
     await this._assertCanPay(tx, inserted)
@@ -159,6 +171,34 @@ export class PaymentService {
     await this._recordInternal(tx, inserted, { type: PaymentEventType.Created, kind: InternalEventKind.Created })
 
     return { payment: inserted, created: true }
+  }
+
+  /**
+   * A sanctions hit is `rejected` in the transaction that stored it: no hold, no rail call, no case. The customer is
+   * not told why (no tipping off); the `screened` event and the log line are the record.
+   */
+  private async _refuseListed(
+    tx: PaymentTransaction,
+    payment: PaymentRecord,
+    match: ScreeningMatch,
+  ): Promise<PaymentRecord> {
+    const status = nextStatus(payment.status, PaymentTrigger.Refuse, payment.rail)
+
+    await tx.updateStatus({ paymentId: payment.id, status })
+    await this._recordInternal(tx, payment, { type: PaymentEventType.Rejected, kind: InternalEventKind.Screened })
+
+    this._logger.warn(
+      {
+        paymentId: payment.id,
+        listEntryId: match.entry.id,
+        party: match.party,
+        basis: match.basis,
+        score: match.score,
+      },
+      'Sanctions screening refused the payment before the hold',
+    )
+
+    return { ...payment, status }
   }
 
   private async _findSame(tx: PaymentTransaction, request: CreatePaymentRequest): Promise<PaymentRecord> {

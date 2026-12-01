@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn } from 'storybook/test'
+import { expect, fn, within } from 'storybook/test'
 
 import { mockApiClient } from '../../../../.storybook/mockApiClient'
 import { CaseRoute, CaseStatus, FixAction } from '../../../../contract/cases/caseEnums'
@@ -46,7 +46,10 @@ export const FieldsFollowTheAction: Story = {
 /** Records the proposals sent; the story that uses it sets its answer in `beforeEach`. */
 const submitProposal = fn<ApiClient['submitProposal']>()
 
-/** An escalated compliance case: only the fixes compliance may pick, and an incomplete form is not sent. */
+/**
+ * An escalated compliance case: its funds stay held, so only request information is offered, and an incomplete form
+ * is not sent.
+ */
 export const ProposeForEscalated: Story = {
   args: { caseId: escalated.summary.id, route: escalated.summary.route, current: null },
   parameters: mockApiClient({ submitProposal }),
@@ -58,21 +61,25 @@ export const ProposeForEscalated: Story = {
     const alert = canvas.getByRole('alert')
 
     await expect(canvas.getByRole('heading', { name: 'Propose a fix' })).toBeVisible()
-    await expect(canvas.queryByRole('option', { name: 'Resend with corrections' })).toBeNull()
+    await expect(canvas.getByText(/funds stay held in suspense/)).toBeVisible()
+    const actions = within(canvas.getByRole('combobox', { name: 'Action' })).getAllByRole('option')
+    await expect(actions.map((option) => option.textContent)).toStrictEqual(['Request information'])
 
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Message to the customer' }), 'Source of funds, please')
     await userEvent.click(canvas.getByRole('button', { name: 'Save proposal' }))
     await expect(alert).toHaveTextContent('Say why this fix is right.')
     await expect(submitProposal).not.toHaveBeenCalled()
 
-    await userEvent.type(canvas.getByRole('textbox', { name: 'Reasoning' }), 'Sanctions hit confirmed')
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Reasoning' }), 'RR04: documents needed')
     await userEvent.click(canvas.getByRole('button', { name: 'Save proposal' }))
 
     await expect(await canvas.findByText('Proposal saved. Approvals start again.')).toBe(canvas.getByRole('status'))
     await expect(alert).toBeEmptyDOMElement()
     await expect(submitProposal.mock.lastCall?.[0]).toBe(args.caseId)
     await expect(submitProposal.mock.lastCall?.[1].proposal).toMatchObject({
-      action: FixAction.ReturnToSender,
-      reasoning: 'Sanctions hit confirmed',
+      action: FixAction.RequestInfo,
+      params: { message: 'Source of funds, please' },
+      reasoning: 'RR04: documents needed',
     })
   },
 }

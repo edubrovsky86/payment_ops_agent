@@ -36,7 +36,7 @@ The key decisions behind the project, each with why it was made and what it cost
 
 ## 5. The gateway is the only writer, and a human approves every fix
 
-**Decision.** Rules and the agent produce proposals. The gateway runs policy (action allow-list, limits of 100,000 for returns and 25,000 for resends, two approvals from 10,000 and for a new beneficiary, compliance cases limited to two actions), shows a dry run, and posts only after the required approvals. The author of a human proposal cannot approve it. Rule fixes also need approval.
+**Decision.** Rules and the agent produce proposals. The gateway runs policy (action allow-list, limits of 100,000 for returns and 25,000 for resends, two approvals from 10,000 and for a new beneficiary, compliance cases limited to `request_info`, so their funds stay held), shows a dry run, and posts only after the required approvals. The author of a human proposal cannot approve it. Rule fixes also need approval.
 
 **Why.** An LLM, or a rule with a bug, should never be able to move money. One write path is easy to review and test, and the dry run shows a reviewer exactly what will post.
 
@@ -70,13 +70,13 @@ The key decisions behind the project, each with why it was made and what it cost
 
 **Trade-off.** Rules are rigid. They are kept small and tested against the eval fixtures.
 
-## 9. Screening first, and a compliance route
+## 9. Screening before money moves, and a compliance route that holds
 
-**Decision.** Screening runs before rules and the agent. A sanctions near-match (Jaro-Winkler 0.85 or more on normalized names), `RR04` and a flagged stablecoin address go to the compliance route: the case starts escalated, only the `compliance` role sees it, and only `return_to_sender` or `request_info` are possible. Rules, the agent and the model never see it. For `ops`, such a case is a 404 and a count.
+**Decision.** Sanctions screening (Jaro-Winkler 0.85 or more on normalized names, exact wallet addresses) is a pre-execution control in three places. At payment creation a match is stored as `rejected` before the hold: nothing is held, nothing reaches the rail, no case opens, and a replay returns the same payment. When a case opens, screening runs again as a second line, and a match, `RR04` or a flagged stablecoin address goes to the compliance route: the case starts escalated, only the `compliance` role sees it, and rules, the agent and the model never do. Gateway policy screens the beneficiary of every resend, on submission and again on approval, so neither the agent nor a reviewer's edit can pay a listed name; the block is audited. On the compliance route only `request_info` is allowed, so the funds stay held in suspense. For `ops`, a compliance case is a 404 and a count.
 
-**Why.** A missed sanctions match is the expensive mistake, so the threshold prefers false positives, and the route does not depend on a model. A hard eval gate requires every sanctions fixture to escalate.
+**Why.** A bank screens every outgoing payment before execution, not only the ones that fail. Of the two outcomes for a hit at creation, rejecting is the simpler one that is clearly safe: no money moves, and nothing new is needed (no hold without a rail, no case without a failure). Holding it for review would need a new lifecycle path to suspense and a case type for an unsent payment. For a confirmed hit, returning the funds is usually wrong (they are frozen and reported), and freezing and reporting are out of scope, so the compliance route keeps the money where it is instead of offering a return. "Hold" is the case's resting state (`escalated`, money in suspense), not a new action, which needed no migration and no new state. A missed match is the expensive mistake, so the threshold prefers false positives, and none of it depends on a model. A hard eval gate requires every sanctions fixture to escalate.
 
-**Trade-off.** Fuzzy name matching on Latin scripts only. One fixture documents the gap and is excluded from the rate rather than hidden.
+**Trade-off.** A false positive at creation is refused, not reviewed: the customer sees `rejected` with no reason (deliberately, to avoid tipping off) and the only records are the `screened` payment event and a log line, with no compliance queue for refused payments. A held compliance case never closes in this tool, so its suspense does not return to zero. A resend blocked by screening escalates its case on its original route instead of moving it to compliance. Fuzzy name matching works on Latin scripts only; one fixture documents the gap and is excluded from the rate rather than hidden.
 
 ## 10. Express serves Next.js, with no `proxy.ts`
 
