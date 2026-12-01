@@ -158,9 +158,10 @@ function createLookupAddressTool(context: CaseToolContext, chain: ChainReader): 
   return defineTool({
     name: LOOKUP_ADDRESS_TOOL,
     description:
-      'Lists the networks a wallet address, given by token, exists on. An empty list means the chain has no ' +
-      'record of the address. Use it for SC_WRONG_NETWORK: an address that exists only on another network than ' +
-      'the one check_chain_tx reports is the evidence for a resend on that network.',
+      'Lists the networks a wallet address, given by token, exists on. Use it for SC_WRONG_NETWORK: an address ' +
+      'that exists only on other networks than the one check_chain_tx reports is the evidence for a resend on ' +
+      'one of them. An empty list means a fresh address, valid on every network: the chain gives no evidence, ' +
+      "so rely on the customer's message.",
     inputSchema: lookupAddressInput,
     run: async (input) => ({ networks: await chain.networksOf(resolveToken(context, input.address, WALLET_KINDS)) }),
   })

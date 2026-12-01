@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { ValidationError } from '../../errors'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
-import { StablecoinNetwork, stablecoinNetworkSchema } from '../../../contract/rails/railTypes'
+import { networksOfAddress, StablecoinNetwork, stablecoinNetworkSchema } from '../../../contract/rails/railTypes'
 import { EVM_ADDRESS_PATTERN, STABLECOIN_CURRENCY } from './stablecoinChain'
 
 import type { RailInstruction } from '../rail'
@@ -105,11 +105,7 @@ export function planOutcome(instruction: RailInstruction, scenario: StablecoinSc
  * @returns the networks the address exists on, in `StablecoinNetwork` order; empty when it is not listed
  */
 export function networksOf(scenario: StablecoinScenario, address: string): StablecoinNetwork[] {
-  const wanted = address.toLowerCase()
-
-  return Object.values(StablecoinNetwork).filter((network) =>
-    (scenario.networkAddresses[network] ?? []).some((known) => known.toLowerCase() === wanted),
-  )
+  return networksOfAddress(scenario.networkAddresses, address)
 }
 
 function rejectionCode(

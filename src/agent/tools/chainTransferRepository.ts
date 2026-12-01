@@ -1,22 +1,22 @@
-import { chainTransferOf, networksInRegistry } from './chainReader'
-import { partySchema, RailName } from '../../../contract/rails/railTypes'
+import { chainTransferOf } from './chainReader'
+import { networksOfAddress, partySchema, RailName } from '../../../contract/rails/railTypes'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { PaymentEventType } from '../../../contract/payments/payment'
 
 import type { Database } from '../../db'
 import type { PaymentId } from '../../../contract/ids/entityIds'
-import type { StablecoinNetwork } from '../../../contract/rails/railTypes'
-import type { AddressRegistry, ChainTransfer, ChainReader, RecordedTransfer } from './chainReader'
+import type { AddressRegistry, StablecoinNetwork } from '../../../contract/rails/railTypes'
+import type { ChainTransfer, ChainReader, RecordedTransfer } from './chainReader'
 
 /**
  * `ChainReader` for the case processor, which has no chain: transfers come from the rail events of stablecoin
  * payments in `payments` and `payment_events`, addresses from the registry the composition root loads (the
- * stablecoin scenario's). Without a registry every address lookup finds no network.
+ * stablecoin scenario's).
  */
 export class ChainTransferRepository implements ChainReader {
   constructor(
     private readonly _db: Database,
-    private readonly _addresses: AddressRegistry = {},
+    private readonly _addresses: AddressRegistry,
   ) {}
 
   public async readTransfer(paymentId: string): Promise<ChainTransfer | undefined> {
@@ -24,7 +24,7 @@ export class ChainTransferRepository implements ChainReader {
   }
 
   public networksOf(address: string): Promise<readonly StablecoinNetwork[]> {
-    return Promise.resolve(networksInRegistry(this._addresses, address))
+    return Promise.resolve(networksOfAddress(this._addresses, address))
   }
 
   /** The recorded transfer of a stablecoin payment, or `undefined` when it is unknown or not on that rail. */

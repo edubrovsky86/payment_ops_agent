@@ -1,7 +1,7 @@
 import { attempt } from './attempt'
-import { networksInRegistry } from '../../agent/tools/chainReader'
-import type { AddressRegistry, ChainReader, ChainTransfer } from '../../agent/tools/chainReader'
-import type { StablecoinNetwork } from '../../../contract/rails/railTypes'
+import { networksOfAddress } from '../../../contract/rails/railTypes'
+import type { ChainReader, ChainTransfer } from '../../agent/tools/chainReader'
+import type { AddressRegistry, StablecoinNetwork } from '../../../contract/rails/railTypes'
 
 /**
  * In-memory chain reader: returns the transfers and address registry it was given and records the payment ids and
@@ -23,7 +23,7 @@ export class MockChainReader implements ChainReader {
   public networksOf(address: string): Promise<readonly StablecoinNetwork[]> {
     return attempt(() => {
       this.addressLookups.push(address)
-      return networksInRegistry(this._addresses, address)
+      return networksOfAddress(this._addresses, address)
     })
   }
 

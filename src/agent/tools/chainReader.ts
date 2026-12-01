@@ -1,4 +1,6 @@
-import { STABLECOIN_CONFIRMATIONS, StablecoinNetwork } from '../../../contract/rails/railTypes'
+import { STABLECOIN_CONFIRMATIONS } from '../../../contract/rails/railTypes'
+
+import type { StablecoinNetwork } from '../../../contract/rails/railTypes'
 
 /** Reads what the chain says about transfers and addresses. Read-only: it cannot send or change anything. */
 export interface ChainReader {
@@ -26,9 +28,6 @@ export interface ChainTransfer {
   readonly final: boolean
 }
 
-/** The addresses that exist on each network. Lists are compared without case. */
-export type AddressRegistry = Readonly<Partial<Record<StablecoinNetwork, readonly string[]>>>
-
 /** What the payment tables record of a stablecoin payment on the chain. */
 export interface RecordedTransfer {
   /** The network the payment was sent on. */
@@ -54,18 +53,4 @@ export function chainTransferOf(transfer: RecordedTransfer | undefined): ChainTr
   }
 
   return { network: transfer.network, final: false }
-}
-
-/**
- * Looks an address up in an address registry.
- * @param registry - the addresses on each network
- * @param address - the address, in any case
- * @returns the networks that list the address, in `StablecoinNetwork` order; empty when none does
- */
-export function networksInRegistry(registry: AddressRegistry, address: string): StablecoinNetwork[] {
-  const wanted = address.toLowerCase()
-
-  return Object.values(StablecoinNetwork).filter((network) =>
-    (registry[network] ?? []).some((known) => known.toLowerCase() === wanted),
-  )
 }

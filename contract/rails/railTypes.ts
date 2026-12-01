@@ -21,6 +21,23 @@ export const StablecoinNetwork = {
 export type StablecoinNetwork = (typeof StablecoinNetwork)[keyof typeof StablecoinNetwork]
 export const stablecoinNetworkSchema = z.enum(StablecoinNetwork)
 
+/** The addresses that exist on each network. Addresses are compared without case. */
+export type AddressRegistry = Readonly<Partial<Record<StablecoinNetwork, readonly string[]>>>
+
+/**
+ * Looks an address up in an address registry.
+ * @param registry - the addresses on each network
+ * @param address - the address, in any case
+ * @returns the networks that list the address, in `StablecoinNetwork` order; empty when none does
+ */
+export function networksOfAddress(registry: AddressRegistry, address: string): StablecoinNetwork[] {
+  const wanted = address.toLowerCase()
+
+  return Object.values(StablecoinNetwork).filter((network) =>
+    (registry[network] ?? []).some((known) => known.toLowerCase() === wanted),
+  )
+}
+
 /**
  * Block confirmations before a stablecoin transfer is final. Simulated: small, so the demo shows the wait without
  * being slow.
