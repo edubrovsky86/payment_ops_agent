@@ -6,7 +6,8 @@ How tests are organized and written in this project. The three test layers (pure
 
 - **Unit tests** sit next to the code in `__tests__/` (`src/ledger/__tests__/ledgerEntries.test.ts`). Run with `npm test`.
 - **Integration tests** run against a real Postgres in `tests/integration/<module>/`. Run with `npm run test:integ` (needs `DATABASE_URL` and migrated tables).
-- **The Playwright demo path** is in `tests/e2e/`. Run with `npm run test:e2e`.
+- **Component stories** sit next to each UI component (`CaseTable.stories.tsx`) and run as tests in Chromium. Run with `npm run test:stories`.
+- **The Playwright demo path** is in `tests/e2e/`. It runs an axe scan on every page it visits. Run with `npm run test:e2e`.
 - **Test behavior through a module's public functions.** One test file per behavior area, not one per tiny file.
 
 ## Structure
@@ -36,6 +37,28 @@ describe('postTransaction', () => {
 - **Assert on observable results** (balances, posted entries, statuses, returned outcomes, thrown error class and message), not on which internal function was called.
 - **Batch assertions on one expensive setup into one test.** Keep separate tests for distinct behaviors, error paths and inputs.
 - Cover the failure paths, not only the happy path.
+
+## UI components: stories
+
+A component's tests are its Storybook stories. The Storybook Vitest addon renders every story in a real browser, runs its `play` function, and fails the story on any axe violation (the a11y addon with `a11y: { test: 'error' }`).
+
+- **A story for what a user sees, a `*.test.ts` for logic.** Each visible state of a component is a story (variants, empty, error, disabled, busy). Behaviour is a `play` function that acts and asserts through roles and labels as a user would: Reject stays disabled until a note is typed, the status says the decision was recorded, the API got the trimmed note. Pure logic the component uses (reducers, form values, filters, labels) is a plain function with a `*.test.ts` unit test in `__tests__/`. A thin Server Component that only fetches gets no story; the component it renders does.
+- **API calls are mocked per story** with `parameters: mockApiClient({ ... })` (`.storybook/mockApiClient.ts`). A call the story didn't mock rejects and names the method, so no story reaches the network.
+- **Spies and held promises are reset in `beforeEach`.** A spy a `play` function checks is declared at module level, because `parameters` need it, but each story that uses it resets it and sets its answer in `beforeEach`, so stories never share call state:
+
+  ```typescript
+  export const Rejecting: Story = {
+    parameters: mockApiClient({ rejectCase: rejectSpy }),
+    beforeEach: () => {
+      rejectSpy.mockReset()
+      rejectSpy.mockResolvedValue(closed)
+    },
+    play: async ({ canvas, userEvent }) => { ... },
+  }
+  ```
+
+  A story that checks a pending state holds the call the same way: its `beforeEach` sets an implementation that keeps the promise's `resolve`, and the `play` function calls it after checking the pending state.
+- **Fixtures are built from the `contract/` types** (money as `bigint` minor units), never hand-typed JSON. A fixture shared through the contract lives in `contract/**/__tests__/` and is named `*Fixture.ts` (`evalRunFixture.ts`). A fixture used by one feature lives next to it and is named `*Data.ts` (`caseDetailData.ts`).
 
 ## Payments, the ledger and the gateway
 

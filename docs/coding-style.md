@@ -52,7 +52,23 @@ switch (event.type) {
 }
 ```
 
-A file that declares a single union names the object after it. Unions of inline object types (reducer states and events in `app/`) follow the same pattern: `DemoBatchStateType = { Idle: 'idle', ... } as const`.
+A file that declares a single union names the object after it. Unions of inline object types (outcomes, reducer states and events in `app/`) follow the same pattern: `DemoBatchOutcomeType = { Idle: 'idle', Loaded: 'loaded', ... } as const`.
+
+## Variant classes
+
+A component with variants maps each variant to its complete Tailwind class string in one `as const` object, and the variant type comes from its keys. Tailwind finds classes by scanning the source, so a class built by concatenation (`` `text-${tone}-fg` ``) is never generated. The map's name ends in `_CLASS`, which the Tailwind lint checks like a `className`.
+
+```tsx
+const BADGE_TONE_CLASS = {
+  neutral: 'bg-neutral-subtle font-semibold text-neutral-fg',
+  danger: 'bg-danger-subtle font-semibold text-danger-fg',
+  outline: 'border border-border',
+} as const
+
+export type BadgeTone = keyof typeof BADGE_TONE_CLASS
+
+<span className={cn('rounded-full px-3 py-1 text-sm', BADGE_TONE_CLASS[tone], className)} />
+```
 
 ## TSDoc
 

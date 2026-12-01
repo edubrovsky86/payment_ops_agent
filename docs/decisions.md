@@ -132,7 +132,15 @@ The key decisions behind the project, each with why it was made and what it cost
 
 **Trade-off.** The simulators encode my understanding of the schemes. They are not evidence about the real ones.
 
-## 17. Deliberately not built
+## 17. Tailwind CSS v4, a small UI kit, semantic HTML and Storybook
+
+**Decision.** The UI is styled with Tailwind CSS v4, configured in one stylesheet (`app/styles/globals.css`) whose `@theme` holds the design tokens. Tailwind's default palette, sizes and radii are cleared, so only token classes exist, and lint rejects unknown classes and arbitrary values. Feature components write semantic HTML (`section`, `ul`, `dl`, `p`) styled with utilities. A small kit in `app/components/ui/` wraps only the elements that carry behaviour, accessibility wiring or a shared look: buttons, form controls, tables, headings, panels, badges, quotes and the alert region. Lint keeps `button`, `input`, `select`, `textarea`, `table` and `h1`–`h6` inside the kit and runs `jsx-a11y` everywhere. Components are built and checked in Storybook before a page uses them, and every story runs as a render, interaction and axe test.
+
+**Why.** The first UI used CSS Modules and banned every raw HTML element outside a primitives layer. That grew wrappers for plain structure (`Box`, `Stack`, `Text`, `List`, `DescriptionList`) which hid the document behind props and restated what HTML already says. The ban was there to keep accessibility and look consistent, and that only needs the elements where they can go wrong: a control without its label or hint, a table that widens the page, a heading out of order. The narrow ban keeps those in the kit and lets feature code write `<ul>` when it means a list. Tailwind with cleared namespaces keeps the token discipline the CSS Modules kept by convention, with a lint that checks it, no stylesheet per component and no runtime cost in Server Components. Storybook shows every state of a component on its own, without a database or a session, and its a11y addon catches accessibility regressions per component; the Playwright path's axe scans check the assembled pages.
+
+**Trade-off.** Long class strings in JSX, and a reader needs Tailwind's names. Storybook adds dev dependencies and a browser test run to the pre-commit hook. Stories check behaviour and accessibility, not pixels (see 18).
+
+## 18. Deliberately not built
 
 - Real bank or blockchain connections, and real customer data.
 - Real authentication and rate limiting. Model spend is capped by `MAX_OPEN_CASES` on every way of creating a payment (`POST /api/payments` and the demo batch) instead. The cap is exact because each creation checks it under one advisory lock, which serializes payment creation (short: the rail call is outside the lock). That is fine at demo volume and would be a throughput ceiling for a real system, which would cap spend per case processor instead. `POST /api/evals/run` (scripted model only) allows one run a minute per process.

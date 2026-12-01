@@ -43,7 +43,7 @@ Without `ANTHROPIC_API_KEY` the agent is off: rules still work and agent cases a
 
 ## Stack
 
-TypeScript (strict), Node 24, Postgres 16, Express 5 serving a Next.js (App Router) and React UI in one process, Kysely with hand-written SQL migrations, Zod at every boundary, the Anthropic SDK with our own tool-use loop, Pino logs, Vitest, Playwright, k6. Money is `bigint` minor units with a per-currency scale, never a JS number.
+TypeScript (strict), Node 24, Postgres 16, Express 5 serving a Next.js (App Router) and React UI in one process, Tailwind CSS v4 and Storybook for the UI, Kysely with hand-written SQL migrations, Zod at every boundary, the Anthropic SDK with our own tool-use loop, Pino logs, Vitest, Playwright, k6. Money is `bigint` minor units with a per-currency scale, never a JS number.
 
 Two processes run: `web` (Express, the `/api` routes and the UI) and `case-processor` (claims cases with a lease, runs rules, agent and gateway). Why these choices: [docs/decisions.md](docs/decisions.md).
 
@@ -78,9 +78,11 @@ Notes:
 ```bash
 npm test               # unit tests
 npm run test:coverage  # unit tests with coverage (thresholds: 80%)
+npm run test:stories   # every Storybook story as a render, interaction and axe test in Chromium
+npm run storybook      # Storybook on http://localhost:6006, each UI component in each of its states
 npm run check:cycles   # fails on an import cycle between modules (part of npm run lint)
 npm run test:integ     # integration tests, need Postgres in DATABASE_URL
-npm run test:e2e       # Playwright demo path, needs an empty throwaway database in DATABASE_URL
+npm run test:e2e       # Playwright demo path with an axe scan per page, needs an empty throwaway database in DATABASE_URL
 npm run evals          # the evals with the scripted model (needs Postgres to store the run)
 npm run load           # k6 read-only load test against a running server, see tests/load/README.md
 ```
@@ -156,8 +158,13 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 | `src/*/README.md` | Where a module has non-obvious concepts, rules or limits: what it is for, entry points, dependencies |
 | `src/**/__tests__/` | Unit tests, next to the code they test |
 | `contract/` | Shared by `src/` and `app/`, imports neither: `/api` schemas, money, ids, shared enums and schemas |
-| `app/` | Next.js pages and components, one folder per screen plus shared components and styles |
+| `app/` | The Next.js UI: the root layout, the login page and the not-found and error pages |
+| `app/(signed-in)/` | The signed-in pages inside the shell, one folder per screen (overview, cases, ledger, audit, evals) with its components and stories |
+| `app/components/` | Components shared by several screens (shell, navigation, empty, loading and error states) |
+| `app/components/ui/` | The UI kit: controls, table, heading, panel, badge, quote and alert region, each with its story |
+| `app/styles/globals.css` | The one stylesheet: Tailwind CSS and the design tokens |
 | `app/api-client/` | Typed API client for the browser and Server Components |
+| `.storybook/` | Storybook setup: global styles, colour scheme toggle and the mock API client for stories |
 | `scripts/` | Repo tooling, such as the module import cycle check run by lint |
 | `db/migrations/`, `db/seed/` | SQL migrations and demo seed data |
 | `scenarios/` | Rail simulator scenario files (JSON) |
@@ -168,7 +175,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 | `Procfile`, `app.json` | Heroku processes and app definition |
 | `docker-compose.yml` | Local Postgres |
 | `docs/` | Product, domain, decisions, coding style, deploy; `docs/archive/` holds finished plans in one dated folder each, `docs/media/` the screenshots |
-| `.claude/skills/` | Agent skills: `orchestrate` (parallel multi-agent build) and `review-invariants` (review checklist) |
+| `.claude/skills/` | Agent skills: `orchestrate` (parallel multi-agent build), `review-invariants` (review checklist), and the `architecture-review` and `frontend-review` reviews |
 
 ## Docs
 

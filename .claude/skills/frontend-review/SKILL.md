@@ -14,7 +14,7 @@ Don't edit code. Never call the real model.
 
 - Read `docs/product.md` (what the UI is for: an internal ops review tool), `README.md` and `app/CLAUDE.md`.
 - Read `docs/_role.md` if present, so you know what an evaluator of this demo will look for in the front end. It is private, so don't quote it.
-- Look at the screens: `app/` pages, `app/components/` and `app/components/primitives/`, the hooks, `app/api-client/` and the styles (`app/styles/`, the CSS modules).
+- Look at the screens: the pages in `app/(signed-in)/` and `app/login/`, `app/components/` and the kit in `app/components/ui/`, the hooks, `app/api-client/`, the one stylesheet (`app/styles/globals.css`, Tailwind and the theme tokens), and `.storybook/` with the stories next to the components.
 
 ## 2. Assess
 
@@ -32,15 +32,15 @@ Cover every area below with evidence (file:line or a measurement). Run `npm run 
   - env handling, the deploy and startup cost;
   - what's fine for a demo versus what production would need.
 - **CSS practice:**
-  - the chosen approach compared honestly with SCSS/Sass, styled-components and other runtime CSS-in-JS (runtime cost, Server Components compatibility), Tailwind, vanilla-extract and Panda;
-  - the organization: tokens, `composes`, nesting, layers, responsive design, dark mode, dead CSS.
+  - the chosen approach (Tailwind CSS v4 with its namespaces cleared to the design tokens) compared honestly with CSS Modules, SCSS/Sass, styled-components and other runtime CSS-in-JS (runtime cost, Server Components compatibility), vanilla-extract and Panda;
+  - the organization: the theme tokens, the Tailwind lint, variant class maps and `cn`, layers and Preflight, container queries, dark mode through `light-dark()`, unused tokens.
 - **Code quality:** across all of `app/`: components, hooks, state, forms, error handling, typing, duplication, naming and layout.
 
 For each area, say what the code does, what current common practice is (name real libraries and conventions where they apply), and whether the difference matters here.
 
 - **Component design:**
-  - The primitives layer and the rule that bans raw HTML elements outside it, compared with the usual approaches:
-    - plain semantic HTML inside feature components with CSS Modules;
+  - The `ui/` kit and the lint rule that keeps form controls, tables and headings inside it, compared with the usual approaches:
+    - plain semantic HTML with no kit;
     - a small design system of styled components;
     - headless libraries (Radix UI, React Aria) or copy-in kits (shadcn/ui);
     - a full component library.
@@ -48,9 +48,9 @@ For each area, say what the code does, what current common practice is (name rea
   - Component size and naming, props design, composition, and reuse versus duplication.
 - **Server and client components:** where the `'use client'` boundary sits, data fetching in Server Components, Suspense and streaming, loading and error states, caching.
 - **Data flow:** the typed API client, Zod at the boundary, forms (plain GET forms, client forms, Server Actions, which this project forbids: is that right?), mutations and optimistic updates, state management.
-- **Styling:** CSS Modules and design tokens, compared with Tailwind and other options; theming, dark mode, responsiveness.
+- **Styling:** Tailwind and the theme tokens, compared with other options; theming, dark mode, responsiveness.
 - **Accessibility:** semantics, labels, focus, keyboard, live regions, colour contrast where checkable.
-- **Testing:** what is tested (logic, components, end to end). Point out what's missing, for example React Testing Library component tests or visual regression tests.
+- **Testing:** what is tested: logic in `*.test.ts`, components through their stories (`play` functions and the a11y addon, run by `npm run test:stories`), and the Playwright path with its axe scans. Point out what's missing, for example visual regression tests.
 - **Performance and UX:** bundle size from `next build` output, hydration, and perceived speed for an ops user working a queue.
 - **Readability for a newcomer:** how quickly a React developer could make a change.
 

@@ -38,7 +38,7 @@ These are the product. Breaking one is a serious bug, so the database enforces t
 - **Logs** are structured (Pino, injected), carry the request id, are written once at the boundary, and never contain secrets or personal data.
 - **Boundaries.** `app/` (the Next UI) imports only `contract/`, which imports nothing from `src/` or `app/`. All reads and writes go through `/api` (Express runs first and hands every other request to Next). Front-end rules are in `app/CLAUDE.md`.
 
-**Lint enforces** (don't restate it, fix what it reports): no `any`, explicit return types in `src/`, no `console`, `process.env` only in config, at most 3 positional parameters, no magic numbers, regexes or string union tags, `_`-prefixed private members, type-only imports, floating promises, exhaustive switches, the `contract/` and `app/` import boundaries, no import cycles between modules (`npm run check:cycles`), `Date` only through the `Clock`, no unused `eslint-disable`. Give every `eslint-disable` a reason after `--`.
+**Lint enforces** (don't restate it, fix what it reports): no `any`, explicit return types in `src/`, no `console`, `process.env` only in config, at most 3 positional parameters, no magic numbers, regexes or string union tags, `_`-prefixed private members, type-only imports, floating promises, exhaustive switches, the `contract/` and `app/` import boundaries, no import cycles between modules (`npm run check:cycles`), `Date` only through the `Clock`, no unused `eslint-disable`. In `app/`: only Tailwind classes built from the theme tokens (no arbitrary values, conflicting or duplicate classes, class order as Prettier sorts it), `button`, `input`, `select`, `textarea`, `table` and `h1`–`h6` only inside `app/components/ui/`, `jsx-a11y`'s recommended rules and the Rules of React (`react-hooks`). Give every `eslint-disable` a reason after `--`.
 
 **When a rule seems to force worse code, say so** instead of working around it.
 
@@ -51,6 +51,7 @@ Read [TESTING.md](TESTING.md) before writing or changing tests. In short:
 - **Repositories** (SQL, constraints, locks, triggers) get integration tests against Postgres only.
 - The LLM, the rails and the clock are always mocked in unit tests.
 - Test behavior through a module's public functions, not one test file per tiny file.
+- UI components are tested through their Storybook stories, which run as render, interaction and axe tests (`npm run test:stories`).
 
 ## Commands and done
 
@@ -60,7 +61,9 @@ npm test               # unit tests
 npm run test:integ     # integration tests (Postgres)
 npm run test:e2e       # Playwright demo path (Postgres, app and case processor)
 npm run test:coverage  # unit tests with coverage
-npm run lint           # cycle check, ESLint, Stylelint
+npm run test:stories   # every Storybook story as a render, interaction and axe test (Chromium)
+npm run storybook      # Storybook on port 6006, to build and check components on their own
+npm run lint           # cycle check, ESLint (including the Tailwind and accessibility rules)
 npm run format         # Prettier
 npm run type-check
 npm run build          # next build
@@ -70,7 +73,7 @@ npm run db:seed        # demo accounts and data
 npm run case-processor # the case processor process
 ```
 
-Pre-commit runs unit tests with coverage, lint, format check and type-check. CI also runs the build, `npm audit`, integration tests and the Playwright path. Never skip hooks.
+Pre-commit runs unit tests with coverage, lint, format check, type-check and the story tests. CI also runs the build, `npm audit`, integration tests and the Playwright path, which runs an axe scan on every page it visits. Never skip hooks.
 
 **Pushing:** you may push `main` to `origin` (GitHub, `edubrovsky86/payment_ops_agent`) once every gate passes, including the integration and Playwright tests. Never force-push, never push other branches unless asked, and never commit secrets: `.env*` files except `.env.example` and `docs/_*` stay local.
 
