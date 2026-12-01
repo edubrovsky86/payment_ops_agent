@@ -38,7 +38,7 @@ These are the product. Breaking one is a serious bug, so the database enforces t
 - **Logs** are structured (Pino, injected), carry the request id, are written once at the boundary, and never contain secrets or personal data.
 - **Boundaries.** `app/` (the Next UI) imports only `contract/`, which imports nothing from `src/` or `app/`. All reads and writes go through `/api` (Express runs first and hands every other request to Next). Front-end rules are in `app/CLAUDE.md`.
 
-**Lint enforces** (don't restate it, fix what it reports): no `any`, explicit return types in `src/`, no `console`, `process.env` only in config, at most 3 positional parameters, no magic numbers, regexes or string union tags, `_`-prefixed private members, type-only imports, floating promises, exhaustive switches, the `contract/` and `app/` import boundaries, no import loops between folders (sub-folders of `contract/` excepted) and no runtime import loops between files (dependency-cruiser, `npm run check:cycles`), `Date` only through the `Clock`, no unused `eslint-disable`. In `app/`: only Tailwind classes built from the theme tokens (no arbitrary values, conflicting or duplicate classes, class order as Prettier sorts it), `button`, `input`, `select`, `textarea`, `table` and `h1`–`h6` only inside `app/components/ui/`, `jsx-a11y`'s recommended rules and the Rules of React (`react-hooks`). Give every `eslint-disable` a reason after `--`.
+**Lint enforces** (don't restate it, fix what it reports): no `any`, explicit return types in `src/`, no `console`, `process.env` only in config, at most 3 positional parameters, no magic numbers, regexes or string union tags, `_`-prefixed private members, type-only imports, floating promises, exhaustive switches, the `contract/` and `app/` import boundaries, no import loops between folders (sub-folders of `contract/` excepted) and no runtime import loops between files (dependency-cruiser, `npm run check:cycles`), a current module graph (`npm run diagrams`), `Date` only through the `Clock`, no unused `eslint-disable`. In `app/`: only Tailwind classes built from the theme tokens (no arbitrary values, conflicting or duplicate classes, class order as Prettier sorts it), `button`, `input`, `select`, `textarea`, `table` and `h1`–`h6` only inside `app/components/ui/`, `jsx-a11y`'s recommended rules and the Rules of React (`react-hooks`). Give every `eslint-disable` a reason after `--`.
 
 **When a rule seems to force worse code, say so** instead of working around it.
 
@@ -63,7 +63,8 @@ npm run test:e2e       # Playwright demo path (Postgres, app and case processor)
 npm run test:coverage  # unit tests with coverage
 npm run test:stories   # every Storybook story as a render, interaction and axe test (Chromium)
 npm run storybook      # Storybook on port 6006, to build and check components on their own
-npm run lint           # cycle check, ESLint (including the Tailwind and accessibility rules)
+npm run diagrams       # regenerate docs/architecture/module-graph.md
+npm run lint           # cycle check, module graph check, ESLint (including the Tailwind and accessibility rules)
 npm run format         # Prettier
 npm run type-check
 npm run build          # next build
@@ -93,6 +94,7 @@ Pre-commit runs unit tests with coverage, lint, format check, type-check and the
 |---|---|
 | Payments, rails, reason codes, postings, rules, policy values, the agent | [docs/domain.md](docs/domain.md) |
 | Why something is built the way it is, accepted limits | [docs/decisions.md](docs/decisions.md) |
+| How the parts fit together (diagrams), or drawing one | [docs/architecture/](docs/architecture/README.md), [db/README.md](db/README.md), the `diagrams` skill |
 | Writing tests | [TESTING.md](TESTING.md) |
 | Union tags, naming, TSDoc tone | [docs/coding-style.md](docs/coding-style.md) |
 | Changing a module | its `README.md`, if it has one |

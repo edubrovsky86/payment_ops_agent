@@ -19,6 +19,21 @@ The only code that turns a proposal into ledger entries. Rules, the agent and re
 - Agent proposals are stored with their tokens. Only `creditorName` and `creditorAccount` may carry tokens; `network` must be in `StablecoinNetwork`. A proposal whose tokens no longer resolve is invalidated and the case escalated (`peek` only reports it).
 - Identity is the display name, so mock-auth names must be unique.
 
+## Proposal status
+
+What happens to a stored proposal, drawn from `ProposalStatus` (`contract/gateway/proposal.ts`) and its writes in `proposalDecisions.ts` and `proposalRepository.ts`. An `escalate` from the agent is never stored as a proposal: it is audited and escalates the case.
+
+```mermaid
+stateDiagram-v2
+  [*] --> open: submit allowed by policy
+  open --> superseded: a newer proposal for the same case (an edit)
+  open --> approved: last required approval, fix carried out
+  open --> rejected: reviewer rejects, or its tokens no longer resolve
+  superseded --> [*]
+  approved --> [*]
+  rejected --> [*]
+```
+
 ## Policy (`policy.ts`, on real values)
 
 - `evaluateProposal` returns `policyAllowed` (`approvalsRequired` 0, 1 or 2, and a reason) or `policyBlocked` (a `BlockCode` and a reason). Checks in order: action allowed for the route; actor fits the route (rules only on `rules`, the agent only on `agent`, users on any; `escalate` is agent-only; compliance cases only by `compliance` users); a resend carries no amount or currency; amount limit; approval count.

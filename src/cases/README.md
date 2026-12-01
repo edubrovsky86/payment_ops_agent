@@ -34,6 +34,25 @@ The case queue: failed payments waiting for a fix. A case holds an `EvidenceBund
 
 Each change is a conditional `UPDATE`.
 
+Drawn from `ALLOWED_TRANSITIONS` in `caseTransitions.ts`; the table below says when each one happens.
+
+```mermaid
+stateDiagram-v2
+  [*] --> new: failed or returned payment
+  [*] --> escalated: compliance route
+  new --> processing: claimed by a case processor
+  processing --> processing: lease expired, claimed again
+  processing --> needs_review: valid proposal
+  processing --> escalated: sanctions match, agent escalates or fails, attempts used up
+  needs_review --> needs_review: one of two approvals, or an edit
+  needs_review --> closed: last approval, fix posted
+  needs_review --> awaiting_info: last approval of request_info
+  needs_review --> escalated: reviewer rejects, or the tokens no longer resolve
+  escalated --> needs_review: reviewer proposes a fix
+  awaiting_info --> new: customer replies
+  closed --> [*]
+```
+
 | From | To | When |
 |---|---|---|
 | `new` | `processing` | A case processor claims it. An expired lease can be claimed again (`attempts` + 1) |
@@ -42,7 +61,7 @@ Each change is a conditional `UPDATE`.
 | `needs_review` | `needs_review` | An approval was recorded but more are required ("1 of 2"), or a reviewer edited the proposal (a new `human` proposal supersedes it and approvals start again) |
 | `needs_review` | `closed` | Last required approval of a `return_to_sender` or `resend_corrected`: the gateway posts, marks the proposal `approved` and closes the case in one transaction |
 | `needs_review` | `awaiting_info` | Last required approval of a `request_info`. Nothing is posted |
-| `needs_review` | `escalated` | A reviewer rejected the proposal, with a note |
+| `needs_review` | `escalated` | A reviewer rejected the proposal, with a note, or the gateway found that its tokens no longer resolve |
 | `escalated` | `needs_review` | A reviewer picked an allowed action, creating a `human` proposal |
 | `awaiting_info` | `new` | The customer's reply is recorded (in the demo, a scenario event). The case runs again with the reply in its evidence |
 

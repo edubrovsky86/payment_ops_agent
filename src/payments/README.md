@@ -11,3 +11,22 @@ Payment creation, the lifecycle, the rail event handler and recovery. Owns the `
 - **Storage seam:** `PaymentStore` abstracts storage, `PaymentRepository` is the SQL implementation (integration tests in `tests/integration/payments`), and unit tests use an in-memory mock store. Both pass the shared contract suite (`describePaymentStoreContract`).
 
 Depends on: contract, db, errors, ledger, logger, rails, types.
+
+## Lifecycle
+
+A payment's statuses and the triggers that move it, drawn from `paymentLifecycle.ts` (`nextStatus`) and the table in docs/domain.md. Any other step throws `InvalidPaymentTransitionError`, and migration 020 rejects it in the database too.
+
+```mermaid
+stateDiagram-v2
+  [*] --> created: hold posted
+  created --> submitted: submit
+  created --> rejected: refuse (hold released, no case)
+  submitted --> settled: settle
+  submitted --> failed: fail (to suspense, case opened)
+  settled --> returned: return, SEPA only (to suspense, case opened)
+  failed --> resolved: resolve (fix approved)
+  returned --> resolved: resolve (fix approved)
+  rejected --> [*]
+  settled --> [*]
+  resolved --> [*]
+```
