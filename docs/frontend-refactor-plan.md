@@ -88,8 +88,8 @@ Each part does the same things to the directories it owns:
 
 ### Phase 3: cleanup (sequential)
 
-- Delete the deprecated wrappers, `tokens.css`, `shared.module.css`, `typed-css-modules`, the `css:types` script and its use in `build` and `type-check`, plus Stylelint and its config. The remaining CSS is `globals.css` alone, which the Tailwind lint and Prettier cover.
-- Switch to the full `@import "tailwindcss"` (Preflight on) and fix whatever shifts.
+- Delete the deprecated wrappers, `tokens.css`, `shared.module.css` (its `button`, `dataTable`, `field` and `visuallyHidden` classes are already unused after F1b), `typed-css-modules`, the `css:types` script and its use in `build` and `type-check`, plus Stylelint and its config. The remaining CSS is `globals.css` alone, which the Tailwind lint and Prettier cover.
+- Switch to the full `@import "tailwindcss"` (Preflight on) and fix whatever shifts. Then drop the explicit font classes on `Button` and the form controls (`font-sans text-base leading-normal` and similar), which stand in for `font: inherit` until Preflight is on.
 - Add an `@axe-core/playwright` scan on every page the end-to-end path visits.
 - Update the docs:
   - root `CLAUDE.md`: the `lint` command comment, the lint list and the Storybook commands;

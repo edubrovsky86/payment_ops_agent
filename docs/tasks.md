@@ -25,8 +25,8 @@ Each part: CSS Modules → utilities (delete the module and its `.d.ts`), deprec
 
 | ID | Task | Owns | Needs | Done when |
 |---|---|---|---|---|
-| F2A | Cases | `app/(signed-in)/cases/**` | F1b | the story fixtures (`caseDetailData.ts`, `proposalFormData.ts`) moved next to the components that use them; stories with `play` for `ApprovalControls`, `ProposalEditor`, `CustomerReplyForm`; case transactions fetched in parallel with the case |
-| F2B | Overview and login | `app/(signed-in)/page.tsx`, `app/(signed-in)/overview/**`, `app/login/**` | F1b | `LoginForm` uses a form action; `DemoBatchControl` uses `useTransition` |
+| F2A | Cases | `app/(signed-in)/cases/**` | F1b | the story fixtures (`caseDetailData.ts`, `proposalFormData.ts`) moved next to the components that use them; `CaseDetailSection` and the page's `generateMetadata` share one `cache`d case read (the case is fetched once per request); `ConfidenceBadge` reviewed (plain bold text or `Badge`); stories with `play` for `ApprovalControls`, `ProposalEditor`, `CustomerReplyForm`; case transactions fetched in parallel with the case |
+| F2B | Overview and login | `app/(signed-in)/page.tsx`, `app/(signed-in)/overview/**`, `app/login/**` | F1b | `LoginForm` uses a form action; `DemoBatchControl` uses `useTransition`; `OverviewSection` uses the shared `getCurrentSession`; the login page exports `metadata` ("Sign in") |
 | F2C | Evals, ledger and audit | `app/(signed-in)/evals/**`, `app/(signed-in)/ledger/**`, `app/(signed-in)/audit/**` | F1b | `EvalsSection` uses `settleCall` |
 
 # Phase 3: cleanup (sequential)
