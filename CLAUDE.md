@@ -72,6 +72,8 @@ npm run case-processor # the case processor process
 
 Pre-commit runs unit tests with coverage, lint, format check and type-check. CI also runs the build, `npm audit`, integration tests and the Playwright path. Never skip hooks.
 
+**Pushing:** you may push `main` to `origin` (GitHub, `edubrovsky86/payment_ops_agent`) once every gate passes, including the integration and Playwright tests. Never force-push, never push other branches unless asked, and never commit secrets: `.env*` files except `.env.example` and `docs/_*` stay local.
+
 **Done means verified:** the gates pass, and for a UI change the page was opened with `npm run dev`. Say what you ran. Commit messages follow Conventional Commits.
 
 ## How work is run
