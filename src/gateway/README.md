@@ -1,24 +1,27 @@
 # gateway
-The only code that turns a proposal into ledger entries. Rules, the agent and reviewers all submit proposals through it; policy decides, humans approve, and only then money moves.
 
-Concepts and entry points:
-- `Gateway`: `submit` is the door for rules, the agent and reviewers; `approve`, `reject` and `preview` are the reviewers' decisions; `peek` is the read-only dry run for the case detail. `GatewayService` implements it, one database transaction per call. Callers depend on the interface so their unit tests can use `MockGateway`.
-- The code is of two kinds:
-  - **Decisions:** pure functions, no database or other I/O, unit-tested. `policy.ts` (see Policy below); `gatewayDecisions.ts` decides what a submission leads to (blocked, escalated or stored), whether a stored proposal can still be decided on, whether a reviewer is refused and how many approvals are needed; `fixPlan.ts` works out what an approved fix does (the ledger entries, the corrected payment of a resend, the case status). The dry run and the real posting use the same function, so they are equal.
-  - **Orchestration:** `ProposalSubmission` (submit) and `ProposalDecisions` (approve, reject, preview) lock the case row, read what the decisions need, call them and write the result, all in one transaction. Besides that they hold only guards (the case lease, a reject needs a note, a proposal already decided), and the integration tests cover them, guards included. A new rule belongs in the decisions, where it gets a unit test.
-- `Proposal` and its stored values (source, status, approval decision, confidence). `FixAction` lives in `cases` because the audit log stores it too.
+The only code that turns a proposal into ledger entries. Rules, the agent and reviewers submit through it; policy decides, humans approve, then money moves.
 
-Rules enforced:
-- Submit: the case is locked, an agent proposal is detokenized (an unknown or misplaced token is blocked), then policy runs. Blocked is audited and a `processing` case is escalated. `escalate` moves the case to `escalated`. Allowed supersedes any open proposal, stores the new one and moves the case to `needs_review`. Rules and the agent need a `processing` case held by `lockedBy` with an unexpired lease; reviewers act on `needs_review` or `escalated`. Anything else is a `ConflictError` and nothing is written.
-- Approve: the proposal must be `open` and the case `needs_review`. The author and the wrong role cannot approve (audited, `approvalRefused`). One approval per reviewer. The last required approval carries the fix out in the same transaction: `return_to_sender` posts suspense to the customer, `resend_corrected` stores the new payment (`payments`' `ResendPaymentRepository`, status `created`) and posts suspense to holds, `request_info` moves the case to `awaiting_info`. The ledger key `proposal:<id>:post` guards against double posting. A failure anywhere rolls the whole decision back.
-- Reject needs a note and escalates the case. The author may reject their own proposal.
-- Everything of one case runs under `SELECT ... FOR UPDATE` on the case row.
-- Agent proposals keep tokens in their stored parameters. Only `creditorName` and `creditorAccount` may carry tokens; `network` is checked against the `StablecoinNetwork` allow-list. A stored proposal whose tokens no longer resolve is invalidated and the case escalated (`peek` reports it without changing anything).
+## Concepts
+
+- **`Gateway`**, implemented by `GatewayService` with one transaction per call: `submit` for rules, the agent and reviewers; `approve`, `reject` and `preview` for reviewers; `peek`, the read-only dry run. Callers depend on the interface so their unit tests can use `MockGateway`.
+- **Decisions** (pure, unit-tested): `policy.ts`; `gatewayDecisions.ts` (what a submission leads to, whether a proposal can still be decided, whether a reviewer is refused, how many approvals are needed); `fixPlan.ts` (the entries, resent payment and case status of an approved fix). The dry run and the posting share `fixPlan`, so they match.
+- **Orchestration** (`ProposalSubmission`, `ProposalDecisions`; integration-tested): lock the case row, read, call the decisions, write. They hold only guards (the lease, a reject note, already decided). A new rule goes into the decisions.
+- **`Proposal`** and its stored values. `FixAction` lives in `cases` because the audit log stores it too.
+
+## Rules
+
+- **Submit:** lock the case, detokenize an agent proposal (an unknown or misplaced token is blocked), run policy. Blocked is audited and escalates a `processing` case. `escalate` moves the case to `escalated`. Allowed supersedes any open proposal and moves the case to `needs_review`. Rules and the agent need a `processing` case held by `lockedBy` with an unexpired lease; reviewers act on `needs_review` or `escalated`. Anything else is a `ConflictError` and writes nothing.
+- **Approve:** the proposal must be `open` and the case `needs_review`. The author and the wrong role are refused (audited as `approvalRefused`). One approval per reviewer. The last required approval carries out the fix in the same transaction: `return_to_sender` posts suspense to the customer; `resend_corrected` stores the new payment (`ResendPaymentRepository`, status `created`) and posts suspense to holds; `request_info` moves the case to `awaiting_info`. The ledger key `proposal:<id>:post` prevents double posting, and any failure rolls everything back.
+- **Reject** needs a note and escalates the case. Authors may reject their own proposal.
+- Everything for one case runs under `SELECT ... FOR UPDATE` on the case row.
+- Agent proposals are stored with their tokens. Only `creditorName` and `creditorAccount` may carry tokens; `network` must be in `StablecoinNetwork`. A proposal whose tokens no longer resolve is invalidated and the case escalated (`peek` only reports it).
 - Identity is the display name, so mock-auth names must be unique.
 
-Policy (`policy.ts`, pure, takes a proposal with real values):
-- `evaluateProposal` returns `policyAllowed` (with `approvalsRequired` 0, 1 or 2 and a reason) or `policyBlocked` (with a `BlockCode` and a reason). Checks run in order: action allowed for the route, actor (a proposer must fit the route: rules only on `rules`, the agent only on `agent`, users on any; `escalate` is agent-only; compliance-route cases only by a `compliance` user), a resend cannot carry an amount or currency, amount limit, approval count.
-- `evaluateApproval` checks one approval: the author of a proposal cannot approve it, compliance-route cases are approved by `compliance` only, an escalation has nothing to approve. Author and approver are matched by normalized display name. The caller counts approvals and checks the proposal is still open.
-- Limits (`MAX_RETURN_AMOUNT`, `MAX_RESEND_AMOUNT`, `DUAL_APPROVAL_AMOUNT`) are in major units of the payment currency with their reasons next to the values, compared as bigint minor units; a limit is inclusive. Two approvals apply to `return_to_sender` and `resend_corrected` at or above the dual amount, and to a resend to a new beneficiary (no settled prior payment from the same debtor account, in the same currency, to the resulting account and network). `request_info` has no amount limit and needs one approval.
+## Policy (`policy.ts`, on real values)
 
-Tests: the pure core has table-driven unit tests in `__tests__/`; locking and writing are covered by the integration tests in `tests/integration/gateway`. Depends on: cases, contract, db, errors, ledger, payments, pseudonym, rails.
+- `evaluateProposal` returns `policyAllowed` (`approvalsRequired` 0, 1 or 2, and a reason) or `policyBlocked` (a `BlockCode` and a reason). Checks in order: action allowed for the route; actor fits the route (rules only on `rules`, the agent only on `agent`, users on any; `escalate` is agent-only; compliance cases only by `compliance` users); a resend carries no amount or currency; amount limit; approval count.
+- `evaluateApproval` checks one approval: not the author, compliance cases by `compliance` only, nothing to approve on an escalation. Names are compared normalized. The caller counts approvals and checks the proposal is still open.
+- Limits (`MAX_RETURN_AMOUNT`, `MAX_RESEND_AMOUNT`, `DUAL_APPROVAL_AMOUNT`) are in major units of the payment currency, compared as bigint minor units, and inclusive; each value's reason sits next to it. Two approvals apply to `return_to_sender` and `resend_corrected` at or above the dual amount, and to a resend to a new beneficiary (no settled prior payment from the same debtor account, in the same currency, to the resulting account and network). `request_info` has no amount limit and needs one approval.
+
+Tests: the pure core in `__tests__/`, locking and writing in `tests/integration/gateway`. Depends on: cases, contract, db, errors, ledger, payments, pseudonym, rails.

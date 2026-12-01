@@ -65,3 +65,9 @@ A file that declares a single union names the object after it. Unions of inline 
 /** Two approvals above this amount: a single reviewer can approve routine returns, not large ones. */
 export const DUAL_APPROVAL_THRESHOLD_MINOR_UNITS = 500_000n
 ```
+
+## Docs
+
+- Say each thing once, and lead with the rule or the answer.
+- Keep the why and the accepted limits; a reader who doesn't see them may undo a deliberate choice.
+- No recaps, no restating what the code or another doc already says (link to it), no hedging.
