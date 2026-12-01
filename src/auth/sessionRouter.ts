@@ -7,7 +7,7 @@ import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS, signSession } from './sessionC
 import { HttpStatus } from '../../contract/api/httpStatus'
 
 import type { Router } from 'express'
-import type { AuthConfig } from './authConfig'
+import type { AuthConfig } from './sessionCookie'
 
 /**
  * Routes mounted at `/api/session`. `POST` (mock login) and `DELETE` (logout) are public, `GET` needs a session.

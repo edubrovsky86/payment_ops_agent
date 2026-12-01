@@ -4,6 +4,14 @@ import { sessionSchema } from '../../contract/auth/session'
 
 import type { Session } from '../../contract/auth/session'
 
+/** What the auth module needs from the outside. */
+export interface AuthConfig {
+  /** Key for the HMAC signature (`SESSION_SECRET`). */
+  readonly sessionSecret: string
+  /** Send the cookie over HTTPS only. True in production. */
+  readonly secureCookie: boolean
+}
+
 /** Name of the cookie that carries the signed session. */
 export const SESSION_COOKIE_NAME = 'session'
 

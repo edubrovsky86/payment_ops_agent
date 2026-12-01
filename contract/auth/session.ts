@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-const MAX_DISPLAY_NAME_LENGTH = 60
+/** Longest display name the login accepts; the login form limits its input to it too. */
+export const MAX_DISPLAY_NAME_LENGTH = 60
 
 /** Roles of the mock login. */
 export const Role = {
