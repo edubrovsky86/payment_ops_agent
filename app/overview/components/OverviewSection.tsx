@@ -1,5 +1,5 @@
 import { getServerApiClient } from '../../api-client/serverApiClient'
-import { settleCall } from '../../api-client/settleCall'
+import { settleCall, SectionResultType } from '../../api-client/settleCall'
 import { ErrorState } from '../../components/ErrorState'
 import { Panel } from '../../components/Panel'
 import { hiddenComplianceCases, summarizeSuspense } from '../overviewSummary'
@@ -14,7 +14,7 @@ export async function OverviewSection() {
   const client = await getServerApiClient()
   const [session, overview] = await Promise.all([client.getSession(), settleCall(() => client.getOverview())])
 
-  if (overview.type === 'failed') return <ErrorState message={overview.message} />
+  if (overview.type === SectionResultType.Failed) return <ErrorState message={overview.message} />
   const hidden = hiddenComplianceCases(overview.value, session.role)
 
   return (

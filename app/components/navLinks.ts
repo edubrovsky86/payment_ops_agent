@@ -9,6 +9,8 @@ export interface NavLink {
 }
 
 const ALL_ROLES: readonly Role[] = Object.values(Role)
+/** The overview's path, which marks only itself as current. */
+const ROOT_PATH = '/'
 
 const NAV_LINKS: readonly NavLink[] = [
   { href: '/', label: 'Overview', roles: ALL_ROLES },
@@ -35,5 +37,5 @@ export function navLinksFor(role: Role): readonly NavLink[] {
  * @returns true for the link to mark with `aria-current`
  */
 export function isCurrentSection(href: string, pathname: string): boolean {
-  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
+  return href === ROOT_PATH ? pathname === ROOT_PATH : pathname === href || pathname.startsWith(`${href}/`)
 }

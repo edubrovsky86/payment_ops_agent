@@ -265,32 +265,60 @@ export interface LedgerTransaction {
 
 ## Discriminated Union Naming Convention
 
-**When creating discriminated unions with a `type` field, the type value MUST match the interface name with the first letter lowercase.**
+**When creating discriminated unions with a `type` field, the type value MUST match the interface name with the first letter lowercase, and a constant with the interface's name holds it.** Code builds, switches on and compares tags through that constant, never by retyping the string. Lint rejects a string literal as a `type` value, a `case` label or a `===` operand.
 
 ```typescript
-// Correct - type matches interface name (first letter lowercase)
+// Correct - one constant per variant, named like its interface
+export const PaymentSettled = 'paymentSettled'
+/** The rail settled the payment. */
 export interface PaymentSettled {
-  readonly type: 'paymentSettled'
+  readonly type: typeof PaymentSettled
   readonly paymentId: PaymentId
 }
 
+export const PaymentRejected = 'paymentRejected'
+/** The rail rejected the payment. */
 export interface PaymentRejected {
-  readonly type: 'paymentRejected'
+  readonly type: typeof PaymentRejected
   readonly paymentId: PaymentId
   readonly reasonCode: ReasonCode
 }
 
 export type PaymentEvent = PaymentSettled | PaymentRejected
 
-// Wrong - type doesn't match interface name
+// Using it: the constant is a value, so import it without `type`
+import { PaymentRejected, PaymentSettled } from './paymentEvent'
+
+const event: PaymentEvent = { type: PaymentSettled, paymentId }
+
+switch (event.type) {
+  case PaymentSettled:
+    return settle(event)
+  case PaymentRejected:
+    return reject(event.reasonCode)
+  default:
+    return assertNever(event)
+}
+
+// Wrong - the tag retyped as a string, and a tag that doesn't match the interface name
+case 'paymentSettled':
 export interface PaymentRejected {
-  readonly type: 'rejected' // Should be 'paymentRejected'
-  readonly paymentId: PaymentId
-  readonly reasonCode: ReasonCode
+  readonly type: 'rejected' // Should be typeof PaymentRejected, holding 'paymentRejected'
 }
 ```
 
-**Rationale**: This consistent naming makes discriminated unions predictable and improves code readability. Developers can easily understand the relationship between the type value and the interface.
+A union of inline object types (reducer states and events in `app/`) has no interface names to reuse. It gets one `as const` object named after the union plus `Type`:
+
+```typescript
+export const DemoBatchStateType = { Idle: 'idle', Loading: 'loading', Failed: 'failed' } as const
+
+export type DemoBatchState =
+  | { readonly type: typeof DemoBatchStateType.Idle }
+  | { readonly type: typeof DemoBatchStateType.Loading }
+  | { readonly type: typeof DemoBatchStateType.Failed; readonly message: string }
+```
+
+**Rationale**: The tag string is written once. A typo fails to compile, `switch` still narrows the union, and the `never` check still catches a missing variant. The constant shares its interface's name, so there is no second naming scheme to learn.
 
 
 ## Error Handling

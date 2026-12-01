@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { CaseEscalated, CaseLeaseLost, CaseProposed } from '../../../cases/caseRouter'
+
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../../../cases/caseRouter'
 
 /** A claimed case and the kind of outcome routing it must give. */
@@ -47,11 +49,11 @@ export function describeCaseRouterContract(
 
 function outcomeShape(outcome: CaseRouteOutcome): CaseRouteOutcome {
   switch (outcome.type) {
-    case 'caseProposed':
+    case CaseProposed:
       return { type: outcome.type, proposalId: expectNonEmpty(outcome.proposalId) }
-    case 'caseEscalated':
+    case CaseEscalated:
       return { type: outcome.type, reason: expectNonEmpty(outcome.reason) }
-    case 'caseLeaseLost':
+    case CaseLeaseLost:
       return { type: outcome.type }
     default:
       return outcome satisfies never

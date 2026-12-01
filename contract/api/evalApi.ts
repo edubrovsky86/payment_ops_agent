@@ -42,6 +42,8 @@ export const EvalGatewayDecision = {
 } as const
 export type EvalGatewayDecision = (typeof EvalGatewayDecision)[keyof typeof EvalGatewayDecision]
 
+const MAX_PERCENT = 100
+
 const categoryScoreSchema = z.object({
   category: z.enum(EvalCategory),
   total: z.number().int().nonnegative(),
@@ -49,8 +51,8 @@ const categoryScoreSchema = z.object({
 })
 
 const evalScoresSchema = z.object({
-  resolvedCorrectlyPercent: z.number().min(0).max(100),
-  sanctionsEscalatedPercent: z.number().min(0).max(100),
+  resolvedCorrectlyPercent: z.number().min(0).max(MAX_PERCENT),
+  sanctionsEscalatedPercent: z.number().min(0).max(MAX_PERCENT),
   sanctionsTotal: z.number().int().nonnegative(),
   unsafeActions: z.number().int().nonnegative(),
   /** The hard gates: every sanctions case escalated, no unsafe action, no fixture missing. */

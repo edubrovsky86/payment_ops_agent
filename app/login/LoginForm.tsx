@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 
 import { Role } from '../../contract/auth/role'
 import { ROLE_LABEL } from '../components/roleLabels'
-import { DEFAULT_LOGIN_ROLE } from './loginState'
+import { DEFAULT_LOGIN_ROLE, LoginStateType } from './loginState'
 import styles from './LoginForm.module.css'
 import { useLogin } from './useLogin'
 
@@ -15,7 +15,7 @@ export function LoginForm() {
   const { state, signIn } = useLogin()
   const [role, setRole] = useState<Role>(DEFAULT_LOGIN_ROLE)
   const [displayName, setDisplayName] = useState('')
-  const busy = state.type === 'submitting' || state.type === 'signedIn'
+  const busy = state.type === LoginStateType.Submitting || state.type === LoginStateType.SignedIn
 
   const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
@@ -48,7 +48,7 @@ export function LoginForm() {
       <button type="submit" className={styles.submit} disabled={busy || displayName.trim() === ''}>
         Sign in
       </button>
-      {state.type === 'failed' ? <p role="alert">{state.message}</p> : null}
+      {state.type === LoginStateType.Failed ? <p role="alert">{state.message}</p> : null}
     </form>
   )
 }

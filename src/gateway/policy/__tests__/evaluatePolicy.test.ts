@@ -8,8 +8,8 @@ import {
   evaluateApproval,
   evaluateProposal,
 } from '../evaluatePolicy'
-import { ApprovalsRequired } from '../approvalsRequired'
-import { BlockCode } from '../blockCode'
+import { ApprovalsRequired } from '../../../../contract/gateway/approvalsRequired'
+import { BlockCode } from '../../../../contract/gateway/blockCode'
 import { CaseRoute } from '../../../../contract/cases/caseRoute'
 import { Confidence } from '../../../../contract/gateway/confidence'
 import { FixAction } from '../../../../contract/cases/fixAction'
@@ -20,6 +20,7 @@ import { Role } from '../../../../contract/auth/role'
 import { evidenceBundleSchema } from '../../../../contract/cases/evidenceBundle'
 import { CURRENCY_SCALE, Currency } from '../../../../contract/money/currency'
 import { proposalSchema } from '../../../../contract/gateway/proposal'
+
 import type { PolicyActor, SystemActor, UserActor } from '../policyActor'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../../../contract/gateway/proposal'

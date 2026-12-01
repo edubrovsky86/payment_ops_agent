@@ -18,21 +18,24 @@ export interface SubmitProposalRequest {
 /** What the gateway did with a proposal. */
 export type SubmittedProposal = ProposalStored | ProposalBlocked | CaseEscalatedByProposal
 
+export const ProposalStored = 'proposalStored'
 /** The proposal passed detokenizing, policy and the dry run, and is open for review. */
 export interface ProposalStored {
-  readonly type: 'proposalStored'
+  readonly type: typeof ProposalStored
   readonly proposalId: ProposalId
 }
 
+export const ProposalBlocked = 'proposalBlocked'
 /** The proposal broke a policy or could not be detokenized. Nothing is stored for review, the block is audited. */
 export interface ProposalBlocked {
-  readonly type: 'proposalBlocked'
+  readonly type: typeof ProposalBlocked
   readonly reason: string
 }
 
+export const CaseEscalatedByProposal = 'caseEscalatedByProposal'
 /** The proposal was `escalate`, so the case moved to `escalated` and no approval is needed. */
 export interface CaseEscalatedByProposal {
-  readonly type: 'caseEscalatedByProposal'
+  readonly type: typeof CaseEscalatedByProposal
   readonly reason: string
 }
 

@@ -1,22 +1,40 @@
 import { assertNever } from '../../contract/errors/unreachableError'
+
 import type { LoadDemoBatchResponse } from '../../contract/api'
+
+/** Tags of `DemoBatchState`. */
+export const DemoBatchStateType = {
+  Idle: 'idle',
+  Loading: 'loading',
+  Loaded: 'loaded',
+  Refused: 'refused',
+  Failed: 'failed',
+} as const
 
 /** Where a click on "Load demo batch" stands. A refusal by the open-case guard is its own state. */
 export type DemoBatchState =
-  | { readonly type: 'idle' }
-  | { readonly type: 'loading' }
-  | { readonly type: 'loaded'; readonly result: LoadDemoBatchResponse }
-  | { readonly type: 'refused'; readonly message: string }
-  | { readonly type: 'failed'; readonly message: string }
+  | { readonly type: typeof DemoBatchStateType.Idle }
+  | { readonly type: typeof DemoBatchStateType.Loading }
+  | { readonly type: typeof DemoBatchStateType.Loaded; readonly result: LoadDemoBatchResponse }
+  | { readonly type: typeof DemoBatchStateType.Refused; readonly message: string }
+  | { readonly type: typeof DemoBatchStateType.Failed; readonly message: string }
+
+/** Tags of `DemoBatchEvent`. */
+export const DemoBatchEventType = {
+  Started: 'started',
+  Succeeded: 'succeeded',
+  Refused: 'refused',
+  Failed: 'failed',
+} as const
 
 /** Events that move a `DemoBatchState`. */
 export type DemoBatchEvent =
-  | { readonly type: 'started' }
-  | { readonly type: 'succeeded'; readonly result: LoadDemoBatchResponse }
-  | { readonly type: 'refused'; readonly message: string }
-  | { readonly type: 'failed'; readonly message: string }
+  | { readonly type: typeof DemoBatchEventType.Started }
+  | { readonly type: typeof DemoBatchEventType.Succeeded; readonly result: LoadDemoBatchResponse }
+  | { readonly type: typeof DemoBatchEventType.Refused; readonly message: string }
+  | { readonly type: typeof DemoBatchEventType.Failed; readonly message: string }
 
-export const IDLE_DEMO_BATCH: DemoBatchState = { type: 'idle' }
+export const IDLE_DEMO_BATCH: DemoBatchState = { type: DemoBatchStateType.Idle }
 
 /**
  * Reducer of the demo batch control. Every event after the first replaces the state, so a new click can follow a
@@ -27,14 +45,14 @@ export const IDLE_DEMO_BATCH: DemoBatchState = { type: 'idle' }
  */
 export function demoBatchReducer(_state: DemoBatchState, event: DemoBatchEvent): DemoBatchState {
   switch (event.type) {
-    case 'started':
-      return { type: 'loading' }
-    case 'succeeded':
-      return { type: 'loaded', result: event.result }
-    case 'refused':
-      return { type: 'refused', message: event.message }
-    case 'failed':
-      return { type: 'failed', message: event.message }
+    case DemoBatchEventType.Started:
+      return { type: DemoBatchStateType.Loading }
+    case DemoBatchEventType.Succeeded:
+      return { type: DemoBatchStateType.Loaded, result: event.result }
+    case DemoBatchEventType.Refused:
+      return { type: DemoBatchStateType.Refused, message: event.message }
+    case DemoBatchEventType.Failed:
+      return { type: DemoBatchStateType.Failed, message: event.message }
     default:
       return assertNever(event)
   }

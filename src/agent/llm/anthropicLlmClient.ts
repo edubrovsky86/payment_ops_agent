@@ -1,5 +1,9 @@
-import { assertNever } from '../../errors'
 import Anthropic from '@anthropic-ai/sdk'
+
+import { assertNever } from '../../errors'
+import { LlmStopReason, LlmText, LlmToolResult, LlmToolUse } from '../llmClient'
+import { LlmResponseError } from './llmErrors'
+
 import type {
   ContentBlock,
   ContentBlockParam,
@@ -9,8 +13,6 @@ import type {
   StopReason,
   Tool,
 } from '@anthropic-ai/sdk/resources/messages'
-
-import { LlmStopReason } from '../llmClient'
 import type {
   LlmClient,
   LlmContentBlock,
@@ -20,9 +22,12 @@ import type {
   LlmStopReason as StopReasonValue,
   LlmToolDefinition,
 } from '../llmClient'
-import { LlmResponseError } from './llmErrors'
 
 /** Longest reply the model may produce. A proposal or a tool call is a few hundred tokens. */
+/** Content block types of the Anthropic Messages API. */
+const AnthropicBlockType = { Text: 'text', ToolUse: 'tool_use', ToolResult: 'tool_result' } as const
+/** The JSON Schema type of a tool's input, which the API requires to be an object. */
+const TOOL_INPUT_SCHEMA_TYPE = 'object'
 const MAX_OUTPUT_TOKENS = 2_000
 
 /** The client never retries on its own: the caller's deadline covers the whole call and a failure escalates. */
@@ -81,12 +86,17 @@ function toMessageParam(message: LlmMessage): MessageParam {
 
 function toContentBlockParam(block: LlmContentBlock): ContentBlockParam {
   switch (block.type) {
-    case 'llmText':
-      return { type: 'text', text: block.text }
-    case 'llmToolUse':
-      return { type: 'tool_use', id: block.id, name: block.name, input: block.input }
-    case 'llmToolResult':
-      return { type: 'tool_result', tool_use_id: block.toolUseId, content: block.content, is_error: block.isError }
+    case LlmText:
+      return { type: AnthropicBlockType.Text, text: block.text }
+    case LlmToolUse:
+      return { type: AnthropicBlockType.ToolUse, id: block.id, name: block.name, input: block.input }
+    case LlmToolResult:
+      return {
+        type: AnthropicBlockType.ToolResult,
+        tool_use_id: block.toolUseId,
+        content: block.content,
+        is_error: block.isError,
+      }
     default:
       return assertNever(block)
   }
@@ -96,7 +106,11 @@ function toTool(tool: LlmToolDefinition): Tool {
   return {
     name: tool.name,
     description: tool.description,
-    input_schema: { type: 'object', properties: tool.inputSchema['properties'], required: requiredFields(tool) },
+    input_schema: {
+      type: TOOL_INPUT_SCHEMA_TYPE,
+      properties: tool.inputSchema['properties'],
+      required: requiredFields(tool),
+    },
   }
 }
 
@@ -116,8 +130,9 @@ function toResponse(message: Message): LlmResponse {
 
 /** Thinking and server-side tool blocks are not used by the agent and are dropped. */
 function toContentBlock(block: ContentBlock): readonly LlmContentBlock[] {
-  if (block.type === 'text') return [{ type: 'llmText', text: block.text }]
-  if (block.type === 'tool_use') return [{ type: 'llmToolUse', id: block.id, name: block.name, input: block.input }]
+  if (block.type === AnthropicBlockType.Text) return [{ type: LlmText, text: block.text }]
+  if (block.type === AnthropicBlockType.ToolUse)
+    return [{ type: LlmToolUse, id: block.id, name: block.name, input: block.input }]
 
   return []
 }

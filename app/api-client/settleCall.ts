@@ -1,8 +1,15 @@
 import { describeError } from './ApiError'
 
+/** Tags of `SectionResult`. */
+export const SectionResultType = {
+  Loaded: 'loaded',
+  Failed: 'failed',
+} as const
+
 /** What a section shows after its call: the data, or a message for the error state. */
 export type SectionResult<T> =
-  { readonly type: 'loaded'; readonly value: T } | { readonly type: 'failed'; readonly message: string }
+  | { readonly type: typeof SectionResultType.Loaded; readonly value: T }
+  | { readonly type: typeof SectionResultType.Failed; readonly message: string }
 
 /**
  * Runs one call of a page section so a failure becomes the section's error state instead of failing the page.
@@ -11,8 +18,8 @@ export type SectionResult<T> =
  */
 export async function settleCall<T>(call: () => Promise<T>): Promise<SectionResult<T>> {
   try {
-    return { type: 'loaded', value: await call() }
+    return { type: SectionResultType.Loaded, value: await call() }
   } catch (error) {
-    return { type: 'failed', message: describeError(error) }
+    return { type: SectionResultType.Failed, message: describeError(error) }
   }
 }

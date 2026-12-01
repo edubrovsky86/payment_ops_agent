@@ -1,9 +1,8 @@
-import { CURRENCY_SCALE } from './currency'
+import { CURRENCY_SCALE, minorUnitsPerMajor } from './currency'
 
 import type { Money } from './money'
 
 const DIGITS_PER_GROUP = 3
-const DECIMAL_BASE = 10n
 
 /**
  * Formats an amount for display using the currency's scale, with thousands separators.
@@ -16,7 +15,7 @@ export function formatMoney(money: Money, options: { readonly includeCode?: bool
   const scale = CURRENCY_SCALE[money.currency]
   const negative = money.amount < 0n
   const absolute = negative ? 0n - money.amount : money.amount
-  const divisor = DECIMAL_BASE ** BigInt(scale)
+  const divisor = minorUnitsPerMajor(money.currency)
   const whole = groupThousands((absolute / divisor).toString())
   const fraction = (absolute % divisor).toString().padStart(scale, '0')
   const text = `${negative ? '-' : ''}${whole}.${fraction}`

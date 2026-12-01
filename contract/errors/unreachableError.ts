@@ -1,9 +1,10 @@
 import { AppError } from './appError'
+import { HttpStatus } from '../api/httpStatus'
 
 /** A code path that the type system says cannot be reached was reached: a bug, never a user error. */
 export class UnreachableError extends AppError {
   constructor(message: string, options?: ErrorOptions) {
-    super(message, { status: 500, code: 'unreachable' }, options)
+    super(message, { status: HttpStatus.InternalServerError, code: 'unreachable' }, options)
   }
 }
 

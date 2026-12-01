@@ -9,6 +9,7 @@ import { previewEntrySchema } from './ledgerApi'
 import { proposalSchema } from '../gateway/proposal'
 import { ProposalSource } from '../gateway/proposalSource'
 import { ProposalStatus } from '../gateway/proposalStatus'
+import { PolicyAllowed, PolicyBlocked } from '../gateway/policyDecision'
 
 const approvalSchema = z.object({
   reviewer: z.string().min(1),
@@ -34,10 +35,10 @@ export const proposalViewSchema = z.object({
 export type ProposalView = z.infer<typeof proposalViewSchema>
 
 const policyAllowedSchema = z.object({
-  type: z.literal('policyAllowed'),
+  type: z.literal(PolicyAllowed),
   approvalsRequired: z.number().int().positive(),
 })
-const policyBlockedSchema = z.object({ type: z.literal('policyBlocked'), reason: z.string().min(1) })
+const policyBlockedSchema = z.object({ type: z.literal(PolicyBlocked), reason: z.string().min(1) })
 
 /** Dry run of a proposal: the entries it would post and whether the gateway policy allows it. */
 export const ledgerPreviewSchema = z.object({

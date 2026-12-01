@@ -9,6 +9,8 @@ export const SESSION_COOKIE_NAME = 'session'
 
 /** Separates the payload from the signature inside the cookie value. */
 const COOKIE_PART_SEPARATOR = '.'
+/** A cookie value is `payload.signature`. */
+const COOKIE_PART_COUNT = 2
 
 /** A demo session lasts a working day. */
 export const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000
@@ -31,7 +33,7 @@ export function verifySession(value: string, secret: string): Session | undefine
   const parts = value.split(COOKIE_PART_SEPARATOR)
   const [payload, signature] = parts
 
-  if (parts.length !== 2 || payload === undefined || signature === undefined) return undefined
+  if (parts.length !== COOKIE_PART_COUNT || payload === undefined || signature === undefined) return undefined
   if (!signaturesMatch(signature, sign(payload, secret))) return undefined
 
   return parsePayload(payload)

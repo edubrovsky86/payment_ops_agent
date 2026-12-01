@@ -2,6 +2,9 @@ import type { Logger } from '../logger'
 import type { PaymentRecoverer } from '../payments/paymentRecoverer'
 import type { DeliversDue } from '../rails/rail'
 
+/** `Promise.allSettled` status of a promise that failed. */
+const SETTLED_REJECTED = 'rejected'
+
 /** How often the simulated rails deliver the events that are due. Without it simulated payments never settle. */
 export const DELIVERY_INTERVAL_MS = 1_000
 
@@ -74,7 +77,8 @@ export class DeliveryTicker {
     const results = await Promise.allSettled(this._deps.rails.map((rail) => rail.deliverDue()))
 
     for (const result of results) {
-      if (result.status === 'rejected') this._deps.logger.error({ err: result.reason }, 'Delivering rail events failed')
+      if (result.status === SETTLED_REJECTED)
+        this._deps.logger.error({ err: result.reason }, 'Delivering rail events failed')
     }
   }
 

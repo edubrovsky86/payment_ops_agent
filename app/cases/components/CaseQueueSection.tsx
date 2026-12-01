@@ -1,16 +1,17 @@
 import { getServerApiClient } from '../../api-client/serverApiClient'
-import { settleCall } from '../../api-client/settleCall'
+import { settleCall, SectionResultType } from '../../api-client/settleCall'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
-import type { CaseListQuery } from '../../../contract/api'
 import { CaseTable } from './CaseTable'
 import styles from './CaseQueueSection.module.css'
+
+import type { CaseListQuery } from '../../../contract/api'
 
 /** Loads the case queue and renders it, with an empty state and a note about hidden compliance cases. */
 export async function CaseQueueSection({ filters }: { filters: CaseListQuery }) {
   const result = await settleCall(async () => (await getServerApiClient()).listCases(filters))
 
-  if (result.type === 'failed') return <ErrorState message={result.message} />
+  if (result.type === SectionResultType.Failed) return <ErrorState message={result.message} />
   const { cases, hiddenComplianceCount } = result.value
 
   return (

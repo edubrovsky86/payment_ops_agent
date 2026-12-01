@@ -3,6 +3,9 @@ import { parseArgs } from 'node:util'
 import { ValidationError } from '../../errors'
 import { EvalScenario } from '../../../contract/api/evalApi'
 
+/** Option value types of `parseArgs`. */
+const ArgType = { Boolean: 'boolean', String: 'string' } as const
+
 /** What `npm run evals` was asked to do. */
 export interface EvalsArgs {
   readonly scenario: EvalScenario
@@ -22,10 +25,10 @@ export function parseEvalsArgs(argv: readonly string[]): EvalsArgs {
   const { values } = parseArgs({
     args: [...argv],
     options: {
-      real: { type: 'boolean', default: false },
-      scenario: { type: 'string', default: EvalScenario.MockCompetent },
-      'eval-model': { type: 'boolean', default: false },
-      'report-file': { type: 'string' },
+      real: { type: ArgType.Boolean, default: false },
+      scenario: { type: ArgType.String, default: EvalScenario.MockCompetent },
+      'eval-model': { type: ArgType.Boolean, default: false },
+      'report-file': { type: ArgType.String },
     },
   })
 

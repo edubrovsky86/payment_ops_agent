@@ -2,9 +2,22 @@ import { foldText } from './textFolding'
 import { findAll, GAP } from './spanSearch'
 import { entryKey } from './tokenFormat'
 import { TokenKind } from './tokenKind'
+import { NON_ALPHANUMERIC_ALL } from './characterPatterns'
+
 import type { FoldedSpan } from './spanSearch'
 import type { KnownLiteral } from './detectedSpan'
 
+/** A run is two or more consecutive words of a name. */
+const MIN_RUN_WORDS = 2
+/** Runs of characters that are neither letters nor digits, which separate the words of a name. */
+const WORD_SEPARATORS = /[^\p{L}\p{N}]+/u
+const UMLAUT_A = /ä/g
+const UMLAUT_O = /ö/g
+const UMLAUT_U = /ü/g
+/** An umlaut written out as a vowel plus `e` (`ue`), captured without the `e`. */
+const SPELLED_OUT_UMLAUT = /([aou])e/g
+/** Characters with a meaning in a regular expression, escaped to match literally. */
+const REGEXP_SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\]/g
 /** Words of a known name shorter than this are not matched alone, so common short words are not redacted. */
 const NAME_WORD_MIN_LENGTH = 3
 /** Shortest account number matched literally, so a short code does not redact unrelated text. */
@@ -48,7 +61,7 @@ function wordRuns(variants: readonly string[]): readonly string[] {
   const runs: string[] = []
 
   for (let start = 0; start < variants.length; start++) {
-    for (let end = start + 2; end <= variants.length; end++) {
+    for (let end = start + MIN_RUN_WORDS; end <= variants.length; end++) {
       runs.push(variants.slice(start, end).join(NAME_WORD_SEPARATOR))
     }
   }
@@ -57,22 +70,22 @@ function wordRuns(variants: readonly string[]): readonly string[] {
 }
 
 function nameWords(folded: string): readonly string[] {
-  return folded.split(/[^\p{L}\p{N}]+/u).filter((word) => word !== '')
+  return folded.split(WORD_SEPARATORS).filter((word) => word !== '')
 }
 
 function spellOutUmlauts(name: string): string {
-  return name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue')
+  return name.toLowerCase().replace(UMLAUT_A, 'ae').replace(UMLAUT_O, 'oe').replace(UMLAUT_U, 'ue')
 }
 
 /** A name matches with an umlaut written as `ue` or as plain `u`, so `Müller`, `Mueller` and `Muller` are one name. */
 function wordVariants(word: string, spelledOut: string): string {
-  const collapsed = word.replace(/([aou])e/g, '$1')
+  const collapsed = word.replace(SPELLED_OUT_UMLAUT, '$1')
   return `(?:${[...new Set([word, collapsed, spelledOut])].map(escapeRegExp).join('|')})`
 }
 
 /** The account with any separators between its characters, in any case. */
 function accountPatterns(account: string): readonly RegExp[] {
-  const compact = foldText(account).folded.replace(/[^a-z0-9]/g, '')
+  const compact = foldText(account).folded.replace(NON_ALPHANUMERIC_ALL, '')
 
   if (compact.length < ACCOUNT_LITERAL_MIN_LENGTH || compact.length > ACCOUNT_LITERAL_MAX_LENGTH) return []
 
@@ -82,5 +95,5 @@ function accountPatterns(account: string): readonly RegExp[] {
 }
 
 function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return text.replace(REGEXP_SPECIAL_CHARACTERS, '\\$&')
 }

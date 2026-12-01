@@ -7,6 +7,7 @@ import { PostingStep } from './paymentPostings'
 import { assertPayableRequest } from './paymentRequestValidation'
 import { isSameRequest } from './paymentRequest'
 import { withTimeout } from './withTimeout'
+import { RailSubmitted } from '../rails/rail'
 
 import type { LedgerReader } from '../ledger/ledgerReader'
 import type { Rail, RailInstruction, RailSubmitResult } from '../rails/rail'
@@ -107,7 +108,7 @@ export class PaymentService implements PaymentCreator, CreatedPaymentSubmitter {
       const current = await tx.lockPayment(payment.id)
       if (current.status !== PaymentStatus.Created) return current
 
-      return result.type === 'railSubmitted' ? this._markSubmitted(tx, current) : this._markRejected(tx, current)
+      return result.type === RailSubmitted ? this._markSubmitted(tx, current) : this._markRejected(tx, current)
     })
   }
 

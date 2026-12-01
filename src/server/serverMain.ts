@@ -1,8 +1,7 @@
 import http from 'node:http'
-
 import next from 'next'
 
-import { loadEnv } from '../config/env'
+import { loadEnv, NodeEnv } from '../config/env'
 import { createDatabase, createPool } from '../db'
 import { createLogger } from '../logger'
 import { createApp } from './createApp'
@@ -29,7 +28,7 @@ async function main(): Promise<void> {
   const pool = createPool(env.DATABASE_URL, (err) => logger.warn({ err }, 'Idle database connection failed'))
   const db = createDatabase(pool)
 
-  const nextApp = next({ dev: env.NODE_ENV !== 'production' })
+  const nextApp = next({ dev: env.NODE_ENV !== NodeEnv.Production })
 
   await nextApp.prepare()
   const handleNext = nextApp.getRequestHandler()
@@ -38,7 +37,7 @@ async function main(): Promise<void> {
   const wiring = await createServerWiring({
     db,
     logger,
-    auth: { sessionSecret: env.SESSION_SECRET, secureCookie: env.NODE_ENV === 'production' },
+    auth: { sessionSecret: env.SESSION_SECRET, secureCookie: env.NODE_ENV === NodeEnv.Production },
   })
 
   const app = createApp(wiring.services, nextHandler)

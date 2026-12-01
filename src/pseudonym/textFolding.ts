@@ -20,6 +20,8 @@ const UNICODE_DASHES = /[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/u
 const UNICODE_APOSTROPHES = /[\u2018\u2019\u02BC\u0060\u00B4]/u
 const ASCII_DIGIT = /[0-9]/u
 const DECIMAL_DIGIT = /\p{Nd}/u
+/** Combining marks (accents after NFKD) and invisible format characters. */
+const MARKS_AND_FORMAT_CHARACTERS = /[\p{M}\p{Cf}]/gu
 const DIGITS_PER_BLOCK = 10
 
 /** Cyrillic and Greek letters that look like Latin ones, so a lookalike spelling of a name still matches. */
@@ -99,10 +101,7 @@ export function foldValue(value: string): string {
 function foldChar(char: string): string {
   if (DECIMAL_DIGIT.test(char) && !ASCII_DIGIT.test(char)) return asciiDigit(char)
 
-  const base = char
-    .normalize('NFKD')
-    .replace(/[\p{M}\p{Cf}]/gu, '')
-    .toLowerCase()
+  const base = char.normalize('NFKD').replace(MARKS_AND_FORMAT_CHARACTERS, '').toLowerCase()
 
   return [...base].map(foldSimpleChar).join('')
 }

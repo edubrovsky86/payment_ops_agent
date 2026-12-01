@@ -1,16 +1,18 @@
-import type { BlockCode } from './blockCode'
+import type { BlockCode } from '../../../contract/gateway/blockCode'
 
 /** Outcome of checking an approval. */
 export type ApprovalCheck = ApprovalAllowed | ApprovalBlocked
 
+export const ApprovalAllowed = 'approvalAllowed'
 /** The reviewer may approve. */
 export interface ApprovalAllowed {
-  readonly type: 'approvalAllowed'
+  readonly type: typeof ApprovalAllowed
 }
 
+export const ApprovalBlocked = 'approvalBlocked'
 /** The reviewer may not approve. */
 export interface ApprovalBlocked {
-  readonly type: 'approvalBlocked'
+  readonly type: typeof ApprovalBlocked
   readonly code: BlockCode
   readonly reason: string
 }

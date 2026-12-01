@@ -6,7 +6,13 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { ApiError, describeError } from '../api-client/ApiError'
 import { useApiClient } from '../api-client/useApiClient'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../api-client/idempotencyKeys'
-import { demoBatchReducer, IDLE_DEMO_BATCH, type DemoBatchState } from './demoBatchState'
+import {
+  demoBatchReducer,
+  IDLE_DEMO_BATCH,
+  type DemoBatchState,
+  DemoBatchEventType,
+  DemoBatchStateType,
+} from './demoBatchState'
 
 /** The guard answers 409 while too many cases are `new` or `processing`. */
 const STATUS_CONFLICT = 409
@@ -37,7 +43,7 @@ export function useLoadDemoBatch(): LoadDemoBatch {
   const [coolingDown, setCoolingDown] = useState(false)
 
   useEffect(() => {
-    if (state.type !== 'loaded') return
+    if (state.type !== DemoBatchStateType.Loaded) return
     let refreshes = 0
 
     const timer = setInterval(() => {
@@ -60,13 +66,13 @@ export function useLoadDemoBatch(): LoadDemoBatch {
     const current = nextAttempt(attempt.current, '', () => crypto.randomUUID())
 
     attempt.current = current
-    dispatch({ type: 'started' })
+    dispatch({ type: DemoBatchEventType.Started })
 
     client
       .loadDemoBatch({ batchId: current.key })
       .then((result) => {
         attempt.current = null
-        dispatch({ type: 'succeeded', result })
+        dispatch({ type: DemoBatchEventType.Succeeded, result })
         setCoolingDown(true)
         router.refresh()
       })
@@ -76,11 +82,11 @@ export function useLoadDemoBatch(): LoadDemoBatch {
 
         dispatch(
           error instanceof ApiError && error.status === STATUS_CONFLICT
-            ? { type: 'refused', message }
-            : { type: 'failed', message },
+            ? { type: DemoBatchEventType.Refused, message }
+            : { type: DemoBatchEventType.Failed, message },
         )
       })
   }, [client, router])
 
-  return { state, load, disabled: state.type === 'loading' || coolingDown }
+  return { state, load, disabled: state.type === DemoBatchStateType.Loading || coolingDown }
 }

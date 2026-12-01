@@ -1,5 +1,6 @@
+import { LlmStopReason, LlmText } from '../../agent/llmClient'
+
 import type { LlmClient, LlmRequest, LlmResponse } from '../../agent/llmClient'
-import { LlmStopReason } from '../../agent/llmClient'
 
 const MOCK_MODEL = 'mock-model'
 
@@ -38,7 +39,7 @@ export class MockLlmClient implements LlmClient {
  */
 export function mockTextResponse(text: string): LlmResponse {
   return {
-    content: [{ type: 'llmText', text }],
+    content: [{ type: LlmText, text }],
     stopReason: LlmStopReason.EndTurn,
     model: MOCK_MODEL,
     usage: { inputTokens: 10, outputTokens: 5 },

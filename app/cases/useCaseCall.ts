@@ -3,10 +3,16 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useReducer, useRef } from 'react'
 
-import type { CaseDetail } from '../../contract/api'
 import { describeError } from '../api-client/ApiError'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../api-client/idempotencyKeys'
-import { IDLE_REVIEW_DECISION, reviewDecisionReducer, type ReviewDecisionState } from './reviewDecisionState'
+import {
+  IDLE_REVIEW_DECISION,
+  reviewDecisionReducer,
+  type ReviewDecisionState,
+  ReviewDecisionEventType,
+} from './reviewDecisionState'
+
+import type { CaseDetail } from '../../contract/api'
 
 /** State of one change to a case, and the action that sends it. */
 export interface CaseCall {
@@ -33,16 +39,16 @@ export function useCaseCall(): CaseCall {
       const current = nextAttempt(attempt.current, fingerprint, () => crypto.randomUUID())
 
       attempt.current = current
-      dispatch({ type: 'submitted' })
+      dispatch({ type: ReviewDecisionEventType.Submitted })
 
       send(current.key)
         .then((detail) => {
-          dispatch({ type: 'succeeded', detail })
+          dispatch({ type: ReviewDecisionEventType.Succeeded, detail })
           router.refresh()
         })
         .catch((error: unknown) => {
           attempt.current = afterFailure(current, error)
-          dispatch({ type: 'failed', message: describeError(error) })
+          dispatch({ type: ReviewDecisionEventType.Failed, message: describeError(error) })
         })
     },
     [router],

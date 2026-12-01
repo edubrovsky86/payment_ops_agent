@@ -1,13 +1,22 @@
 import { ConflictError, ForbiddenError, NotFoundError, UnreachableError, ValidationError } from '../../errors'
 import { ProposalStatus } from '../../../contract/gateway/proposalStatus'
 import { canSeeRoute } from './caseVisibility'
+import {
+  ApprovalRecorded,
+  ApprovalRefused,
+  ProposalExecuted,
+  ProposalInvalidated,
+  ProposalRejected,
+} from '../../gateway/proposalOutcomes'
+import { HumanAuthor } from '../../gateway/proposalAuthors'
+import { CaseEscalatedByProposal, ProposalBlocked, ProposalStored } from '../../gateway/proposalSubmitter'
+import { UserActor } from '../../gateway/policy/policyActor'
 
 import type { CaseStore } from '../../cases/caseStore'
 import type { CaseViewReader } from '../../gateway/caseViewReader'
 import type { CustomerReplyRecorder } from '../../cases/customerReplyRecorder'
 import type { ProposalReviewer } from '../../gateway/proposalReviewer'
 import type { ProposalSubmitter } from '../../gateway/proposalSubmitter'
-import type { UserActor } from '../../gateway/policy'
 import type { Logger } from '../../logger'
 import type { CaseDetail } from '../../../contract/api/caseDetailApi'
 import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entityIds'
@@ -60,14 +69,14 @@ export class CaseActionService implements CaseActions {
     const outcome = await this._deps.reviewer.approve({ proposalId, approver: toActor(session) })
 
     switch (outcome.type) {
-      case 'approvalRecorded':
+      case ApprovalRecorded:
         break
-      case 'proposalExecuted':
+      case ProposalExecuted:
         if (outcome.resentPaymentId !== undefined) await this._sendResent(outcome.resentPaymentId)
         break
-      case 'approvalRefused':
+      case ApprovalRefused:
         throw new ForbiddenError(outcome.reason)
-      case 'proposalInvalidated':
+      case ProposalInvalidated:
         throw new ConflictError(outcome.reason)
       default:
         throw new UnreachableError(`Unhandled approval outcome: ${JSON.stringify(outcome satisfies never)}`)
@@ -81,11 +90,11 @@ export class CaseActionService implements CaseActions {
     const outcome = await this._deps.reviewer.reject({ proposalId, reviewer: toActor(session), note })
 
     switch (outcome.type) {
-      case 'proposalRejected':
+      case ProposalRejected:
         break
-      case 'approvalRefused':
+      case ApprovalRefused:
         throw new ForbiddenError(outcome.reason)
-      case 'proposalInvalidated':
+      case ProposalInvalidated:
         throw new ConflictError(outcome.reason)
       default:
         throw new UnreachableError(`Unhandled rejection outcome: ${JSON.stringify(outcome satisfies never)}`)
@@ -100,15 +109,15 @@ export class CaseActionService implements CaseActions {
     const outcome = await this._deps.submitter.submit({
       caseId,
       proposal,
-      author: { type: 'humanAuthor', displayName: session.displayName, role: session.role },
+      author: { type: HumanAuthor, displayName: session.displayName, role: session.role },
     })
 
     switch (outcome.type) {
-      case 'proposalStored':
+      case ProposalStored:
         break
-      case 'proposalBlocked':
+      case ProposalBlocked:
         throw new ValidationError(outcome.reason)
-      case 'caseEscalatedByProposal':
+      case CaseEscalatedByProposal:
         throw new ValidationError(`A reviewer cannot escalate: ${outcome.reason}`)
       default:
         throw new UnreachableError(`Unhandled submission: ${JSON.stringify(outcome satisfies never)}`)
@@ -154,5 +163,5 @@ export class CaseActionService implements CaseActions {
 }
 
 function toActor(session: Session): UserActor {
-  return { type: 'userActor', name: session.displayName, role: session.role }
+  return { type: UserActor, name: session.displayName, role: session.role }
 }

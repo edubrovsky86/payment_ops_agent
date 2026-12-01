@@ -21,19 +21,22 @@ export interface ClaimedCase {
 /** What routing a case ended in. */
 export type CaseRouteOutcome = CaseProposed | CaseEscalated | CaseLeaseLost
 
+export const CaseProposed = 'caseProposed'
 /** A rule or the agent produced a valid proposal. The case is `needs_review`. */
 export interface CaseProposed {
-  readonly type: 'caseProposed'
+  readonly type: typeof CaseProposed
   readonly proposalId: ProposalId
 }
 
+export const CaseEscalated = 'caseEscalated'
 /** No proposal: a sanctions match, an `escalate` proposal or a failure. The case is `escalated`. */
 export interface CaseEscalated {
-  readonly type: 'caseEscalated'
+  readonly type: typeof CaseEscalated
   readonly reason: string
 }
 
+export const CaseLeaseLost = 'caseLeaseLost'
 /** Another case processor took the case over, so nothing was written. */
 export interface CaseLeaseLost {
-  readonly type: 'caseLeaseLost'
+  readonly type: typeof CaseLeaseLost
 }

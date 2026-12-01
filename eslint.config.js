@@ -74,6 +74,45 @@ export default defineConfig([
     },
   },
 
+  // No magic strings, numbers or regexes: each is a named constant (AGENTS.md, section 7). A literal inside the
+  // initializer of a constant (UPPER_SNAKE_CASE or PascalCase) or a static readonly field is already named.
+  {
+    files: ['src/**/*.{ts,tsx}', 'contract/**/*.ts', 'app/**/*.{ts,tsx}'],
+    ignores: ['src/testing/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'Literal[raw=/^(?:[2-9]|[1-9]\\d)/]:not(TSLiteralType > Literal):not(VariableDeclarator[id.name=/^[A-Z]/] Literal):not(PropertyDefinition[static=true][readonly=true] Literal)',
+          message:
+            'Name the number: declare it as a constant whose name says what it is (section 7 allows 0, 1 and -1).',
+        },
+        {
+          selector: 'Literal[regex]:not(VariableDeclarator[id.name=/^[A-Z]/] Literal)',
+          message: 'Name the regular expression: declare it as a constant and say what it matches.',
+        },
+        {
+          selector: 'SwitchCase > Literal.test[raw=/^[\'"][^\'"]/]',
+          message: 'Switch on a named constant, not a string literal.',
+        },
+        {
+          selector:
+            "BinaryExpression[operator=/^[!=]==$/]:not([left.operator='typeof']):not([right.operator='typeof']) > Literal[raw=/^['\"][^'\"]/]",
+          message: 'Compare with a named constant, not a string literal.',
+        },
+        {
+          selector: "Property[key.name='type'] > Literal[raw=/^['\"][^'\"]/]",
+          message: 'Use the named constant for the union tag, not a string literal.',
+        },
+        {
+          selector: "TSPropertySignature[key.name='type'] TSLiteralType > Literal[raw=/^['\"][^'\"]/]",
+          message: 'Use the named constant for the union tag, not a string literal.',
+        },
+      ],
+    },
+  },
+
   // Explicit return types for plain TypeScript modules and scripts. React components are left to inference.
   {
     files: ['src/**/*.ts', 'contract/**/*.ts', 'db/**/*.ts', 'scripts/**/*.ts'],
@@ -141,6 +180,7 @@ export default defineConfig([
       '@typescript-eslint/consistent-type-assertions': 'off',
       'max-params': 'off',
       'max-depth': 'off',
+      'no-restricted-syntax': 'off',
     },
   },
 

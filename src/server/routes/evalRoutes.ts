@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { evalRunSchema, evalsResponseSchema, runEvalsRequestSchema } from '../../../contract/api/evalApi'
 import { parseInput } from './requestParsing'
 import { requireReviewer } from './routeRoles'
+import { HttpStatus } from '../../../contract/api/httpStatus'
 
 import type { Router } from 'express'
 import type { EvalViews } from '../services/evalViews'
@@ -21,7 +22,7 @@ export function createEvalRoutes(evals: EvalViews): Router {
   router.post('/run', async (req, res) => {
     const run = await evals.runMock(parseInput(runEvalsRequestSchema, req.body ?? {}))
 
-    res.status(201).json(z.encode(evalRunSchema, run))
+    res.status(HttpStatus.Created).json(z.encode(evalRunSchema, run))
   })
 
   return router

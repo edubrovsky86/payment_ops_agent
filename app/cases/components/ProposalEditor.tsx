@@ -8,12 +8,17 @@ import { type CaseId } from '../../../contract/ids/entityIds'
 import { type CaseRoute } from '../../../contract/cases/caseRoute'
 import { type ProposalView } from '../../../contract/api'
 import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'
-import { buildProposal } from '../buildProposal'
+import { buildProposal, ProposalFormResultType } from '../buildProposal'
 import { confidenceSchema, editableActionSchema } from '../proposalFormSchemas'
 import { editableActions, initialFormValues, type ProposalFormValues } from '../proposalFormValues'
 import { useProposalEdit } from '../useProposalEdit'
 import styles from './ProposalEditor.module.css'
+import { ReviewDecisionStateType } from '../reviewDecisionState'
 
+/** Visible lines of the reasoning field. */
+const REASONING_ROWS = 3
+/** Visible lines of the message to the customer. */
+const MESSAGE_ROWS = 2
 /** Props of `ProposalEditor`. `current` is the open proposal to edit, or `null` to propose a fix for an escalated case. */
 interface ProposalEditorProps {
   readonly caseId: CaseId
@@ -26,7 +31,7 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
   const [values, setValues] = useState<ProposalFormValues>(() => initialFormValues(current, route))
   const [problem, setProblem] = useState<string | null>(null)
   const { state, submit } = useProposalEdit(caseId)
-  const busy = state.type === 'submitting' || state.type === 'decided'
+  const busy = state.type === ReviewDecisionStateType.Submitting || state.type === ReviewDecisionStateType.Decided
   const change = (patch: Partial<ProposalFormValues>): void => setValues({ ...values, ...patch })
 
   const changeAction = (value: string): void => {
@@ -45,7 +50,7 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
     event.preventDefault()
     const result = buildProposal(values)
 
-    if (result.type === 'invalidProposal') return setProblem(result.message)
+    if (result.type === ProposalFormResultType.InvalidProposal) return setProblem(result.message)
     setProblem(null)
     submit(result.proposal)
   }
@@ -78,7 +83,7 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
         Reasoning
         <textarea
           value={values.reasoning}
-          rows={3}
+          rows={REASONING_ROWS}
           disabled={busy}
           onChange={(event) => change({ reasoning: event.target.value })}
         />
@@ -87,8 +92,10 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
         Save proposal
       </button>
       {problem ? <p role="alert">{problem}</p> : null}
-      {state.type === 'decided' ? <p role="status">Proposal saved. Approvals start again.</p> : null}
-      {state.type === 'failed' ? <p role="alert">{state.message}</p> : null}
+      {state.type === ReviewDecisionStateType.Decided ? (
+        <p role="status">Proposal saved. Approvals start again.</p>
+      ) : null}
+      {state.type === ReviewDecisionStateType.Failed ? <p role="alert">{state.message}</p> : null}
     </form>
   )
 }
@@ -106,7 +113,7 @@ function ProposalParams({ values, disabled, onChange }: ProposalParamsProps) {
         Message to the customer
         <textarea
           value={values.message}
-          rows={2}
+          rows={MESSAGE_ROWS}
           disabled={disabled}
           onChange={(event) => onChange({ message: event.target.value })}
         />

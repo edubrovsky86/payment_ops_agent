@@ -3,10 +3,11 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useReducer, useState } from 'react'
 
-import type { LoginRequest } from '../../contract/auth/sessionApi'
 import { describeError } from '../api-client/ApiError'
 import { createBrowserApiClient } from '../api-client/browserApiClient'
-import { IDLE_LOGIN, loginReducer, type LoginState } from './loginState'
+import { IDLE_LOGIN, loginReducer, type LoginState, LoginEventType } from './loginState'
+
+import type { LoginRequest } from '../../contract/auth/sessionApi'
 
 /** State and action of the login form. */
 export interface LoginForm {
@@ -28,16 +29,16 @@ export function useLogin(): LoginForm {
 
   const signIn = useCallback(
     (request: LoginRequest): void => {
-      dispatch({ type: 'submitted' })
+      dispatch({ type: LoginEventType.Submitted })
 
       client
         .login(request)
         .then((session) => {
-          dispatch({ type: 'succeeded', session })
+          dispatch({ type: LoginEventType.Succeeded, session })
           router.push(AFTER_LOGIN_PATH)
           router.refresh()
         })
-        .catch((error: unknown) => dispatch({ type: 'failed', message: describeError(error) }))
+        .catch((error: unknown) => dispatch({ type: LoginEventType.Failed, message: describeError(error) }))
     },
     [client, router],
   )

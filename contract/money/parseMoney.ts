@@ -6,6 +6,7 @@ import type { Currency } from './currency'
 import type { Money } from './money'
 
 /** Matches a human-entered decimal amount: optional minus sign, digits, optional fraction. */
+const MINUS_SIGN = '-'
 const DECIMAL_AMOUNT = /^(-?)(\d+)(?:\.(\d+))?$/
 
 /**
@@ -29,5 +30,5 @@ export function parseMoney(text: string, currency: Currency): Money {
 
   const magnitude = BigInt(whole + fraction.padEnd(scale, '0'))
 
-  return { amount: toMinorUnits(sign === '-' ? -magnitude : magnitude), currency }
+  return { amount: toMinorUnits(sign === MINUS_SIGN ? -magnitude : magnitude), currency }
 }

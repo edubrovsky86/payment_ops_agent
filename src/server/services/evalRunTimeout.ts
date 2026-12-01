@@ -1,6 +1,5 @@
 import { AppError } from '../../errors'
-
-const GATEWAY_TIMEOUT_STATUS = 504
+import { HttpStatus } from '../../../contract/api/httpStatus'
 
 /**
  * Waits for `work`, but rejects with `EvalRunTimedOutError` once `ms` have passed. The work itself is not stopped.
@@ -21,6 +20,6 @@ export async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 /** A scripted run did not finish in `MOCK_EVAL_TIMEOUT_MS`. */
 export class EvalRunTimedOutError extends AppError {
   constructor() {
-    super('The eval run took too long', { status: GATEWAY_TIMEOUT_STATUS, code: 'eval_run_timed_out' })
+    super('The eval run took too long', { status: HttpStatus.GatewayTimeout, code: 'eval_run_timed_out' })
   }
 }

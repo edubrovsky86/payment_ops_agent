@@ -1,5 +1,4 @@
 import { assertNever } from '../errors'
-
 import { TokenKind } from './tokenKind'
 import { foldValue } from './textFolding'
 
@@ -7,6 +6,11 @@ import { foldValue } from './textFolding'
 export const TOKEN_PATTERN = /\[([A-Z]+):([A-Za-z0-9#._-]+)\]/g
 
 /** Matches text written like a token, with any label, so customer text can be defused (see `neutralizeTokens`). */
+/** Every character that is neither a letter nor a digit, in any script. */
+const NON_LETTER_OR_DIGIT = /[^\p{L}\p{N}]/gu
+/** Runs of characters that are neither letters nor digits. */
+const NON_LETTER_OR_DIGIT_RUNS = /[^\p{L}\p{N}]+/gu
+const NON_DIGIT = /\D/g
 const TOKEN_LIKE_PATTERN = /\[([A-Za-z]+:[^[\]]*)\]/g
 const SAFE_OPEN = '⟦'
 const SAFE_CLOSE = '⟧'
@@ -72,11 +76,11 @@ function normalizeValue(kind: TokenKind, value: string): string {
     case TokenKind.Wallet:
     case TokenKind.Account:
     case TokenKind.Identifier:
-      return folded.replace(/[^\p{L}\p{N}]/gu, '')
+      return folded.replace(NON_LETTER_OR_DIGIT, '')
     case TokenKind.Card:
-      return folded.replace(/\D/g, '')
+      return folded.replace(NON_DIGIT, '')
     case TokenKind.Name:
-      return folded.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+      return folded.replace(NON_LETTER_OR_DIGIT_RUNS, ' ').trim()
     case TokenKind.Email:
       return folded.trim()
     default:

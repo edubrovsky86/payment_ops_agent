@@ -1,6 +1,6 @@
-import { createAnthropicLlmClient } from '../../agent/llm'
 import { writeFile } from 'node:fs/promises'
 
+import { createAnthropicLlmClient } from '../../agent/llm'
 import { loadEnv } from '../../config/env'
 import { createDatabase, createPool } from '../../db'
 import { createLogger } from '../../logger'
@@ -12,6 +12,9 @@ import { ExitCode, runEvalsCommand } from './evalsCommand'
 
 import type { AgentProvider } from './agentProvider'
 import type { EvalsCommand } from './evalsCommand'
+
+/** `process.argv` starts with the node binary and the script path. */
+const FIRST_USER_ARGUMENT = 2
 
 const env = loadEnv()
 const logger = createLogger(env.LOG_LEVEL)
@@ -33,7 +36,7 @@ const command: EvalsCommand = {
 }
 
 try {
-  process.exitCode = await runEvalsCommand(command, parseEvalsArgs(process.argv.slice(2)))
+  process.exitCode = await runEvalsCommand(command, parseEvalsArgs(process.argv.slice(FIRST_USER_ARGUMENT)))
 } catch (error) {
   logger.error({ err: error }, 'The eval run failed')
   process.exitCode = ExitCode.Unusable

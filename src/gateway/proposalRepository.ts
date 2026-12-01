@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-
 import { sql } from 'kysely'
 import { z } from 'zod'
 
@@ -9,7 +8,7 @@ import { caseIdSchema, proposalIdSchema } from '../../contract/ids/entityIds'
 import { ProposalSource } from '../../contract/gateway/proposalSource'
 import { ProposalStatus } from '../../contract/gateway/proposalStatus'
 import { proposalSchema } from '../../contract/gateway/proposal'
-import { authorNameOf, sourceOf } from './proposalAuthors'
+import { authorNameOf, sourceOf, AgentAuthor } from './proposalAuthors'
 
 import type { Selectable } from 'kysely'
 import type { Database } from '../db'
@@ -78,8 +77,8 @@ export class ProposalRepository {
         reasoning: proposal.reasoning,
         evidence_refs: JSON.stringify(proposal.evidenceRefs),
         author: authorNameOf(author),
-        model: author.type === 'agentAuthor' ? author.model : null,
-        prompt_version: author.type === 'agentAuthor' ? author.promptVersion : null,
+        model: author.type === AgentAuthor ? author.model : null,
+        prompt_version: author.type === AgentAuthor ? author.promptVersion : null,
       })
       .execute()
 

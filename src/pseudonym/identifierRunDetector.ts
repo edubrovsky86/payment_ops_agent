@@ -2,6 +2,8 @@ import { BECH32_PREFIX_LIST } from './walletAddress'
 import { findAll, GAP } from './spanSearch'
 import { entryKey } from './tokenFormat'
 import { TokenKind } from './tokenKind'
+import { DIGIT } from './characterPatterns'
+
 import type { FoldedSpan } from './spanSearch'
 
 /** Safety net: a long run of letters and digits with at least one digit is an identifier of some kind. */
@@ -30,7 +32,7 @@ const GROUP_GAP = /^[^\p{L}\p{N}]{1,3}$/u
 /** A long run with a digit that no other detector covers, with the next group when it looks like its continuation. */
 export function findLongIdentifiers(folded: string, specific: readonly FoldedSpan[]): readonly FoldedSpan[] {
   return findAll(folded, LONG_IDENTIFIER, TokenKind.Identifier)
-    .filter((span) => /\d/.test(folded.slice(span.start, span.end)))
+    .filter((span) => DIGIT.test(folded.slice(span.start, span.end)))
     .filter((span) => !specific.some((other) => other.start <= span.start && other.end >= span.end))
     .map((span) => {
       const tail = LONG_IDENTIFIER_TAIL.exec(folded.slice(span.end, span.end + LONG_IDENTIFIER_TAIL_SCAN))
@@ -64,7 +66,7 @@ export function findGroupedIdentifiers(folded: string): readonly FoldedSpan[] {
     if (first && last && run.count >= GROUPED_RUN_MIN_GROUPS && run.chars >= GROUPED_IDENTIFIER_MIN) {
       const text = folded.slice(first.start, last.end)
 
-      if (/\d/.test(text))
+      if (DIGIT.test(text))
         spans.push({
           start: first.start,
           end: last.end,
@@ -90,7 +92,7 @@ function equalSizeRun(folded: string, groups: readonly Group[], from: number): E
   const size = lengthOf(groups, from)
   const first = groups[from]
   const text = folded.slice(first?.start, first?.end)
-  const wordlike = size <= WORDLIKE_GROUP_MAX && !/\d/.test(text) && !BECH32_PREFIX_LIST.includes(text)
+  const wordlike = size <= WORDLIKE_GROUP_MAX && !DIGIT.test(text) && !BECH32_PREFIX_LIST.includes(text)
 
   if (size < GROUP_MIN_LENGTH || size > GROUP_MAX_LENGTH || wordlike)
     return { last: from, next: from + 1, count: 0, chars: 0 }
@@ -113,7 +115,7 @@ function isRunTail(folded: string, group: Group | undefined, size: number): bool
 
   const length = group.end - group.start
 
-  return length < size && (length <= TAIL_WITHOUT_DIGIT_MAX || /\d/.test(folded.slice(group.start, group.end)))
+  return length < size && (length <= TAIL_WITHOUT_DIGIT_MAX || DIGIT.test(folded.slice(group.start, group.end)))
 }
 
 function lengthOf(groups: readonly Group[], index: number): number {

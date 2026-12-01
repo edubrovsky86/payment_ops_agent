@@ -4,16 +4,18 @@ import type { BlockCode } from './blockCode'
 /** Outcome of checking a proposal. */
 export type PolicyDecision = PolicyAllowed | PolicyBlocked
 
+export const PolicyAllowed = 'policyAllowed'
 /** The proposal may proceed once it has `approvalsRequired` approvals (none for `escalate`). */
 export interface PolicyAllowed {
-  readonly type: 'policyAllowed'
+  readonly type: typeof PolicyAllowed
   readonly approvalsRequired: ApprovalsRequired
   readonly reason: string
 }
 
+export const PolicyBlocked = 'policyBlocked'
 /** The proposal breaks a policy. */
 export interface PolicyBlocked {
-  readonly type: 'policyBlocked'
+  readonly type: typeof PolicyBlocked
   readonly code: BlockCode
   readonly reason: string
 }

@@ -1,15 +1,12 @@
 import { z } from 'zod'
 
 const MAX_BATCH_ID_LENGTH = 64
+/** Letters, digits, `_` and `-`, so a batch id is safe in an idempotency key. */
+const BATCH_ID_CHARACTERS = /^[A-Za-z0-9_-]+$/
 
 /** Body of `POST /api/demo/batch`. The client may send a `batchId` so a retry of one click creates the payments once. */
 export const loadDemoBatchRequestSchema = z.object({
-  batchId: z
-    .string()
-    .min(1)
-    .max(MAX_BATCH_ID_LENGTH)
-    .regex(/^[A-Za-z0-9_-]+$/)
-    .optional(),
+  batchId: z.string().min(1).max(MAX_BATCH_ID_LENGTH).regex(BATCH_ID_CHARACTERS).optional(),
 })
 export type LoadDemoBatchRequest = z.infer<typeof loadDemoBatchRequestSchema>
 

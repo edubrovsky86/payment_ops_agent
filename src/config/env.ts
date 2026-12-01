@@ -1,10 +1,17 @@
 import { z } from 'zod'
 
+/** The values of `NODE_ENV`. */
+export const NodeEnv = { Development: 'development', Test: 'test', Production: 'production' } as const
+export type NodeEnv = (typeof NodeEnv)[keyof typeof NodeEnv]
+
+/** How a boolean flag is written in the environment. */
+const FlagValue = { True: 'true', False: 'false' } as const
+
 const MIN_SESSION_SECRET_LENGTH = 32
 const DEFAULT_PORT = 3000
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  NODE_ENV: z.enum(NodeEnv).default(NodeEnv.Development),
   PORT: z.coerce.number().int().positive().default(DEFAULT_PORT),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.string().min(1),
@@ -13,9 +20,9 @@ const envSchema = z.object({
   LLM_EVAL_MODEL: z.string().min(1).default('claude-haiku-5-5'),
   SESSION_SECRET: z.string().min(MIN_SESSION_SECRET_LENGTH),
   DEMO_RESET_ALLOWED: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((value) => value === 'true'),
+    .enum(FlagValue)
+    .default(FlagValue.False)
+    .transform((value) => value === FlagValue.True),
 })
 
 /** Validated application configuration. */

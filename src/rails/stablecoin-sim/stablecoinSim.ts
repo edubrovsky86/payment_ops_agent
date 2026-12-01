@@ -1,10 +1,11 @@
 import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { RailName } from '../../../contract/rails/railName'
-import { RefusalReason } from '../rail'
+import { RefusalReason, RailRefused, RailSubmitted } from '../rail'
 import { toRawAmount } from './rawAmount'
 import { StablecoinNetwork } from './stablecoinNetwork'
 import { STABLECOIN_CONFIRMATIONS, REJECTION_AFTER_CONFIRMATIONS } from './stablecoinConfirmations'
-import { planOutcome } from './stablecoinOutcome'
+import { planOutcome, Settles, Unbroadcastable } from './stablecoinOutcome'
+import { RailAccepted, RailRejected, RailSettled } from '../railEvent'
 
 import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { Clock } from '../../types/clock'
@@ -116,7 +117,7 @@ export class StablecoinSim implements Rail, DeliversDue {
 
   private _broadcast(instruction: RailInstruction): RailSubmitResult {
     const outcome = planOutcome(instruction, this._scenario)
-    if (outcome.type === 'unbroadcastable') return { type: 'railRefused', reason: RefusalReason.InvalidAddress }
+    if (outcome.type === Unbroadcastable) return { type: RailRefused, reason: RefusalReason.InvalidAddress }
 
     const submittedAt = this._clock.now().getTime()
 
@@ -125,16 +126,16 @@ export class StablecoinSim implements Rail, DeliversDue {
       rawAmount: toRawAmount(instruction.amount, NETWORK_DECIMALS[outcome.network]),
       submittedAt,
       maxConfirmations:
-        outcome.type === 'settles' ? STABLECOIN_CONFIRMATIONS : REJECTION_AFTER_CONFIRMATIONS[outcome.reasonCode],
+        outcome.type === Settles ? STABLECOIN_CONFIRMATIONS : REJECTION_AFTER_CONFIRMATIONS[outcome.reasonCode],
       events: this._schedule(instruction.paymentId, outcome, submittedAt),
     })
 
-    return { type: 'railSubmitted' }
+    return { type: RailSubmitted }
   }
 
   private _schedule(
     paymentId: PaymentId,
-    outcome: Exclude<StablecoinOutcome, { type: 'unbroadcastable' }>,
+    outcome: Exclude<StablecoinOutcome, { type: typeof Unbroadcastable }>,
     submittedAt: number,
   ): RailEvent[] {
     const at = (confirmations: number): Date =>
@@ -146,15 +147,15 @@ export class StablecoinSim implements Rail, DeliversDue {
       occurredAt,
     })
 
-    const accepted: RailEvent = { type: 'railAccepted', ...base(EventKind.Accepted, at(0)) }
+    const accepted: RailEvent = { type: RailAccepted, ...base(EventKind.Accepted, at(0)) }
 
-    if (outcome.type === 'settles') {
-      return [accepted, { type: 'railSettled', ...base(EventKind.Settled, at(STABLECOIN_CONFIRMATIONS)) }]
+    if (outcome.type === Settles) {
+      return [accepted, { type: RailSettled, ...base(EventKind.Settled, at(STABLECOIN_CONFIRMATIONS)) }]
     }
 
     const failedAt = at(REJECTION_AFTER_CONFIRMATIONS[outcome.reasonCode])
 
-    return [accepted, { type: 'railRejected', reasonCode: outcome.reasonCode, ...base(EventKind.Rejected, failedAt) }]
+    return [accepted, { type: RailRejected, reasonCode: outcome.reasonCode, ...base(EventKind.Rejected, failedAt) }]
   }
 
   private _confirmationsOf(transfer: Transfer): number {

@@ -4,6 +4,7 @@ import { ValidationError } from '../errors'
 import { loginRequestSchema } from '../../contract/auth/sessionApi'
 import { requireSession } from './authMiddleware'
 import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS, signSession } from './sessionCookie'
+import { HttpStatus } from '../../contract/api/httpStatus'
 
 import type { Router } from 'express'
 import type { AuthConfig } from './authConfig'
@@ -35,7 +36,7 @@ export function createSessionRouter(config: AuthConfig): Router {
 
   router.delete('/', (_req, res) => {
     res.clearCookie(SESSION_COOKIE_NAME, cookieOptions)
-    res.status(204).end()
+    res.status(HttpStatus.NoContent).end()
   })
 
   return router

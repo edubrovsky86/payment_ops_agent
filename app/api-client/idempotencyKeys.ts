@@ -1,4 +1,5 @@
 import { ApiError } from './ApiError'
+import { HttpStatus } from '../../contract/api/httpStatus'
 
 /** One attempt at a decision: its idempotency key, the request it belongs to and whether a retry may reuse it. */
 export interface DecisionAttempt {
@@ -7,10 +8,10 @@ export interface DecisionAttempt {
   readonly retryable: boolean
 }
 
-const STATUS_CLIENT_ERROR_MIN = 400
+const STATUS_CLIENT_ERROR_MIN = HttpStatus.BadRequest
 const STATUS_CLIENT_ERROR_MAX = 499
 /** 4xx answers that say "try again", not "this request is wrong". */
-const RETRYABLE_CLIENT_STATUSES: readonly number[] = [408, 429]
+const RETRYABLE_CLIENT_STATUSES: readonly number[] = [HttpStatus.RequestTimeout, HttpStatus.TooManyRequests]
 
 /**
  * Picks the key for the next attempt. The previous key is reused only for an identical request after a

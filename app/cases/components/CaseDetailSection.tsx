@@ -14,7 +14,7 @@ import { RAIL_LABEL } from '../../components/ledgerLabels'
 import { Stack } from '../../components/Stack'
 import { StatusBadge } from '../../components/StatusBadge'
 import { TransactionsSection } from '../../ledger/components/TransactionsSection'
-import { getReviewAvailability } from '../reviewAvailability'
+import { getReviewAvailability, ReviewAvailabilityType } from '../reviewAvailability'
 import { ApprovalControls } from './ApprovalControls'
 import { AuditTrail } from './AuditTrail'
 import { CustomerReplyForm } from './CustomerReplyForm'
@@ -65,14 +65,14 @@ export async function CaseDetailSection({ caseId }: { caseId: CaseId }) {
         <TransactionsSection title="Ledger transactions of this case" caseId={summary.id} />
       </Suspense>
       <AuditTrail entries={detail.auditTrail} />
-      {proposal && availability.type === 'reviewable' ? (
+      {proposal && availability.type === ReviewAvailabilityType.Reviewable ? (
         <ApprovalControls
           caseId={summary.id}
           proposal={proposal}
           approveBlockedReason={availability.approveBlockedReason}
         />
       ) : null}
-      {availability.type === 'reviewable' || summary.status === CaseStatus.Escalated ? (
+      {availability.type === ReviewAvailabilityType.Reviewable || summary.status === CaseStatus.Escalated ? (
         <ProposalEditor key={proposal?.id ?? 'none'} caseId={summary.id} route={summary.route} current={proposal} />
       ) : null}
       {summary.status === CaseStatus.AwaitingInfo ? <CustomerReplyForm caseId={summary.id} /> : null}

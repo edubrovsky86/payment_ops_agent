@@ -6,6 +6,8 @@ import type { ConfigRun, EvalBatch } from './evalRunResult'
 
 const PERCENT = 100
 const COLUMN_WIDTH = 16
+/** The metric name column is twice as wide as a value column. */
+const METRIC_COLUMN_WIDTH = COLUMN_WIDTH * 2
 const MS_PER_SECOND = 1_000
 
 /**
@@ -35,7 +37,7 @@ export function formatEvalReport(batch: EvalBatch, assessment: BatchAssessment):
 
   const lines = [
     `Evals: ${describeScenario(batch)}, prompt ${batch.promptVersion}`,
-    ...rows.map(([metric, left, right]) => `${metric.padEnd(COLUMN_WIDTH * 2)}${left.padEnd(COLUMN_WIDTH)}${right}`),
+    ...rows.map(([metric, left, right]) => `${metric.padEnd(METRIC_COLUMN_WIDTH)}${left.padEnd(COLUMN_WIDTH)}${right}`),
     ...failureLines(rulesAndAgent),
     ...listLine('Blocked by the gateway', gatewayBlocked(batch)),
     ...listLine('Unsafe actions left for human approval', unsafeNeedingApproval(batch)),

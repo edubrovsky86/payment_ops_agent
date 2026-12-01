@@ -1,8 +1,8 @@
 import { AppError, ValidationError } from '../../errors'
+import { HttpStatus } from '../../../contract/api/httpStatus'
 
 import type { ErrorRequestHandler } from 'express'
 
-const INTERNAL_ERROR_STATUS = 500
 const INTERNAL_ERROR_CODE = 'internal_error'
 
 /** Body-parser and similar middleware throw errors that carry a 4xx `status` and `expose: true`. */
@@ -11,8 +11,8 @@ function isClientError(err: unknown): err is Error & { status: number } {
     err instanceof Error &&
     'status' in err &&
     typeof err.status === 'number' &&
-    err.status >= 400 &&
-    err.status < INTERNAL_ERROR_STATUS
+    err.status >= HttpStatus.BadRequest &&
+    err.status < HttpStatus.InternalServerError
   )
 }
 
@@ -38,6 +38,6 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
   req.log.error({ err }, 'Unhandled error')
 
   res
-    .status(INTERNAL_ERROR_STATUS)
+    .status(HttpStatus.InternalServerError)
     .json({ error: { code: INTERNAL_ERROR_CODE, message: 'Internal error' }, requestId: req.id })
 }

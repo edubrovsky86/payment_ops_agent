@@ -1,6 +1,8 @@
 import { UnknownTokenError } from '../../pseudonym'
 import { ToolInputError } from './toolInputError'
-import type { LlmToolDefinition, LlmToolResult, LlmToolUse } from '../llmClient'
+import { LlmToolResult } from '../llmClient'
+
+import type { LlmToolDefinition, LlmToolUse } from '../llmClient'
 import type { AgentTool } from './agentTool'
 
 const UNKNOWN_TOKEN_MESSAGE = 'That is not a token of this case. Copy tokens exactly as written in the evidence.'
@@ -73,7 +75,7 @@ function describeFailure(error: unknown): string {
 }
 
 function toolResult(use: LlmToolUse, content: string, isError: boolean): LlmToolResult {
-  return { type: 'llmToolResult', toolUseId: use.id, content: truncate(content), isError }
+  return { type: LlmToolResult, toolUseId: use.id, content: truncate(content), isError }
 }
 
 function truncate(content: string): string {

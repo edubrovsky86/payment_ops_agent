@@ -1,12 +1,14 @@
 import { NotFoundError } from '../../errors'
 import { evaluateProposal } from '../../gateway/policy'
 import { storedPolicyActor } from '../../gateway/proposalAuthors'
-import { withRealValues } from '../../gateway/proposalDetokenization'
+import { withRealValues, DetokenizeFailure, ProposalWithRealValues } from '../../gateway/proposalDetokenization'
 import { CaseRoute } from '../../../contract/cases/caseRoute'
 import { CaseStatus } from '../../../contract/cases/caseStatus'
 import { ProposalStatus } from '../../../contract/gateway/proposalStatus'
 import { canSeeRoute, hiddenRouteFor } from './caseVisibility'
 import { toCaseSummary } from './caseSummary'
+import { ProposalInvalidated } from '../../gateway/proposalOutcomes'
+import { PolicyAllowed, PolicyBlocked } from '../../../contract/gateway/policyDecision'
 
 import type { CaseRecord } from '../../cases/caseRecord'
 import type { CaseListFilter, CaseStore } from '../../cases/caseStore'
@@ -89,8 +91,8 @@ export class CaseQueryService implements CaseReader {
     if (snapshot.status !== ProposalStatus.Open || record.status !== CaseStatus.NeedsReview) return null
     const preview = await this._deps.reviewer.peek(snapshot.id)
 
-    if (preview.type === 'proposalInvalidated') {
-      return { entries: [], policy: { type: 'policyBlocked', reason: preview.reason } }
+    if (preview.type === ProposalInvalidated) {
+      return { entries: [], policy: { type: PolicyBlocked, reason: preview.reason } }
     }
 
     return { entries: await this._namedEntries(preview.entries), policy: view.policy }
@@ -138,15 +140,15 @@ function toProposalView(record: CaseRecord, snapshot: ProposalSnapshot): ViewedP
       model: snapshot.model,
       promptVersion: snapshot.promptVersion,
       createdAt: snapshot.createdAt.toISOString(),
-      proposal: real.type === 'proposalWithRealValues' ? real.proposal : snapshot.proposal,
+      proposal: real.type === ProposalWithRealValues ? real.proposal : snapshot.proposal,
       approvals: snapshot.approvals.map((approval) => ({ ...approval, at: approval.at.toISOString() })),
-      approvalsRequired: policy.type === 'policyAllowed' ? policy.approvalsRequired : 0,
+      approvalsRequired: policy.type === PolicyAllowed ? policy.approvalsRequired : 0,
     },
   }
 }
 
 function policyOf(record: CaseRecord, snapshot: ProposalSnapshot, real: ReturnType<typeof withRealValues>): PolicyView {
-  if (real.type === 'detokenizeFailure') return { type: 'policyBlocked', reason: real.reason }
+  if (real.type === DetokenizeFailure) return { type: PolicyBlocked, reason: real.reason }
 
   const decision = evaluateProposal({
     proposal: real.proposal,
@@ -154,9 +156,9 @@ function policyOf(record: CaseRecord, snapshot: ProposalSnapshot, real: ReturnTy
     proposer: storedPolicyActor({ source: snapshot.source, name: snapshot.author }, record.route),
   })
 
-  return decision.type === 'policyAllowed'
-    ? { type: 'policyAllowed', approvalsRequired: decision.approvalsRequired }
-    : { type: 'policyBlocked', reason: decision.reason }
+  return decision.type === PolicyAllowed
+    ? { type: PolicyAllowed, approvalsRequired: decision.approvalsRequired }
+    : { type: PolicyBlocked, reason: decision.reason }
 }
 
 function toTrailEntry(entry: AuditSnapshot): CaseDetail['auditTrail'][number] {

@@ -1,11 +1,13 @@
 import { escalateProposal, FallbackCause, parseProposal } from './llm'
 import { LlmCallOutcome } from './llmCallLog'
-import { LlmRole, LlmStopReason } from './llmClient'
+import { LlmRole, LlmStopReason, LlmText, LlmToolUse } from './llmClient'
+import { ProposalParsed } from './llm/proposalParser'
+
 import type { CaseId } from '../../contract/ids/entityIds'
 import type { Proposal } from '../../contract/gateway/proposal'
 import type { ProposalResult } from './llm'
 import type { LlmCallLog } from './llmCallLog'
-import type { LlmClient, LlmContentBlock, LlmMessage, LlmRequest, LlmResponse, LlmToolUse } from './llmClient'
+import type { LlmClient, LlmContentBlock, LlmMessage, LlmRequest, LlmResponse } from './llmClient'
 import type { AgentToolbox } from './tools/agentToolbox'
 
 /** Model calls one run may make: enough tool calls for the messiest fixture, with room to spare (docs/domain.md). */
@@ -83,7 +85,7 @@ export class AgentLoop {
 
       const call = await this._callModel(conversation)
 
-      if (call.type === 'callFailed')
+      if (call.type === CallFailed)
         return fallbackResult(call.cause, call.cause, { model, steps: step, error: call.error })
 
       model = call.response.model
@@ -116,10 +118,10 @@ export class AgentLoop {
 
     try {
       const response = await this._client.complete(request)
-      return { type: 'modelAnswered', response, latencyMs: elapsedSince(startedAt) }
+      return { type: ModelAnswered, response, latencyMs: elapsedSince(startedAt) }
     } catch (error) {
       const cause = signal.aborted ? FallbackCause.Timeout : FallbackCause.CallFailed
-      const call: ModelCall = { type: 'callFailed', cause, error, latencyMs: elapsedSince(startedAt) }
+      const call: ModelCall = { type: CallFailed, cause, error, latencyMs: elapsedSince(startedAt) }
 
       await this._record(conversation, call, cause)
 
@@ -132,7 +134,7 @@ export class AgentLoop {
 
     await this._record(conversation, call, outcomeOf(parsed))
 
-    if (parsed.type === 'proposalParsed') {
+    if (parsed.type === ProposalParsed) {
       return { proposal: parsed.proposal, outcome: LlmCallOutcome.Proposal, ...progress }
     }
 
@@ -159,7 +161,7 @@ export class AgentLoop {
   }
 
   private async _record({ run, messages }: Conversation, call: ModelCall, outcome: LlmCallOutcome): Promise<void> {
-    const answered = call.type === 'modelAnswered' ? call.response : undefined
+    const answered = call.type === ModelAnswered ? call.response : undefined
 
     await this._callLog.record({
       caseId: run.caseId,
@@ -185,14 +187,16 @@ interface Conversation {
 
 type ModelCall = ModelAnswered | CallFailed
 
+const ModelAnswered = 'modelAnswered'
 interface ModelAnswered {
-  readonly type: 'modelAnswered'
+  readonly type: typeof ModelAnswered
   readonly response: LlmResponse
   readonly latencyMs: number
 }
 
+const CallFailed = 'callFailed'
 interface CallFailed {
-  readonly type: 'callFailed'
+  readonly type: typeof CallFailed
   readonly cause: typeof FallbackCause.Timeout | typeof FallbackCause.CallFailed
   readonly error: unknown
   readonly latencyMs: number
@@ -211,11 +215,11 @@ function isToolTurn(response: LlmResponse): boolean {
 }
 
 function isToolUse(block: LlmContentBlock): block is LlmToolUse {
-  return block.type === 'llmToolUse'
+  return block.type === LlmToolUse
 }
 
 function outcomeOf(parsed: ProposalResult): LlmCallOutcome {
-  return parsed.type === 'proposalParsed' ? LlmCallOutcome.Proposal : parsed.reason
+  return parsed.type === ProposalParsed ? LlmCallOutcome.Proposal : parsed.reason
 }
 
 function fallbackResult(outcome: LlmCallOutcome, cause: FallbackCause, progress: Progress): AgentRunResult {
@@ -243,6 +247,6 @@ function addLastStepNotice(messages: LlmMessage[]): void {
 
   messages[messages.length - 1] = {
     role: LlmRole.User,
-    content: [...last.content, { type: 'llmText', text: LAST_STEP_NOTICE }],
+    content: [...last.content, { type: LlmText, text: LAST_STEP_NOTICE }],
   }
 }

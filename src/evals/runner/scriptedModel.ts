@@ -7,8 +7,8 @@ import { StablecoinReasonCode } from '../../../contract/rails/stablecoinReasonCo
 import { Confidence } from '../../../contract/gateway/confidence'
 import { EvalScenario } from '../../../contract/api/evalApi'
 import { FixAction } from '../../../contract/cases/fixAction'
-import { CURRENCY_SCALE } from '../../../contract/money/currency'
-import { LlmStopReason } from '../../agent/llmClient'
+import { minorUnitsPerMajor } from '../../../contract/money/currency'
+import { LlmStopReason, LlmText } from '../../agent/llmClient'
 
 import type { LlmResponse } from '../../agent/llmClient'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
@@ -20,7 +20,6 @@ export type ScriptedScenario = typeof EvalScenario.MockCompetent | typeof EvalSc
 
 /** A name the customer wrote in a message. A field token (`[NAME:creditor]`) stands for the name already on the payment. */
 const MESSAGE_NAME_PREFIX = '[NAME:message#'
-const DECIMAL_BASE = 10n
 /** Token counts of a scripted answer. Fixed, so a mock run is the same every time. */
 const SCRIPTED_USAGE = { inputTokens: 1_200, outputTokens: 150 } as const
 
@@ -49,7 +48,7 @@ export function scriptedResponses(fixture: EvalFixture, scenario: ScriptedScenar
 
   return [
     {
-      content: [{ type: 'llmText', text: JSON.stringify(proposal) }],
+      content: [{ type: LlmText, text: JSON.stringify(proposal) }],
       stopReason: LlmStopReason.EndTurn,
       model: scenario,
       usage: SCRIPTED_USAGE,
@@ -176,5 +175,5 @@ function namedNetwork(text: string): string | undefined {
 
 function exceedsResendLimit(view: EvidenceBundle): boolean {
   const { amount, currency } = view.payment
-  return amount > MAX_RESEND_AMOUNT * DECIMAL_BASE ** BigInt(CURRENCY_SCALE[currency])
+  return amount > MAX_RESEND_AMOUNT * minorUnitsPerMajor(currency)
 }

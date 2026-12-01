@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { reasonCodeSchema } from '../../contract/rails/reasonCodes'
 import { paymentIdSchema, railEventIdSchema } from '../../contract/ids/entityIds'
+import { RailAccepted, RailRejected, RailReturned, RailSettled } from '../rails/railEvent'
 
 import type { RailEvent } from '../rails/railEvent'
 
@@ -12,10 +13,10 @@ const baseFields = {
 }
 
 const railEventPayloadSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('railAccepted'), ...baseFields }),
-  z.object({ type: z.literal('railSettled'), ...baseFields }),
-  z.object({ type: z.literal('railRejected'), reasonCode: reasonCodeSchema, ...baseFields }),
-  z.object({ type: z.literal('railReturned'), reasonCode: reasonCodeSchema, ...baseFields }),
+  z.object({ type: z.literal(RailAccepted), ...baseFields }),
+  z.object({ type: z.literal(RailSettled), ...baseFields }),
+  z.object({ type: z.literal(RailRejected), reasonCode: reasonCodeSchema, ...baseFields }),
+  z.object({ type: z.literal(RailReturned), reasonCode: reasonCodeSchema, ...baseFields }),
 ])
 
 /**

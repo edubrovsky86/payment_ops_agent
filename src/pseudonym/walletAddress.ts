@@ -1,5 +1,7 @@
 import { foldText } from './textFolding'
 
+/** An EVM address: `0x` and 40 hex digits (20 bytes). */
+const EVM_ADDRESS = /^0x[0-9a-f]{40}$/
 /** An EVM address with or without `0x`, plus any letters or digits stuck to it. */
 const EVM_ADDRESS_LENGTH = 40
 export const EVM_WALLET = new RegExp(`(?<![a-z0-9])(?:0x)?[0-9a-f]{${EVM_ADDRESS_LENGTH}}[a-z0-9]*`, 'g')
@@ -36,5 +38,5 @@ export const BASE58_WALLET = /(?<![a-z0-9])(?:[13][a-z0-9]{25,34}|t[a-z0-9]{33}|
  * @returns true for `0x` (any case) and 40 hex digits
  */
 export function isWalletAddress(account: string): boolean {
-  return /^0x[0-9a-f]{40}$/.test(foldText(account).folded)
+  return EVM_ADDRESS.test(foldText(account).folded)
 }

@@ -4,10 +4,16 @@ import { proposalSchema, type Proposal } from '../../contract/gateway/proposal'
 
 import type { ProposalFormValues } from './proposalFormValues'
 
+/** Tags of `ProposalFormResult`. */
+export const ProposalFormResultType = {
+  ValidProposal: 'validProposal',
+  InvalidProposal: 'invalidProposal',
+} as const
+
 /** The form's result: a proposal the API's own schema accepts, or what is wrong. */
 export type ProposalFormResult =
-  | { readonly type: 'validProposal'; readonly proposal: Proposal }
-  | { readonly type: 'invalidProposal'; readonly message: string }
+  | { readonly type: typeof ProposalFormResultType.ValidProposal; readonly proposal: Proposal }
+  | { readonly type: typeof ProposalFormResultType.InvalidProposal; readonly message: string }
 
 /**
  * Builds the proposal to send from the form and checks it with the shared schema.
@@ -23,9 +29,9 @@ export function buildProposal(values: ProposalFormValues): ProposalFormResult {
     evidenceRefs: [],
   })
 
-  if (parsed.success) return { type: 'validProposal', proposal: parsed.data }
+  if (parsed.success) return { type: ProposalFormResultType.ValidProposal, proposal: parsed.data }
 
-  return { type: 'invalidProposal', message: describeProblem(values) }
+  return { type: ProposalFormResultType.InvalidProposal, message: describeProblem(values) }
 }
 
 function paramsOf(values: ProposalFormValues): Record<string, string> {

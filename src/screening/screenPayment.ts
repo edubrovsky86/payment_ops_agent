@@ -2,10 +2,11 @@ import { EXACT_MATCH_SCORE, jaroWinkler } from './jaroWinkler'
 import { normalizeName, sortTokens } from './normalizeName'
 import { SAMPLE_SANCTIONS_LIST } from './sampleSanctionsList'
 import { SANCTIONS_MATCH_THRESHOLD } from './sanctionsMatchThreshold'
-import { MatchBasis, PartyRole } from './screeningResult'
+import { MatchBasis, PartyRole, ScreeningClear, ScreeningMatch } from './screeningResult'
+
 import type { Party } from '../../contract/rails/party'
 import type { SanctionsEntry } from './sanctionsEntry'
-import type { ScreeningClear, ScreeningMatch, ScreeningResult } from './screeningResult'
+import type { ScreeningResult } from './screeningResult'
 
 /** Longest normalized name compared, in characters. Bounds the quadratic cost of a match on hostile input. */
 export const MAX_COMPARED_NAME_LENGTH = 200
@@ -16,7 +17,7 @@ export interface ScreenedPayment {
   readonly creditor: Party
 }
 
-const CLEAR: ScreeningClear = { type: 'screeningClear' }
+const CLEAR: ScreeningClear = { type: ScreeningClear }
 
 /**
  * Screens the debtor and the creditor of a payment (names and wallet addresses) against a sanctions list.
@@ -31,7 +32,7 @@ export function screenPayment(
     ...screenParty(payment.creditor, PartyRole.Creditor, list),
   ]
   return matches.reduce<ScreeningResult>(
-    (best, match) => (best.type === 'screeningClear' || match.score > best.score ? match : best),
+    (best, match) => (best.type === ScreeningClear || match.score > best.score ? match : best),
     CLEAR,
   )
 }
@@ -61,7 +62,7 @@ function matchWallet(party: Party, role: PartyRole, entry: SanctionsEntry): Scre
 
   return [
     {
-      type: 'screeningMatch',
+      type: ScreeningMatch,
       party: role,
       basis: MatchBasis.WalletAddress,
       entry,
@@ -82,7 +83,7 @@ function matchName(party: Party, role: PartyRole, entry: SanctionsEntry): Screen
 
   return [
     {
-      type: 'screeningMatch',
+      type: ScreeningMatch,
       party: role,
       basis: MatchBasis.Name,
       entry,

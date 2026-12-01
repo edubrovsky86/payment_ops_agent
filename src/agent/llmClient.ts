@@ -33,23 +33,26 @@ export type LlmRole = (typeof LlmRole)[keyof typeof LlmRole]
 /** A piece of a message. */
 export type LlmContentBlock = LlmText | LlmToolUse | LlmToolResult
 
+export const LlmText = 'llmText'
 /** Plain text. */
 export interface LlmText {
-  readonly type: 'llmText'
+  readonly type: typeof LlmText
   readonly text: string
 }
 
+export const LlmToolUse = 'llmToolUse'
 /** The model asks for a tool to run. */
 export interface LlmToolUse {
-  readonly type: 'llmToolUse'
+  readonly type: typeof LlmToolUse
   readonly id: string
   readonly name: string
   readonly input: unknown
 }
 
+export const LlmToolResult = 'llmToolResult'
 /** The result of a tool, sent back to the model. */
 export interface LlmToolResult {
-  readonly type: 'llmToolResult'
+  readonly type: typeof LlmToolResult
   readonly toolUseId: string
   readonly content: string
   readonly isError: boolean

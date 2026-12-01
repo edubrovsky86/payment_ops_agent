@@ -1,11 +1,14 @@
 import { z } from 'zod'
 
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'
+import { LlmRole, LlmText } from '../llmClient'
+
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
-import { LlmRole } from '../llmClient'
 import type { LlmMessage } from '../llmClient'
 
 const LESS_THAN = /</g
+/** Spaces per indentation level of the evidence JSON, so the model reads one field per line. */
+const JSON_INDENT = 2
 
 /**
  * Builds the first message of a run: the tokenized evidence as JSON between `<evidence>` tags. The JSON keeps
@@ -14,8 +17,8 @@ const LESS_THAN = /</g
  * @returns the user message
  */
 export function buildEvidenceMessage(evidence: EvidenceBundle): LlmMessage {
-  const json = JSON.stringify(z.encode(evidenceBundleSchema, evidence), null, 2).replace(LESS_THAN, '\\u003c')
+  const json = JSON.stringify(z.encode(evidenceBundleSchema, evidence), null, JSON_INDENT).replace(LESS_THAN, '\\u003c')
   const text = `Investigate this failed payment and propose a fix.\n<evidence>\n${json}\n</evidence>`
 
-  return { role: LlmRole.User, content: [{ type: 'llmText', text }] }
+  return { role: LlmRole.User, content: [{ type: LlmText, text }] }
 }

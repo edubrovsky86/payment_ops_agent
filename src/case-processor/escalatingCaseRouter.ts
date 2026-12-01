@@ -1,3 +1,5 @@
+import { CaseEscalated, CaseLeaseLost } from '../cases/caseRouter'
+
 import type { Logger } from '../logger'
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../cases/caseRouter'
 import type { CaseEscalator } from './caseQueue'
@@ -25,6 +27,6 @@ export class EscalatingCaseRouter implements CaseRouter {
 
     const applied = await this._escalator.escalate(claimed, NO_ROUTER_REASON)
 
-    return applied ? { type: 'caseEscalated', reason: NO_ROUTER_REASON } : { type: 'caseLeaseLost' }
+    return applied ? { type: CaseEscalated, reason: NO_ROUTER_REASON } : { type: CaseLeaseLost }
   }
 }

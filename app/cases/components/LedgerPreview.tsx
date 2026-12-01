@@ -1,7 +1,9 @@
-import type { LedgerPreview as LedgerPreviewData } from '../../../contract/api'
 import { MoneyText } from '../../components/MoneyText'
+import { PolicyBlocked } from '../../../contract/gateway/policyDecision'
 import { Panel } from '../../components/Panel'
 import styles from './LedgerPreview.module.css'
+
+import type { LedgerPreview as LedgerPreviewData } from '../../../contract/api'
 
 /** The entries the fix would post (dry run) and what the gateway policy says about them. */
 export function LedgerPreview({ preview }: { preview: LedgerPreviewData }) {
@@ -28,8 +30,8 @@ export function LedgerPreview({ preview }: { preview: LedgerPreviewData }) {
           ))}
         </tbody>
       </table>
-      <p className={preview.policy.type === 'policyBlocked' ? styles.blocked : styles.allowed}>
-        {preview.policy.type === 'policyBlocked'
+      <p className={preview.policy.type === PolicyBlocked ? styles.blocked : styles.allowed}>
+        {preview.policy.type === PolicyBlocked
           ? `Policy blocks this fix: ${preview.policy.reason}`
           : `Policy: allowed, ${preview.policy.approvalsRequired} approval(s) required`}
       </p>

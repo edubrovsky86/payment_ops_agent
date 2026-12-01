@@ -1,6 +1,7 @@
 import { PaymentEventType } from '../../contract/payments/payment'
 import { PaymentTrigger } from './paymentLifecycle'
 import { PostingStep } from './paymentPostings'
+import { RailAccepted, RailRejected, RailReturned, RailSettled } from '../rails/railEvent'
 
 import type { ReasonCode } from '../../contract/rails/reasonCodes'
 import type { RailEvent } from '../rails/railEvent'
@@ -21,20 +22,20 @@ export interface RailEventEffect {
  */
 export function railEventEffect(event: RailEvent): RailEventEffect {
   switch (event.type) {
-    case 'railAccepted':
+    case RailAccepted:
       return { eventType: PaymentEventType.Accepted }
-    case 'railSettled':
+    case RailSettled:
       return {
         eventType: PaymentEventType.Settled,
         transition: { trigger: PaymentTrigger.Settle, posting: PostingStep.Settle },
       }
-    case 'railRejected':
+    case RailRejected:
       return {
         eventType: PaymentEventType.Failed,
         reasonCode: event.reasonCode,
         transition: { trigger: PaymentTrigger.Fail, posting: PostingStep.Fail },
       }
-    case 'railReturned':
+    case RailReturned:
       return {
         eventType: PaymentEventType.Returned,
         reasonCode: event.reasonCode,

@@ -1,15 +1,19 @@
 import { assertNever } from '../../errors'
-import { ApprovalsRequired } from './approvalsRequired'
-import { BlockCode } from './blockCode'
+import { ApprovalsRequired } from '../../../contract/gateway/approvalsRequired'
+import { BlockCode } from '../../../contract/gateway/blockCode'
 import { CaseRoute } from '../../../contract/cases/caseRoute'
 import { FixAction } from '../../../contract/cases/fixAction'
 import { PaymentStatus } from '../../../contract/payments/paymentStatus'
 import { ProposalSource } from '../../../contract/gateway/proposalSource'
 import { Role } from '../../../contract/auth/role'
-import { CURRENCY_SCALE } from '../../../contract/money/currency'
+import { minorUnitsPerMajor } from '../../../contract/money/currency'
+import { SystemActor, UserActor } from './policyActor'
+import { ApprovalAllowed, ApprovalBlocked } from './approvalCheck'
+import { PolicyAllowed, PolicyBlocked } from '../../../contract/gateway/policyDecision'
+
 import type { ApprovalCheck } from './approvalCheck'
 import type { PolicyActor } from './policyActor'
-import type { PolicyBlocked, PolicyDecision } from './policyDecision'
+import type { PolicyDecision } from '../../../contract/gateway/policyDecision'
 import type { ApprovalRequest, PolicyRequest } from './policyRequest'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { Currency } from '../../../contract/money/currency'
@@ -67,11 +71,11 @@ export function evaluateApproval(request: ApprovalRequest): ApprovalCheck {
     return approvalBlocked(BlockCode.RoleNotPermitted, 'Compliance cases are approved by the compliance role only')
   }
 
-  if (proposer.type === 'userActor' && normalizeName(proposer.name) === normalizeName(approver.name)) {
+  if (proposer.type === UserActor && normalizeName(proposer.name) === normalizeName(approver.name)) {
     return approvalBlocked(BlockCode.AuthorCannotApprove, 'The author of a proposal cannot approve it')
   }
 
-  return { type: 'approvalAllowed' }
+  return { type: ApprovalAllowed }
 }
 
 /** Approval count and its reason, per action. Exhaustive over `FixAction`. */
@@ -111,7 +115,7 @@ function checkProposer(action: FixAction, route: CaseRoute, proposer: PolicyActo
     return blocked(BlockCode.ProposerNotForRoute, `${describeActor(proposer)} cannot propose on route ${route}`)
   }
 
-  if (route === CaseRoute.Compliance && !(proposer.type === 'userActor' && proposer.role === Role.Compliance)) {
+  if (route === CaseRoute.Compliance && !(proposer.type === UserActor && proposer.role === Role.Compliance)) {
     return blocked(BlockCode.RoleNotPermitted, 'Compliance cases are handled by the compliance role only')
   }
 
@@ -120,12 +124,12 @@ function checkProposer(action: FixAction, route: CaseRoute, proposer: PolicyActo
 
 /** Rules only work route `rules` and the agent only route `agent`. Users may propose on any route. */
 function isProposerForRoute(proposer: PolicyActor, route: CaseRoute): boolean {
-  if (proposer.type === 'userActor') return true
+  if (proposer.type === UserActor) return true
   return proposer.source === route
 }
 
 function describeActor(actor: PolicyActor): string {
-  return actor.type === 'userActor' ? `User ${actor.name}` : `The ${actor.source} actor`
+  return actor.type === UserActor ? `User ${actor.name}` : `The ${actor.source} actor`
 }
 
 /** Reviewer names match ignoring surrounding whitespace, case and Unicode compatibility forms. */
@@ -191,21 +195,21 @@ function isNewBeneficiary(proposal: ResendProposal, evidence: EvidenceBundle): b
 }
 
 function isAgent(actor: PolicyActor): boolean {
-  return actor.type === 'systemActor' && actor.source === ProposalSource.Agent
+  return actor.type === SystemActor && actor.source === ProposalSource.Agent
 }
 
 function majorToMinor(major: bigint, currency: Currency): bigint {
-  return major * 10n ** BigInt(CURRENCY_SCALE[currency])
+  return major * minorUnitsPerMajor(currency)
 }
 
 function allowed(approvalsRequired: ApprovalsRequired, reason: string): PolicyDecision {
-  return { type: 'policyAllowed', approvalsRequired, reason }
+  return { type: PolicyAllowed, approvalsRequired, reason }
 }
 
 function blocked(code: BlockCode, reason: string): PolicyBlocked {
-  return { type: 'policyBlocked', code, reason }
+  return { type: PolicyBlocked, code, reason }
 }
 
 function approvalBlocked(code: BlockCode, reason: string): ApprovalCheck {
-  return { type: 'approvalBlocked', code, reason }
+  return { type: ApprovalBlocked, code, reason }
 }

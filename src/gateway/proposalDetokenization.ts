@@ -11,15 +11,17 @@ import type { Proposal } from '../../contract/gateway/proposal'
 /** The result of `withRealValues`. */
 export type RealValues = ProposalWithRealValues | DetokenizeFailure
 
+export const ProposalWithRealValues = 'proposalWithRealValues'
 /** The proposal with its real values. */
 export interface ProposalWithRealValues {
-  readonly type: 'proposalWithRealValues'
+  readonly type: typeof ProposalWithRealValues
   readonly proposal: Proposal
 }
 
+export const DetokenizeFailure = 'detokenizeFailure'
 /** The proposal holds a token the case does not know, or one in a place that takes none. */
 export interface DetokenizeFailure {
-  readonly type: 'detokenizeFailure'
+  readonly type: typeof DetokenizeFailure
   readonly reason: string
 }
 
@@ -32,20 +34,20 @@ export interface DetokenizeFailure {
  * @returns the proposal with real values, or the reason it cannot be trusted
  */
 export function withRealValues(proposal: Proposal, source: ProposalSource, evidence: EvidenceBundle): RealValues {
-  if (source !== ProposalSource.Agent) return { type: 'proposalWithRealValues', proposal }
+  if (source !== ProposalSource.Agent) return { type: ProposalWithRealValues, proposal }
 
   const raw = rawIdentityParam(proposal)
 
-  if (raw !== undefined) return { type: 'detokenizeFailure', reason: `Agent parameter ${raw} must be a token` }
+  if (raw !== undefined) return { type: DetokenizeFailure, reason: `Agent parameter ${raw} must be a token` }
 
   if (hasUnknownNetwork(proposal))
-    return { type: 'detokenizeFailure', reason: 'Agent parameter network is not a known network' }
+    return { type: DetokenizeFailure, reason: 'Agent parameter network is not a known network' }
 
   try {
-    return { type: 'proposalWithRealValues', proposal: detokenizeProposal(proposal, buildTokenMap(evidence)) }
+    return { type: ProposalWithRealValues, proposal: detokenizeProposal(proposal, buildTokenMap(evidence)) }
   } catch (err) {
     if (err instanceof UnknownTokenError || err instanceof TokenNotAllowedError) {
-      return { type: 'detokenizeFailure', reason: err.message }
+      return { type: DetokenizeFailure, reason: err.message }
     }
 
     throw err

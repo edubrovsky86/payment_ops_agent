@@ -1,5 +1,4 @@
 import { UnreachableError } from '../errors'
-
 import { findIbans } from './ibanDetector'
 import { findGroupedIdentifiers, findLongIdentifiers } from './identifierRunDetector'
 import { findKnown } from './knownLiteralDetector'
@@ -7,6 +6,8 @@ import { findAll, GAP } from './spanSearch'
 import { foldText } from './textFolding'
 import { TokenKind } from './tokenKind'
 import { BASE58_WALLET, BECH32_WALLET, EVM_WALLET } from './walletAddress'
+import { DIGIT, LOWERCASE_LETTER } from './characterPatterns'
+
 import type { DetectedSpan, KnownLiteral } from './detectedSpan'
 import type { FoldedSpan } from './spanSearch'
 import type { FoldedText } from './textFolding'
@@ -64,7 +65,7 @@ export function detectSpans(text: string, known: readonly KnownLiteral[]): reado
 
 function hasLetterAndDigit(folded: string, span: FoldedSpan): boolean {
   const text = folded.slice(span.start, span.end)
-  return /\d/.test(text) && /[a-z]/.test(text)
+  return DIGIT.test(text) && LOWERCASE_LETTER.test(text)
 }
 
 function merge(sorted: readonly FoldedSpan[]): readonly FoldedSpan[] {

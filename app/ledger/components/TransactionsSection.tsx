@@ -1,10 +1,11 @@
-import type { CaseId } from '../../../contract/ids/entityIds'
 import { getServerApiClient } from '../../api-client/serverApiClient'
-import { settleCall } from '../../api-client/settleCall'
+import { settleCall, SectionResultType } from '../../api-client/settleCall'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
 import { Panel } from '../../components/Panel'
 import { TransactionList } from './TransactionList'
+
+import type { CaseId } from '../../../contract/ids/entityIds'
 
 /** Props of `TransactionsSection`. Without `caseId` it shows the newest transactions of the whole ledger. */
 interface TransactionsSectionProps {
@@ -20,7 +21,7 @@ export async function TransactionsSection({ title, caseId }: TransactionsSection
 
   return (
     <Panel title={title}>
-      {result.type === 'failed' ? (
+      {result.type === SectionResultType.Failed ? (
         <ErrorState message={result.message} />
       ) : result.value.transactions.length === 0 ? (
         <EmptyState message="No transactions." />

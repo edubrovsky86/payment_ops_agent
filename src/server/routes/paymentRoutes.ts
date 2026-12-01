@@ -9,14 +9,11 @@ import { partySchema } from '../../../contract/rails/party'
 import { paymentSchema } from '../../../contract/payments/payment'
 import { RailName } from '../../../contract/rails/railName'
 import { parseInput } from './requestParsing'
-
 import { requireReviewer } from './routeRoles'
+import { HttpStatus } from '../../../contract/api/httpStatus'
 
 import type { Router } from 'express'
 import type { PaymentCreator } from '../../payments/paymentCreator'
-
-const HTTP_CREATED = 201
-const HTTP_OK = 200
 
 /** Body of `POST /api/payments`. The amount is a decimal string of minor units. */
 export const createPaymentRequestSchema = z.object({
@@ -43,7 +40,7 @@ export function createPaymentRoutes(payments: PaymentCreator): Router {
     const body = parseInput(createPaymentRequestSchema, req.body)
     const { payment, created } = await payments.createPaymentOutcome(body)
 
-    res.status(created ? HTTP_CREATED : HTTP_OK).json(z.encode(paymentSchema, payment))
+    res.status(created ? HttpStatus.Created : HttpStatus.Ok).json(z.encode(paymentSchema, payment))
   })
 
   return router

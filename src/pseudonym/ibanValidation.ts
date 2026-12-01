@@ -1,5 +1,8 @@
 import { foldText } from './textFolding'
+import { DIGIT, NON_ALPHANUMERIC_ALL } from './characterPatterns'
 
+/** Country code, two check digits, then the account part. */
+const IBAN_SHAPE = /^[a-z]{2}\d{2}[a-z0-9]+$/
 /** Shortest and longest IBAN (ISO 13616). */
 export const IBAN_MIN_LENGTH = 15
 export const IBAN_MAX_LENGTH = 34
@@ -31,15 +34,15 @@ export const IBAN_LENGTH_BY_COUNTRY: ReadonlyMap<string, number> = new Map(
  * @returns true for a valid IBAN, with or without separators, in any case
  */
 export function isValidIban(account: string): boolean {
-  const compact = foldText(account).folded.replace(/[^a-z0-9]/g, '')
+  const compact = foldText(account).folded.replace(NON_ALPHANUMERIC_ALL, '')
 
   if (compact.length < IBAN_MIN_LENGTH || compact.length > IBAN_MAX_LENGTH) return false
-  if (!/^[a-z]{2}\d{2}[a-z0-9]+$/.test(compact)) return false
+  if (!IBAN_SHAPE.test(compact)) return false
 
   const rearranged = compact.slice(IBAN_PREFIX_LENGTH) + compact.slice(0, IBAN_PREFIX_LENGTH)
 
   const digits = [...rearranged]
-    .map((char) => (/\d/.test(char) ? char : String(char.toUpperCase().charCodeAt(0) - IBAN_LETTER_ASCII_OFFSET)))
+    .map((char) => (DIGIT.test(char) ? char : String(char.toUpperCase().charCodeAt(0) - IBAN_LETTER_ASCII_OFFSET)))
     .join('')
 
   return BigInt(digits) % IBAN_MODULUS === 1n

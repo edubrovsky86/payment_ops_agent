@@ -1,3 +1,6 @@
+/** Each wait is this many times the one before. */
+const BACKOFF_FACTOR = 2
+
 /** How often and how slowly `retryWithBackoff` tries again. */
 export interface RetryOptions {
   readonly maxAttempts: number
@@ -25,7 +28,7 @@ export async function retryWithBackoff<T>(operation: () => Promise<T>, options: 
 
       if (attempt >= options.maxAttempts) throw err
 
-      await options.delay(options.baseDelayMs * 2 ** (attempt - 1))
+      await options.delay(options.baseDelayMs * BACKOFF_FACTOR ** (attempt - 1))
     }
   }
 }

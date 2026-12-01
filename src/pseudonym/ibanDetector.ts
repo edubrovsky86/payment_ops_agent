@@ -8,8 +8,12 @@ import {
 import { GAP } from './spanSearch'
 import { entryKey } from './tokenFormat'
 import { TokenKind } from './tokenKind'
+import { ALPHANUMERIC, NON_ALPHANUMERIC } from './characterPatterns'
+
 import type { FoldedSpan } from './spanSearch'
 
+/** An IBAN starts with a two-letter country code. */
+const COUNTRY_CODE_LENGTH = 2
 const IBAN_TAIL_MIN = IBAN_MIN_LENGTH - IBAN_PREFIX_LENGTH
 const IBAN_TAIL_MAX = IBAN_MAX_LENGTH - IBAN_PREFIX_LENGTH
 /** Check digits may be written with the letters `l`, `i` or `o` for 1, 1 and 0, but at least one must be a digit. */
@@ -29,7 +33,7 @@ export function findIbans(folded: string): readonly FoldedSpan[] {
   const pattern = new RegExp(IBAN_CANDIDATE)
 
   for (let match = pattern.exec(folded); match; match = pattern.exec(folded)) {
-    const stuck = match.index > 0 && /[a-z0-9]/.test(folded.charAt(match.index - 1))
+    const stuck = match.index > 0 && ALPHANUMERIC.test(folded.charAt(match.index - 1))
     const end = stuck ? registeredIbanEnd(match[0]) : ibanEnd(match[0])
 
     if (end === undefined) {
@@ -53,12 +57,12 @@ export function findIbans(folded: string): readonly FoldedSpan[] {
  */
 /** An IBAN stuck to a letter or digit is only recognized for a country whose IBAN length is known. */
 function registeredIbanEnd(candidate: string): number | undefined {
-  const length = IBAN_LENGTH_BY_COUNTRY.get(candidate.slice(0, 2))
+  const length = IBAN_LENGTH_BY_COUNTRY.get(candidate.slice(0, COUNTRY_CODE_LENGTH))
   return length === undefined ? undefined : endAfterCharacters(candidate, length)
 }
 
 function ibanEnd(candidate: string): number | undefined {
-  const length = IBAN_LENGTH_BY_COUNTRY.get(candidate.slice(0, 2))
+  const length = IBAN_LENGTH_BY_COUNTRY.get(candidate.slice(0, COUNTRY_CODE_LENGTH))
   const end = length === undefined ? longestPassingEnd(candidate) : endAfterCharacters(candidate, length)
 
   return end ?? runEnd(candidate)
@@ -69,8 +73,8 @@ function endAfterCharacters(candidate: string, count: number): number | undefine
   let seen = 0
 
   for (let i = 0; i < candidate.length; i++) {
-    if (/[a-z0-9]/.test(candidate.charAt(i))) seen++
-    if (seen === count) return /[a-z0-9]/.test(candidate.charAt(i + 1)) ? undefined : i + 1
+    if (ALPHANUMERIC.test(candidate.charAt(i))) seen++
+    if (seen === count) return ALPHANUMERIC.test(candidate.charAt(i + 1)) ? undefined : i + 1
   }
 
   return undefined
@@ -78,8 +82,8 @@ function endAfterCharacters(candidate: string, count: number): number | undefine
 
 function longestPassingEnd(candidate: string): number | undefined {
   for (let end = candidate.length; end >= IBAN_MIN_LENGTH; end--) {
-    const atBoundary = end === candidate.length || /[^a-z0-9]/.test(candidate.charAt(end))
-    if (atBoundary && /[a-z0-9]/.test(candidate.charAt(end - 1)) && isValidIban(candidate.slice(0, end))) return end
+    const atBoundary = end === candidate.length || NON_ALPHANUMERIC.test(candidate.charAt(end))
+    if (atBoundary && ALPHANUMERIC.test(candidate.charAt(end - 1)) && isValidIban(candidate.slice(0, end))) return end
   }
 
   return undefined

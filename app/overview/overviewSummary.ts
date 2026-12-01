@@ -11,12 +11,20 @@ const OPEN_STATUSES: readonly CaseStatus[] = [
   CaseStatus.Escalated,
 ]
 
+/** Tags of `SuspenseSummary`. */
+export const SuspenseSummaryType = {
+  SuspenseCleared: 'suspenseCleared',
+  SuspenseEmptyCasesOpen: 'suspenseEmptyCasesOpen',
+  SuspenseHeld: 'suspenseHeld',
+  SuspenseUnexplained: 'suspenseUnexplained',
+} as const
+
 /** What suspense says about the cases: zero when every case is closed (docs/domain.md). */
 export type SuspenseSummary =
-  | { readonly type: 'suspenseCleared' }
-  | { readonly type: 'suspenseEmptyCasesOpen'; readonly openCases: number }
-  | { readonly type: 'suspenseHeld'; readonly openCases: number }
-  | { readonly type: 'suspenseUnexplained' }
+  | { readonly type: typeof SuspenseSummaryType.SuspenseCleared }
+  | { readonly type: typeof SuspenseSummaryType.SuspenseEmptyCasesOpen; readonly openCases: number }
+  | { readonly type: typeof SuspenseSummaryType.SuspenseHeld; readonly openCases: number }
+  | { readonly type: typeof SuspenseSummaryType.SuspenseUnexplained }
 
 /**
  * Compares the suspense balances with the cases that can still hold money. A role that cannot see compliance
@@ -30,13 +38,15 @@ export function summarizeSuspense(overview: OverviewResponse, role: Role): Suspe
   const suspenseIsZero = overview.suspense.every((entry) => entry.balance === 0n)
 
   if (suspenseIsZero)
-    return openCases === 0 ? { type: 'suspenseCleared' } : { type: 'suspenseEmptyCasesOpen', openCases }
+    return openCases === 0
+      ? { type: SuspenseSummaryType.SuspenseCleared }
+      : { type: SuspenseSummaryType.SuspenseEmptyCasesOpen, openCases }
 
   const hiddenCases = hiddenComplianceCases(overview, role)
 
-  if (openCases === 0 && hiddenCases === 0) return { type: 'suspenseUnexplained' }
+  if (openCases === 0 && hiddenCases === 0) return { type: SuspenseSummaryType.SuspenseUnexplained }
 
-  return { type: 'suspenseHeld', openCases }
+  return { type: SuspenseSummaryType.SuspenseHeld, openCases }
 }
 
 /**
