@@ -71,18 +71,21 @@ export async function assessBatch(repository: EvalRunStore, batch: EvalBatch): P
   return { problems, regressions, passed: problems.length === 0 && regressions.length === 0 }
 }
 
+/** What a run of the hard set alone is judged to be: nothing is gated, so nothing fails. */
+const NOTHING_GATED: BatchAssessment = { problems: [], regressions: [], passed: true }
+
 /**
- * Judges the main set and stores both sets. The hard set is not judged: it is stored with `passed` false, so it is
- * never a baseline, and nothing it scores fails the command.
+ * Judges the main set and stores the sets that ran. The hard set is not judged: it is stored with `passed` false, so
+ * it is never a baseline, and nothing it scores fails the command.
  * @param repository - where runs are stored and the baselines are
- * @param runs - both fixture sets of one invocation
- * @returns the main set's assessment
+ * @param runs - the fixture sets of one invocation
+ * @returns the main set's assessment, or a pass when only the hard set ran
  */
 export async function judgeAndSave(repository: EvalRunStore, runs: EvalSetRuns): Promise<BatchAssessment> {
-  const assessment = await assessBatch(repository, runs.main)
+  const assessment = runs.main === undefined ? NOTHING_GATED : await assessBatch(repository, runs.main)
 
-  await repository.save(runs.main, assessment.passed)
-  await repository.save(runs.hard, false)
+  if (runs.main !== undefined) await repository.save(runs.main, assessment.passed)
+  if (runs.hard !== undefined) await repository.save(runs.hard, false)
 
   return assessment
 }

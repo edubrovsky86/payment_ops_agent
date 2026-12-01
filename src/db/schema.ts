@@ -100,6 +100,9 @@ export interface EvalRuns {
   meets_hard_gates: boolean;
   model: string;
   output_tokens: number;
+  /**
+   * The hard gates held and the score did not regress, so the run may be a baseline. Meaningless for fixture_set = 'hard': hard runs are not judged and are stored false so they never become a baseline.
+   */
   passed: boolean;
   prompt_version: string;
   resolved_correctly: number;

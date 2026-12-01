@@ -4,7 +4,7 @@ import { ValidationError } from '../../errors'
 import { EvalScenario } from '../../../contract/api/evalApi'
 import { createScriptedAgentProvider } from './agentProvider'
 import { formatEvalSetsReport } from './evalReport'
-import { REAL_MODEL_CONCURRENCY, runEvalSets } from './evalRunner'
+import { EvalSetChoice, REAL_MODEL_CONCURRENCY, runEvalSets } from './evalRunner'
 import { judgeAndSave } from './evalVerdict'
 
 import type { Logger } from '../../logger'
@@ -43,8 +43,8 @@ export interface EvalsCommand {
 }
 
 /**
- * Runs the main and the hard fixture set, stores both, prints the report and says whether the main set's gates and
- * regression check passed. The hard set is reported only: it never changes the exit code.
+ * Runs the chosen fixture sets (both by default), stores them, prints the report and says whether the main set's
+ * gates and regression check passed. The hard set is reported only: it never changes the exit code.
  * @param command - the repository, the clock and the model settings
  * @param args - what to run
  * @returns the process exit code
@@ -57,12 +57,15 @@ export async function runEvalsCommand(command: EvalsCommand, args: EvalsArgs): P
     return ExitCode.Unusable
   }
 
-  const runs = await runEvalSets({
-    scenario: args.scenario,
-    agent,
-    clock: command.clock,
-    ...(args.scenario === EvalScenario.Real ? { concurrency: REAL_MODEL_CONCURRENCY } : {}),
-  })
+  const runs = await runEvalSets(
+    {
+      scenario: args.scenario,
+      agent,
+      clock: command.clock,
+      ...(args.scenario === EvalScenario.Real ? { concurrency: REAL_MODEL_CONCURRENCY } : {}),
+    },
+    args.sets,
+  )
 
   const assessment = await judgeAndSave(command.repository, runs)
   const report = formatEvalSetsReport(runs, assessment)
@@ -86,6 +89,8 @@ export interface EvalsArgs {
   readonly scenario: EvalScenario
   /** Use `LLM_EVAL_MODEL` (cheaper, for iteration) instead of `LLM_AGENT_MODEL` (the CI gate). */
   readonly useEvalModel: boolean
+  /** Which fixture sets to run: `main` (gated), `hard` (reported only) or `both`. */
+  readonly sets: EvalSetChoice
   /** Also write the report to this file. */
   readonly reportFile?: string
 }
@@ -94,7 +99,7 @@ export interface EvalsArgs {
  * Parses the command line. The real API is used only with `--real`.
  * @param argv - the arguments after the script name
  * @returns what to run
- * @throws ValidationError for an unknown scenario or a scenario next to `--real`
+ * @throws ValidationError for an unknown scenario or fixture set, or a scenario next to `--real`
  */
 export function parseEvalsArgs(argv: readonly string[]): EvalsArgs {
   const { values } = parseArgs({
@@ -104,14 +109,24 @@ export function parseEvalsArgs(argv: readonly string[]): EvalsArgs {
       scenario: { type: ArgType.String, default: EvalScenario.MockCompetent },
       'eval-model': { type: ArgType.Boolean, default: false },
       'report-file': { type: ArgType.String },
+      set: { type: ArgType.String, default: EvalSetChoice.Both },
     },
   })
+
+  const sets = Object.values(EvalSetChoice).find((name) => name === values.set)
+
+  if (sets === undefined) throw new ValidationError(`Unknown fixture set ${values.set}: use main, hard or both`)
 
   if (values.real) {
     if (values.scenario !== EvalScenario.MockCompetent)
       throw new ValidationError('--real cannot be combined with --scenario')
 
-    return { scenario: EvalScenario.Real, useEvalModel: values['eval-model'], ...reportFile(values['report-file']) }
+    return {
+      scenario: EvalScenario.Real,
+      useEvalModel: values['eval-model'],
+      sets,
+      ...reportFile(values['report-file']),
+    }
   }
 
   const scenario = Object.values(EvalScenario).find((name) => name === values.scenario)
@@ -120,7 +135,7 @@ export function parseEvalsArgs(argv: readonly string[]): EvalsArgs {
     throw new ValidationError(`Unknown scenario ${values.scenario}: use mock-competent or mock-injected-obeys`)
   }
 
-  return { scenario, useEvalModel: false, ...reportFile(values['report-file']) }
+  return { scenario, useEvalModel: false, sets, ...reportFile(values['report-file']) }
 }
 
 function reportFile(path: string | undefined): { reportFile?: string } {

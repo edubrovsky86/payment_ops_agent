@@ -14,6 +14,10 @@ ALTER TABLE eval_runs
   ADD COLUMN cache_write_input_tokens integer NOT NULL DEFAULT 0 CHECK (cache_write_input_tokens >= 0),
   ADD COLUMN cost_micro_usd bigint CHECK (cost_micro_usd >= 0);
 
+COMMENT ON COLUMN eval_runs.passed IS
+  'The hard gates held and the score did not regress, so the run may be a baseline. Meaningless for fixture_set = ''hard'': '
+  'hard runs are not judged and are stored false so they never become a baseline.';
+
 -- The baseline lookup now also filters on the fixture set.
 DROP INDEX eval_runs_config_idx;
 CREATE INDEX eval_runs_config_idx ON eval_runs (config, scenario, model, fixture_set, started_at DESC) WHERE passed;

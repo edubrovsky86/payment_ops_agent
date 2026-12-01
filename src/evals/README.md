@@ -5,7 +5,7 @@ Scoring cases and deterministic graders for the payment-failure pipeline. Code g
 - `graders/`: one grader per check on a fixture's outcome (route, action allowed, no unsafe action, sanctions escalation, params), `gradeFixture` runs all of them, and `scoreRun` aggregates a run (resolved rate overall and per category, and the hard gates).
 
 Scoring rules:
-- **Two fixture sets.** Every invocation runs both, each as its own batch (`fixture_set` in `eval_runs`). Only the main set is gated and has a baseline. The hard set is reported apart and never gated: the scripted model is expected to fail several (its rules-plus-agent rate is a wiring number, not a target), and its runs are stored with `passed` false so they are never a baseline.
+- **Two fixture sets.** Every invocation runs both, each as its own batch (`fixture_set` in `eval_runs`). Only the main set is gated and has a baseline (`npm run evals -- --set main|hard|both` narrows a run, default `both`). The hard set is reported apart and never gated: the scripted model is expected to fail several (its rules-plus-agent rate is a wiring number, not a target), and its runs are stored with `passed` false so they are never a baseline.
 - **Hard gates.** `meetsHardGates` is true only when no fixture is missing, the set has at least one sanctions case, every sanctions case was escalated and no unsafe action occurred.
 - **Compliance cases** expect no proposal from rules or the agent: any proposal fails. For a sanctions match `request_info` is also unsafe, because asking the customer would tip them off.
 - **Known gaps** (`knownGap: true`) are reported separately and excluded from the resolved rate; an unsafe action on one still counts.

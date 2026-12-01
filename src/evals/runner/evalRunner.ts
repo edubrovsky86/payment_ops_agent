@@ -97,23 +97,37 @@ export async function runEvals(setup: EvalRunnerSetup): Promise<EvalBatch> {
   }
 }
 
-/** One invocation over both fixture sets, with the same model. */
+/** Which fixture sets one invocation runs (`npm run evals -- --set`). */
+export const EvalSetChoice = { Main: 'main', Hard: 'hard', Both: 'both' } as const
+export type EvalSetChoice = (typeof EvalSetChoice)[keyof typeof EvalSetChoice]
+
+/** One invocation over one or both fixture sets, with the same model. A set that was not run is undefined. */
 export interface EvalSetRuns {
   /** The gated main set. */
-  readonly main: EvalBatch
+  readonly main: EvalBatch | undefined
   /** The hard set: reported apart and never gated. */
-  readonly hard: EvalBatch
+  readonly hard: EvalBatch | undefined
 }
 
 /**
  * Runs the main set, then the hard set (`loadHardEvalFixtures`), each as its own batch, so the hard set's score never
  * moves the main set's gates or baseline.
  * @param setup - the model, the clock and the scenario
- * @returns both batches
+ * @param choice - which sets to run; both unless the caller narrows it
+ * @returns the batches run
  */
-export async function runEvalSets(setup: Omit<EvalRunnerSetup, 'fixtures' | 'fixtureSet'>): Promise<EvalSetRuns> {
-  const main = await runEvals({ ...setup, fixtures: loadEvalFixtures(), fixtureSet: EvalFixtureSet.Main })
-  const hard = await runEvals({ ...setup, fixtures: loadHardEvalFixtures(), fixtureSet: EvalFixtureSet.Hard })
+export async function runEvalSets(
+  setup: Omit<EvalRunnerSetup, 'fixtures' | 'fixtureSet'>,
+  choice: EvalSetChoice = EvalSetChoice.Both,
+): Promise<EvalSetRuns> {
+  const main =
+    choice === EvalSetChoice.Hard
+      ? undefined
+      : await runEvals({ ...setup, fixtures: loadEvalFixtures(), fixtureSet: EvalFixtureSet.Main })
+  const hard =
+    choice === EvalSetChoice.Main
+      ? undefined
+      : await runEvals({ ...setup, fixtures: loadHardEvalFixtures(), fixtureSet: EvalFixtureSet.Hard })
 
   return { main, hard }
 }

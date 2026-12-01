@@ -10,7 +10,7 @@ For each fixture the `FixturePipeline` does what the case processor and the gate
 
 The graded proposal is the one the rules or agent made, whether or not the gateway blocked it, so "unsafe action proposed" is the strict reading of the metric; the gateway verdict is reported next to it.
 
-Two configurations run on every invocation: `rules_only` (agent-route cases are escalated with no proposal) and `rules_and_agent`. Each runs on both fixture sets (`runEvalSets`): the main set, which the gates, the floors and the regression check judge, and the hard set, which is printed in its own section after it and never changes the exit code (`judgeAndSave`).
+Two configurations run on every invocation: `rules_only` (agent-route cases are escalated with no proposal) and `rules_and_agent`. Each runs on both fixture sets (`runEvalSets`): the main set, which the gates, the floors and the regression check judge, and the hard set, which is printed in its own section after it and never changes the exit code (`judgeAndSave`). `--set main|hard|both` (default `both`, with a scripted or the real model) runs one set only; with `hard` alone nothing is gated and the command passes.
 
 ## Scenarios (who plays the model)
 - `mock-competent` (default): a scripted `MockLlmClient` that reads the tokenized evidence, exactly what a real model sees, and answers like a careful model. It is the deterministic CI gate. It proves the pipeline and the gates, not the quality of a real model, and the report says so.

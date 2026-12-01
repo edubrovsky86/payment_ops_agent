@@ -11,19 +11,26 @@ const METRIC_COLUMN_WIDTH = COLUMN_WIDTH * 2
 const MS_PER_SECOND = 1_000
 
 /**
- * Formats both fixture sets: the gated main set with its verdict, then the hard set, which is reported only.
- * @param runs - the main and the hard set
+ * Formats the sets that ran: the gated main set, then the hard set, which is reported only, then the verdict.
+ * @param runs - the main and the hard set, either possibly not run
  * @param assessment - what judging the main set found
  * @returns the report, ready to print
  */
 export function formatEvalSetsReport(runs: EvalSetRuns, assessment: BatchAssessment): string {
-  return [
-    ...mainSetLines(runs.main, assessment),
-    '',
-    formatHardSetReport(runs.hard),
-    '',
-    assessment.passed ? 'PASS' : 'FAIL',
-  ].join('\n')
+  const sections = [
+    ...(runs.main === undefined ? [] : [mainSetLines(runs.main, assessment).join('\n')]),
+    ...(runs.hard === undefined ? [] : [formatHardSetReport(runs.hard)]),
+    verdict(runs, assessment),
+  ]
+
+  return sections.join('\n\n')
+}
+
+/** Only the main set is gated: with the hard set alone there is no verdict to give. */
+function verdict(runs: EvalSetRuns, assessment: BatchAssessment): string {
+  if (runs.main === undefined) return 'Main set not run: nothing gated'
+
+  return assessment.passed ? 'PASS' : 'FAIL'
 }
 
 /**

@@ -45,8 +45,9 @@ export const MODEL_PRICING: Readonly<Record<string, ModelPricing>> = {
 const TOKENS_PER_PRICE_UNIT = 1_000_000n
 
 /**
- * What one model call cost, in millionths of a US dollar, rounded up so a cost is never under-reported (by at most
- * one millionth of a dollar per call).
+ * What one model call cost, in millionths of a US dollar, rounded up (by at most one millionth of a dollar per call).
+ * A call that timed out or failed is logged with 0 tokens, because no usage came back, though the provider may still
+ * bill it: a run with timeouts or provider errors under-reports its cost.
  * @param model - the model id the provider answered with
  * @param usage - the call's token counts
  * @returns the cost, or undefined when the model has no known price

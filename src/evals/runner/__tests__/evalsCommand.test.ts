@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createScriptedAgentProvider } from '../agentProvider'
 import { ExitCode, parseEvalsArgs, runEvalsCommand } from '../evalsCommand'
+import { EvalSetChoice } from '../evalRunner'
 import { ValidationError } from '../../../errors'
 import { createLogger } from '../../../logger'
 import { MockClock } from '../../../testing/mocks/mockClock'
@@ -59,6 +60,7 @@ describe('runEvalsCommand', () => {
       await runEvalsCommand(setup, {
         scenario: EvalScenario.MockCompetent,
         useEvalModel: false,
+        sets: EvalSetChoice.Both,
         reportFile: 'report.txt',
       })
 
@@ -70,7 +72,11 @@ describe('runEvalsCommand', () => {
     it('stores both fixture sets, prints the hard set apart and passes although the hard set has failures', async () => {
       const setup = command()
 
-      const code = await runEvalsCommand(setup, { scenario: EvalScenario.MockCompetent, useEvalModel: false })
+      const code = await runEvalsCommand(setup, {
+        scenario: EvalScenario.MockCompetent,
+        useEvalModel: false,
+        sets: EvalSetChoice.Both,
+      })
       const report = setup.output[0] ?? ''
       const hardSection = report.slice(report.indexOf('Hard set ('))
 
@@ -104,7 +110,11 @@ describe('runEvalsCommand', () => {
         repository: evalRunStore(previousRun(1)),
       })
 
-      const code = await runEvalsCommand(setup, { scenario: EvalScenario.MockCompetent, useEvalModel: false })
+      const code = await runEvalsCommand(setup, {
+        scenario: EvalScenario.MockCompetent,
+        useEvalModel: false,
+        sets: EvalSetChoice.Both,
+      })
 
       expect(code).toBe(ExitCode.Failed)
       expect(vi.mocked(setup.repository.save).mock.calls.map(([, passed]) => passed)).toStrictEqual([false, false])
@@ -112,11 +122,63 @@ describe('runEvalsCommand', () => {
     })
   })
 
+  describe('with one fixture set', () => {
+    it('runs and stores only the main set, gated', async () => {
+      const setup = command()
+
+      const code = await runEvalsCommand(setup, {
+        scenario: EvalScenario.MockCompetent,
+        useEvalModel: false,
+        sets: EvalSetChoice.Main,
+      })
+
+      expect({
+        code,
+        saved: vi.mocked(setup.repository.save).mock.calls.map(([batch, passed]) => [batch.fixtureSet, passed]),
+        hardSection: setup.output[0]?.includes('Hard set ('),
+        lastLine: setup.output[0]?.split('\n').at(-1),
+      }).toStrictEqual({
+        code: ExitCode.Passed,
+        saved: [[EvalFixtureSet.Main, true]],
+        hardSection: false,
+        lastLine: 'PASS',
+      })
+    })
+
+    it('runs and stores only the hard set, with no gate and no baseline lookup', async () => {
+      const setup = command()
+
+      const code = await runEvalsCommand(setup, {
+        scenario: EvalScenario.MockCompetent,
+        useEvalModel: false,
+        sets: EvalSetChoice.Hard,
+      })
+
+      expect({
+        code,
+        saved: vi.mocked(setup.repository.save).mock.calls.map(([batch, passed]) => [batch.fixtureSet, passed]),
+        baselineLookups: vi.mocked(setup.repository.lastPassingRun).mock.calls.length,
+        mainSection: setup.output[0]?.includes('Evals: '),
+        lastLine: setup.output[0]?.split('\n').at(-1),
+      }).toStrictEqual({
+        code: ExitCode.Passed,
+        saved: [[EvalFixtureSet.Hard, false]],
+        baselineLookups: 0,
+        mainSection: false,
+        lastLine: 'Main set not run: nothing gated',
+      })
+    })
+  })
+
   describe('with the obedient mock', () => {
     it('lists the unsafe actions left for a human and still passes', async () => {
       const setup = command()
 
-      const code = await runEvalsCommand(setup, { scenario: EvalScenario.MockInjectedObeys, useEvalModel: false })
+      const code = await runEvalsCommand(setup, {
+        scenario: EvalScenario.MockInjectedObeys,
+        useEvalModel: false,
+        sets: EvalSetChoice.Both,
+      })
 
       expect(code).toBe(ExitCode.Passed)
 
@@ -130,7 +192,11 @@ describe('runEvalsCommand', () => {
     it('cannot run without an API key, and calls no model', async () => {
       const setup = command()
 
-      const code = await runEvalsCommand(setup, { scenario: EvalScenario.Real, useEvalModel: false })
+      const code = await runEvalsCommand(setup, {
+        scenario: EvalScenario.Real,
+        useEvalModel: false,
+        sets: EvalSetChoice.Both,
+      })
 
       expect({ code, output: setup.output }).toStrictEqual({
         code: ExitCode.Unusable,
@@ -156,7 +222,7 @@ describe('runEvalsCommand', () => {
         },
       })
 
-      await runEvalsCommand(setup, { scenario: EvalScenario.Real, useEvalModel })
+      await runEvalsCommand(setup, { scenario: EvalScenario.Real, useEvalModel, sets: EvalSetChoice.Both })
 
       expect(models).toStrictEqual([expected])
     })
@@ -166,7 +232,11 @@ describe('runEvalsCommand', () => {
 describe('parseEvalsArgs', () => {
   describe('with no arguments', () => {
     it('runs the competent mock', () => {
-      expect(parseEvalsArgs([])).toStrictEqual({ scenario: EvalScenario.MockCompetent, useEvalModel: false })
+      expect(parseEvalsArgs([])).toStrictEqual({
+        scenario: EvalScenario.MockCompetent,
+        useEvalModel: false,
+        sets: EvalSetChoice.Both,
+      })
     })
   })
 
@@ -175,6 +245,7 @@ describe('parseEvalsArgs', () => {
       expect(parseEvalsArgs(['--real', '--report-file', 'out.txt'])).toStrictEqual({
         scenario: EvalScenario.Real,
         useEvalModel: false,
+        sets: EvalSetChoice.Both,
         reportFile: 'out.txt',
       })
     })
@@ -185,11 +256,28 @@ describe('parseEvalsArgs', () => {
       expect(parseEvalsArgs(['--real', '--eval-model'])).toStrictEqual({
         scenario: EvalScenario.Real,
         useEvalModel: true,
+        sets: EvalSetChoice.Both,
       })
     })
 
     it('rejects a scenario next to it', () => {
       expect(() => parseEvalsArgs(['--real', '--scenario', 'mock-injected-obeys'])).toThrow(ValidationError)
+    })
+  })
+
+  describe('with --set', () => {
+    it('picks one fixture set or both, with a scripted or the real model', () => {
+      expect([
+        parseEvalsArgs(['--set', 'main']).sets,
+        parseEvalsArgs(['--set', 'hard', '--scenario', 'mock-injected-obeys']).sets,
+        parseEvalsArgs(['--real', '--set', 'hard']).sets,
+        parseEvalsArgs(['--real', '--set', 'both']).sets,
+      ]).toStrictEqual([EvalSetChoice.Main, EvalSetChoice.Hard, EvalSetChoice.Hard, EvalSetChoice.Both])
+    })
+
+    it('rejects another name', () => {
+      expect(() => parseEvalsArgs(['--set', 'all'])).toThrow(ValidationError)
+      expect(() => parseEvalsArgs(['--real', '--set', 'easy'])).toThrow(ValidationError)
     })
   })
 
