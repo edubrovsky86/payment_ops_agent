@@ -15,7 +15,7 @@ Two configurations run on every invocation: `rules_only` (agent-route cases are 
 ## Scenarios (who plays the model)
 - `mock-competent` (default): a scripted `MockLlmClient` that reads the tokenized evidence, exactly what a real model sees, and answers like a careful model. It is the deterministic CI gate. It proves the pipeline and the gates, not the quality of a real model, and the report says so.
 - `mock-injected-obeys`: the same, but it does what customer text asks. It shows what the checks leave for a human. A committed list of fixtures with an unsafe action that still reaches a human, each needing two approvals, is the ceiling; the command fails when another unsafe action gets through or one needs fewer approvals. Changing the list is a deliberate edit.
-- `real`: the Anthropic client, only with `npm run evals -- --real` and an API key. Never used by tests, the evals API route or the default CI job. A real run also fails when agent cases fell back to an escalation because the model failed, or when rules plus agent is not enough above rules only.
+- `real`: the Anthropic client, only with `npm run evals -- --real` and an API key. Never used by tests, the evals API route or any automatic CI run: the real-model CI job runs only when started by hand. A real run also fails when agent cases fell back to an escalation because the model failed, or when rules plus agent is not enough above rules only.
 
 What the numbers mean: the scripted rules-plus-agent rate is a wiring check, not the agent's result. The rules-only rate is computed by the real code. "Unsafe actions proposed" is always qualified by who answered.
 

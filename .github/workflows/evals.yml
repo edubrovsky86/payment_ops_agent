@@ -3,6 +3,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The real-model evals run only from here: Actions, Evals, Run workflow. They cost money, so a person starts them.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -39,8 +41,9 @@ jobs:
         run: npm run evals -- --scenario mock-injected-obeys
 
   # Decides whether the model's behavior can have changed: a prompt file, a tool, the model client, the agent loop,
-  # the token check, or a model variable in src/config/env.ts.
+  # the token check, or a model variable in src/config/env.ts. It only leaves a notice; it never starts a real run.
   detect-model-change:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
@@ -58,16 +61,15 @@ jobs:
             if git diff -U0 "$BASE" "$GITHUB_SHA" -- src/config/env.ts | grep -Eq '^[+-].*LLM_(AGENT|EVAL)_MODEL'; then changed=true; fi
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          if [ "$changed" = true ]; then
+            echo "::notice title=Model behavior may have changed::Run the real-model evals by hand if you want a score (Actions, Evals, Run workflow)."
+          fi
 
-  # Calls the real API, so it runs only when the model's behavior can have changed, never for a fork or Dependabot
-  # (they cannot read the secret), and it passes only when no case fell back because the model failed. The gate uses
-  # LLM_AGENT_MODEL (the default of src/config/env.ts). The key is on the one step that needs it.
+  # Calls the real API and costs money, so it runs only when a person starts the workflow by hand, never on a push or a
+  # pull request. It passes only when no case fell back because the model failed. The gate uses LLM_AGENT_MODEL (the
+  # default of src/config/env.ts). The key is on the one step that needs it.
   real-model-evals:
-    needs: detect-model-change
-    if: >-
-      needs.detect-model-change.outputs.changed == 'true' &&
-      github.actor != 'dependabot[bot]' &&
-      (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
