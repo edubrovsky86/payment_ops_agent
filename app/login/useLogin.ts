@@ -1,47 +1,53 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useCallback, useReducer, useState } from 'react'
+import { useActionState } from 'react'
 
 import { describeError } from '../api-client/ApiError'
-import { createBrowserApiClient } from '../api-client/browserApiClient'
-import { IDLE_LOGIN, loginReducer, type LoginState, LoginEventType } from './loginState'
+import { useApiClient } from '../api-client/useApiClient'
+import {
+  DEFAULT_LOGIN_ROLE,
+  IDLE_LOGIN,
+  INVALID_LOGIN_MESSAGE,
+  LoginStateType,
+  readLoginForm,
+  type LoginState,
+} from './loginState'
 
-import type { LoginRequest } from '../../contract/auth/session'
-
-/** State and action of the login form. */
+/** State and form action of the login form. */
 export interface LoginForm {
   readonly state: LoginState
-  readonly signIn: (request: LoginRequest) => void
+  /** The form's `action`: reads the fields and signs in. */
+  readonly signIn: (form: FormData) => void
 }
 
 const AFTER_LOGIN_PATH = '/'
 
 /**
  * Signs in with `POST /api/session` (a mock login) and moves on to the overview.
- * This is the one call that goes to the real API in every mode.
- * @returns the form state and the sign-in action
+ * @returns the state of the last attempt and the form action
  */
 export function useLogin(): LoginForm {
+  const client = useApiClient()
   const router = useRouter()
-  const [client] = useState(createBrowserApiClient)
-  const [state, dispatch] = useReducer(loginReducer, IDLE_LOGIN)
 
-  const signIn = useCallback(
-    (request: LoginRequest): void => {
-      dispatch({ type: LoginEventType.Submitted })
+  const [state, signIn] = useActionState(async (_previous: LoginState, form: FormData): Promise<LoginState> => {
+    const request = readLoginForm(form)
+    // Only reachable around the disabled button, so the default role is good enough here.
+    if (request === null)
+      return { type: LoginStateType.Failed, message: INVALID_LOGIN_MESSAGE, role: DEFAULT_LOGIN_ROLE }
 
-      client
-        .login(request)
-        .then((session) => {
-          dispatch({ type: LoginEventType.Succeeded, session })
-          router.push(AFTER_LOGIN_PATH)
-          router.refresh()
-        })
-        .catch((error: unknown) => dispatch({ type: LoginEventType.Failed, message: describeError(error) }))
-    },
-    [client, router],
-  )
+    try {
+      const session = await client.login(request)
+
+      router.push(AFTER_LOGIN_PATH)
+      router.refresh()
+
+      return { type: LoginStateType.SignedIn, session }
+    } catch (error) {
+      return { type: LoginStateType.Failed, message: describeError(error), role: request.role }
+    }
+  }, IDLE_LOGIN)
 
   return { state, signIn }
 }

@@ -1,20 +1,36 @@
 import { describe, expect, it } from 'vitest'
 
-import { IDLE_LOGIN, loginReducer } from '../loginState'
+import { IDLE_LOGIN, preselectedRole, readLoginForm } from '../loginState'
 
-describe('loginReducer', () => {
-  it('goes from idle to submitting to signed in', () => {
-    const session = { role: 'ops', displayName: 'Ann' } as const
-    const submitting = loginReducer(IDLE_LOGIN, { type: 'submitted' })
+function formOf(fields: Record<string, string>): FormData {
+  const form = new FormData()
+  for (const [name, value] of Object.entries(fields)) form.set(name, value)
 
-    expect(submitting).toEqual({ type: 'submitting' })
-    expect(loginReducer(submitting, { type: 'succeeded', session })).toEqual({ type: 'signedIn', session })
+  return form
+}
+
+describe('readLoginForm', () => {
+  it('reads the role and the trimmed display name', () => {
+    expect(readLoginForm(formOf({ role: 'compliance', displayName: '  Dana ' }))).toStrictEqual({
+      role: 'compliance',
+      displayName: 'Dana',
+    })
   })
 
-  it('shows the failure and lets the user try again', () => {
-    const failed = loginReducer({ type: 'submitting' }, { type: 'failed', message: 'bad' })
+  it('refuses a blank name, an unknown role or a missing field', () => {
+    expect([
+      readLoginForm(formOf({ role: 'ops', displayName: '   ' })),
+      readLoginForm(formOf({ role: 'admin', displayName: 'Ann' })),
+      readLoginForm(formOf({ displayName: 'Ann' })),
+    ]).toStrictEqual([null, null, null])
+  })
+})
 
-    expect(failed).toEqual({ type: 'failed', message: 'bad' })
-    expect(loginReducer(failed, { type: 'submitted' })).toEqual({ type: 'submitting' })
+describe('preselectedRole', () => {
+  it('starts with ops and keeps the role of a failed attempt', () => {
+    expect([
+      preselectedRole(IDLE_LOGIN),
+      preselectedRole({ type: 'failed', message: 'Sign-in is unavailable.', role: 'compliance' }),
+    ]).toStrictEqual(['ops', 'compliance'])
   })
 })

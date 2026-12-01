@@ -1,42 +1,30 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { useFormStatus } from 'react-dom'
 
 import { MAX_DISPLAY_NAME_LENGTH, Role } from '../../contract/auth/session'
 import { Button } from '../components/ui/Button'
 import { Field, Fieldset } from '../components/ui/Field'
-import { Form } from '../components/ui/Form'
 import { Radio, TextInput } from '../components/ui/FormControls'
-import { Text } from '../components/ui/Text'
 import { ROLE_LABEL } from '../components/roleLabels'
-import { DEFAULT_LOGIN_ROLE, LoginStateType } from './loginState'
-import styles from './LoginForm.module.css'
+import { LoginStateType, preselectedRole } from './loginState'
 import { useLogin } from './useLogin'
 
-/** Role picker, display name and a sign-in button. */
+/**
+ * Role picker, display name and a sign-in button. A form action resets the form when it ends, so after a failure the
+ * radios fall back to the role that was tried. The name is controlled, which keeps it and lets the button wait for it.
+ */
 export function LoginForm() {
   const { state, signIn } = useLogin()
-  const [role, setRole] = useState<Role>(DEFAULT_LOGIN_ROLE)
+  const role = preselectedRole(state)
   const [displayName, setDisplayName] = useState('')
-  const busy = state.type === LoginStateType.Submitting || state.type === LoginStateType.SignedIn
-
-  const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault()
-    signIn({ role, displayName: displayName.trim() })
-  }
 
   return (
-    <Form className={styles.form} onSubmit={onSubmit}>
-      <Fieldset legend="Role" className={styles.roles}>
+    <form action={signIn} className="flex flex-col gap-4">
+      <Fieldset legend="Role" className="m-0 flex gap-4 rounded-sm border border-border p-3">
         {Object.values(Role).map((value) => (
-          <Radio
-            key={value}
-            name="role"
-            value={value}
-            label={ROLE_LABEL[value]}
-            checked={role === value}
-            onChange={() => setRole(value)}
-          />
+          <Radio key={value} name="role" value={value} label={ROLE_LABEL[value]} defaultChecked={role === value} />
         ))}
       </Fieldset>
       <Field label="Display name">
@@ -49,10 +37,22 @@ export function LoginForm() {
           onValueChange={setDisplayName}
         />
       </Field>
-      <Button type="submit" variant="primary" disabled={busy || displayName.trim() === ''}>
-        Sign in
-      </Button>
-      {state.type === LoginStateType.Failed ? <Text role="alert">{state.message}</Text> : null}
-    </Form>
+      <SignInButton disabled={state.type === LoginStateType.SignedIn || displayName.trim() === ''} />
+      {/* Always present, so the message is announced when it appears; while empty it takes no room. */}
+      <p role="alert" className="empty:absolute">
+        {state.type === LoginStateType.Failed ? state.message : ''}
+      </p>
+    </form>
+  )
+}
+
+/** The submit button, disabled while the sign-in runs. */
+function SignInButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus()
+
+  return (
+    <Button type="submit" variant="primary" disabled={disabled || pending}>
+      Sign in
+    </Button>
   )
 }
