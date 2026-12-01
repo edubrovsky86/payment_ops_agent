@@ -22,7 +22,7 @@ The eval agent and the reviewer are never the agent that wrote the code under re
 ## A task, step by step
 
 1. **Definition.** Each task in `tasks.md` names its owned paths, what it needs merged first, and its done criteria.
-2. **Isolated workspace.** One worktree and branch per task (`task/<id>-<name>`). The implementer runs `npm ci --ignore-scripts` first, or the pre-commit hook fails.
+2. **Isolated workspace.** One worktree and branch per task (`task/<id>-<name>`). A worktree has only tracked files, so before starting an implementer, copy the gitignored env files into it (`cp .env .env.local <worktree>/`, whichever exist) and run `npm ci --ignore-scripts` there, or the pre-commit hook and the integration tests fail. Integration tests create their own throwaway databases on the server `DATABASE_URL` points to, so parallel tasks don't collide.
 3. **Build with tests**, following `CLAUDE.md` and `TESTING.md`.
 4. **Self-check.** `npm run type-check && npm run lint && npm run format:check && npm run test:coverage`, plus the integration tests if the task has any.
 5. **Handoff.** The implementer reports what it built, which shared types it relies on or changed, and anything left open.
@@ -32,10 +32,22 @@ The eval agent and the reviewer are never the agent that wrote the code under re
 ## Splitting work so it parallelizes
 
 - **Shared seams first, and only real seams.** When several tasks need the same interface or type, a short `[contract]` task produces it first and runs alone. A contract task covers external or swappable dependencies (`Rail`, `LlmClient`, `Clock`, the ledger writer and reader), shared domain types and the `contract/` API schemas, with in-memory mocks and a shared contract test for each interface. It does not create an interface for every repository: a store interface appears only when a service with real logic is unit-tested against a mock store.
+- **Build seams are temporary.** An interface added only so tasks can build in parallel (a task builds against a mock of something another task hasn't finished) is a build seam, not a design decision. The contract task marks each interface it creates as a *permanent seam* (external system or swappable implementation: `Rail`, `LlmClient`, `Clock`, the ledger) or a *build seam*, and lists the build seams in `tasks.md` with the task that implements them. A build seam gets `/** Build seam: remove after <task id> merges. */` on its declaration so a reader knows it is scaffolding.
 - **One owner per path.** No two running tasks own the same file or directory. A task that needs a change elsewhere asks you.
 - **Shared files have one writer.** The task that needs a dependency adds it to `package.json`; you resolve lockfile conflicts. Migration numbers are reserved per task in `tasks.md`, and the task that adds a migration regenerates `src/db/schema.ts` in the same branch.
 - **At most 4 implementers at once.** More costs more in review and merge conflicts than it saves.
 - **Critical path first.** The ledger blocks most work; start it early, after its contract task.
+
+## Closing the build: remove the build seams
+
+The last wave of every orchestrated build is a **seam removal task**, and the build is not done until it merges:
+
+1. List the remaining build seams: `grep -rn "Build seam:" src contract app`, plus every interface that now has one real implementation (count `implements` and factory functions per interface).
+2. For each one, keep it only if it now meets the rule in `CLAUDE.md` (two real implementations, an external system, or a mock store for a service with real branching, with a shared contract suite). Write the reason in the task report.
+3. Otherwise make the consumers depend on the implementation directly, delete the interface and its mock, and rewrite the affected unit tests as pure-logic tests or integration tests (the testing layers in `CLAUDE.md`).
+4. Run the full gates, including the integration tests.
+
+The reviewer checks this task like any other, and the done criteria below require it.
 
 ## Done criteria for every task
 
@@ -43,6 +55,7 @@ The eval agent and the reviewer are never the agent that wrote the code under re
 - Integration tests exist where the task touches the ledger, payments or the gateway.
 - The reviewer has no open findings.
 - TSDoc and the module README are current where the task changed what they describe.
+- For the build as a whole: the seam removal task has merged, and no `Build seam:` comment is left.
 
 ## When something goes wrong
 

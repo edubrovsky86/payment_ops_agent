@@ -1,0 +1,89 @@
+# Payment Ops Agent
+
+An exceptions desk for failed simulated EUR (SEPA) and USDC payments: the agent proposes a fix, a deterministic gateway decides, a human approves, and only the gateway writes to a double-entry, append-only Postgres ledger. Read [docs/product.md](docs/product.md) for the product and stack. It is a demo for the role in [docs/_role.md](docs/_role.md); check new features against it.
+
+## Money and the ledger
+
+These are the product. Breaking one is a serious bug, so the database enforces them too (constraints and triggers), not only the app.
+
+- **Money is `bigint` minor units** (`MinorUnits`, from `contract/money`), always paired with its currency. Each currency has its own scale (EUR 2, USDC 6). Never use a JS `number` for money, never assume 2 decimals, never add amounts of different currencies, no decimal library. Amounts cross JSON as decimal strings and Zod parses them back to `bigint`.
+- **Double-entry.** Every transaction has at least two entries that sum to zero. Check it in code before writing.
+- **Append-only.** Never `UPDATE` or `DELETE` ledger rows. Fix a posting with a reversing transaction linked to the original.
+- **Idempotency keys** on every mutation that moves money or writes ledger entries.
+- **One database transaction per operation.** Ledger entries and every other write of the same operation (case status, approval, audit entry) commit together.
+- **Check, then write, in the same transaction, with a lock.** A balance or status check and the write that depends on it run in one transaction, using `FOR UPDATE` or a conditional `UPDATE … WHERE status = $from`. Two concurrent requests must not both pass the check.
+- **Balances are derived** (`SUM` over entries), never stored.
+- **Migrations are immutable once merged.** Fix one with a new migration, and regenerate `src/db/schema.ts` (`npm run db:types`) in the same change.
+
+## The LLM
+
+- **Structured output only.** Validate the model's JSON with Zod. Never parse its text with string splitting or regex.
+- **No personal data in prompts.** Identifiers become tokens (`src/pseudonym/`), tools resolve them server-side, and the gateway maps them back.
+- **Advisory only.** Model output never triggers a ledger write, refund or retry without the gateway's deterministic checks and a human approval.
+- **Timeouts and fallback.** Every model call has `AbortSignal.timeout` and falls back to escalating the case. A slow model never blocks payment processing.
+- **Log** the prompt version, model, latency and token usage (with tokenized inputs).
+
+## Design
+
+- **Pure core, I/O at the edges.** Business rules, money math and state transitions are pure functions of their inputs. Database, network and model calls wrap around them.
+- **Inject dependencies** through a constructor or factory, once. No module-level singletons in business logic.
+- **Add an interface only when** there are two real implementations, the dependency is an external system (rail, LLM, clock), or a service with real branching is unit-tested against a mock store (see Testing). Declare it next to the code that consumes it, not in a file of its own. A pass-through doesn't get one.
+- **Group by concept, not one function per file.** A file can hold a type, its Zod schema, its errors and the functions that work on it. Split a file when it covers two concepts or grows past about 300 lines. A new file is for a new concept; a constant, type or error lives in the file of the concept that owns it. No `utils`, `helpers`, `types.ts` or `constants.ts` grab-bags.
+- **Before adding a file, interface, constant or abstraction, ask whether a reader would miss it if it were inlined.** A wrong abstraction costs more than a little repetition.
+- **Parse at every boundary** (HTTP bodies, env, `jsonb`, rail messages, LLM output) with Zod, then trust the types. Don't silence the compiler with `as` on outside data.
+- **States are discriminated unions** handled exhaustively (`switch` with `assertNever`). Tags come from one `as const` object per concept (the file declaring the variants); see [docs/coding-style.md](docs/coding-style.md).
+- **Errors** are domain error classes (`src/errors`, `contract/errors`) that carry a status, keep the original `cause`, and are thrown. Express handlers throw; the error middleware is the only place that turns errors into responses and logs them.
+- **Time comes from the injected `Clock`**, never `Date.now()` or `new Date()` in business logic. Store `timestamptz` (UTC).
+- **Config** is read only in `src/config/env.ts`.
+- **Logs** are structured (Pino, injected), carry the request id, are written once at the boundary, and never contain secrets or personal data.
+- **Boundaries.** `app/` (the Next UI) imports only `contract/`, which imports nothing from `src/` or `app/`. All reads and writes go through `/api` (Express runs first and hands every other request to Next). Front-end rules are in `app/CLAUDE.md`.
+
+**Lint enforces** (don't restate it, fix what it reports): no `any`, explicit return types in `src/`, no `console`, `process.env` only in config, at most 3 positional parameters, no magic numbers, regexes or string union tags, `_`-prefixed private members, type-only imports, floating promises, exhaustive switches, the `contract/` and `app/` import boundaries, no import cycles between modules (`npm run check:cycles`), `Date` only through the `Clock`, no unused `eslint-disable`. Give every `eslint-disable` a reason after `--`.
+
+**When a rule seems to force worse code, say so** instead of working around it.
+
+## Testing
+
+Read [TESTING.md](TESTING.md) before writing or changing tests. In short:
+
+- **Pure logic** (decisions, money math, transitions) is pulled out of services and unit-tested without mocks. Try this first.
+- **Services** with real branching over stored data (error paths, retries, replays) are unit-tested with a mock store. The mock passes the same contract suite as the real repository (`src/testing/mocks/contracts/`). Test doubles are called mocks.
+- **Repositories** (SQL, constraints, locks, triggers) get integration tests against Postgres only.
+- The LLM, the rails and the clock are always mocked in unit tests.
+- Test behavior through a module's public functions, not one test file per tiny file.
+
+## Commands and done
+
+```bash
+npm run dev            # Express + Next in dev mode
+npm test               # unit tests
+npm run test:integ     # integration tests (Postgres)
+npm run test:e2e       # Playwright demo path (Postgres, app and case processor)
+npm run test:coverage  # unit tests with coverage
+npm run lint           # cycle check, ESLint, Stylelint
+npm run format         # Prettier
+npm run type-check
+npm run build          # next build
+npm run db:migrate     # apply migrations
+npm run db:types       # regenerate src/db/schema.ts
+npm run db:seed        # demo accounts and data
+npm run case-processor # the case processor process
+```
+
+Pre-commit runs unit tests with coverage, lint, format check and type-check. CI also runs the build, `npm audit`, integration tests and the Playwright path. Never skip hooks.
+
+**Done means verified:** the gates pass, and for a UI change the page was opened with `npm run dev`. Say what you ran. Commit messages follow Conventional Commits.
+
+## Where to look
+
+| When | Read |
+|---|---|
+| Payments, rails, reason codes, postings, rules, policy values, the agent | [docs/domain.md](docs/domain.md) |
+| Why something is built the way it is, accepted limits | [docs/decisions.md](docs/decisions.md) |
+| Writing tests | [TESTING.md](TESTING.md) |
+| Union tags, naming, TSDoc tone | [docs/coding-style.md](docs/coding-style.md) |
+| Changing a module | its `README.md`, if it has one |
+| Deploying | [docs/deploy.md](docs/deploy.md) |
+| Directory layout | [README.md](README.md) |
+
+A module README is optional. Write one when a reader can't get the module's concepts, rules or limits from its name, and describe what lasts, not lists of files, classes or helpers. After changing code, update the README if what it says is now wrong.

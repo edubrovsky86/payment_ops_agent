@@ -1,4 +1,7 @@
 import { defineConfig } from '@playwright/test'
+import { loadLocalEnv } from './scripts/localEnv'
+
+loadLocalEnv()
 
 /*
  * The demo path runs against a real web process and a real case processor process, both on the database in

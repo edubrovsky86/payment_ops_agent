@@ -1,4 +1,8 @@
 import { defineConfig } from 'vitest/config'
+import { loadLocalEnv } from './scripts/localEnv'
+
+// Integration tests read DATABASE_URL from .env.local or .env.
+loadLocalEnv()
 
 export default defineConfig({
   test: {

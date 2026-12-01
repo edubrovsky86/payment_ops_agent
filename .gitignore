@@ -2,6 +2,8 @@ docs/_*
 node_modules
 
 .env
+.env*.local
+.claude/worktrees/
 .next
 dist
 coverage
