@@ -1,8 +1,5 @@
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
-import {
-  REJECTION_AFTER_CONFIRMATIONS,
-  STABLECOIN_CONFIRMATIONS,
-} from '../../rails/stablecoin-sim/stablecoinConfirmations'
+import { REJECTION_AFTER_CONFIRMATIONS, STABLECOIN_CONFIRMATIONS } from '../../rails/stablecoin-sim/stablecoinChain'
 import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
 
 import type { ChainReader, ChainTransfer } from './chainReader'

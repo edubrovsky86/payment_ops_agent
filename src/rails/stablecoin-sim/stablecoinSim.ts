@@ -1,28 +1,21 @@
 import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { RailName } from '../../../contract/rails/railTypes'
 import { RefusalReason, RailSubmitResultType } from '../rail'
-import { toRawAmount } from './rawAmount'
-import { StablecoinNetwork } from './stablecoinNetwork'
-import { STABLECOIN_CONFIRMATIONS, REJECTION_AFTER_CONFIRMATIONS } from './stablecoinConfirmations'
-import { planOutcome, StablecoinOutcomeType } from './stablecoinOutcome'
+import {
+  NETWORK_DECIMALS,
+  REJECTION_AFTER_CONFIRMATIONS,
+  STABLECOIN_CONFIRMATIONS,
+  toRawAmount,
+} from './stablecoinChain'
+import { planOutcome, StablecoinOutcomeType } from './stablecoinScenario'
 import { RailEventType } from '../railEvent'
 
 import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { Clock } from '../../types/clock'
 import type { DeliversDue, Rail, RailEventListener, RailInstruction, RailSubmitResult } from '../rail'
 import type { RailEvent } from '../railEvent'
-import type { StablecoinOutcome } from './stablecoinOutcome'
-import type { StablecoinScenario } from './stablecoinScenario'
-
-/**
- * Decimals of the USDC token contract on each network. The Binance-Peg version on BNB Chain has 18, which is
- * why on-chain raw amounts are converted instead of used as ledger units.
- */
-export const NETWORK_DECIMALS = {
-  [StablecoinNetwork.Ethereum]: 6,
-  [StablecoinNetwork.Base]: 6,
-  [StablecoinNetwork.Bnb]: 18,
-} as const satisfies Record<StablecoinNetwork, number>
+import type { StablecoinNetwork } from './stablecoinChain'
+import type { StablecoinOutcome, StablecoinScenario } from './stablecoinScenario'
 
 /** Event kinds in ids: `<paymentId>:<kind>`. */
 export const EventKind = {

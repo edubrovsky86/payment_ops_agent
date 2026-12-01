@@ -7,7 +7,7 @@ import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { assertValidEntries, isSameRequest, negateEntries } from '../ledgerEntries'
 
-import type { LedgerAccount, LedgerEntry, LedgerTransaction } from '../ledgerTypes'
+import type { LedgerAccount, LedgerEntry, LedgerTransaction } from '../ledger'
 
 const eurA = accountIdSchema.parse('a')
 const eurB = accountIdSchema.parse('b')

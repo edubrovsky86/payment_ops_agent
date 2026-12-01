@@ -12,7 +12,7 @@ import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { TestDatabases } from './testDatabase'
 
 import type { Database } from '../../../src/db'
-import type { LedgerEntry } from '../../../src/ledger/ledgerTypes'
+import type { LedgerEntry } from '../../../src/ledger/ledger'
 import type { AccountId } from '../../../contract/ids/entityIds'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'

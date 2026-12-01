@@ -4,7 +4,7 @@ import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { hiddenRouteFor } from './caseVisibility'
 
 import type { CaseStore } from '../../cases/caseStore'
-import type { LedgerReader } from '../../ledger/ledgerReader'
+import type { LedgerReader } from '../../ledger/ledger'
 import type { OverviewResponse } from '../../../contract/api/overviewApi'
 import type { Session } from '../../../contract/auth/session'
 

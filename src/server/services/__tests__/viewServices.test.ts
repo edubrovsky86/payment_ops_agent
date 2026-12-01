@@ -16,7 +16,7 @@ import { toMinorUnits } from '../../../../contract/money/minorUnits'
 
 import type { CaseRecord } from '../../../cases/caseRecord'
 import type { CaseId } from '../../../../contract/ids/entityIds'
-import type { LedgerAccount, LedgerTransaction } from '../../../ledger/ledgerTypes'
+import type { LedgerAccount, LedgerTransaction } from '../../../ledger/ledger'
 
 const OPS = { role: 'ops', displayName: 'Ada' } as const
 const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const

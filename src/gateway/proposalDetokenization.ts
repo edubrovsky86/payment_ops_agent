@@ -1,7 +1,7 @@
 import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../pseudonym'
 import { detokenizeProposal } from './detokenizeProposal'
 import { TOKEN_PATTERN } from '../pseudonym/tokenFormat'
-import { StablecoinNetwork } from '../rails/stablecoin-sim'
+import { StablecoinNetwork } from '../rails/stablecoin-sim/stablecoinChain'
 import { FixAction } from '../../contract/cases/caseEnums'
 import { ProposalSource } from '../../contract/gateway/proposal'
 

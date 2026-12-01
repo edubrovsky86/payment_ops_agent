@@ -1,7 +1,6 @@
 import { RailName } from '../../../contract/rails/railTypes'
 import { railEventIdSchema } from '../../../contract/ids/entityIds'
-import { outcomeFor } from './sepaScenario'
-import { SepaOutcomeType } from './sepaOutcome'
+import { outcomeFor, SepaOutcomeType } from './sepaScenario'
 import { RailSubmitResultType } from '../rail'
 import { RailEventType } from '../railEvent'
 
@@ -10,8 +9,7 @@ import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { ReasonCode } from '../../../contract/rails/reasonCodes'
 import type { DeliversDue, Rail, RailEventListener, RailInstruction, RailSubmitResult } from '../rail'
 import type { RailEvent } from '../railEvent'
-import type { SepaOutcome } from './sepaOutcome'
-import type { SepaScenario } from './sepaScenario'
+import type { SepaOutcome, SepaScenario } from './sepaScenario'
 
 /** Rail event kinds. They are part of the stable event ids. */
 export const SepaEventKind = {

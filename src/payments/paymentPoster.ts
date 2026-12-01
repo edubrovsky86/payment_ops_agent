@@ -1,9 +1,7 @@
 import { AccountRole } from './accountRole'
 import { POSTING_PLANS, transferEntries } from './paymentPostings'
 
-import type { LedgerReader } from '../ledger/ledgerReader'
-import type { LedgerTransaction } from '../ledger/ledgerTypes'
-import type { LedgerWriter } from '../ledger/ledgerWriter'
+import type { LedgerReader, LedgerTransaction, LedgerWriter } from '../ledger/ledger'
 import type { RailName } from '../../contract/rails/railTypes'
 import type { AccountId } from '../../contract/ids/entityIds'
 import type { PaymentRecord } from './paymentRecord'

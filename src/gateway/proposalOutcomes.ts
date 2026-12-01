@@ -1,4 +1,4 @@
-import type { LedgerEntry } from '../ledger/ledgerTypes'
+import type { LedgerEntry } from '../ledger/ledger'
 import type { CaseStatus, FixAction } from '../../contract/cases/caseEnums'
 import type { PaymentId, TransactionId } from '../../contract/ids/entityIds'
 import type { BlockCode } from './policy'

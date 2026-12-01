@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { partySchema } from '../../../contract/rails/railTypes'
+import { partySchema } from '../railTypes'
 
 const PARTY = { name: 'Bob Smith', account: '0x2222222222222222222222222222222222222222' }
 

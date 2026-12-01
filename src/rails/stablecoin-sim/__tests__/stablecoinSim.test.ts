@@ -10,13 +10,12 @@ import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 import { StablecoinReasonCode } from '../../../../contract/rails/reasonCodes'
 import { RefusalReason } from '../../rail'
-import { StablecoinNetwork } from '../stablecoinNetwork'
+import { StablecoinNetwork, STABLECOIN_CONFIRMATIONS } from '../stablecoinChain'
 import {
   DEFAULT_CONFIRMATION_INTERVAL_MS,
   parseStablecoinScenario,
   loadStablecoinScenario,
 } from '../stablecoinScenario'
-import { STABLECOIN_CONFIRMATIONS } from '../stablecoinConfirmations'
 import { StablecoinSim } from '../stablecoinSim'
 
 import type { RailContractFixture } from '../../../testing/mocks/contracts'

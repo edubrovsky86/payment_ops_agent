@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { STABLECOIN_CONFIRMATIONS } from '../../rails/stablecoin-sim'
+import { STABLECOIN_CONFIRMATIONS } from '../../rails/stablecoin-sim/stablecoinChain'
 import { defineTool } from './agentTool'
 import { ToolInputError } from './toolInputError'
 import type { AgentTool } from './agentTool'

@@ -8,7 +8,7 @@ import { isSameRequest } from './paymentRequest'
 import { withTimeout } from './withTimeout'
 import { RailSubmitResultType } from '../rails/rail'
 
-import type { LedgerReader } from '../ledger/ledgerReader'
+import type { LedgerReader } from '../ledger/ledger'
 import type { Rail, RailInstruction, RailSubmitResult } from '../rails/rail'
 import type { Logger } from '../logger'
 import type { Clock } from '../types/clock'
