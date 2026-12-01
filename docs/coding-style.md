@@ -22,7 +22,7 @@ export function nextStatus(current: PaymentStatus, event: PaymentEvent): Payment
 
 ## Discriminated unions
 
-The `type` tag names the variant (the interface name with a lowercase first letter). Tags come from **one `as const` object per union**, the same convention as statuses, so a union has one export for its tags and editors autocomplete them. Code never retypes the string; lint rejects string literals as tags, `case` labels and `===` operands.
+The `type` tag names the variant (the interface name with a lowercase first letter). Tags come from **one `as const` object per concept**: the file that declares a group of related variants exports one object holding all their tags (`ProposalOutcomeType`), the same convention as statuses. A variant can belong to several unions (`ProposalInvalidated` answers approvals, rejections and dry runs), so the object belongs to the variants' file, not to one union. Code never retypes the string; lint rejects string literals as tags, `case` labels and `===` operands.
 
 ```typescript
 export const PaymentEventType = { Settled: 'paymentSettled', Rejected: 'paymentRejected' } as const
@@ -52,7 +52,7 @@ switch (event.type) {
 }
 ```
 
-Unions of inline object types (reducer states and events in `app/`) follow the same pattern: `DemoBatchStateType = { Idle: 'idle', ... } as const`.
+A file that declares a single union names the object after it. Unions of inline object types (reducer states and events in `app/`) follow the same pattern: `DemoBatchStateType = { Idle: 'idle', ... } as const`.
 
 Older code still has one exported constant per variant (`export const ApprovalRecorded = 'approvalRecorded'`). It is valid and is being converted; write new unions with a tag object.
 
