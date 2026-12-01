@@ -5,9 +5,22 @@ import { ApiClientContext } from '../app/api-client/ApiClientProvider'
 import '../app/styles/globals.css'
 import { createMockApiClient, readMockApiClientCalls } from './mockApiClient'
 
+declare global {
+  interface ImportMetaEnv {
+    /** Set by a test project to start every story in that scheme. */
+    readonly STORYBOOK_COLOR_SCHEME?: string
+  }
+}
+
 /** The toolbar's colour schemes. Each sets `data-color-scheme` on the root, which the tokens follow. */
 const ColorScheme = { Light: 'light', Dark: 'dark' } as const
 const colorSchemeSchema = z.enum([ColorScheme.Light, ColorScheme.Dark])
+
+/**
+ * The scheme stories start in: light, unless a test run sets `STORYBOOK_COLOR_SCHEME` (the `stories-dark` project in
+ * `vitest.config.ts` sets it to dark, so every story's axe scan also checks the dark tokens).
+ */
+const initialColorScheme = colorSchemeSchema.catch(ColorScheme.Light).parse(import.meta.env.STORYBOOK_COLOR_SCHEME)
 
 const withColorScheme: Decorator = (Story, context) => {
   document.documentElement.dataset['colorScheme'] = colorSchemeSchema.parse(context.globals['colorScheme'])
@@ -42,7 +55,7 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { colorScheme: ColorScheme.Light },
+  initialGlobals: { colorScheme: initialColorScheme },
   parameters: {
     // An axe violation fails the story's test, not only the a11y panel.
     a11y: { test: 'error' },

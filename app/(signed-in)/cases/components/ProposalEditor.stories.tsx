@@ -92,6 +92,6 @@ export const Failed: Story = {
 
     await expect(await canvas.findByText('This action is not allowed on this route.')).toBe(canvas.getByRole('alert'))
     await expect(action).toHaveValue(FixAction.RequestInfo)
-    await expect(canvas.getByRole('button', { name: 'Save proposal' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: 'Save proposal' })).not.toHaveAttribute('aria-disabled')
   },
 }

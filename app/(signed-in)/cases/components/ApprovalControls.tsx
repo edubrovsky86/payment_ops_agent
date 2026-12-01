@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 
 import { CASE_STATUS_LABEL } from '../../../components/caseLabels'
 import { AlertRegion } from '../../../components/ui/AlertRegion'
+import { StatusRegion } from '../../../components/ui/StatusRegion'
 import { Button } from '../../../components/ui/Button'
 import { cn } from '../../../components/ui/classNames'
 import { Field } from '../../../components/ui/Field'
@@ -11,7 +12,7 @@ import { TextArea } from '../../../components/ui/FormControls'
 import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { useReviewDecision } from '../useReviewDecision'
 import { ApprovalProgress } from './ApprovalProgress'
-import { ReviewDecisionStateType, type ReviewDecisionState } from '../reviewDecisionState'
+import { CaseChangeStateType, type CaseChangeState } from '../caseChangeState'
 
 import type { CaseId } from '../../../../contract/ids/entityIds'
 import type { ProposalView } from '../../../../contract/api'
@@ -32,7 +33,7 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
   const [note, setNote] = useState('')
   const blockedId = useId()
   const noteHintId = useId()
-  const busy = pending || state.type === ReviewDecisionStateType.Decided
+  const busy = pending || state.type === CaseChangeStateType.Decided
 
   return (
     <form aria-label="Review decision" action={approve} className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}>
@@ -40,11 +41,7 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
       <Field label="Rejection note" hint={{ id: noteHintId, text: 'A note is required to reject.' }}>
         <TextArea value={note} onValueChange={setNote} rows={NOTE_ROWS} disabled={busy} />
       </Field>
-      {approveBlockedReason ? (
-        <p id={blockedId} className="my-3.75">
-          Approve is disabled: {approveBlockedReason}
-        </p>
-      ) : null}
+      {approveBlockedReason ? <p id={blockedId}>Approve is disabled: {approveBlockedReason}</p> : null}
       <div className="flex justify-end gap-3">
         <Button
           type="submit"
@@ -64,19 +61,15 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
           Approve
         </Button>
       </div>
-      <p role="status" className="my-3.75">
-        {decisionStatus(state, pending)}
-      </p>
-      <AlertRegion className="my-3.75">
-        {state.type === ReviewDecisionStateType.Failed ? state.message : ''}
-      </AlertRegion>
+      <StatusRegion>{decisionStatus(state, pending)}</StatusRegion>
+      <AlertRegion>{state.type === CaseChangeStateType.Failed ? state.message : ''}</AlertRegion>
     </form>
   )
 }
 
-function decisionStatus(state: ReviewDecisionState, pending: boolean): string {
+function decisionStatus(state: CaseChangeState, pending: boolean): string {
   if (pending) return 'Sending decision…'
-  if (state.type === ReviewDecisionStateType.Decided) {
+  if (state.type === CaseChangeStateType.Decided) {
     return `Decision recorded. Case is now ${CASE_STATUS_LABEL[state.detail.summary.status]}.`
   }
 

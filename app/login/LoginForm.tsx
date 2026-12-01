@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { MAX_DISPLAY_NAME_LENGTH, Role } from '../../contract/auth/session'
@@ -20,6 +20,7 @@ export function LoginForm() {
   const { state, signIn } = useLogin()
   const role = preselectedRole(state)
   const [displayName, setDisplayName] = useState('')
+  const nameHintId = useId()
 
   return (
     <form action={signIn} className="flex flex-col gap-4">
@@ -28,7 +29,7 @@ export function LoginForm() {
           <Radio key={value} name="role" value={value} label={ROLE_LABEL[value]} defaultChecked={role === value} />
         ))}
       </Fieldset>
-      <Field label="Display name">
+      <Field label="Display name" hint={{ id: nameHintId, text: 'Enter a name to sign in.' }}>
         <TextInput
           name="displayName"
           value={displayName}
@@ -38,18 +39,21 @@ export function LoginForm() {
           onValueChange={setDisplayName}
         />
       </Field>
-      <SignInButton disabled={state.type === LoginStateType.SignedIn || displayName.trim() === ''} />
-      <AlertRegion className="my-3.75">{state.type === LoginStateType.Failed ? state.message : ''}</AlertRegion>
+      <SignInButton
+        disabled={state.type === LoginStateType.SignedIn || displayName.trim() === ''}
+        describedBy={nameHintId}
+      />
+      <AlertRegion>{state.type === LoginStateType.Failed ? state.message : ''}</AlertRegion>
     </form>
   )
 }
 
-/** The submit button, disabled while the sign-in runs. */
-function SignInButton({ disabled }: { disabled: boolean }) {
+/** The submit button, disabled while the sign-in runs. `describedBy` is the id of the hint that says what it needs. */
+function SignInButton({ disabled, describedBy }: { disabled: boolean; describedBy: string }) {
   const { pending } = useFormStatus()
 
   return (
-    <Button type="submit" variant="primary" disabled={disabled || pending}>
+    <Button type="submit" variant="primary" disabled={disabled || pending} aria-describedby={describedBy}>
       Sign in
     </Button>
   )

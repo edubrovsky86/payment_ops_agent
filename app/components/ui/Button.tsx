@@ -1,4 +1,6 @@
-import type { ComponentProps } from 'react'
+'use client'
+
+import type { ComponentProps, MouseEvent } from 'react'
 
 import { cn } from './classNames'
 
@@ -21,14 +23,28 @@ type ButtonProps = Omit<ComponentProps<'button'>, 'type'> & {
   readonly variant?: ButtonVariant
 }
 
-/** A real button, reachable and operable by keyboard. Its type is always explicit. */
-export function Button({ type, variant = 'plain', className, ...native }: ButtonProps) {
+/**
+ * A real button, reachable and operable by keyboard. Its type is always explicit.
+ *
+ * `disabled` renders `aria-disabled` instead of the native attribute and ignores clicks and form submission. The
+ * button stays in the tab order, so a keyboard or screen-reader user still reaches it and hears why it can't be used
+ * (point `aria-describedby` at the reason), and focus doesn't drop to the page while a request it started runs.
+ */
+export function Button({ type, variant = 'plain', disabled = false, onClick, className, ...native }: ButtonProps) {
+  const click = (event: MouseEvent<HTMLButtonElement>): void => {
+    // Stops the click and, for a submit button, the form submission it would start.
+    if (disabled) return event.preventDefault()
+    onClick?.(event)
+  }
+
   return (
     <button
       {...native}
       type={type}
+      aria-disabled={disabled || undefined}
+      onClick={click}
       className={cn(
-        'cursor-pointer rounded-sm border px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50',
+        'cursor-pointer rounded-sm border px-4 py-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
         BUTTON_VARIANT_CLASS[variant],
         className,
       )}

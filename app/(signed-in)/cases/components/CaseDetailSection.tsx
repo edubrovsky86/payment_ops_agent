@@ -52,7 +52,9 @@ async function CaseOverview({ detail }: { detail: Promise<CaseDetail> }) {
 
   return (
     <>
-      <Link href="/cases">Back to cases</Link>
+      <Link href="/cases" className="self-start">
+        Back to cases
+      </Link>
       <PageHeader title={summary.reference}>
         <span>{RAIL_LABEL[summary.rail]}</span>
         <MoneyText money={{ amount: summary.amount, currency: summary.currency }} />

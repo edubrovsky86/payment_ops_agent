@@ -23,10 +23,46 @@ export const Primary: Story = { args: { variant: 'primary', children: 'Approve' 
 
 export const Danger: Story = { args: { variant: 'danger', children: 'Reject' } }
 
+/** Disabled, it stays in the tab order (so its reason can be read) but ignores activation. */
 export const Disabled: Story = {
   args: { variant: 'primary', children: 'Approve', disabled: true },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: 'Approve' })).toBeDisabled()
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Approve' })
+
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.tab()
+    await expect(button).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(button)
+    await expect(args.onClick).not.toHaveBeenCalled()
+  },
+}
+
+/** Records submissions of the form in `DisabledSubmit`. */
+const formSubmitted = fn()
+
+/** A disabled submit button doesn't submit its form, by click or by Enter in a field. */
+export const DisabledSubmit: Story = {
+  beforeEach: () => {
+    formSubmitted.mockClear()
+  },
+  render: () => (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        formSubmitted()
+      }}
+    >
+      <input aria-label="Note" />
+      <Button type="submit" disabled>
+        Reject
+      </Button>
+    </form>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Reject' }))
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Note' }), 'x{Enter}')
+    await expect(formSubmitted).not.toHaveBeenCalled()
   },
 }
 

@@ -31,14 +31,14 @@ export const RejectNeedsANote: Story = {
   play: async ({ canvas, userEvent }) => {
     const reject = canvas.getByRole('button', { name: 'Reject' })
 
-    await expect(reject).toBeDisabled()
+    await expect(reject).toHaveAttribute('aria-disabled', 'true')
     await expect(reject).toHaveAccessibleDescription('A note is required to reject.')
 
     await userEvent.type(canvas.getByRole('textbox', { name: 'Rejection note' }), '   ')
-    await expect(reject).toBeDisabled()
+    await expect(reject).toHaveAttribute('aria-disabled', 'true')
 
     await userEvent.type(canvas.getByRole('textbox', { name: 'Rejection note' }), 'Wrong beneficiary')
-    await expect(reject).toBeEnabled()
+    await expect(reject).not.toHaveAttribute('aria-disabled')
   },
 }
 
@@ -48,7 +48,7 @@ export const ApproveBlocked: Story = {
   play: async ({ canvas }) => {
     const approve = canvas.getByRole('button', { name: 'Approve' })
 
-    await expect(approve).toBeDisabled()
+    await expect(approve).toHaveAttribute('aria-disabled', 'true')
     await expect(approve).toHaveAccessibleDescription('Approve is disabled: The amount is above the return limit')
   },
 }
@@ -89,13 +89,13 @@ export const Approving: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
 
     await expect(status).toHaveTextContent('Sending decision…')
-    await expect(canvas.getByRole('button', { name: 'Approve' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-disabled', 'true')
     await expect(approveSpy).toHaveBeenCalledOnce()
 
     finishApproval(closed)
 
     await expect(await canvas.findByText('Decision recorded. Case is now Closed.')).toBe(status)
-    await expect(canvas.getByRole('button', { name: 'Approve' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-disabled', 'true')
     await expect(canvas.getByRole('textbox', { name: 'Rejection note' })).toBeDisabled()
   },
 }
@@ -129,7 +129,7 @@ export const Failed: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
 
     await expect(await canvas.findByText('The proposal was already decided.')).toBe(alert)
-    await expect(canvas.getByRole('button', { name: 'Approve' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: 'Approve' })).not.toHaveAttribute('aria-disabled')
   },
 }
 

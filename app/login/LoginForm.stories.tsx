@@ -23,7 +23,7 @@ export const Empty: Story = {
   parameters: mockApiClient({}),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('radio', { name: 'Ops' })).toBeChecked()
-    await expect(canvas.getByRole('button', { name: 'Sign in' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Sign in' })).toHaveAttribute('aria-disabled', 'true')
     await expect(canvas.getByRole('alert')).toBeEmptyDOMElement()
   },
 }
@@ -41,7 +41,9 @@ export const SignsIn: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Sign in' }))
 
     await waitFor(() => expect(login).toHaveBeenCalledWith({ role: Role.Compliance, displayName: 'Dana' }))
-    await waitFor(() => expect(canvas.getByRole('button', { name: 'Sign in' })).toBeDisabled())
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: 'Sign in' })).toHaveAttribute('aria-disabled', 'true'),
+    )
   },
 }
 
@@ -59,7 +61,7 @@ export const Failed: Story = {
     await waitFor(() => expect(canvas.getByRole('alert')).toHaveTextContent('The display name is too long.'))
     await expect(canvas.getByLabelText('Display name')).toHaveValue('Dana')
     await expect(canvas.getByRole('radio', { name: 'Compliance' })).toBeChecked()
-    await expect(canvas.getByRole('button', { name: 'Sign in' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: 'Sign in' })).not.toHaveAttribute('aria-disabled')
   },
 }
 

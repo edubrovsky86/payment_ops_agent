@@ -4,11 +4,11 @@ import type { CaseId } from '../../../contract/ids/entityIds'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import { useApiClient } from '../../api-client/useApiClient'
 import { useCaseCall } from './useCaseCall'
-import type { ReviewDecisionState } from './reviewDecisionState'
+import type { CaseChangeState } from './caseChangeState'
 
 /** State and action of the proposal editor of one case. */
 export interface ProposalEdit {
-  readonly state: ReviewDecisionState
+  readonly state: CaseChangeState
   readonly pending: boolean
   /** Sends the proposal. Call it from a form action or inside `startTransition`. */
   readonly submit: (proposal: Proposal) => void

@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../../contract/api'
 import { type CaseId } from '../../../../contract/ids/entityIds'
 import { AlertRegion } from '../../../components/ui/AlertRegion'
+import { StatusRegion } from '../../../components/ui/StatusRegion'
 import { Button } from '../../../components/ui/Button'
 import { cn } from '../../../components/ui/classNames'
 import { Field } from '../../../components/ui/Field'
@@ -12,7 +13,7 @@ import { TextArea } from '../../../components/ui/FormControls'
 import { Heading } from '../../../components/ui/Heading'
 import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { useCustomerReply } from '../useCustomerReply'
-import { ReviewDecisionStateType } from '../reviewDecisionState'
+import { CaseChangeStateType } from '../caseChangeState'
 
 /** Visible lines of the reply text. */
 const REPLY_ROWS = 3
@@ -20,8 +21,9 @@ const REPLY_ROWS = 3
 /** Enter the customer's answer to the request for information. It is a simulated customer channel: the reviewer types the reply. */
 export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
   const [text, setText] = useState('')
+  const replyHintId = useId()
   const { state, pending, send } = useCustomerReply(caseId)
-  const busy = pending || state.type === ReviewDecisionStateType.Decided
+  const busy = pending || state.type === CaseChangeStateType.Decided
 
   return (
     <form
@@ -32,7 +34,10 @@ export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
       <Heading level="section" className="text-lg font-bold">
         Customer reply
       </Heading>
-      <Field label="Reply from the customer (simulated channel)">
+      <Field
+        label="Reply from the customer (simulated channel)"
+        hint={{ id: replyHintId, text: 'A reply is required to send.' }}
+      >
         <TextArea
           value={text}
           rows={REPLY_ROWS}
@@ -41,15 +46,19 @@ export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
           onValueChange={setText}
         />
       </Field>
-      <Button type="submit" variant="primary" className="self-end" disabled={busy || text.trim() === ''}>
+      <Button
+        type="submit"
+        variant="primary"
+        className="self-end"
+        disabled={busy || text.trim() === ''}
+        aria-describedby={replyHintId}
+      >
         Send reply
       </Button>
-      <p role="status" className="my-3.75 empty:absolute">
-        {state.type === ReviewDecisionStateType.Decided ? 'Reply recorded. The case goes back to the queue.' : ''}
-      </p>
-      <AlertRegion className="my-3.75">
-        {state.type === ReviewDecisionStateType.Failed ? state.message : ''}
-      </AlertRegion>
+      <StatusRegion>
+        {state.type === CaseChangeStateType.Decided ? 'Reply recorded. The case goes back to the queue.' : ''}
+      </StatusRegion>
+      <AlertRegion>{state.type === CaseChangeStateType.Failed ? state.message : ''}</AlertRegion>
     </form>
   )
 }

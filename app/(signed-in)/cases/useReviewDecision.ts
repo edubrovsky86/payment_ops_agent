@@ -3,11 +3,11 @@
 import type { CaseId } from '../../../contract/ids/entityIds'
 import { useApiClient } from '../../api-client/useApiClient'
 import { useCaseCall } from './useCaseCall'
-import type { ReviewDecisionState } from './reviewDecisionState'
+import type { CaseChangeState } from './caseChangeState'
 
 /** State and actions of the approve and reject controls of one case. Call the actions from a form action. */
 export interface ReviewDecision {
-  readonly state: ReviewDecisionState
+  readonly state: CaseChangeState
   readonly pending: boolean
   readonly approve: () => void
   readonly reject: (note: string) => void

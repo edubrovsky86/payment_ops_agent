@@ -4,11 +4,11 @@ import { SuspenseSummaryType } from '../overviewSummary'
 import type { SuspenseSummary } from '../overviewSummary'
 
 /** A summary that needs no attention. */
-const NEUTRAL_CLASS = 'my-3.25 text-sm text-muted'
+const NEUTRAL_CLASS = 'text-sm text-muted'
 /** Suspense is empty and every case closed: the books ended as they should. */
-const GOOD_CLASS = 'my-3.75 font-semibold text-success-fg'
+const GOOD_CLASS = 'font-semibold text-success-fg'
 /** Money in suspense that no open case explains. */
-const BAD_CLASS = 'my-3.75 font-semibold text-danger-fg'
+const BAD_CLASS = 'font-semibold text-danger-fg'
 
 /** Says whether suspense is empty when every case is closed, which is how the books should end. */
 export function SuspenseIndicator({ summary }: { summary: SuspenseSummary }) {

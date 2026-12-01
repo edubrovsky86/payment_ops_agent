@@ -111,8 +111,7 @@ type RadioProps = Omit<ComponentProps<'input'>, 'type'> & { readonly label: stri
 export function Radio({ label, className, ...native }: RadioProps) {
   return (
     <label className="flex items-center gap-2">
-      {/* The margins the browser gives a radio button, which Preflight removes. */}
-      <input {...native} type="radio" className={cn('ms-1.25 me-0.75 mt-0.75', className)} />
+      <input {...native} type="radio" className={className} />
       {label}
     </label>
   )

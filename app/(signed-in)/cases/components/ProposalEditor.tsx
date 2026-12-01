@@ -8,6 +8,7 @@ import { type CaseId } from '../../../../contract/ids/entityIds'
 import { type ProposalView } from '../../../../contract/api'
 import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../../components/caseLabels'
 import { AlertRegion } from '../../../components/ui/AlertRegion'
+import { StatusRegion } from '../../../components/ui/StatusRegion'
 import { Button } from '../../../components/ui/Button'
 import { cn } from '../../../components/ui/classNames'
 import { Field } from '../../../components/ui/Field'
@@ -18,7 +19,7 @@ import { buildProposal, ProposalFormResultType } from '../buildProposal'
 import { confidenceSchema, editableActionSchema } from '../proposalFormSchemas'
 import { editableActions, initialFormValues, type ProposalFormValues } from '../proposalFormValues'
 import { useProposalEdit } from '../useProposalEdit'
-import { ReviewDecisionStateType } from '../reviewDecisionState'
+import { CaseChangeStateType } from '../caseChangeState'
 
 /** Visible lines of the reasoning field. */
 const REASONING_ROWS = 3
@@ -38,7 +39,7 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
   const [values, setValues] = useState<ProposalFormValues>(() => initialFormValues(current, route))
   const [problem, setProblem] = useState<string | null>(null)
   const { state, pending, submit } = useProposalEdit(caseId)
-  const busy = pending || state.type === ReviewDecisionStateType.Decided
+  const busy = pending || state.type === CaseChangeStateType.Decided
   const change = (patch: Partial<ProposalFormValues>): void => setValues({ ...values, ...patch })
 
   const changeAction = (value: string): void => {
@@ -101,12 +102,10 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
       <Button type="submit" variant="primary" className="self-end" disabled={busy}>
         Save proposal
       </Button>
-      <p role="status" className="my-3.75 empty:absolute">
-        {state.type === ReviewDecisionStateType.Decided ? 'Proposal saved. Approvals start again.' : ''}
-      </p>
-      <AlertRegion className="my-3.75">
-        {problem ?? (state.type === ReviewDecisionStateType.Failed ? state.message : '')}
-      </AlertRegion>
+      <StatusRegion>
+        {state.type === CaseChangeStateType.Decided ? 'Proposal saved. Approvals start again.' : ''}
+      </StatusRegion>
+      <AlertRegion>{problem ?? (state.type === CaseChangeStateType.Failed ? state.message : '')}</AlertRegion>
     </form>
   )
 }

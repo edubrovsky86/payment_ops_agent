@@ -11,13 +11,13 @@ export const SURFACE_CLASS = 'rounded-md border border-border bg-surface p-4'
 /** Props of `Panel`: the native section props, named by its visible `title`. */
 type PanelProps = Omit<ComponentProps<'section'>, 'title'> & { readonly title: string }
 
-/** A titled box of content: a section named by its heading. */
+/** A titled box of content: a section named by its heading. Its children stack with a gap between them. */
 export function Panel({ title, children, className, ...native }: PanelProps) {
   const titleId = useId()
 
   return (
-    <section {...native} aria-labelledby={titleId} className={cn(SURFACE_CLASS, className)}>
-      <h2 id={titleId} className="mb-3 text-lg font-bold">
+    <section {...native} aria-labelledby={titleId} className={cn(SURFACE_CLASS, 'flex flex-col gap-3', className)}>
+      <h2 id={titleId} className="text-lg font-bold">
         {title}
       </h2>
       {children}

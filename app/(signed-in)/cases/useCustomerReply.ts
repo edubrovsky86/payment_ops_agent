@@ -3,11 +3,11 @@
 import type { CaseId } from '../../../contract/ids/entityIds'
 import { useApiClient } from '../../api-client/useApiClient'
 import { useCaseCall } from './useCaseCall'
-import type { ReviewDecisionState } from './reviewDecisionState'
+import type { CaseChangeState } from './caseChangeState'
 
 /** State and action of the customer reply form of one case. */
 export interface CustomerReply {
-  readonly state: ReviewDecisionState
+  readonly state: CaseChangeState
   readonly pending: boolean
   /** Sends the reply. Call it from a form action or inside `startTransition`. */
   readonly send: (text: string) => void

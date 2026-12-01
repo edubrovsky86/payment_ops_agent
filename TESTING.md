@@ -40,7 +40,7 @@ describe('postTransaction', () => {
 
 ## UI components: stories
 
-A component's tests are its Storybook stories. The Storybook Vitest addon renders every story in a real browser, runs its `play` function, and fails the story on any axe violation (the a11y addon with `a11y: { test: 'error' }`).
+A component's tests are its Storybook stories. The Storybook Vitest addon renders every story in a real browser, runs its `play` function, and fails the story on any axe violation (the a11y addon with `a11y: { test: 'error' }`). Every story runs twice, once in each colour scheme (the `stories` and `stories-dark` projects), so the contrast of both sets of tokens is checked.
 
 - **A story for what a user sees, a `*.test.ts` for logic.** Each visible state of a component is a story (variants, empty, error, disabled, busy). Behaviour is a `play` function that acts and asserts through roles and labels as a user would: Reject stays disabled until a note is typed, the status says the decision was recorded, the API got the trimmed note. Pure logic the component uses (reducers, form values, filters, labels) is a plain function with a `*.test.ts` unit test in `__tests__/`. A thin Server Component that only fetches gets no story; the component it renders does.
 - **API calls are mocked per story** with `parameters: mockApiClient({ ... })` (`.storybook/mockApiClient.ts`). A call the story didn't mock rejects and names the method, so no story reaches the network.

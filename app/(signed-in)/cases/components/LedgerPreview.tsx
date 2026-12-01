@@ -34,9 +34,9 @@ export function LedgerPreview({ preview }: { preview: LedgerPreviewData }) {
         </TableBody>
       </DataTable>
       {preview.policy.type === PolicyDecisionType.PolicyBlocked ? (
-        <p className="my-3.75 font-semibold text-danger-fg">{`Policy blocks this fix: ${preview.policy.reason}`}</p>
+        <p className="font-semibold text-danger-fg">{`Policy blocks this fix: ${preview.policy.reason}`}</p>
       ) : (
-        <p className="my-3.75 text-success-fg">{`Policy: allowed, ${preview.policy.approvalsRequired} approval(s) required`}</p>
+        <p className="text-success-fg">{`Policy: allowed, ${preview.policy.approvalsRequired} approval(s) required`}</p>
       )}
     </Panel>
   )

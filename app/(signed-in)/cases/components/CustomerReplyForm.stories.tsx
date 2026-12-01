@@ -37,7 +37,7 @@ export const Sends: Story = {
     const send = canvas.getByRole('button', { name: 'Send reply' })
     const reply = canvas.getByRole('textbox', { name: 'Reply from the customer (simulated channel)' })
 
-    await expect(send).toBeDisabled()
+    await expect(send).toHaveAttribute('aria-disabled', 'true')
     await userEvent.type(reply, ' My new IBAN is DE02120300000000202051 ')
     await userEvent.click(send)
 
@@ -47,7 +47,7 @@ export const Sends: Story = {
     await expect(replyToCase.mock.lastCall?.[0]).toBe(args.caseId)
     await expect(replyToCase.mock.lastCall?.[1].text).toBe('My new IBAN is DE02120300000000202051')
     await expect(reply).toBeDisabled()
-    await expect(send).toBeDisabled()
+    await expect(send).toHaveAttribute('aria-disabled', 'true')
   },
 }
 
@@ -61,6 +61,6 @@ export const Failed: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Send reply' }))
 
     await expect(await canvas.findByText('The service is unavailable.')).toBe(canvas.getByRole('alert'))
-    await expect(canvas.getByRole('button', { name: 'Send reply' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: 'Send reply' })).not.toHaveAttribute('aria-disabled')
   },
 }

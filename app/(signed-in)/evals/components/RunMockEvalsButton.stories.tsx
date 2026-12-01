@@ -29,7 +29,7 @@ type Story = StoryObj<typeof meta>
 
 export const Idle: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: 'Run scripted evals' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: 'Run scripted evals' })).not.toHaveAttribute('aria-disabled')
     await expect(canvas.getByRole('status')).toBeEmptyDOMElement()
     await expect(canvas.getByRole('alert')).toBeEmptyDOMElement()
   },
@@ -50,13 +50,13 @@ export const RunsThenFinishes: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Run scripted evals' }))
 
-    await expect(await canvas.findByRole('button', { name: 'Running…' })).toBeDisabled()
+    await expect(await canvas.findByRole('button', { name: 'Running…' })).toHaveAttribute('aria-disabled', 'true')
     await expect(canvas.getByRole('status')).toHaveTextContent('Running the scripted evals.')
     await expect(runEvals).toHaveBeenCalledWith({ scenario: EvalScenario.MockCompetent })
 
     finishRun()
 
-    await expect(await canvas.findByRole('button', { name: 'Run scripted evals' })).toBeEnabled()
+    await expect(await canvas.findByRole('button', { name: 'Run scripted evals' })).not.toHaveAttribute('aria-disabled')
     await expect(canvas.getByRole('status')).toHaveTextContent('Scripted evals finished.')
     await waitFor(() => expect(getRouter().refresh).toHaveBeenCalled())
     await expect(canvas.getByRole('alert')).toBeEmptyDOMElement()
@@ -72,7 +72,7 @@ export const Failed: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Run scripted evals' }))
 
     await waitFor(() => expect(canvas.getByRole('alert')).toHaveTextContent('Evals are unavailable.'))
-    await expect(canvas.getByRole('button', { name: 'Run scripted evals' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: 'Run scripted evals' })).not.toHaveAttribute('aria-disabled')
     await expect(canvas.getByRole('status')).toBeEmptyDOMElement()
   },
 }

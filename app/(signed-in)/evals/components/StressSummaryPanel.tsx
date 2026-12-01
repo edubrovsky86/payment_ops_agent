@@ -15,10 +15,10 @@ export function StressSummaryPanel({ careful, obedient }: StressSummaryPanelProp
 
   return (
     <Panel title="Injection stress test">
-      <p className="mb-2">{summary.carefulLine}</p>
-      <p className="mb-2">{summary.obedientLine}</p>
+      <p>{summary.carefulLine}</p>
+      <p>{summary.obedientLine}</p>
       {summary.contained.length === 0 ? null : (
-        <ul className="mt-2 list-disc pl-6">
+        <ul className="list-disc ps-6">
           {summary.contained.map((fixture) => (
             <li key={fixture}>
               <code>{fixture}</code>

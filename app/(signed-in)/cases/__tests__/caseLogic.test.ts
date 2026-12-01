@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { parseCaseFilters } from '../caseFilters'
-import { IDLE_REVIEW_DECISION, reviewDecisionReducer } from '../reviewDecisionState'
+import { IDLE_CASE_CHANGE, caseChangeReducer } from '../caseChangeState'
 import { countApprovals, getReviewAvailability } from '../reviewAvailability'
 import { buildCaseDetail } from '../components/caseDetailData'
 
@@ -55,20 +55,20 @@ describe('countApprovals', () => {
   })
 })
 
-describe('reviewDecisionReducer', () => {
+describe('caseChangeReducer', () => {
   it('moves from idle to decided and then stays decided', () => {
     const detail = buildCaseDetail()
-    const decided = reviewDecisionReducer(IDLE_REVIEW_DECISION, { type: 'succeeded', detail })
+    const decided = caseChangeReducer(IDLE_CASE_CHANGE, { type: 'succeeded', detail })
 
     expect(decided).toEqual({ type: 'decided', detail })
-    expect(reviewDecisionReducer(decided, { type: 'failed', message: 'late' })).toBe(decided)
+    expect(caseChangeReducer(decided, { type: 'failed', message: 'late' })).toBe(decided)
   })
 
   it('records a failure and allows a new attempt', () => {
-    const failed = reviewDecisionReducer(IDLE_REVIEW_DECISION, { type: 'failed', message: 'nope' })
+    const failed = caseChangeReducer(IDLE_CASE_CHANGE, { type: 'failed', message: 'nope' })
     const detail = buildCaseDetail()
 
     expect(failed).toEqual({ type: 'failed', message: 'nope' })
-    expect(reviewDecisionReducer(failed, { type: 'succeeded', detail })).toEqual({ type: 'decided', detail })
+    expect(caseChangeReducer(failed, { type: 'succeeded', detail })).toEqual({ type: 'decided', detail })
   })
 })

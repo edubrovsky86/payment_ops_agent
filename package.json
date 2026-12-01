@@ -13,7 +13,7 @@
     "test": "vitest run --project unit",
     "test:integ": "vitest run --project integration",
     "test:e2e": "playwright test",
-    "test:stories": "vitest run --project stories",
+    "test:stories": "vitest run --project stories --project stories-dark",
     "test:coverage": "vitest run --project unit --coverage",
     "lint": "npm run check:cycles && eslint .",
     "format": "prettier --write .",

@@ -1,6 +1,6 @@
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import { playwright } from '@vitest/browser-playwright'
-import { defineConfig } from 'vitest/config'
+import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config'
 import { readLocalEnv } from './scripts/localEnv'
 
 // Integration tests take DATABASE_URL from the shell, else from .env.local or .env. Assign only a real value:
@@ -34,21 +34,10 @@ export default defineConfig({
           fileParallelism: false,
         },
       },
-      // Every story in app/ runs as a render test in headless Chromium, with its play function and an axe scan.
-      {
-        plugins: [storybookTest({ configDir: '.storybook', storybookScript: 'npm run storybook -- --no-open' })],
-        // Pre-bundled up front: if Vite discovers React mid-run it reloads and loads a second copy, failing the stories.
-        optimizeDeps: { include: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'] },
-        test: {
-          name: 'stories',
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: [{ browser: 'chromium' }],
-          },
-        },
-      },
+      // Every story in app/ runs as a render test in headless Chromium, with its play function and an axe scan, once
+      // in each colour scheme, so the contrast of both sets of tokens is checked.
+      storiesProject('stories', 'light'),
+      storiesProject('stories-dark', 'dark'),
     ],
     coverage: {
       provider: 'v8',
@@ -72,3 +61,27 @@ export default defineConfig({
     },
   },
 })
+
+/**
+ * The project that runs every story in one colour scheme. Stories that set their own scheme keep it.
+ * @param name - the project name
+ * @param colorScheme - the scheme stories start in (read by `.storybook/preview.tsx`)
+ * @returns the project config
+ */
+function storiesProject(name: string, colorScheme: 'light' | 'dark'): TestProjectInlineConfiguration {
+  return {
+    plugins: [storybookTest({ configDir: '.storybook', storybookScript: 'npm run storybook -- --no-open' })],
+    define: { 'import.meta.env.STORYBOOK_COLOR_SCHEME': JSON.stringify(colorScheme) },
+    // Pre-bundled up front: if Vite discovers React mid-run it reloads and loads a second copy, failing the stories.
+    optimizeDeps: { include: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'] },
+    test: {
+      name,
+      browser: {
+        enabled: true,
+        headless: true,
+        provider: playwright(),
+        instances: [{ browser: 'chromium' }],
+      },
+    },
+  }
+}

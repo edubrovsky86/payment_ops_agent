@@ -38,7 +38,7 @@ let answerLoad = (): void => undefined
 export const Idle: Story = {
   parameters: mockApiClient({}),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: 'Load demo batch' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: 'Load demo batch' })).not.toHaveAttribute('aria-disabled')
     await expect(canvas.getByRole('status')).toBeEmptyDOMElement()
     await expect(canvas.getByRole('alert')).toBeEmptyDOMElement()
   },
@@ -58,13 +58,16 @@ export const LoadsBatch: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Load demo batch' }))
-    await expect(await canvas.findByRole('button', { name: 'Loading demo batch…' })).toBeDisabled()
+    await expect(await canvas.findByRole('button', { name: 'Loading demo batch…' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
 
     answerLoad()
 
     await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Created 30 payments.'))
     // Disabled a few seconds more, until the server's guard sees the new cases.
-    await expect(canvas.getByRole('button', { name: 'Load demo batch' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Load demo batch' })).toHaveAttribute('aria-disabled', 'true')
   },
 }
 
@@ -78,7 +81,7 @@ export const RefusedByGuard: Story = {
     await waitFor(() =>
       expect(canvas.getByRole('alert')).toHaveTextContent('Too many cases are still new or processing.'),
     )
-    await expect(canvas.getByRole('button', { name: 'Load demo batch' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: 'Load demo batch' })).not.toHaveAttribute('aria-disabled')
   },
 }
 

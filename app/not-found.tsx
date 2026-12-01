@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: 'Page not found' }
  */
 export default function NotFound() {
   return (
-    <main className="mx-auto box-content max-w-content p-6">
+    <main className="mx-auto box-content flex max-w-content flex-col items-start gap-4 p-6">
       <PageHeader title="Page not found" />
-      <p className="my-3.75">This page doesn&apos;t exist, or your role can&apos;t see it.</p>
+      <p>This page doesn&apos;t exist, or your role can&apos;t see it.</p>
       <Link href="/">Back to the overview</Link>
     </main>
   )

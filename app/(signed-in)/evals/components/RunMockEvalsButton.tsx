@@ -3,6 +3,7 @@
 import { ErrorState } from '../../../components/ErrorState'
 import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { Button } from '../../../components/ui/Button'
+import { StatusRegion } from '../../../components/ui/StatusRegion'
 import { RunOutcomeType, useRunMockEvals, type RunOutcome } from './useRunMockEvals'
 
 /** Runs the scripted evals again. The real model is never started from the page. */
@@ -14,9 +15,7 @@ export function RunMockEvalsButton() {
       <Button type="button" variant="primary" onClick={run} disabled={running}>
         {running ? 'Running…' : 'Run scripted evals'}
       </Button>
-      <p role="status" className="sr-only">
-        {runStatus(running, outcome)}
-      </p>
+      <StatusRegion className="sr-only">{runStatus(running, outcome)}</StatusRegion>
       <AlertRegion>
         {outcome.type === RunOutcomeType.Failed ? <ErrorState message={outcome.message} /> : null}
       </AlertRegion>

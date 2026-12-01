@@ -5,12 +5,7 @@ import { useActionState, useRef } from 'react'
 
 import { describeError } from '../../api-client/ApiError'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../../api-client/idempotencyKeys'
-import {
-  IDLE_REVIEW_DECISION,
-  reviewDecisionReducer,
-  type ReviewDecisionState,
-  ReviewDecisionEventType,
-} from './reviewDecisionState'
+import { IDLE_CASE_CHANGE, caseChangeReducer, type CaseChangeState, CaseChangeEventType } from './caseChangeState'
 
 import type { CaseDetail } from '../../../contract/api'
 
@@ -22,7 +17,7 @@ interface CaseChange {
 
 /** State of one change to a case, whether it is on its way, and the action that sends it. */
 export interface CaseCall {
-  readonly state: ReviewDecisionState
+  readonly state: CaseChangeState
   /** True from sending until the page shows the result. */
   readonly pending: boolean
   /**
@@ -43,7 +38,7 @@ export function useCaseCall(): CaseCall {
   const attempt = useRef<DecisionAttempt | null>(null)
 
   const [state, dispatch, pending] = useActionState(
-    async (previous: ReviewDecisionState, change: CaseChange): Promise<ReviewDecisionState> => {
+    async (previous: CaseChangeState, change: CaseChange): Promise<CaseChangeState> => {
       const current = nextAttempt(attempt.current, change.fingerprint, () => crypto.randomUUID())
 
       attempt.current = current
@@ -53,14 +48,14 @@ export function useCaseCall(): CaseCall {
 
         router.refresh()
 
-        return reviewDecisionReducer(previous, { type: ReviewDecisionEventType.Succeeded, detail })
+        return caseChangeReducer(previous, { type: CaseChangeEventType.Succeeded, detail })
       } catch (error) {
         attempt.current = afterFailure(current, error)
 
-        return reviewDecisionReducer(previous, { type: ReviewDecisionEventType.Failed, message: describeError(error) })
+        return caseChangeReducer(previous, { type: CaseChangeEventType.Failed, message: describeError(error) })
       }
     },
-    IDLE_REVIEW_DECISION,
+    IDLE_CASE_CHANGE,
   )
 
   return { state, pending, run: (fingerprint, send) => dispatch({ fingerprint, send }) }
