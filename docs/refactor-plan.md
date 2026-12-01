@@ -1,0 +1,115 @@
+# Refactor plan
+
+Bring the code in line with the current rules in `CLAUDE.md`: fewer, larger files grouped by concept; interfaces only at real seams; pure logic unit-tested; tags from one object per concept. No behavior changes and no new features. When this is done, move this file to `docs/archive/`.
+
+## Why
+
+The code was built under earlier rules ("one function per file", "depend on small interfaces", "move it to its own file"). They produced:
+
+| Measure (non-test source, `src/` + `contract/` + `app/`) | Now |
+|---|---|
+| Source files | 404 |
+| Files with 15 or fewer non-blank lines (`src/` + `contract/`) | 87 |
+| Interfaces with methods / with at most one real implementation | 49 / 43 |
+| Per-variant union tag constants (`export const ApprovalRecorded = 'approvalRecorded'`) | 51 |
+| `index.ts` barrels | 17 |
+| Unit coverage of `src/gateway` (the module that writes fixes) | 29% |
+
+Reading a feature means opening many tiny files and stepping through interfaces that have one implementation. The gateway's decision logic, the most important code, is covered only by integration tests.
+
+## Rules for every task
+
+- **Behavior-preserving.** Stored values, API responses, ledger postings and log fields don't change. If a task finds a real bug, it stops and reports it rather than fixing it inside a refactor.
+- **One module per task**, all phases below applied to it together, so tasks own disjoint paths and can run in parallel (see Order).
+- **Same gates as any task**, plus the integration tests for modules that touch Postgres and the Playwright path for `app/` changes.
+- **Tests move with the code.** When files merge, their tests merge into one file per behavior area.
+- **No new rules mid-refactor.** If a rule in `CLAUDE.md` turns out to be wrong, report it; the rule changes first, then the code.
+
+## The changes
+
+### 1. Interfaces only at real seams
+
+Keep an interface when one of these holds; otherwise the consumer depends on the class directly and tests use the class with mocked collaborators or an integration test.
+
+| Keep: reason | Interfaces |
+|---|---|
+| External system or swappable implementation | `Rail`, `LlmClient`, `Clock`, `AgentTool`, `ApiClient`, `AgentProvider` |
+| Mock passes a shared contract suite with the real one | `LedgerWriter`, `LedgerReader`, `PaymentStore`, `CaseOpener` (also the port that keeps `payments` from importing `cases`) |
+| Store mock for a service with real branching | `CaseStore`, `CaseViewReader`, `EvalRunStore`, only where the services that use them keep unit tests of real logic after phase 3. Their mocks (`MockCaseStore` and the others) get the shared contract suite that `CLAUDE.md` requires; today they have none |
+
+Remove (default verdict; a task may keep one with a written reason):
+
+- **Ports with no mock and one implementation:** `ChainTransferReader`, `CustomerReplyRecorder`, `InFlightPayments`, `PaymentRecoverer`, `CreatedPaymentSubmitter`, `CreatedPaymentSender`, `RailEventReplayer`, `ResendPaymentCreator`, `TransferSource`, `PaymentTransaction`, `CaseBudget`.
+- **Case-processor role slices:** `CaseEscalation`, `CaseEscalator`, `CaseLookup`, `CaseProposer`, `CaseWork`. Depend on `CaseStore` and the gateway class.
+- **Gateway split into reviewer and submitter:** `ProposalReviewer` and `ProposalSubmitter` are both implemented by `GatewayService`. Keep one gateway type that consumers depend on.
+- **Server view interfaces that exist only so route tests can mock services:** `AuditViews`, `CaseActions`, `CaseReader`, `DemoBatchLoader`, `EvalViews`, `LedgerViews`, `OverviewReader`. Routes take the service classes; route tests pass `vi.fn` mocks typed from the classes (`Pick<CaseQueryService, 'list'>` in the test only, or a mock built like the store mocks).
+
+### 2. Group files by concept
+
+- **`contract/`** (45 files, 26 of them 15 lines or fewer): one file per topic where the topic is small. For example `contract/cases/` (`caseStatus`, `caseRoute`, `fixAction`, `auditDecision`) becomes `caseEnums.ts` plus `evidenceBundle.ts`; `contract/gateway/` becomes `proposal.ts` (with confidence, source, status), `policyDecision.ts` (with block code and approvals required) and `approvalDecision.ts` merged into one of them; `contract/rails/` becomes `reasonCodes.ts` (all three reason-code files) plus `party.ts` and `railName.ts` merged. The API schemas in `contract/api/` stay one file per resource.
+- **Errors** live in the file of the concept that throws them or in one `<module>Errors.ts` per module (`caseNotOpenableError.ts`, `invalidCaseTransitionError.ts`, `toolInputError.ts`, `llmErrors.ts` merge).
+- **Tiny `src/` files** merge into their concept's file: for example `caseLimits.ts`, `railCurrency.ts`, `accountRole.ts`, `failureEventTypes.ts`, `ledgerKey.ts`, `fallbackCause.ts`, `gatewayAuditEvents.ts`, `stablecoinConfirmations.ts`, `sanctionsMatchThreshold.ts`, `caseProcessorPolling.ts`. The full list is the output of the measurement script below; a file stays alone only if it is a concept of its own.
+- **Barrels:** keep an `index.ts` only for a module whose outside users import several things from it. Remove the rest, so imports point at the concept file.
+- **`app/`:** small components in their own files are normal for React and stay. Merge only the label and filter helpers (`roleLabels.ts`, `caseLabels.ts`, `ledgerLabels.ts`, `auditFilters.ts`, `caseFilters.ts`) where they serve one screen.
+
+### 3. Pure logic out of services, unit-tested
+
+The new testing layers in `CLAUDE.md` apply. Targets, with current unit coverage:
+
+- `src/gateway/proposalDecisions.ts` (2%) and `proposalSubmission.ts` (2%): extract the decisions (which outcome for which proposal, case status and approvals) as pure functions, unit-test them table-driven, keep the transaction code thin and integration-tested.
+- `src/gateway/railAccounts.ts` (17%), `gatewayService.ts` (13%): same treatment, or fold into the gateway class if no logic is left.
+- `src/case-processor/caseQueue.ts` (0%): SQL only, so integration-tested; make sure it is excluded from unit coverage like the repositories.
+
+Target: gateway unit coverage at the project's 80% without counting repositories.
+
+### 4. Union tags: one object per concept
+
+Convert the 51 per-variant constants to one `as const` tag object per concept file (`ProposalOutcomeType.ApprovalRecorded`), as `docs/coding-style.md` describes. A codemod over the TypeScript checker does it safely (the earlier tag refactor used one; reuse the approach). Stored and transmitted values don't change.
+
+### 5. Open correctness and design points
+
+These are decisions, not mechanical changes. Raise each with the human before changing it.
+
+- **Open-case budget is check-then-write without a lock** (`src/server/services/openCaseBudget.ts`, documented as "can overshoot slightly"). It breaks the new rule in `CLAUDE.md`. Options: an advisory lock around check and insert, or accept it and record it in `docs/decisions.md`.
+- **`CaseViewRepository` lives in `gateway` but reads the audit log owned by `cases`.** Decide its owner after phase 1.
+- **Test-only upward imports:** three pseudonym tests and `caseAgent.test.ts` import `detokenizeProposal` from `gateway`. Move those tests to `gateway` or test through the public API.
+- **Small duplicates:** `PERCENT = 100` (4 files), `MAX_DISPLAY_NAME_LENGTH` (2), repeated local `inputSchema`s in agent tools.
+
+## Order
+
+Mostly sequential, following the rule in `CLAUDE.md` (How work is run): this refactor keeps crossing module boundaries (renaming `contract/` imports everywhere, removing interfaces whose consumers live in other modules), so parallel agents would mostly produce merge conflicts. Only the leaf modules, whose changes stay inside them, run in parallel. Every step is reviewed by a fresh agent with `review-invariants` before it is committed.
+
+| Wave | Tasks (one per module, all phases that apply) | How |
+|---|---|---|
+| R0 | Baseline: run every gate including integration and e2e, record the measurements below | Sequential |
+| R1 | `contract/` merges, plus the tag codemod (phase 4) over the whole repo | Sequential, one pass |
+| R2 | `ledger`, `rails`, `screening`, `pseudonym` | Parallel, 2 to 3 agents in worktrees (`orchestrate` skill) |
+| R3 | `payments`, `cases`, `rules`, `agent` | Sequential |
+| R4 | `gateway` (largest, phase 3 included), then `evals` | Sequential |
+| R5 | `case-processor`, `server`, `auth`, `app/` | Sequential |
+| R6 | Phase 5 decisions with the human; remeasure; update `docs/decisions.md` section 15 and the module READMEs; archive this plan | Sequential |
+
+## Done when
+
+- Every gate passes, including integration and the Playwright path, after each wave.
+- Interfaces with methods: only those in the "keep" table, plus any kept with a written reason.
+- No `src/` or `contract/` file of 15 lines or fewer, except a concept that stands alone (a branded id, the clock).
+- No per-variant tag constants are left.
+- Gateway unit coverage is at least 80% excluding repositories.
+- The measurements show the file count down by roughly a third, and a reviewer can follow one feature (approve a proposal) through fewer files than today.
+
+## Measurement
+
+Rerun at R0 and R6 and record the numbers in this file:
+
+```bash
+# Source files, and src/ + contract/ files with 15 or fewer non-blank lines
+find src contract app -name '*.ts' -o -name '*.tsx' | grep -v __tests__ | grep -v '\.d\.ts' | wc -l
+for f in $(find src contract -name '*.ts' | grep -v __tests__ | grep -v src/testing); do [ "$(grep -c . "$f")" -le 15 ] && echo "$f"; done | wc -l
+
+# Per-variant tag constants
+grep -rEc "^export const [A-Z]\w+ = '[a-z]\w+'$" src contract app | awk -F: '{s+=$2} END {print s}'
+
+# Gateway unit coverage
+npm run test:coverage 2>&1 | grep -E '^ gateway '
+```

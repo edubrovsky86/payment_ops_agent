@@ -7,6 +7,10 @@ description: Run a parallel multi-agent build from docs/tasks.md. Use when start
 
 Several implementer agents each build one task from [docs/tasks.md](../../../docs/tasks.md) in their own worktree. A separate reviewer checks every branch before it merges. You are the orchestrator.
 
+## When to use this
+
+Only when the decision rule in `CLAUDE.md` (How work is run) says the work is parallel and the human agreed. Typical fits: a feature build whose modules are independent once their shared types exist, or consolidating modules that don't depend on each other. Poor fits: cross-module renames, interface removals, codemods and changes to the ledger or the gateway; run those sequentially, still with an independent reviewer.
+
 ## Roles
 
 | Role | Does | Never does |

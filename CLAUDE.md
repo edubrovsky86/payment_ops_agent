@@ -74,6 +74,12 @@ Pre-commit runs unit tests with coverage, lint, format check and type-check. CI 
 
 **Done means verified:** the gates pass, and for a UI change the page was opened with `npm run dev`. Say what you ran. Commit messages follow Conventional Commits.
 
+## How work is run
+
+- **Every code change gets an independent review before it is committed or merged.** Start a fresh agent that did not write the code and have it run the `review-invariants` skill on the diff; fix or answer its findings. Docs-only and one-line changes are exempt. This is a standing request: no need to ask before starting the reviewer.
+- **Decide sequential or parallel per task, and say which and why before starting.** Parallel pays off only when the work splits into parts that each own their files, need no shared change while they run, and are big enough to beat each agent's cold start and the merge. Work is sequential when it crosses module boundaries (renames, shared types, removing an interface its consumers in other modules use), is one mechanical pass (a codemod), is small, or is risky core code (ledger, gateway). Mixed work does the shared part first, sequentially, then the independent parts in parallel.
+- **Parallel work needs the human's go-ahead** (it costs more) and runs with the `orchestrate` skill: one worktree per part, at most 4 at once, each reviewed before merge.
+
 ## Where to look
 
 | When | Read |
