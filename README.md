@@ -133,7 +133,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 - **The rail event inbox is never pruned**, so it grows without bound. If the first insert of a rail event keeps failing for about 25 seconds the event is lost and logged, because the simulated rail does not send it again.
 - **No lease renewal** for cases. The lease (180 s) is longer than the agent timeout (60 s) plus the rest of routing.
 - **Reset is an operator script, not a button.** `DEMO_RESET_ALLOWED=true npm run demo:reset` drops the schema and seeds again (see [docs/deploy.md](docs/deploy.md)).
-- **Sanctions screening is a fuzzy name match** on Latin scripts. Cyrillic, CJK and Arabic names are not transliterated.
+- **Sanctions screening is a fuzzy name match** on Latin scripts. Cyrillic, CJK and Arabic names are not transliterated. Lookalike letters are not folded either: a sanctioned name with a Cyrillic "а" in place of the Latin "a" can slip through. The pseudonymizer already folds these (`src/pseudonym/textFolding.ts`); screening could share that folding, without its letter-to-digit step, which suits account numbers but not names.
 - **Only EUR and USDC**, no foreign exchange, cards or regulatory reporting.
 - **Not deployed and not load tested beyond reads.** Heroku steps are written but have not been run.
 
