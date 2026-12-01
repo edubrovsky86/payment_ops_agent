@@ -12,7 +12,7 @@ export async function AccountsSection() {
   return (
     <Panel title="Accounts">
       {result.type === SectionResultType.Failed ? (
-        <ErrorState message={result.message} />
+        <ErrorState role="alert" message={result.message} />
       ) : result.value.accounts.length === 0 ? (
         <EmptyState message="No accounts yet." />
       ) : (

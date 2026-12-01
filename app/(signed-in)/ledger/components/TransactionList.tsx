@@ -4,13 +4,14 @@ import type { TransactionView } from '../../../../contract/api'
 import { formatTimestamp } from '../../../components/formatTime'
 import { LEDGER_REASON_LABEL } from '../../../components/ledgerLabels'
 import { MoneyText } from '../../../components/MoneyText'
+import { SURFACE_CLASS } from '../../../components/ui/Panel'
 
 /** Ledger transactions, newest first, each with its entries (negative leaves the account, positive enters it). */
 export function TransactionList({ transactions }: { transactions: readonly TransactionView[] }) {
   return (
     <ol aria-label="Transactions" className="m-0 flex list-none flex-col gap-3 p-0">
       {transactions.map((transaction) => (
-        <li key={transaction.id} className="rounded-md border border-border bg-surface p-4">
+        <li key={transaction.id} className={SURFACE_CLASS}>
           <p className="mt-0 mb-2 flex flex-wrap items-baseline gap-3">
             <strong>{LEDGER_REASON_LABEL[transaction.reason]}</strong>
             <span className="text-sm text-muted">{formatTimestamp(transaction.createdAt)}</span>

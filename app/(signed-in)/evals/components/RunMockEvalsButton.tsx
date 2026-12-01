@@ -1,7 +1,9 @@
 'use client'
 
+import { ErrorState } from '../../../components/ErrorState'
+import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { Button } from '../../../components/ui/Button'
-import { RunOutcomeType, useRunMockEvals } from './useRunMockEvals'
+import { RunOutcomeType, useRunMockEvals, type RunOutcome } from './useRunMockEvals'
 
 /** Runs the scripted evals again. The real model is never started from the page. */
 export function RunMockEvalsButton() {
@@ -13,21 +15,18 @@ export function RunMockEvalsButton() {
         {running ? 'Running…' : 'Run scripted evals'}
       </Button>
       <p role="status" className="sr-only">
-        {running
-          ? 'Running the scripted evals.'
-          : outcome.type === RunOutcomeType.Finished
-            ? 'Scripted evals finished.'
-            : ''}
+        {runStatus(running, outcome)}
       </p>
-      {/* Always present, so the message is announced when it appears; while empty it takes no room in the grid. */}
-      <div role="alert" className="empty:absolute">
-        {outcome.type === RunOutcomeType.Failed ? (
-          // ErrorState's look without its own alert role: this region is the alert.
-          <div className="rounded-md border border-danger bg-surface p-4 text-danger-fg">
-            <p>{outcome.message}</p>
-          </div>
-        ) : null}
-      </div>
+      <AlertRegion>
+        {outcome.type === RunOutcomeType.Failed ? <ErrorState message={outcome.message} /> : null}
+      </AlertRegion>
     </div>
   )
+}
+
+/** What the status region says: the run in progress, or that it finished. A failure goes to the alert instead. */
+function runStatus(running: boolean, outcome: RunOutcome): string {
+  if (running) return 'Running the scripted evals.'
+
+  return outcome.type === RunOutcomeType.Finished ? 'Scripted evals finished.' : ''
 }

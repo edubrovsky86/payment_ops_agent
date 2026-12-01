@@ -58,7 +58,7 @@ async function CaseOverview({ detail }: { detail: Promise<CaseDetail> }) {
         <MoneyText money={{ amount: summary.amount, currency: summary.currency }} />
         <StatusBadge status={summary.status} />
       </PageHeader>
-      <div className="grid gap-4 @2xl:grid-cols-2">
+      <div className="grid gap-4 @case-columns:grid-cols-2">
         <EvidencePanel evidence={evidence} />
         <div className="flex flex-col gap-4">
           {proposal ? (

@@ -1,9 +1,21 @@
 import { Button } from './ui/Button'
+import { cn } from './ui/classNames'
+import { SURFACE_CLASS } from './ui/Panel'
 
-/** Shown when a section failed to load. Announced to assistive technology. `onRetry` adds a retry button. */
-export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+/**
+ * Props of `ErrorState`. `onRetry` adds a retry button. `role="alert"` announces a section that failed to load; leave
+ * it out when the state renders inside an `AlertRegion`, which announces it already.
+ */
+interface ErrorStateProps {
+  readonly message: string
+  readonly onRetry?: () => void
+  readonly role?: 'alert'
+}
+
+/** Shown when a section failed to load or an action failed. */
+export function ErrorState({ message, onRetry, role }: ErrorStateProps) {
   return (
-    <div role="alert" className="rounded-md border border-danger bg-surface p-4 text-danger-fg">
+    <div role={role} className={cn(SURFACE_CLASS, 'border-danger text-danger-fg')}>
       <p>{message}</p>
       {onRetry ? (
         <Button type="button" variant="primary" onClick={onRetry}>

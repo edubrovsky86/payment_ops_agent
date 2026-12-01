@@ -7,10 +7,13 @@ import { FixAction, type CaseRoute } from '../../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../../contract/ids/entityIds'
 import { type ProposalView } from '../../../../contract/api'
 import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../../components/caseLabels'
+import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { Button } from '../../../components/ui/Button'
+import { cn } from '../../../components/ui/classNames'
 import { Field } from '../../../components/ui/Field'
 import { Select, TextArea, TextInput } from '../../../components/ui/FormControls'
 import { Heading } from '../../../components/ui/Heading'
+import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { buildProposal, ProposalFormResultType } from '../buildProposal'
 import { confidenceSchema, editableActionSchema } from '../proposalFormSchemas'
 import { editableActions, initialFormValues, type ProposalFormValues } from '../proposalFormValues'
@@ -65,7 +68,7 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
     <form
       aria-label={current ? 'Edit proposal' : 'Propose a fix'}
       onSubmit={onSubmit}
-      className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
+      className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}
     >
       <Heading level="section" className="m-0 text-lg">
         {current ? 'Edit proposal' : 'Propose a fix'}
@@ -101,9 +104,7 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
       <p role="status" className="empty:absolute">
         {state.type === ReviewDecisionStateType.Decided ? 'Proposal saved. Approvals start again.' : ''}
       </p>
-      <p role="alert" className="empty:absolute">
-        {problem ?? (state.type === ReviewDecisionStateType.Failed ? state.message : '')}
-      </p>
+      <AlertRegion>{problem ?? (state.type === ReviewDecisionStateType.Failed ? state.message : '')}</AlertRegion>
     </form>
   )
 }

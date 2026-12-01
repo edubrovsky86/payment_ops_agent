@@ -3,9 +3,12 @@
 import { useId, useState } from 'react'
 
 import { CASE_STATUS_LABEL } from '../../../components/caseLabels'
+import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { Button } from '../../../components/ui/Button'
+import { cn } from '../../../components/ui/classNames'
 import { Field } from '../../../components/ui/Field'
 import { TextArea } from '../../../components/ui/FormControls'
+import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { useReviewDecision } from '../useReviewDecision'
 import { ApprovalProgress } from './ApprovalProgress'
 import { ReviewDecisionStateType, type ReviewDecisionState } from '../reviewDecisionState'
@@ -32,11 +35,7 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
   const busy = pending || state.type === ReviewDecisionStateType.Decided
 
   return (
-    <form
-      aria-label="Review decision"
-      action={approve}
-      className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
-    >
+    <form aria-label="Review decision" action={approve} className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}>
       <ApprovalProgress view={proposal} />
       <Field label="Rejection note" hint={{ id: noteHintId, text: 'A note is required to reject.' }}>
         <TextArea value={note} onValueChange={setNote} rows={NOTE_ROWS} disabled={busy} />
@@ -62,9 +61,7 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
         </Button>
       </div>
       <p role="status">{decisionStatus(state, pending)}</p>
-      <p role="alert" className="empty:absolute">
-        {state.type === ReviewDecisionStateType.Failed ? state.message : ''}
-      </p>
+      <AlertRegion>{state.type === ReviewDecisionStateType.Failed ? state.message : ''}</AlertRegion>
     </form>
   )
 }

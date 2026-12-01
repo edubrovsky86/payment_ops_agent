@@ -2,15 +2,10 @@
 
 import { assertNever } from '../../../../contract/errors/appErrors'
 import { Button } from '../../../components/ui/Button'
+import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { cn } from '../../../components/ui/classNames'
 import { useLoadDemoBatch } from '../useLoadDemoBatch'
 import { DemoBatchOutcomeType, type DemoBatchOutcome } from '../demoBatchOutcome'
-
-/**
- * The status and alert regions are always present, so a screen reader announces their text when it changes. While
- * empty they take no room in the row.
- */
-const MESSAGE_CLASS = 'empty:absolute'
 
 /** The "Load demo batch" button, its progress and the message of the open-case guard. */
 export function DemoBatchControl() {
@@ -23,12 +18,11 @@ export function DemoBatchControl() {
         {isLoading ? 'Loading demo batch…' : 'Load demo batch'}
       </Button>
       <p className="m-0 text-sm text-muted">Demo environment: rails and data are simulated.</p>
-      <p role="status" className={MESSAGE_CLASS}>
+      {/* Always present, so a screen reader announces the text when it changes; while empty it takes no room. */}
+      <p role="status" className="empty:absolute">
         {message.status}
       </p>
-      <p role="alert" className={cn(MESSAGE_CLASS, message.refused && 'font-semibold text-warning-fg')}>
-        {message.alert}
-      </p>
+      <AlertRegion className={cn(message.refused && 'font-semibold text-warning-fg')}>{message.alert}</AlertRegion>
     </div>
   )
 }

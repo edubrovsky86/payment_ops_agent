@@ -10,7 +10,7 @@ export async function OverviewSection() {
     settleCall(async () => (await getServerApiClient()).getOverview()),
   ])
 
-  if (overview.type === SectionResultType.Failed) return <ErrorState message={overview.message} />
+  if (overview.type === SectionResultType.Failed) return <ErrorState role="alert" message={overview.message} />
 
   return <OverviewPanels overview={overview.value} role={session.role} />
 }

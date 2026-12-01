@@ -22,7 +22,7 @@ export async function TransactionsSection({ title, caseId }: TransactionsSection
   return (
     <Panel title={title}>
       {result.type === SectionResultType.Failed ? (
-        <ErrorState message={result.message} />
+        <ErrorState role="alert" message={result.message} />
       ) : result.value.transactions.length === 0 ? (
         <EmptyState message="No transactions." />
       ) : (

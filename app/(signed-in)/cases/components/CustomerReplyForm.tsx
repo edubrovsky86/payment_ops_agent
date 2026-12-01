@@ -4,10 +4,13 @@ import { useState } from 'react'
 
 import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../../contract/api'
 import { type CaseId } from '../../../../contract/ids/entityIds'
+import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { Button } from '../../../components/ui/Button'
+import { cn } from '../../../components/ui/classNames'
 import { Field } from '../../../components/ui/Field'
 import { TextArea } from '../../../components/ui/FormControls'
 import { Heading } from '../../../components/ui/Heading'
+import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { useCustomerReply } from '../useCustomerReply'
 import { ReviewDecisionStateType } from '../reviewDecisionState'
 
@@ -24,7 +27,7 @@ export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
     <form
       aria-label="Customer reply"
       action={() => send(text.trim())}
-      className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
+      className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}
     >
       <Heading level="section" className="m-0 text-lg">
         Customer reply
@@ -44,9 +47,7 @@ export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
       <p role="status" className="empty:absolute">
         {state.type === ReviewDecisionStateType.Decided ? 'Reply recorded. The case goes back to the queue.' : ''}
       </p>
-      <p role="alert" className="empty:absolute">
-        {state.type === ReviewDecisionStateType.Failed ? state.message : ''}
-      </p>
+      <AlertRegion>{state.type === ReviewDecisionStateType.Failed ? state.message : ''}</AlertRegion>
     </form>
   )
 }

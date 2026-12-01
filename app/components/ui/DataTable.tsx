@@ -3,16 +3,19 @@ import type { ComponentProps } from 'react'
 import { cn } from './classNames'
 import { HorizontalScroll } from './HorizontalScroll'
 
-/** Props of `DataTable`: the native table props. The caption names the table for assistive technology and is hidden. */
-type DataTableProps = ComponentProps<'table'> & { readonly caption: string }
+/**
+ * Props of `DataTable`: the native table props. The caption names the table for assistive technology and is hidden.
+ * `scrollClassName` styles the box the table scrolls in (a surface around the table).
+ */
+type DataTableProps = ComponentProps<'table'> & { readonly caption: string; readonly scrollClassName?: string }
 
 /**
  * A table of rows. Build it from `TableHead`, `TableBody`, `TableRow` and the cell components. A table wider than its
  * container scrolls sideways inside it instead of widening the page, and keyboard users can reach the scroll.
  */
-export function DataTable({ caption, children, className, ...native }: DataTableProps) {
+export function DataTable({ caption, scrollClassName, children, className, ...native }: DataTableProps) {
   return (
-    <HorizontalScroll label={caption}>
+    <HorizontalScroll label={caption} className={scrollClassName}>
       <table {...native} className={cn('w-full border-collapse', className)}>
         <caption className="sr-only">{caption}</caption>
         {children}

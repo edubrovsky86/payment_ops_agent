@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { MAX_DISPLAY_NAME_LENGTH, Role } from '../../contract/auth/session'
+import { AlertRegion } from '../components/ui/AlertRegion'
 import { Button } from '../components/ui/Button'
 import { Field, Fieldset } from '../components/ui/Field'
 import { Radio, TextInput } from '../components/ui/FormControls'
@@ -38,10 +39,7 @@ export function LoginForm() {
         />
       </Field>
       <SignInButton disabled={state.type === LoginStateType.SignedIn || displayName.trim() === ''} />
-      {/* Always present, so the message is announced when it appears; while empty it takes no room. */}
-      <p role="alert" className="empty:absolute">
-        {state.type === LoginStateType.Failed ? state.message : ''}
-      </p>
+      <AlertRegion>{state.type === LoginStateType.Failed ? state.message : ''}</AlertRegion>
     </form>
   )
 }

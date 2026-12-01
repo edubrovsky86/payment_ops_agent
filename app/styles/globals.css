@@ -69,6 +69,11 @@
 
   /* The widest the page content gets: `max-w-content`. */
   --container-content: 72rem;
+  /* The container width at which the case page puts evidence and proposal side by side: `@case-columns:`. */
+  --container-case-columns: 41rem;
+
+  /* A list of facts: the terms as wide as the widest, the values in the rest (`grid-cols-facts`). */
+  --grid-template-columns-facts: max-content 1fr;
 }
 
 :root {

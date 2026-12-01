@@ -10,7 +10,7 @@ import type { CaseListQuery } from '../../../../contract/api'
 export async function CaseQueueSection({ filters }: { filters: CaseListQuery }) {
   const result = await settleCall(async () => (await getServerApiClient()).listCases(filters))
 
-  if (result.type === SectionResultType.Failed) return <ErrorState message={result.message} />
+  if (result.type === SectionResultType.Failed) return <ErrorState role="alert" message={result.message} />
   const { cases, hiddenComplianceCount } = result.value
 
   return (

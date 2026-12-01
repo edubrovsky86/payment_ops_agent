@@ -2,6 +2,12 @@ import { useId, type ComponentProps } from 'react'
 
 import { cn } from './classNames'
 
+/**
+ * The bordered box content sits in: `Panel`, the empty, loading and error states, and feature forms and cards. Combine
+ * it with `cn` when a caller changes part of it (`cn(SURFACE_CLASS, 'border-danger')`).
+ */
+export const SURFACE_CLASS = 'rounded-md border border-border bg-surface p-4'
+
 /** Props of `Panel`: the native section props, named by its visible `title`. */
 type PanelProps = Omit<ComponentProps<'section'>, 'title'> & { readonly title: string }
 
@@ -10,11 +16,7 @@ export function Panel({ title, children, className, ...native }: PanelProps) {
   const titleId = useId()
 
   return (
-    <section
-      {...native}
-      aria-labelledby={titleId}
-      className={cn('rounded-md border border-border bg-surface p-4', className)}
-    >
+    <section {...native} aria-labelledby={titleId} className={cn(SURFACE_CLASS, className)}>
       <h2 id={titleId} className="mt-0 mb-3 text-lg">
         {title}
       </h2>

@@ -1,3 +1,4 @@
+import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { EVAL_CATEGORY_LABEL, EVAL_GATEWAY_LABEL } from '../evalResultLabels'
 
 import type { EvalFailure } from '../evalFailures'
@@ -11,10 +12,7 @@ interface EvalFailureListProps {
 /** The fixtures a configuration did not resolve, each with the fixture id and the grader's reason. */
 export function EvalFailureList({ title, failures }: EvalFailureListProps) {
   return (
-    <details
-      className="rounded-md border border-border bg-surface p-4"
-      open={failures.length > 0 && failures.length <= OPEN_LIMIT}
-    >
+    <details className={SURFACE_CLASS} open={failures.length > 0 && failures.length <= OPEN_LIMIT}>
       <summary>
         {title} ({failures.length})
       </summary>

@@ -12,7 +12,7 @@ export async function EvalsSection() {
     <div className="grid gap-6">
       <RunMockEvalsButton />
       {result.type === SectionResultType.Failed ? (
-        <ErrorState message={result.message} />
+        <ErrorState role="alert" message={result.message} />
       ) : (
         <EvalRuns evals={result.value} />
       )}

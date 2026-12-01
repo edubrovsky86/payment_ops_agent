@@ -7,6 +7,7 @@ import {
   TableHead,
   TableRow,
 } from '../../../components/ui/DataTable'
+import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { EVAL_COLUMN_HEADING } from '../evalResultLabels'
 import { buildScoreRows } from '../evalScoreRows'
 import { HardGateBadge } from './HardGateBadge'
@@ -18,10 +19,7 @@ import type { EvalRun } from '../../../../contract/api'
 /** The two configurations side by side: the scores, the hard gates and the per-category results. */
 export function EvalScoreTable({ run }: { run: EvalRun }) {
   return (
-    <DataTable
-      caption="Scores of rules only and of rules plus agent"
-      className="rounded-md border border-border bg-surface p-4"
-    >
+    <DataTable caption="Scores of rules only and of rules plus agent" scrollClassName={SURFACE_CLASS}>
       <TableHead>
         <ColumnHeader>Metric</ColumnHeader>
         <ColumnHeader>{EVAL_COLUMN_HEADING.rulesOnly}</ColumnHeader>
