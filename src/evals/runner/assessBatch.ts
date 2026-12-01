@@ -3,7 +3,7 @@ import { findRegressions } from './evalRegression'
 import { batchProblems } from './evalVerdict'
 import { NO_MODEL } from './evalRunResult'
 
-import type { EvalRunRepository } from './evalRunRepository'
+import type { EvalRunStore } from './evalRunStore'
 import type { EvalBatch } from './evalRunResult'
 
 /** What judging a batch found. */
@@ -21,10 +21,7 @@ export interface BatchAssessment {
  * @param batch - the batch just run
  * @returns the problems, the regressions and whether the batch passed
  */
-export async function assessBatch(
-  repository: Pick<EvalRunRepository, 'lastPassingRun'>,
-  batch: EvalBatch,
-): Promise<BatchAssessment> {
+export async function assessBatch(repository: EvalRunStore, batch: EvalBatch): Promise<BatchAssessment> {
   const regressions: string[] = []
 
   for (const run of [batch.rulesOnly, batch.rulesAndAgent]) {

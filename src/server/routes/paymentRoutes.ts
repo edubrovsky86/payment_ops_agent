@@ -13,7 +13,7 @@ import { parseInput } from './requestParsing'
 import { requireReviewer } from './routeRoles'
 
 import type { Router } from 'express'
-import type { PaymentService } from '../../payments/paymentService'
+import type { PaymentCreator } from '../../payments/paymentCreator'
 
 const HTTP_CREATED = 201
 const HTTP_OK = 200
@@ -29,9 +29,6 @@ export const createPaymentRequestSchema = z.object({
   creditor: partySchema,
   remittanceText: z.string().default(''),
 })
-
-/** What the payment route calls. */
-export type PaymentCreator = Pick<PaymentService, 'createPaymentOutcome'>
 
 /**
  * `POST /api/payments`: creates a payment (201), idempotent on `idempotencyKey` (200 when the key created it before). The answer is the payment as it

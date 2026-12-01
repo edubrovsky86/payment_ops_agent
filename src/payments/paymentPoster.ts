@@ -23,7 +23,7 @@ const SYSTEM_ROLES = [AccountRole.Holds, AccountRole.Suspense, AccountRole.RailS
  * connection, and a lookup through the pool inside it could wait for a connection that never frees up.
  */
 export class PaymentPoster {
-  constructor(private readonly _accounts: Pick<LedgerReader, 'getAccountByName'>) {}
+  constructor(private readonly _accounts: LedgerReader) {}
 
   /** Reads the system accounts of every rail. Does nothing once they are loaded. */
   public async load(): Promise<void> {

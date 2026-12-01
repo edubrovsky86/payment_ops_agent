@@ -1,7 +1,8 @@
 import { ConflictError } from '../../errors'
 import { CaseStatus } from '../../../contract/cases/caseStatus'
 
-import type { CaseRepository } from '../../cases/caseRepository'
+import type { CaseStore } from '../../cases/caseStore'
+import type { CaseBudget } from './caseBudget'
 import type { InFlightPayments } from './inFlightPaymentRepository'
 
 /**
@@ -13,9 +14,9 @@ import type { InFlightPayments } from './inFlightPaymentRepository'
 export const MAX_OPEN_CASES = 50
 
 /** Refuses new payments while too many cases wait for the case processor. */
-export class OpenCaseBudget {
+export class OpenCaseBudget implements CaseBudget {
   constructor(
-    private readonly _cases: Pick<CaseRepository, 'countByStatus'>,
+    private readonly _cases: CaseStore,
     private readonly _payments: InFlightPayments,
   ) {}
 

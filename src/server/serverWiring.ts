@@ -65,9 +65,9 @@ export interface ServerWiringOptions {
 export interface ServerWiring {
   readonly services: AppServices
   /** Delivers the simulators' due events and runs recovery on request, like the timer does. */
-  readonly ticker: Pick<DeliveryTicker, 'tick'>
+  readonly ticker: DeliveryTicker
   /** Waits for the rail events being applied. */
-  readonly railEvents: Pick<RailEventHandler, 'drain'>
+  readonly railEvents: RailEventHandler
   /** Subscribes to the rails and starts the delivery ticker. */
   start(): void
   /** Stops the ticker, stops listening to the rails and waits for the events being applied. */

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ConflictError } from '../../../errors'
+import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
 import { REASON_CODES_BY_RAIL } from '../../../../contract/rails/reasonCodes'
 import { loadScenarioFile } from '../../../rails/sepa-sim/sepaScenarioFile'
 import { outcomeFor } from '../../../rails/sepa-sim/sepaScenario'
@@ -52,7 +53,8 @@ function buildService(
     }),
   }
 
-  const cases = { countByStatus: vi.fn(() => Promise.resolve(counts(open))) }
+  const cases = new MockCaseStore()
+  cases.countByStatus.mockResolvedValue(counts(open))
 
   const inFlight = {
     countInFlight: vi.fn(() => Promise.resolve(open.inFlight ?? 0)),

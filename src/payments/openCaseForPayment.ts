@@ -10,7 +10,7 @@ export const CASE_OPEN_TIMEOUT_MS = 5_000
 /** What `openCaseForPayment` needs. */
 export interface CaseOpeningRequest {
   readonly opener: CaseOpener
-  readonly store: Pick<PaymentStore, 'markCaseOpened'>
+  readonly store: PaymentStore
   readonly paymentId: PaymentId
   /** Overrides `CASE_OPEN_TIMEOUT_MS`. */
   readonly timeoutMs?: number

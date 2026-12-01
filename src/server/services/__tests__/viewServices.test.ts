@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { AuditViewService } from '../auditViewService'
 import { LEDGER_TRANSACTION_LIMIT, LedgerViewService } from '../ledgerViewService'
@@ -6,6 +6,9 @@ import { OverviewService } from '../overviewService'
 import { toCaseSummary } from '../caseSummary'
 import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
 import { NotFoundError } from '../../../errors'
+import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
+import { MockCaseViewReader } from '../../../testing/mocks/mockCaseViewReader'
+import { MockLedgerReader } from '../../../testing/mocks/mockLedgerReader'
 import { caseIdSchema, accountIdSchema, paymentIdSchema, transactionIdSchema } from '../../../../contract/ids/entityIds'
 import { CaseRoute } from '../../../../contract/cases/caseRoute'
 import { CaseStatus } from '../../../../contract/cases/caseStatus'
@@ -15,7 +18,7 @@ import { LedgerReason } from '../../../../contract/ledger/ledgerReason'
 
 import type { CaseRecord } from '../../../cases/caseRecord'
 import type { CaseId } from '../../../../contract/ids/entityIds'
-import type { LedgerAccount, LedgerTransaction, ListTransactionsOptions } from '../../../ledger/ledgerTypes'
+import type { LedgerAccount, LedgerTransaction } from '../../../ledger/ledgerTypes'
 
 const OPS = { role: 'ops', displayName: 'Ada' } as const
 const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const
@@ -61,30 +64,35 @@ describe('toCaseSummary', () => {
 
 describe('OverviewService', () => {
   describe('overview', () => {
-    function build(): { service: OverviewService; countByStatus: ReturnType<typeof vi.fn> } {
-      const countByStatus = vi.fn(() =>
-        Promise.resolve({ new: 1, processing: 0, needs_review: 2, awaiting_info: 0, escalated: 3, closed: 4 }),
+    function build(): { service: OverviewService; countByStatus: MockCaseStore['countByStatus'] } {
+      const cases = new MockCaseStore()
+      const countByStatus = cases.countByStatus.mockResolvedValue({
+        new: 1,
+        processing: 0,
+        needs_review: 2,
+        awaiting_info: 0,
+        escalated: 3,
+        closed: 4,
+      })
+      cases.countByRoute.mockResolvedValue(3)
+
+      const ledger = new MockLedgerReader()
+      ledger.getAccountByName.mockImplementation((name) =>
+        Promise.resolve({
+          ...ACCOUNTS[0]!,
+          name,
+          id: accountIdSchema.parse(name),
+          currency: name.endsWith('sepa') ? 'EUR' : 'USDC',
+        }),
+      )
+      ledger.getBalance.mockImplementation((id) =>
+        Promise.resolve({
+          amount: toMinorUnits(id.endsWith('sepa') ? 500n : 7n),
+          currency: id.endsWith('sepa') ? 'EUR' : 'USDC',
+        }),
       )
 
-      const service = new OverviewService(
-        { countByStatus, countByRoute: () => Promise.resolve(3) },
-        {
-          getAccountByName: (name) =>
-            Promise.resolve({
-              ...ACCOUNTS[0]!,
-              name,
-              id: accountIdSchema.parse(name),
-              currency: name.endsWith('sepa') ? 'EUR' : 'USDC',
-            }),
-          getBalance: (id) =>
-            Promise.resolve({
-              amount: toMinorUnits(id.endsWith('sepa') ? 500n : 7n),
-              currency: id.endsWith('sepa') ? 'EUR' : 'USDC',
-            }),
-        },
-      )
-
-      return { service, countByStatus }
+      return { service: new OverviewService(cases, ledger), countByStatus }
     }
 
     it('reports suspense per rail and all counts to compliance', async () => {
@@ -128,11 +136,15 @@ describe('LedgerViewService', () => {
     ],
   })
 
-  const listTransactions = vi.fn((_options: ListTransactionsOptions) =>
-    Promise.resolve([tx('tx-1', 'case-1'), tx('tx-2', undefined)]),
+  const ledger = new MockLedgerReader()
+  ledger.listAccounts.mockResolvedValue(ACCOUNTS)
+  ledger.getBalance.mockImplementation((id) =>
+    Promise.resolve({ amount: toMinorUnits(id === SUSPENSE ? 100n : 0n), currency: 'EUR' }),
   )
+  const listTransactions = ledger.listTransactions.mockResolvedValue([tx('tx-1', 'case-1'), tx('tx-2', undefined)])
 
-  const findCase = vi.fn((caseId: CaseId) =>
+  const cases = new MockCaseStore()
+  cases.findCase.mockImplementation((caseId: CaseId) =>
     Promise.resolve(
       caseId === 'hidden'
         ? { ...caseRecord(), route: CaseRoute.Compliance }
@@ -142,14 +154,7 @@ describe('LedgerViewService', () => {
     ),
   )
 
-  const service = new LedgerViewService(
-    {
-      listAccounts: () => Promise.resolve(ACCOUNTS),
-      getBalance: (id) => Promise.resolve({ amount: toMinorUnits(id === SUSPENSE ? 100n : 0n), currency: 'EUR' }),
-      listTransactions,
-    },
-    { findCase },
-  )
+  const service = new LedgerViewService(ledger, cases)
 
   describe('accounts', () => {
     it('lists every account with its balance', async () => {
@@ -194,23 +199,22 @@ describe('LedgerViewService', () => {
 describe('AuditViewService', () => {
   describe('list', () => {
     it('maps the rows and leaves compliance cases out for ops', async () => {
-      const listAudit = vi.fn(() =>
-        Promise.resolve([
-          {
-            id: 'a1',
-            at: new Date('2026-01-01T10:00:00.000Z'),
-            caseId: caseIdSchema.parse('case-1'),
-            actor: 'agent',
-            event: 'proposal_submitted',
-            action: 'return_to_sender' as const,
-            decision: 'allowed' as const,
-            reason: 'within limit',
-            reference: null,
-          },
-        ]),
-      )
+      const views = new MockCaseViewReader()
+      const listAudit = views.listAudit.mockResolvedValue([
+        {
+          id: 'a1',
+          at: new Date('2026-01-01T10:00:00.000Z'),
+          caseId: caseIdSchema.parse('case-1'),
+          actor: 'agent',
+          event: 'proposal_submitted',
+          action: 'return_to_sender' as const,
+          decision: 'allowed' as const,
+          reason: 'within limit',
+          reference: null,
+        },
+      ])
 
-      const result = await new AuditViewService({ listAudit }).list({ decision: 'allowed' }, OPS)
+      const result = await new AuditViewService(views).list({ decision: 'allowed' }, OPS)
 
       expect(result).toStrictEqual({
         rows: [
@@ -231,9 +235,10 @@ describe('AuditViewService', () => {
     })
 
     it('does not filter by route for compliance', async () => {
-      const listAudit = vi.fn(() => Promise.resolve([]))
+      const views = new MockCaseViewReader()
+      const listAudit = views.listAudit.mockResolvedValue([])
 
-      await new AuditViewService({ listAudit }).list({}, COMPLIANCE)
+      await new AuditViewService(views).list({}, COMPLIANCE)
 
       expect(listAudit).toHaveBeenCalledWith({})
     })

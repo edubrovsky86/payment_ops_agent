@@ -4,7 +4,7 @@ import { EvalScenario } from '../../../contract/api/evalApi'
 import { toEvalRun } from './evalRunMapper'
 import { withTimeout } from './evalRunTimeout'
 
-import type { EvalBatch, EvalRunRepository } from '../../evals/runner'
+import type { EvalBatch, EvalRunStore } from '../../evals/runner'
 import type { Clock } from '../../types/clock'
 import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../../contract/api/evalApi'
 import type { EvalViews } from './evalViews'
@@ -31,7 +31,7 @@ export const MOCK_EVAL_TIMEOUT_MS = 60_000
 /** Reads stored eval runs and starts scripted ones, one at a time and not more often than `MIN_MOCK_RUN_INTERVAL_MS`. */
 export class EvalService implements EvalViews {
   constructor(
-    private readonly _repository: Pick<EvalRunRepository, 'save' | 'latestBatch' | 'lastPassingRun'>,
+    private readonly _repository: EvalRunStore,
     private readonly _runMock: MockEvalRunner,
     private readonly _options: EvalServiceOptions,
   ) {}

@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { DEMO_PAYMENTS } from './demoBatchPayments'
 
-import type { OpenCaseBudget } from './openCaseBudget'
-import type { PaymentService } from '../../payments/paymentService'
+import type { PaymentCreator } from '../../payments/paymentCreator'
+import type { CaseBudget } from './caseBudget'
 import type { LoadDemoBatchRequest, LoadDemoBatchResponse } from '../../../contract/api/demoApi'
 
 /** Loads the demo batch for the "Load demo batch" button. */
@@ -19,8 +19,8 @@ export interface DemoBatchLoader {
 /** `DemoBatchLoader` over the payment service and the open case budget. */
 export class DemoBatchService implements DemoBatchLoader {
   constructor(
-    private readonly _payments: Pick<PaymentService, 'createPaymentOutcome'>,
-    private readonly _budget: Pick<OpenCaseBudget, 'assertRoom'>,
+    private readonly _payments: PaymentCreator,
+    private readonly _budget: CaseBudget,
   ) {}
 
   public async loadBatch(request: LoadDemoBatchRequest): Promise<LoadDemoBatchResponse> {

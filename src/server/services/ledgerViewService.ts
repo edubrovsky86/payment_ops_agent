@@ -1,7 +1,7 @@
 import { NotFoundError } from '../../errors'
 import { canSeeRoute, hiddenRouteFor } from './caseVisibility'
 
-import type { CaseRepository } from '../../cases/caseRepository'
+import type { CaseStore } from '../../cases/caseStore'
 import type { Session } from '../../../contract/auth/sessionApi'
 import type { LedgerReader } from '../../ledger/ledgerReader'
 import type { LedgerTransaction } from '../../ledger/ledgerTypes'
@@ -29,8 +29,8 @@ export interface LedgerViews {
 /** `LedgerViews` over the ledger reader. */
 export class LedgerViewService implements LedgerViews {
   constructor(
-    private readonly _ledger: Pick<LedgerReader, 'listAccounts' | 'getBalance' | 'listTransactions'>,
-    private readonly _cases: Pick<CaseRepository, 'findCase'>,
+    private readonly _ledger: LedgerReader,
+    private readonly _cases: CaseStore,
   ) {}
 
   public async accounts(): Promise<AccountsResponse> {

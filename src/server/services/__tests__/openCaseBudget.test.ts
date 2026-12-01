@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { ConflictError } from '../../../errors'
+import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
 import { CaseStatus } from '../../../../contract/cases/caseStatus'
 import { BudgetedPaymentCreator } from '../budgetedPaymentCreator'
 import { MAX_OPEN_CASES, OpenCaseBudget } from '../openCaseBudget'
@@ -15,18 +16,15 @@ interface Load {
 }
 
 function buildBudget(load: Load): OpenCaseBudget {
-  const cases = {
-    countByStatus: vi.fn(() =>
-      Promise.resolve({
-        [CaseStatus.New]: load.new ?? 0,
-        [CaseStatus.Processing]: load.processing ?? 0,
-        [CaseStatus.NeedsReview]: 9,
-        [CaseStatus.AwaitingInfo]: 9,
-        [CaseStatus.Escalated]: 9,
-        [CaseStatus.Closed]: 9,
-      }),
-    ),
-  }
+  const cases = new MockCaseStore()
+  cases.countByStatus.mockResolvedValue({
+    [CaseStatus.New]: load.new ?? 0,
+    [CaseStatus.Processing]: load.processing ?? 0,
+    [CaseStatus.NeedsReview]: 9,
+    [CaseStatus.AwaitingInfo]: 9,
+    [CaseStatus.Escalated]: 9,
+    [CaseStatus.Closed]: 9,
+  })
 
   const payments = {
     countInFlight: vi.fn(() => Promise.resolve(load.inFlight ?? 0)),

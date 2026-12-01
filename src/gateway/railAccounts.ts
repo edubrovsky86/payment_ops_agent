@@ -16,7 +16,7 @@ export interface RailAccounts {
  * frees up.
  */
 export class RailAccountDirectory {
-  constructor(private readonly _reader: Pick<LedgerReader, 'getAccountByName'>) {}
+  constructor(private readonly _reader: LedgerReader) {}
 
   /** Reads the accounts. Does nothing once they are loaded. */
   public async load(): Promise<void> {

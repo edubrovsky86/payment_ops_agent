@@ -20,8 +20,8 @@ import type { ProposalRepository } from './proposalRepository'
  */
 export async function peekProposal(
   deps: {
-    readonly proposals: Pick<ProposalRepository, 'find'>
-    readonly cases: Pick<CaseRepository, 'findCase'>
+    readonly proposals: ProposalRepository
+    readonly cases: CaseRepository
     readonly railAccounts: RailAccountDirectory
   },
   proposalId: ProposalId,

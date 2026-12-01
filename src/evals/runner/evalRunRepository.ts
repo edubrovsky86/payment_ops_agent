@@ -13,14 +13,8 @@ import type { Insertable, Selectable, Transaction } from 'kysely'
 import type { Database } from '../../db'
 import type { DB, EvalResults, EvalRuns } from '../../db/schema'
 import type { ConfigRun, EvalBatch, FixtureResult } from './evalRunResult'
+import type { EvalRunStore, RunSelector } from './evalRunStore'
 import type { StoredEvalBatch, StoredEvalResult, StoredEvalRun } from './storedEvalRun'
-
-/** Which runs are the same kind: same configuration, scenario and model. */
-export interface RunSelector {
-  readonly config: EvalConfig
-  readonly scenario: EvalScenario
-  readonly model: string
-}
 
 interface SavedBatch {
   readonly batch: EvalBatch
@@ -28,7 +22,7 @@ interface SavedBatch {
 }
 
 /** The `eval_runs` and `eval_results` tables in Postgres. Rows are only added. */
-export class EvalRunRepository {
+export class EvalRunRepository implements EvalRunStore {
   constructor(private readonly _db: Database) {}
 
   /**

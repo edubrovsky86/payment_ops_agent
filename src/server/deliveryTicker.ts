@@ -1,5 +1,5 @@
 import type { Logger } from '../logger'
-import type { PaymentRecovery } from '../payments/paymentRecovery'
+import type { PaymentRecoverer } from '../payments/paymentRecoverer'
 import type { DeliversDue } from '../rails/rail'
 
 /** How often the simulated rails deliver the events that are due. Without it simulated payments never settle. */
@@ -14,7 +14,7 @@ export const RECOVERY_EVERY_TICKS = 10
 /** What the ticker is built from. */
 export interface DeliveryTickerDependencies {
   readonly rails: readonly DeliversDue[]
-  readonly recovery: Pick<PaymentRecovery, 'recoverStuckPayments'>
+  readonly recovery: PaymentRecoverer
   readonly logger: Logger
 }
 

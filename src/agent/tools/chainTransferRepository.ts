@@ -4,20 +4,10 @@ import { RailName } from '../../../contract/rails/railName'
 
 import type { Database } from '../../db'
 import type { PaymentId } from '../../../contract/ids/entityIds'
-
-/** What the payment tables record of a stablecoin payment on the chain. */
-export interface RecordedTransfer {
-  /** The network the payment was sent on. */
-  readonly network: string
-  readonly settled: boolean
-  /** The reason code of the rail's rejection, when it rejected the payment. */
-  readonly rejectedWith: string | undefined
-  /** Whether the rail accepted, settled or rejected the payment, which is when the transaction was broadcast. */
-  readonly broadcast: boolean
-}
+import type { ChainTransferReader, RecordedTransfer } from './chainTransferReader'
 
 /** Reads the rail events of stablecoin payments from `payments` and `payment_events`. */
-export class ChainTransferRepository {
+export class ChainTransferRepository implements ChainTransferReader {
   constructor(private readonly _db: Database) {}
 
   /** The recorded transfer of a stablecoin payment, or `undefined` when it is unknown or not on that rail. */

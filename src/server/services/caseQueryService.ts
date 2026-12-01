@@ -9,9 +9,9 @@ import { canSeeRoute, hiddenRouteFor } from './caseVisibility'
 import { toCaseSummary } from './caseSummary'
 
 import type { CaseRecord } from '../../cases/caseRecord'
-import type { CaseListFilter, CaseRepository } from '../../cases/caseRepository'
+import type { CaseListFilter, CaseStore } from '../../cases/caseStore'
 import type { AuditSnapshot, ProposalSnapshot } from '../../gateway/caseViewSnapshots'
-import type { CaseViewRepository } from '../../gateway/caseViewRepository'
+import type { CaseViewReader } from '../../gateway/caseViewReader'
 import type { ProposalReviewer } from '../../gateway/proposalReviewer'
 import type { LedgerEntry } from '../../ledger/ledgerTypes'
 import type { LedgerReader } from '../../ledger/ledgerReader'
@@ -33,10 +33,10 @@ export interface CaseReader {
 
 /** What the case query service is built from. */
 export interface CaseQueryDependencies {
-  readonly cases: Pick<CaseRepository, 'findCase' | 'listCases' | 'countByRoute'>
-  readonly views: Pick<CaseViewRepository, 'findLatestProposal' | 'listCaseAudit'>
-  readonly reviewer: Pick<ProposalReviewer, 'peek'>
-  readonly accounts: Pick<LedgerReader, 'listAccounts'>
+  readonly cases: CaseStore
+  readonly views: CaseViewReader
+  readonly reviewer: ProposalReviewer
+  readonly accounts: LedgerReader
 }
 
 /** The policy outcome of a proposal, for the approvals count and the dry run. */

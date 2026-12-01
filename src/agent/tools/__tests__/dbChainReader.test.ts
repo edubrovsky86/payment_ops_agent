@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { DbChainReader } from '../dbChainReader'
 
-import type { RecordedTransfer } from '../chainTransferRepository'
+import type { RecordedTransfer } from '../chainTransferReader'
 
 function readerOf(transfer: RecordedTransfer | undefined): DbChainReader {
   return new DbChainReader({ findTransfer: () => Promise.resolve(transfer) })

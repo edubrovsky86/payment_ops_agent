@@ -1,12 +1,12 @@
-import type { CreatedPayment, PaymentService } from '../../payments/paymentService'
+import type { CreatedPayment, PaymentCreator } from '../../payments/paymentCreator'
 import type { CreatePaymentRequest } from '../../payments/paymentRecord'
-import type { OpenCaseBudget } from './openCaseBudget'
+import type { CaseBudget } from './caseBudget'
 
 /** `PaymentService.createPaymentOutcome` behind the open case budget. */
-export class BudgetedPaymentCreator implements Pick<PaymentService, 'createPaymentOutcome'> {
+export class BudgetedPaymentCreator implements PaymentCreator {
   constructor(
-    private readonly _payments: Pick<PaymentService, 'createPaymentOutcome'>,
-    private readonly _budget: Pick<OpenCaseBudget, 'assertRoomForPayment'>,
+    private readonly _payments: PaymentCreator,
+    private readonly _budget: CaseBudget,
   ) {}
 
   /**

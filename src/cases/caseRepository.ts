@@ -12,10 +12,10 @@ import type { Selectable } from 'kysely'
 import type { Database } from '../db'
 import type { Cases } from '../db/schema'
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
-import type { RailName } from '../../contract/rails/railName'
 import type { CaseDraft } from './caseDraft'
 import type { CaseRecord } from './caseRecord'
 import type { ClaimedCase } from './caseRouter'
+import type { CaseListFilter, CaseStore } from './caseStore'
 import type { CaseClaim, CaseLease, CaseStatusChange } from './caseStatusChange'
 
 const caseStatusSchema = z.enum(CaseStatus)
@@ -24,17 +24,8 @@ const caseRouteSchema = z.enum(CaseRoute)
 /** The most cases one list call returns, newest first: the demo queue is small and a page is enough. */
 export const CASE_LIST_LIMIT = 200
 
-/** Which cases a list returns. Every given field must match. */
-export interface CaseListFilter {
-  readonly status?: CaseStatus
-  readonly rail?: RailName
-  readonly route?: CaseRoute
-  /** Leaves out the cases on this route, for readers who may not see them. */
-  readonly excludeRoute?: CaseRoute
-}
-
 /** The case queue in Postgres. Built on a transaction (`new CaseRepository(trx)`) it joins that transaction. */
-export class CaseRepository {
+export class CaseRepository implements CaseStore {
   constructor(private readonly _db: Database) {}
 
   /**

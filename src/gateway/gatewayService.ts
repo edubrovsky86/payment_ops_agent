@@ -23,7 +23,7 @@ import type { ProposalSubmitter, SubmitProposalRequest, SubmittedProposal } from
 export interface GatewayDependencies {
   readonly db: Database
   readonly ledger: LedgerWriter
-  readonly accounts: Pick<LedgerReader, 'getAccountByName'>
+  readonly accounts: LedgerReader
   readonly resendPayments: ResendPaymentCreator
 }
 

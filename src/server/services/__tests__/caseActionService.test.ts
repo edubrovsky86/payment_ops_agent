@@ -5,6 +5,9 @@ import { caseDetail } from '../../__tests__/mockAppServices'
 import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../errors'
 import { createLogger } from '../../../logger'
+import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
+import { MockCaseViewReader } from '../../../testing/mocks/mockCaseViewReader'
+import { MockProposalReviewer } from '../../../testing/mocks/mockProposalReviewer'
 import { CaseRoute } from '../../../../contract/cases/caseRoute'
 import { CaseStatus } from '../../../../contract/cases/caseStatus'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
@@ -65,11 +68,17 @@ interface Options {
 }
 
 function setup(options: Options = {}) {
-  const approve = vi.fn(() =>
-    Promise.resolve(options.approval ?? ({ type: 'approvalRecorded', approvals: 1, approvalsRequired: 2 } as const)),
-  )
+  const cases = new MockCaseStore()
+  cases.findCase.mockResolvedValue(caseRecord(options.route ?? CaseRoute.Agent))
 
-  const reject = vi.fn(() => Promise.resolve(options.rejection ?? ({ type: 'proposalRejected' } as const)))
+  const views = new MockCaseViewReader()
+  views.findLatestProposal.mockResolvedValue('proposal' in options ? options.proposal : snapshot(ProposalStatus.Open))
+
+  const reviewer = new MockProposalReviewer()
+  const approve = reviewer.approve.mockResolvedValue(
+    options.approval ?? { type: 'approvalRecorded', approvals: 1, approvalsRequired: 2 },
+  )
+  const reject = reviewer.reject.mockResolvedValue(options.rejection ?? { type: 'proposalRejected' })
 
   const submit = vi.fn(() =>
     Promise.resolve(options.submission ?? ({ type: 'proposalStored', proposalId: PROPOSAL_ID } as const)),
@@ -80,12 +89,9 @@ function setup(options: Options = {}) {
   const detail = vi.fn(() => Promise.resolve(caseDetail()))
 
   const service = new CaseActionService({
-    cases: { findCase: () => Promise.resolve(caseRecord(options.route ?? CaseRoute.Agent)) },
-    views: {
-      findLatestProposal: () =>
-        Promise.resolve('proposal' in options ? options.proposal : snapshot(ProposalStatus.Open)),
-    },
-    reviewer: { approve, reject },
+    cases,
+    views,
+    reviewer,
     submitter: { submit },
     replies: { recordReply },
     details: { list: vi.fn(), detail },

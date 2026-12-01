@@ -11,8 +11,8 @@ export interface CreatedPaymentSender {
 /** `CreatedPaymentSender` over the payment store and the payment service. */
 export class StoredPaymentSender implements CreatedPaymentSender {
   constructor(
-    private readonly _store: Pick<PaymentStore, 'findPayment'>,
-    private readonly _payments: Pick<PaymentService, 'submitCreated'>,
+    private readonly _store: PaymentStore,
+    private readonly _payments: PaymentService,
   ) {}
 
   public async sendCreated(paymentId: PaymentId): Promise<void> {

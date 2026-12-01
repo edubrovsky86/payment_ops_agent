@@ -4,6 +4,7 @@ import { createScriptedAgentProvider } from '../agentProvider'
 import { ExitCode, runEvalsCommand } from '../evalsCommand'
 import { createLogger } from '../../../logger'
 import { MockClock } from '../../../testing/mocks/mockClock'
+import { MockEvalRunStore } from './mockEvalRunStore'
 import { EvalScenario } from '../../../../contract/api/evalApi'
 
 import type { EvalsCommand } from '../evalsCommand'
@@ -12,11 +13,19 @@ import type { StoredEvalRun } from '../storedEvalRun'
 const AGENT_MODEL = 'agent-model'
 const EVAL_MODEL = 'eval-model'
 
+function evalRunStore(lastPassing: StoredEvalRun | undefined): MockEvalRunStore {
+  const store = new MockEvalRunStore()
+  store.save.mockResolvedValue()
+  store.lastPassingRun.mockResolvedValue(lastPassing)
+
+  return store
+}
+
 function command(overrides: Partial<EvalsCommand> = {}): EvalsCommand & { output: string[] } {
   const output: string[] = []
 
   return {
-    repository: { save: vi.fn(() => Promise.resolve()), lastPassingRun: vi.fn(() => Promise.resolve(undefined)) },
+    repository: evalRunStore(undefined),
     clock: new MockClock(),
     logger: createLogger('silent'),
     realProvider: undefined,
@@ -67,10 +76,7 @@ describe('runEvalsCommand', () => {
 
     it('fails when the resolved rate fell from the last stored run', async () => {
       const setup = command({
-        repository: {
-          save: vi.fn(() => Promise.resolve()),
-          lastPassingRun: vi.fn(() => Promise.resolve(previousRun(1))),
-        },
+        repository: evalRunStore(previousRun(1)),
       })
 
       const code = await runEvalsCommand(setup, { scenario: EvalScenario.MockCompetent, useEvalModel: false })

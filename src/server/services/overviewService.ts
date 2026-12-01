@@ -3,7 +3,7 @@ import { RailName } from '../../../contract/rails/railName'
 import { CaseRoute } from '../../../contract/cases/caseRoute'
 import { hiddenRouteFor } from './caseVisibility'
 
-import type { CaseRepository } from '../../cases/caseRepository'
+import type { CaseStore } from '../../cases/caseStore'
 import type { LedgerReader } from '../../ledger/ledgerReader'
 import type { OverviewResponse } from '../../../contract/api/overviewApi'
 import type { Session } from '../../../contract/auth/sessionApi'
@@ -17,8 +17,8 @@ export interface OverviewReader {
 /** `OverviewReader` over the case queue and the ledger. */
 export class OverviewService implements OverviewReader {
   constructor(
-    private readonly _cases: Pick<CaseRepository, 'countByStatus' | 'countByRoute'>,
-    private readonly _ledger: Pick<LedgerReader, 'getAccountByName' | 'getBalance'>,
+    private readonly _cases: CaseStore,
+    private readonly _ledger: LedgerReader,
   ) {}
 
   public async overview(session: Session): Promise<OverviewResponse> {

@@ -2,9 +2,9 @@ import { ConflictError, ForbiddenError, NotFoundError, UnreachableError, Validat
 import { ProposalStatus } from '../../../contract/gateway/proposalStatus'
 import { canSeeRoute } from './caseVisibility'
 
-import type { CaseRepository } from '../../cases/caseRepository'
-import type { CaseViewRepository } from '../../gateway/caseViewRepository'
-import type { CustomerReplyRepository } from '../../cases/customerReplyRepository'
+import type { CaseStore } from '../../cases/caseStore'
+import type { CaseViewReader } from '../../gateway/caseViewReader'
+import type { CustomerReplyRecorder } from '../../cases/customerReplyRecorder'
 import type { ProposalReviewer } from '../../gateway/proposalReviewer'
 import type { ProposalSubmitter } from '../../gateway/proposalSubmitter'
 import type { UserActor } from '../../gateway/policy'
@@ -41,11 +41,11 @@ export interface CaseActions {
 
 /** What the case action service is built from. */
 export interface CaseActionDependencies {
-  readonly cases: Pick<CaseRepository, 'findCase'>
-  readonly views: Pick<CaseViewRepository, 'findLatestProposal'>
-  readonly reviewer: Pick<ProposalReviewer, 'approve' | 'reject'>
+  readonly cases: CaseStore
+  readonly views: CaseViewReader
+  readonly reviewer: ProposalReviewer
   readonly submitter: ProposalSubmitter
-  readonly replies: Pick<CustomerReplyRepository, 'recordReply'>
+  readonly replies: CustomerReplyRecorder
   readonly details: CaseReader
   readonly sender: CreatedPaymentSender
   readonly logger: Logger

@@ -1,6 +1,6 @@
 import { hiddenRouteFor } from './caseVisibility'
 
-import type { CaseViewRepository } from '../../gateway/caseViewRepository'
+import type { CaseViewReader } from '../../gateway/caseViewReader'
 import type { AuditQuery, AuditResponse } from '../../../contract/api/auditApi'
 import type { Session } from '../../../contract/auth/sessionApi'
 
@@ -12,7 +12,7 @@ export interface AuditViews {
 
 /** `AuditViews` over the case view repository. */
 export class AuditViewService implements AuditViews {
-  constructor(private readonly _views: Pick<CaseViewRepository, 'listAudit'>) {}
+  constructor(private readonly _views: CaseViewReader) {}
 
   public async list(query: AuditQuery, session: Session): Promise<AuditResponse> {
     const excludeRoute = hiddenRouteFor(session.role)

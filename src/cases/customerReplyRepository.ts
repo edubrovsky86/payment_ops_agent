@@ -11,20 +11,15 @@ import { evidenceBundleSchema } from '../../contract/cases/evidenceBundle'
 import type { Database } from '../db'
 import type { Clock } from '../types/clock'
 import type { CaseId } from '../../contract/ids/entityIds'
+import type { CustomerReplyRecorder, EnteredReply } from './customerReplyRecorder'
 
 const REPLY_EVENT = 'customer_replied'
 const REPLY_DESCRIPTION = 'Customer replied'
 /** The reply is typed in by a reviewer (simulated customer channel), so the audit entry names who entered it. */
 const REPLY_ACTOR_PREFIX = 'customer reply entered by'
 
-/** A customer reply and the display name of the reviewer who typed it in. */
-export interface EnteredReply {
-  readonly text: string
-  readonly enteredBy: string
-}
-
 /** Records the customer's answer to a `request_info`: the case runs again with the reply in its evidence. */
-export class CustomerReplyRepository {
+export class CustomerReplyRepository implements CustomerReplyRecorder {
   constructor(
     private readonly _db: Database,
     private readonly _clock: Clock,

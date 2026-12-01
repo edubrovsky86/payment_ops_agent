@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { CaseQueryService } from '../caseQueryService'
 import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
 import { NotFoundError } from '../../../errors'
+import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
+import { MockCaseViewReader } from '../../../testing/mocks/mockCaseViewReader'
+import { MockLedgerReader } from '../../../testing/mocks/mockLedgerReader'
+import { MockProposalReviewer } from '../../../testing/mocks/mockProposalReviewer'
 import { CaseRoute } from '../../../../contract/cases/caseRoute'
 import { CaseStatus } from '../../../../contract/cases/caseStatus'
 import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
@@ -66,47 +70,39 @@ function setup(
     preview?: FixPreview | ProposalInvalidated
   } = {},
 ) {
-  const preview = vi.fn(() =>
-    Promise.resolve(
-      options.preview ??
-        ({
-          type: 'fixPreview',
-          entries: [{ accountId: SUSPENSE, amount: toMinorUnits(-10_000n), currency: 'EUR' }],
-        } as const),
-    ),
+  const cases = new MockCaseStore()
+  cases.findCase.mockResolvedValue('record' in options ? options.record : caseRecord())
+  const listCases = cases.listCases.mockResolvedValue([caseRecord()])
+  cases.countByRoute.mockResolvedValue(2)
+
+  const views = new MockCaseViewReader()
+  views.findLatestProposal.mockResolvedValue('snapshot' in options ? options.snapshot : undefined)
+  views.listCaseAudit.mockResolvedValue([
+    {
+      id: 'a1',
+      at: new Date('2026-01-01T10:00:00.000Z'),
+      caseId: CASE_ID,
+      actor: 'system',
+      event: 'case_opened',
+      action: null,
+      decision: 'allowed',
+      reason: 'Case opened on route agent',
+      reference: null,
+    },
+  ])
+
+  const reviewer = new MockProposalReviewer()
+  const preview = reviewer.peek.mockResolvedValue(
+    options.preview ?? {
+      type: 'fixPreview',
+      entries: [{ accountId: SUSPENSE, amount: toMinorUnits(-10_000n), currency: 'EUR' }],
+    },
   )
 
-  const listCases = vi.fn(() => Promise.resolve([caseRecord()]))
+  const accounts = new MockLedgerReader()
+  accounts.listAccounts.mockResolvedValue([{ id: SUSPENSE, name: 'suspense_sepa', kind: 'system', currency: 'EUR' }])
 
-  const service = new CaseQueryService({
-    cases: {
-      findCase: () => Promise.resolve('record' in options ? options.record : caseRecord()),
-      listCases,
-      countByRoute: () => Promise.resolve(2),
-    },
-    views: {
-      findLatestProposal: () => Promise.resolve('snapshot' in options ? options.snapshot : undefined),
-      listCaseAudit: () =>
-        Promise.resolve([
-          {
-            id: 'a1',
-            at: new Date('2026-01-01T10:00:00.000Z'),
-            caseId: CASE_ID,
-            actor: 'system',
-            event: 'case_opened',
-            action: null,
-            decision: 'allowed' as const,
-            reason: 'Case opened on route agent',
-            reference: null,
-          },
-        ]),
-    },
-    reviewer: { peek: preview },
-    accounts: {
-      listAccounts: () =>
-        Promise.resolve([{ id: SUSPENSE, name: 'suspense_sepa', kind: 'system' as const, currency: 'EUR' as const }]),
-    },
-  })
+  const service = new CaseQueryService({ cases, views, reviewer, accounts })
 
   return { service, preview, listCases }
 }

@@ -9,8 +9,8 @@ import { ProposalSource } from '../../contract/gateway/proposalSource'
 import { ProposalStatus } from '../../contract/gateway/proposalStatus'
 
 import type { Database } from '../db/index'
-import type { CaseRoute } from '../../contract/cases/caseRoute'
 import type { CaseId } from '../../contract/ids/entityIds'
+import type { AuditFilter, CaseViewReader } from './caseViewReader'
 import type { AuditSnapshot, ProposalSnapshot } from './caseViewSnapshots'
 
 /** The most audit rows one list returns, newest first. */
@@ -22,16 +22,8 @@ const fixActionSchema = z.enum(FixAction)
 const proposalSourceSchema = z.enum(ProposalSource)
 const proposalStatusSchema = z.enum(ProposalStatus)
 
-/** Which audit rows a list returns. */
-export interface AuditFilter {
-  readonly decision?: AuditDecision
-  readonly action?: FixAction
-  /** Leaves out the rows of cases on this route, for readers who may not see them. */
-  readonly excludeRoute?: CaseRoute
-}
-
 /** Read-only queries the case views need: the latest proposal of a case and the audit log. */
-export class CaseViewRepository {
+export class CaseViewRepository implements CaseViewReader {
   constructor(private readonly _db: Database) {}
 
   /** The newest proposal of the case with its decisions, whatever its status. */

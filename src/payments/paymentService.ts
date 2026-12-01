@@ -15,6 +15,8 @@ import type { Clock } from '../types/clock'
 import type { RailName } from '../../contract/rails/railName'
 import type { PaymentPoster } from './paymentPoster'
 import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
+import type { CreatedPayment, PaymentCreator } from './paymentCreator'
+import type { CreatedPaymentSubmitter } from './paymentRecovery'
 import type { PaymentStore, PaymentTransaction } from './paymentStore'
 
 /** Kinds of the payment events the service records itself. The rail's own events keep the rail's ids. */
@@ -31,18 +33,12 @@ const RAIL_SUBMIT_TIMEOUT_MS = 10_000
 export interface PaymentServiceDependencies {
   readonly store: PaymentStore
   readonly poster: PaymentPoster
-  readonly accounts: Pick<LedgerReader, 'getAccount'>
+  readonly accounts: LedgerReader
   readonly rails: readonly Rail[]
   readonly clock: Clock
   readonly logger: Logger
   /** Overrides `RAIL_SUBMIT_TIMEOUT_MS`. */
   readonly railSubmitTimeoutMs?: number
-}
-
-/** A payment and whether the call stored it (false: the idempotency key had created it before). */
-export interface CreatedPayment {
-  readonly payment: PaymentRecord
-  readonly created: boolean
 }
 
 /** A payment event the service records itself, with the kind that makes its id stable. */
@@ -52,7 +48,7 @@ interface InternalEvent {
 }
 
 /** Creates payments: checks the balance, holds the money, and sends the payment to its rail. */
-export class PaymentService {
+export class PaymentService implements PaymentCreator, CreatedPaymentSubmitter {
   constructor(deps: PaymentServiceDependencies) {
     this._store = deps.store
     this._poster = deps.poster
@@ -198,7 +194,7 @@ export class PaymentService {
 
   private readonly _store: PaymentStore
   private readonly _poster: PaymentPoster
-  private readonly _accounts: Pick<LedgerReader, 'getAccount'>
+  private readonly _accounts: LedgerReader
   private readonly _rails: ReadonlyMap<RailName, Rail>
   private readonly _clock: Clock
   private readonly _logger: Logger

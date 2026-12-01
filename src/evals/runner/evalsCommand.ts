@@ -9,7 +9,7 @@ import type { Logger } from '../../logger'
 import type { Clock } from '../../types/clock'
 import type { AgentProvider } from './agentProvider'
 import type { EvalsArgs } from './evalsArgs'
-import type { EvalRunRepository } from './evalRunRepository'
+import type { EvalRunStore } from './evalRunStore'
 
 /** Exit codes of `npm run evals`. */
 export const ExitCode = {
@@ -23,7 +23,7 @@ export type ExitCode = (typeof ExitCode)[keyof typeof ExitCode]
 
 /** What the command is built from. */
 export interface EvalsCommand {
-  readonly repository: Pick<EvalRunRepository, 'save' | 'lastPassingRun'>
+  readonly repository: EvalRunStore
   readonly clock: Clock
   readonly logger: Logger
   /** Builds the real-model provider for a model name. Absent when `ANTHROPIC_API_KEY` is not set. */

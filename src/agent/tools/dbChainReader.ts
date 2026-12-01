@@ -6,7 +6,7 @@ import {
 import { StablecoinReasonCode } from '../../../contract/rails/stablecoinReasonCode'
 
 import type { ChainReader, ChainTransfer } from './chainReader'
-import type { ChainTransferRepository } from './chainTransferRepository'
+import type { ChainTransferReader } from './chainTransferReader'
 
 /**
  * `ChainReader` over the payment tables, for a process that has no simulator (the case processor). The rail
@@ -16,7 +16,7 @@ import type { ChainTransferRepository } from './chainTransferRepository'
  * broadcast.
  */
 export class DbChainReader implements ChainReader {
-  constructor(private readonly _transfers: Pick<ChainTransferRepository, 'findTransfer'>) {}
+  constructor(private readonly _transfers: ChainTransferReader) {}
 
   public async readTransfer(paymentId: string): Promise<ChainTransfer | undefined> {
     const transfer = await this._transfers.findTransfer(paymentIdSchema.parse(paymentId))

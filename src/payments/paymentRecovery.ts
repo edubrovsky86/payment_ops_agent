@@ -6,6 +6,7 @@ import type { Logger } from '../logger'
 import type { Clock } from '../types/clock'
 import type { PaymentId } from '../../contract/ids/entityIds'
 import type { MalformedInboundEvent, PendingInboundEvent } from './inboundEvent'
+import type { PaymentRecoverer, PaymentRecoveryResult } from './paymentRecoverer'
 import type { PaymentRecord } from './paymentRecord'
 import type { PaymentStore } from './paymentStore'
 import type { RailEvent } from '../rails/railEvent'
@@ -74,15 +75,6 @@ export interface PaymentRecoveryDependencies {
   readonly caseOpenTimeoutMs?: number
 }
 
-/** How much a recovery run did. */
-export interface PaymentRecoveryResult {
-  /** True when another run was still going, so this call did nothing. */
-  readonly skipped: boolean
-  readonly resubmitted: number
-  readonly eventsReplayed: number
-  readonly casesConfirmed: number
-}
-
 const SKIPPED: PaymentRecoveryResult = { skipped: true, resubmitted: 0, eventsReplayed: 0, casesConfirmed: 0 }
 
 /**
@@ -91,7 +83,7 @@ const SKIPPED: PaymentRecoveryResult = { skipped: true, resubmitted: 0, eventsRe
  * returned payments without a known case get their case. Every step is idempotent, so a ticker can call it
  * often.
  */
-export class PaymentRecovery {
+export class PaymentRecovery implements PaymentRecoverer {
   constructor(private readonly _deps: PaymentRecoveryDependencies) {}
 
   /**
