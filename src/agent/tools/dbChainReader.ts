@@ -3,7 +3,7 @@ import {
   REJECTION_AFTER_CONFIRMATIONS,
   STABLECOIN_CONFIRMATIONS,
 } from '../../rails/stablecoin-sim/stablecoinConfirmations'
-import { StablecoinReasonCode } from '../../../contract/rails/stablecoinReasonCode'
+import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
 
 import type { ChainReader, ChainTransfer } from './chainReader'
 import type { ChainTransferReader } from './chainTransferReader'

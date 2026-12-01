@@ -1,5 +1,4 @@
-import { CaseRoute } from '../../../contract/cases/caseRoute'
-import { FixAction } from '../../../contract/cases/fixAction'
+import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
 import type { RawExpected } from './rawEvalFixture'
 
 /** Expected outcome of a case that rules resolve: the route is `rules` and only a return is right. */

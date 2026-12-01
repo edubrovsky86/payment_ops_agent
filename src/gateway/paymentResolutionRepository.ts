@@ -2,10 +2,9 @@ import { sql } from 'kysely'
 import { z } from 'zod'
 
 import { nextStatus, PaymentTrigger } from '../payments'
-import { PaymentEventType } from '../../contract/payments/payment'
-import { PaymentStatus } from '../../contract/payments/paymentStatus'
+import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import { NotFoundError } from '../errors'
-import { RailName } from '../../contract/rails/railName'
+import { RailName } from '../../contract/rails/railTypes'
 
 import type { Database } from '../db'
 import type { PaymentId } from '../../contract/ids/entityIds'

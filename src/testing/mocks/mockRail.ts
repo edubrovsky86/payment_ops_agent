@@ -7,7 +7,7 @@ import type { ReasonCode } from '../../../contract/rails/reasonCodes'
 import type { Rail, RailEventListener, RailInstruction, RailSubmitResult, RefusalReason } from '../../rails/rail'
 import type { RailEvent } from '../../rails/railEvent'
 import type { Clock } from '../../types/clock'
-import type { RailName } from '../../../contract/rails/railName'
+import type { RailName } from '../../../contract/rails/railTypes'
 
 /** What a `MockRail` does with a payment. */
 export type MockRailOutcome = MockSettle | MockSettleThenReturn | MockReject | MockRefuse

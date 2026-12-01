@@ -2,13 +2,12 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError, ValidationError } from '../../../src/errors'
 import { buildTokenMap } from '../../../src/pseudonym'
-import { SepaReasonCode } from '../../../contract/rails/sepaReasonCode'
-import { AuditDecision } from '../../../contract/cases/auditDecision'
-import { CaseStatus } from '../../../contract/cases/caseStatus'
+import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
+import { AuditDecision, CaseStatus } from '../../../contract/cases/caseEnums'
 import { accountIdSchema } from '../../../contract/ids/entityIds'
-import { LedgerReason } from '../../../contract/ledger/ledgerReason'
-import { ProposalStatus } from '../../../contract/gateway/proposalStatus'
-import { Role } from '../../../contract/auth/role'
+import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
+import { ProposalStatus } from '../../../contract/gateway/proposal'
+import { Role } from '../../../contract/auth/session'
 import {
   AGENT_AUTHOR,
   ANA,

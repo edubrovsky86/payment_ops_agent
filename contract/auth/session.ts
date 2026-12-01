@@ -1,8 +1,13 @@
 import { z } from 'zod'
 
-import { Role } from './role'
-
 const MAX_DISPLAY_NAME_LENGTH = 60
+
+/** Roles of the mock login. */
+export const Role = {
+  Ops: 'ops',
+  Compliance: 'compliance',
+} as const
+export type Role = (typeof Role)[keyof typeof Role]
 
 /** Body of `POST /api/session` (mock login). */
 export const loginRequestSchema = z.object({

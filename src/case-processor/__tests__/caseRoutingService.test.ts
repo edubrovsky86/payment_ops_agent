@@ -4,8 +4,7 @@ import { AGENT_NOT_CONFIGURED_REASON, CaseRoutingService } from '../caseRoutingS
 import { ConflictError, NotFoundError } from '../../errors/index'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
 import { createLogger } from '../../logger/index'
-import { CaseRoute } from '../../../contract/cases/caseRoute'
-import { CaseStatus } from '../../../contract/cases/caseStatus'
+import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 
 import type { SubmitProposalRequest, SubmittedProposal } from '../../gateway/proposalSubmitter'

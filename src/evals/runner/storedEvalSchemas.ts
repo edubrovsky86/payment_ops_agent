@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { CaseRoute } from '../../../contract/cases/caseRoute'
+import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { EvalGatewayDecision } from '../../../contract/api/evalApi'
 import { proposalSchema } from '../../../contract/gateway/proposal'
 import { FixtureCategory } from '../fixtures'

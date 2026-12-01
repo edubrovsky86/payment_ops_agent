@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { MockLlmClient, mockTextResponse } from '../../../testing/mocks'
 import { LlmStopReason } from '../../llmClient'
-import { Confidence } from '../../../../contract/gateway/confidence'
-import { FixAction } from '../../../../contract/cases/fixAction'
+import { Confidence } from '../../../../contract/gateway/proposal'
+import { FixAction } from '../../../../contract/cases/caseEnums'
 import { FallbackCause } from '../fallbackCause'
 import { escalateProposal, parseProposal, requestProposal } from '../proposalParser'
 

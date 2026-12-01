@@ -1,6 +1,5 @@
-import { Confidence } from '../../../contract/gateway/confidence'
-import { FixAction } from '../../../contract/cases/fixAction'
-import { proposalSchema } from '../../../contract/gateway/proposal'
+import { Confidence, proposalSchema } from '../../../contract/gateway/proposal'
+import { FixAction } from '../../../contract/cases/caseEnums'
 import { LlmStopReason, LlmContentBlockType } from '../llmClient'
 import { FallbackCause } from './fallbackCause'
 

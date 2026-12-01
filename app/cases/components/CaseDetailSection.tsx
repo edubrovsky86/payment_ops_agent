@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
-import { CaseStatus } from '../../../contract/cases/caseStatus'
+import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../contract/ids/entityIds'
 import { ApiError } from '../../api-client/ApiError'
 import { getServerApiClient } from '../../api-client/serverApiClient'

@@ -1,6 +1,4 @@
-import type { AuditDecision } from '../../contract/cases/auditDecision'
-import type { CaseRoute } from '../../contract/cases/caseRoute'
-import type { FixAction } from '../../contract/cases/fixAction'
+import type { AuditDecision, CaseRoute, FixAction } from '../../contract/cases/caseEnums'
 import type { CaseId } from '../../contract/ids/entityIds'
 import type { AuditSnapshot, ProposalSnapshot } from './caseViewSnapshots'
 

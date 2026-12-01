@@ -1,5 +1,5 @@
-import { assertNever } from '../../contract/errors/unreachableError'
-import { FixAction } from '../../contract/cases/fixAction'
+import { assertNever } from '../../contract/errors/appErrors'
+import { FixAction } from '../../contract/cases/caseEnums'
 import { proposalSchema, type Proposal } from '../../contract/gateway/proposal'
 
 import type { ProposalFormValues } from './proposalFormValues'

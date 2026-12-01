@@ -1,7 +1,6 @@
 import type { LedgerEntry } from '../ledger/ledgerTypes'
-import type { CaseStatus } from '../../contract/cases/caseStatus'
+import type { CaseStatus, FixAction } from '../../contract/cases/caseEnums'
 import type { PaymentId, TransactionId } from '../../contract/ids/entityIds'
-import type { FixAction } from '../../contract/cases/fixAction'
 import type { BlockCode } from './policy'
 
 /** What the gateway did with an approval. */

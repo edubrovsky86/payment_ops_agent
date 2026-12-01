@@ -1,6 +1,5 @@
-import { assertNever } from '../../contract/errors/unreachableError'
-import { Role } from '../../contract/auth/role'
-import { type Session } from '../../contract/auth/sessionApi'
+import { assertNever } from '../../contract/errors/appErrors'
+import { Role, type Session } from '../../contract/auth/session'
 
 /** Tags of `LoginState`. */
 export const LoginStateType = {

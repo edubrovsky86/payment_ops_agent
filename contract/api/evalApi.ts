@@ -1,8 +1,7 @@
 import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields'
-import { CaseRoute } from '../cases/caseRoute'
-import { FixAction } from '../cases/fixAction'
+import { CaseRoute, FixAction } from '../cases/caseEnums'
 
 /** Eval fixture categories. */
 export const EvalCategory = {

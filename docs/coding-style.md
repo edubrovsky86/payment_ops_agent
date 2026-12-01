@@ -5,7 +5,7 @@ Conventions that lint and Prettier can't check, with examples. The rules themsel
 ## Files
 
 - **Group by concept.** A file holds one concept: a type, its Zod schema, its errors and the functions that work on it can share it. Split when a file covers two concepts or passes about 300 lines. A new file is for a new concept, not for each function, constant or error.
-- **Names say what is inside** and are unique across the repo: `paymentLifecycle.ts`, `caseStatus.ts`, never `types.ts`, `constants.ts`, `utils.ts` or `helpers.ts`. Files are camelCase, React components PascalCase (`CaseTable.tsx`), directories lowercase kebab-case (`case-processor`). `index.ts` only re-exports.
+- **Names say what is inside** and are unique across the repo: `paymentLifecycle.ts`, `reasonCodes.ts`, never `types.ts`, `constants.ts`, `utils.ts` or `helpers.ts`. Files are camelCase, React components PascalCase (`CaseTable.tsx`), directories lowercase kebab-case (`case-processor`). `index.ts` only re-exports.
 - **Top-down order.** Exported entry points first, then helpers in the order they are used.
 - **Blank lines separate the logical steps of a function** (setup, each distinct action, the return). Related lines stay together.
 

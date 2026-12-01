@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { isReasonCodeOfRail, reasonCodeSchema } from '../reasonCodes'
-import { SepaReasonCode } from '../sepaReasonCode'
-import { StablecoinReasonCode } from '../stablecoinReasonCode'
-import { RailName } from '../railName'
+import { isReasonCodeOfRail, reasonCodeSchema, SepaReasonCode, StablecoinReasonCode } from '../reasonCodes'
+import { RailName } from '../railTypes'
 
 describe('reasonCodeSchema', () => {
   it('accepts every SEPA and stablecoin code and nothing else', () => {

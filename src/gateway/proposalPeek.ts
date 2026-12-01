@@ -1,6 +1,6 @@
 import { ConflictError, NotFoundError } from '../errors'
-import { CaseStatus } from '../../contract/cases/caseStatus'
-import { ProposalStatus } from '../../contract/gateway/proposalStatus'
+import { CaseStatus } from '../../contract/cases/caseEnums'
+import { ProposalStatus } from '../../contract/gateway/proposal'
 import { planFixPosting } from './fixPosting'
 import { withRealValues, RealValuesType } from './proposalDetokenization'
 import { ProposalOutcomeType } from './proposalOutcomes'

@@ -1,7 +1,6 @@
 import { z } from 'zod'
 
-import { CaseRoute } from '../../../contract/cases/caseRoute'
-import { FixAction } from '../../../contract/cases/fixAction'
+import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
 
 /** The beneficiary details a correct `resend_corrected` proposal must carry. Only the keys listed are checked. */
 export const expectedResendParamsSchema = z

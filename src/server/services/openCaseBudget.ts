@@ -1,5 +1,5 @@
 import { ConflictError } from '../../errors'
-import { CaseStatus } from '../../../contract/cases/caseStatus'
+import { CaseStatus } from '../../../contract/cases/caseEnums'
 
 import type { CaseStore } from '../../cases/caseStore'
 import type { CaseBudget } from './caseBudget'

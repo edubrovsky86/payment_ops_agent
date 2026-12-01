@@ -1,7 +1,5 @@
 export * from './approvalCheck'
-export * from '../../../contract/gateway/approvalsRequired'
-export * from '../../../contract/gateway/blockCode'
-export * from './evaluatePolicy'
 export * from '../../../contract/gateway/policyDecision'
+export * from './evaluatePolicy'
 export type * from './policyActor'
 export type * from './policyRequest'

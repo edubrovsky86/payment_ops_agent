@@ -1,8 +1,8 @@
-import { AccountKind } from '../../contract/ledger/accountKind'
+import { AccountKind } from '../../contract/ledger/ledgerEnums'
 import { Currency } from '../../contract/money/currency'
 
 import type { Database } from '../../src/db'
-import type { AccountKind as AccountKindType } from '../../contract/ledger/accountKind'
+import type { AccountKind as AccountKindType } from '../../contract/ledger/ledgerEnums'
 import type { Currency as CurrencyType } from '../../contract/money/currency'
 
 /** An account the seed creates. */

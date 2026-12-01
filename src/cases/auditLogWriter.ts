@@ -1,6 +1,5 @@
-import type { AuditDecision } from '../../contract/cases/auditDecision'
+import type { AuditDecision, FixAction } from '../../contract/cases/caseEnums'
 import type { CaseId, ProposalId } from '../../contract/ids/entityIds'
-import type { FixAction } from '../../contract/cases/fixAction'
 
 /** Writes audit entries. The gateway and the case code both use it, so it is its own interface. */
 export interface AuditLogWriter {

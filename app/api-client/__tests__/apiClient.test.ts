@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { caseIdSchema } from '../../../contract/ids/entityIds'
-import { CaseStatus } from '../../../contract/cases/caseStatus'
+import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { proposalSchema } from '../../../contract/gateway/proposal'
 import { buildCaseDetail } from '../../cases/__tests__/caseDetailData'
 import { ApiError, describeError } from '../ApiError'

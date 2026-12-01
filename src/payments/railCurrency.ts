@@ -1,4 +1,4 @@
-import { RailName } from '../../contract/rails/railName'
+import { RailName } from '../../contract/rails/railTypes'
 import { Currency } from '../../contract/money/currency'
 
 /** The currency each rail moves. There is no foreign exchange, so a payment's currency is its rail's. */

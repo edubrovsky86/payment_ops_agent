@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ConflictError } from '../../../errors'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
-import { CaseStatus } from '../../../../contract/cases/caseStatus'
+import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { BudgetedPaymentCreator } from '../budgetedPaymentCreator'
 import { MAX_OPEN_CASES, OpenCaseBudget } from '../openCaseBudget'
 

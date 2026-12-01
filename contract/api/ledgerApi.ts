@@ -1,9 +1,8 @@
 import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields'
-import { AccountKind } from '../ledger/accountKind'
+import { AccountKind, LedgerReason } from '../ledger/ledgerEnums'
 import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../ids/entityIds'
-import { LedgerReason } from '../ledger/ledgerReason'
 import { currencySchema } from '../money/currency'
 import { minorUnitsSchema } from '../money/minorUnits'
 

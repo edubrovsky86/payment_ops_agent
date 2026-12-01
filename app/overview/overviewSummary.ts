@@ -1,5 +1,5 @@
-import { CaseStatus } from '../../contract/cases/caseStatus'
-import { Role } from '../../contract/auth/role'
+import { CaseStatus } from '../../contract/cases/caseEnums'
+import { Role } from '../../contract/auth/session'
 import { type OverviewResponse } from '../../contract/api'
 
 /** Statuses of a case that is not finished: its money may still sit in suspense. */

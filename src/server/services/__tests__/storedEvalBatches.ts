@@ -1,6 +1,5 @@
-import { CaseRoute } from '../../../../contract/cases/caseRoute'
+import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
 import { EvalCategory, EvalConfig, EvalGatewayDecision, EvalScenario } from '../../../../contract/api/evalApi'
-import { FixAction } from '../../../../contract/cases/fixAction'
 
 import type { StoredEvalRun } from '../../../evals/runner'
 import type { StoredEvalResult } from '../../../evals/runner/storedEvalRun'

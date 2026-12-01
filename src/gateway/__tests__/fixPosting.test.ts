@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { evidenceFixture } from './evidenceFixture'
 import { planFixPosting } from '../fixPosting'
-import { FixAction } from '../../../contract/cases/fixAction'
-import { LedgerReason } from '../../../contract/ledger/ledgerReason'
+import { FixAction } from '../../../contract/cases/caseEnums'
+import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
-import { RailName } from '../../../contract/rails/railName'
+import { RailName } from '../../../contract/rails/railTypes'
 import { accountIdSchema } from '../../../contract/ids/entityIds'
 
 const RAIL_ACCOUNTS = { suspense: accountIdSchema.parse('suspense_sepa'), holds: accountIdSchema.parse('holds_sepa') }

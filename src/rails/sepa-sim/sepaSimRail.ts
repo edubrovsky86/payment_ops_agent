@@ -1,4 +1,4 @@
-import { RailName } from '../../../contract/rails/railName'
+import { RailName } from '../../../contract/rails/railTypes'
 import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { outcomeFor } from './sepaScenario'
 import { SepaOutcomeType } from './sepaOutcome'

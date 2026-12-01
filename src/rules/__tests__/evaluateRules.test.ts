@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { SAMPLE_SANCTIONS_LIST } from '../../screening'
 import { REASON_CODES_BY_RAIL, reasonCodeSchema } from '../../../contract/rails/reasonCodes'
-import { CaseRoute } from '../../../contract/cases/caseRoute'
+import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'
 import { proposalSchema } from '../../../contract/gateway/proposal'
 import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY, decideRoute, evaluateRules } from '../evaluateRules'

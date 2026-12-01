@@ -1,5 +1,5 @@
 import { PaymentNotFoundError } from '../paymentErrors'
-import { PaymentStatus } from '../../../contract/payments/paymentStatus'
+import { PaymentStatus } from '../../../contract/payments/payment'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 

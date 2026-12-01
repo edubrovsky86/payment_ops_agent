@@ -1,7 +1,7 @@
-import { CaseRoute } from '../../../contract/cases/caseRoute'
+import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'
-import { PaymentStatus } from '../../../contract/payments/paymentStatus'
-import { RailName } from '../../../contract/rails/railName'
+import { PaymentStatus } from '../../../contract/payments/payment'
+import { RailName } from '../../../contract/rails/railTypes'
 import { Currency } from '../../../contract/money/currency'
 
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'

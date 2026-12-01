@@ -1,6 +1,6 @@
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
 
-import type { PaymentStatus } from '../../contract/payments/paymentStatus'
+import type { PaymentStatus } from '../../contract/payments/payment'
 
 /** The customer account cannot cover the payment, so no hold is posted. */
 export class InsufficientFundsError extends ValidationError {}

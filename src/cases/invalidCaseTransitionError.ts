@@ -1,6 +1,6 @@
 import { ConflictError } from '../errors'
 
-import type { CaseStatus } from '../../contract/cases/caseStatus'
+import type { CaseStatus } from '../../contract/cases/caseEnums'
 
 /** A status change that the case state machine does not allow. */
 export class InvalidCaseTransitionError extends ConflictError {

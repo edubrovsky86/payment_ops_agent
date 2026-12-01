@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { SepaReasonCode } from '../../../contract/rails/sepaReasonCode'
+import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { PaymentEventType } from '../../../contract/payments/payment'
 import { paymentIdSchema, railEventIdSchema } from '../../../contract/ids/entityIds'
 import { PaymentTrigger } from '../paymentLifecycle'

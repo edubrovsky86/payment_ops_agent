@@ -1,12 +1,19 @@
 import { z } from 'zod'
 
-import { Confidence } from './confidence'
-import { FixAction } from '../cases/fixAction'
+import { FixAction } from '../cases/caseEnums'
 
 /** Longest reasoning text accepted from a rule, the agent or a reviewer. */
 const MAX_REASONING_LENGTH = 2_000
 /** Longest message to a customer in a `request_info` proposal. */
 const MAX_MESSAGE_LENGTH = 1_000
+
+/** How sure the rule or the agent is of its proposal. */
+export const Confidence = {
+  Low: 'low',
+  Medium: 'medium',
+  High: 'high',
+} as const
+export type Confidence = (typeof Confidence)[keyof typeof Confidence]
 
 const common = {
   confidence: z.enum(Confidence),
@@ -56,3 +63,27 @@ export const proposalSchema = z.discriminatedUnion('action', [
   escalateSchema,
 ])
 export type Proposal = z.infer<typeof proposalSchema>
+
+/** Who created a proposal. */
+export const ProposalSource = {
+  Rules: 'rules',
+  Agent: 'agent',
+  Human: 'human',
+} as const
+export type ProposalSource = (typeof ProposalSource)[keyof typeof ProposalSource]
+
+/** Proposal lifecycle. At most one proposal per case is `open`. */
+export const ProposalStatus = {
+  Open: 'open',
+  Approved: 'approved',
+  Rejected: 'rejected',
+  Superseded: 'superseded',
+} as const
+export type ProposalStatus = (typeof ProposalStatus)[keyof typeof ProposalStatus]
+
+/** A reviewer's decision on a proposal. */
+export const ApprovalDecision = {
+  Approve: 'approve',
+  Reject: 'reject',
+} as const
+export type ApprovalDecision = (typeof ApprovalDecision)[keyof typeof ApprovalDecision]

@@ -1,4 +1,4 @@
-import { StablecoinReasonCode } from '../../../contract/rails/stablecoinReasonCode'
+import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
 
 /** Block confirmations before a transfer is final. Simulated: small, so the demo shows the wait without being slow. */
 export const STABLECOIN_CONFIRMATIONS = 3

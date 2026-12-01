@@ -5,7 +5,7 @@ The session is `{ role, displayName }` in an httpOnly, SameSite=Lax cookie, sign
 
 - **Middleware.** `sessionMiddleware` sets `req.session` (it skips `/_next/` and public static files), `pageGuard` redirects page requests without a session to `/login`, and `requireSession` and `requireRole` guard routes by throwing `UnauthorizedError` (401) or `ForbiddenError` (403).
 - **Session router.** `createSessionRouter` serves login, current session and logout under `/api/session`; `src/server/` mounts it.
-- **Contract.** `role.ts` and `sessionApi.ts` define the roles and the session and login schemas, which `app/` also uses.
+- **Contract.** `contract/auth/session.ts` defines the roles and the session and login schemas, which `app/` also uses.
 - **Deny by default.** Besides `/api/health`, the session routes and the `/login` page, everything needs a session.
 
 Depends on: express, zod, contract, errors. Configuration comes in as `AuthConfig` (no `process.env`).

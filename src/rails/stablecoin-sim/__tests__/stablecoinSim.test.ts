@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest'
 
 import { MockClock } from '../../../testing/mocks'
 import { describeRailContract } from '../../../testing/mocks/contracts'
-import { RailName } from '../../../../contract/rails/railName'
+import { RailName } from '../../../../contract/rails/railTypes'
 import { paymentIdSchema } from '../../../../contract/ids/entityIds'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
-import { StablecoinReasonCode } from '../../../../contract/rails/stablecoinReasonCode'
+import { StablecoinReasonCode } from '../../../../contract/rails/reasonCodes'
 import { RefusalReason } from '../../rail'
 import { StablecoinNetwork } from '../stablecoinNetwork'
 import {

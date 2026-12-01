@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createApp } from '../../createApp'
 import { mockAppServices, sessionCookie } from '../../__tests__/mockAppServices'
-import { Role } from '../../../../contract/auth/role'
+import { Role } from '../../../../contract/auth/session'
 
 import type { RequestHandler } from 'express'
 

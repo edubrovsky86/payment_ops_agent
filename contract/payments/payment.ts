@@ -1,12 +1,22 @@
 import { z } from 'zod'
 
-import { PaymentStatus } from './paymentStatus'
-import { RailName } from '../rails/railName'
 import { paymentIdSchema, railEventIdSchema } from '../ids/entityIds'
 import { currencySchema } from '../money/currency'
 import { positiveMinorUnitsSchema } from '../money/minorUnits'
-import { partySchema } from '../rails/party'
+import { RailName, partySchema } from '../rails/railTypes'
 import { reasonCodeSchema } from '../rails/reasonCodes'
+
+/** Payment lifecycle states (docs/domain.md). */
+export const PaymentStatus = {
+  Created: 'created',
+  Rejected: 'rejected',
+  Submitted: 'submitted',
+  Settled: 'settled',
+  Failed: 'failed',
+  Returned: 'returned',
+  Resolved: 'resolved',
+} as const
+export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
 
 /** The payment event types: every state change and every rail message. */
 export const PaymentEventType = {

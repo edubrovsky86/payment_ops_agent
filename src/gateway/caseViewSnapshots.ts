@@ -1,10 +1,6 @@
-import type { ApprovalDecision } from '../../contract/gateway/approvalDecision'
-import type { AuditDecision } from '../../contract/cases/auditDecision'
+import type { ApprovalDecision, Proposal, ProposalSource, ProposalStatus } from '../../contract/gateway/proposal'
+import type { AuditDecision, FixAction } from '../../contract/cases/caseEnums'
 import type { CaseId, ProposalId } from '../../contract/ids/entityIds'
-import type { FixAction } from '../../contract/cases/fixAction'
-import type { Proposal } from '../../contract/gateway/proposal'
-import type { ProposalSource } from '../../contract/gateway/proposalSource'
-import type { ProposalStatus } from '../../contract/gateway/proposalStatus'
 
 /** A reviewer's decision on a proposal. */
 export interface ApprovalSnapshot {

@@ -1,5 +1,4 @@
-import type { CaseRoute } from '../../../contract/cases/caseRoute'
-import type { FixAction } from '../../../contract/cases/fixAction'
+import type { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { PolicyActor, UserActor } from './policyActor'

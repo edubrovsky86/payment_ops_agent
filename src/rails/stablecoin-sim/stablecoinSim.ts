@@ -1,5 +1,5 @@
 import { railEventIdSchema } from '../../../contract/ids/entityIds'
-import { RailName } from '../../../contract/rails/railName'
+import { RailName } from '../../../contract/rails/railTypes'
 import { RefusalReason, RailSubmitResultType } from '../rail'
 import { toRawAmount } from './rawAmount'
 import { StablecoinNetwork } from './stablecoinNetwork'

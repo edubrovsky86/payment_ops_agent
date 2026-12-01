@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
-import { PaymentStatus } from '../../../contract/payments/paymentStatus'
+import { PaymentStatus } from '../../../contract/payments/payment'
 
 import type { Transaction } from 'kysely'
 import type { DB } from '../../../src/db/schema'

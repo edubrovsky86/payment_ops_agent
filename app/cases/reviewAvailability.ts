@@ -1,5 +1,4 @@
-import { ApprovalDecision } from '../../contract/gateway/approvalDecision'
-import { ProposalStatus } from '../../contract/gateway/proposalStatus'
+import { ApprovalDecision, ProposalStatus } from '../../contract/gateway/proposal'
 import { type CaseDetail, type ProposalView } from '../../contract/api'
 import { PolicyDecisionType } from '../../contract/gateway/policyDecision'
 

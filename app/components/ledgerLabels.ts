@@ -1,6 +1,5 @@
-import { AccountKind } from '../../contract/ledger/accountKind'
-import { LedgerReason } from '../../contract/ledger/ledgerReason'
-import { RailName } from '../../contract/rails/railName'
+import { AccountKind, LedgerReason } from '../../contract/ledger/ledgerEnums'
+import { RailName } from '../../contract/rails/railTypes'
 
 /** Display text of each value the UI shows. Records keyed by the enum-like objects stay exhaustive. */
 export const RAIL_LABEL: Record<RailName, string> = {

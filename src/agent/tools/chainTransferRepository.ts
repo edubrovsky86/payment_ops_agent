@@ -1,6 +1,5 @@
-import { partySchema } from '../../../contract/rails/party'
+import { partySchema, RailName } from '../../../contract/rails/railTypes'
 import { PaymentEventType } from '../../../contract/payments/payment'
-import { RailName } from '../../../contract/rails/railName'
 
 import type { Database } from '../../db'
 import type { PaymentId } from '../../../contract/ids/entityIds'

@@ -1,4 +1,4 @@
-import { CaseStatus } from '../../contract/cases/caseStatus'
+import { CaseStatus } from '../../contract/cases/caseEnums'
 import { CASE_STATUS_LABEL } from './caseLabels'
 import styles from './StatusBadge.module.css'
 

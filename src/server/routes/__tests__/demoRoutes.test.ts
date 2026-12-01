@@ -2,7 +2,7 @@ import request from 'supertest'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ConflictError } from '../../../errors'
-import { Role } from '../../../../contract/auth/role'
+import { Role } from '../../../../contract/auth/session'
 import { createApp } from '../../createApp'
 import { mockAppServices, sessionCookie } from '../../__tests__/mockAppServices'
 

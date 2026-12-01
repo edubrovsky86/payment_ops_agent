@@ -32,7 +32,7 @@ import { accountIdSchema, caseIdSchema } from '../../../contract/ids/entityIds'
 
 import type { LlmResponse } from '../../../src/agent/llmClient'
 import type { Harness } from './wiringHarness'
-import type { Session } from '../../../contract/auth/sessionApi'
+import type { Session } from '../../../contract/auth/session'
 
 const SMALL_AMOUNT = 10_000n
 /** More than the 200 transactions the explorer lists. */

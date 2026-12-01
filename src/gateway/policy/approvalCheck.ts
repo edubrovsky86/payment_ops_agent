@@ -1,4 +1,4 @@
-import type { BlockCode } from '../../../contract/gateway/blockCode'
+import type { BlockCode } from '../../../contract/gateway/policyDecision'
 
 /** Outcome of checking an approval. */
 export type ApprovalCheck = ApprovalAllowed | ApprovalBlocked

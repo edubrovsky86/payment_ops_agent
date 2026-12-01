@@ -1,9 +1,8 @@
 import { z } from 'zod'
 
 import { isReasonCodeOfRail } from '../../../contract/rails/reasonCodes'
-import { CaseRoute } from '../../../contract/cases/caseRoute'
-import { FixAction } from '../../../contract/cases/fixAction'
-import { RailName } from '../../../contract/rails/railName'
+import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
+import { RailName } from '../../../contract/rails/railTypes'
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'
 import { Currency } from '../../../contract/money/currency'
 import { expectedOutcomeSchema } from './expectedOutcome'

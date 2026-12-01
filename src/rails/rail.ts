@@ -1,5 +1,4 @@
-import type { RailName } from '../../contract/rails/railName'
-import type { Party } from '../../contract/rails/party'
+import type { RailName, Party } from '../../contract/rails/railTypes'
 import type { PaymentId } from '../../contract/ids/entityIds'
 import type { Currency } from '../../contract/money/currency'
 import type { MinorUnits } from '../../contract/money/minorUnits'

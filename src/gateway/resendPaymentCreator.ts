@@ -3,7 +3,7 @@ import type { DB } from '../db/schema'
 import type { CreatePaymentRequest } from '../payments'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { PaymentId, ProposalId } from '../../contract/ids/entityIds'
-import type { FixAction } from '../../contract/cases/fixAction'
+import type { FixAction } from '../../contract/cases/caseEnums'
 import type { Proposal } from '../../contract/gateway/proposal'
 
 type ResendProposal = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>

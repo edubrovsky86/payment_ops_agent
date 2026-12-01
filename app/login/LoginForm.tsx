@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 
-import { Role } from '../../contract/auth/role'
+import { Role } from '../../contract/auth/session'
 import { ROLE_LABEL } from '../components/roleLabels'
 import { DEFAULT_LOGIN_ROLE, LoginStateType } from './loginState'
 import styles from './LoginForm.module.css'

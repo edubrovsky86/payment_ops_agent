@@ -1,6 +1,5 @@
-import type { AccountKind } from '../../contract/ledger/accountKind'
+import type { AccountKind, LedgerReason } from '../../contract/ledger/ledgerEnums'
 import type { AccountId, CaseId, PaymentId, TransactionId } from '../../contract/ids/entityIds'
-import type { LedgerReason } from '../../contract/ledger/ledgerReason'
 import type { Currency } from '../../contract/money/currency'
 import type { MinorUnits } from '../../contract/money/minorUnits'
 

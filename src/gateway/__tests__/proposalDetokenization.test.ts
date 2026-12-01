@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { evidenceFixture, CREDITOR_IBAN } from './evidenceFixture'
 import { withRealValues } from '../proposalDetokenization'
-import { ProposalSource } from '../../../contract/gateway/proposalSource'
-import { proposalSchema } from '../../../contract/gateway/proposal'
+import { ProposalSource, proposalSchema } from '../../../contract/gateway/proposal'
 
 function resend(params: Record<string, string>) {
   return proposalSchema.parse({

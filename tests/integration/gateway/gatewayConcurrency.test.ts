@@ -1,9 +1,9 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError } from '../../../src/errors'
-import { SepaReasonCode } from '../../../contract/rails/sepaReasonCode'
-import { CaseStatus } from '../../../contract/cases/caseStatus'
-import { LedgerReason } from '../../../contract/ledger/ledgerReason'
+import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
+import { CaseStatus } from '../../../contract/cases/caseEnums'
+import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import {
   ANA,
   BEN,

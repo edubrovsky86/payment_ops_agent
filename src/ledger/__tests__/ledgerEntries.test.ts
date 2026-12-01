@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { ValidationError } from '../../errors'
-import { LedgerReason } from '../../../contract/ledger/ledgerReason'
+import { LedgerReason, AccountKind } from '../../../contract/ledger/ledgerEnums'
 import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../../../contract/ids/entityIds'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { assertValidEntries, isSameRequest, negateEntries } from '../ledgerEntries'
 
 import type { LedgerAccount, LedgerEntry, LedgerTransaction } from '../ledgerTypes'
-import { AccountKind } from '../../../contract/ledger/accountKind'
 
 const eurA = accountIdSchema.parse('a')
 const eurB = accountIdSchema.parse('b')

@@ -1,12 +1,8 @@
 import { z } from 'zod'
 
-import { ApprovalDecision } from '../../contract/gateway/approvalDecision'
-import { AuditDecision } from '../../contract/cases/auditDecision'
+import { ApprovalDecision, proposalSchema, ProposalSource, ProposalStatus } from '../../contract/gateway/proposal'
+import { AuditDecision, FixAction } from '../../contract/cases/caseEnums'
 import { caseIdSchema, proposalIdSchema } from '../../contract/ids/entityIds'
-import { FixAction } from '../../contract/cases/fixAction'
-import { proposalSchema } from '../../contract/gateway/proposal'
-import { ProposalSource } from '../../contract/gateway/proposalSource'
-import { ProposalStatus } from '../../contract/gateway/proposalStatus'
 
 import type { Database } from '../db/index'
 import type { CaseId } from '../../contract/ids/entityIds'

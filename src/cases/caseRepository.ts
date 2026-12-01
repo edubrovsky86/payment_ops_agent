@@ -3,8 +3,7 @@ import { z } from 'zod'
 
 import { assertTransition } from './caseTransitions'
 import { ValidationError } from '../errors'
-import { CaseRoute } from '../../contract/cases/caseRoute'
-import { CaseStatus } from '../../contract/cases/caseStatus'
+import { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema } from '../../contract/ids/entityIds'
 import { evidenceBundleSchema } from '../../contract/cases/evidenceBundle'
 

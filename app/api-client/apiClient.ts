@@ -29,7 +29,7 @@ import {
   type SubmitProposalRequest,
   type TransactionsResponse,
 } from '../../contract/api'
-import { sessionSchema, type LoginRequest, type Session } from '../../contract/auth/sessionApi'
+import { sessionSchema, type LoginRequest, type Session } from '../../contract/auth/session'
 import { type CaseId } from '../../contract/ids/entityIds'
 import { ApiError, UNKNOWN_ERROR_CODE } from './ApiError'
 

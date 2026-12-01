@@ -7,7 +7,7 @@ import { describeError } from '../api-client/ApiError'
 import { createBrowserApiClient } from '../api-client/browserApiClient'
 import { IDLE_LOGIN, loginReducer, type LoginState, LoginEventType } from './loginState'
 
-import type { LoginRequest } from '../../contract/auth/sessionApi'
+import type { LoginRequest } from '../../contract/auth/session'
 
 /** State and action of the login form. */
 export interface LoginForm {

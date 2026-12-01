@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { CaseRoute } from '../../../../contract/cases/caseRoute'
-import { Confidence } from '../../../../contract/gateway/confidence'
-import { FixAction } from '../../../../contract/cases/fixAction'
+import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
+import { Confidence } from '../../../../contract/gateway/proposal'
 import { loadEvalFixtures } from '../../fixtures'
 import { gradeFixture, scoreRun } from '../scoreRun'
 import type { EvalFixture } from '../../fixtures'

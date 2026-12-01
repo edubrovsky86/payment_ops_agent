@@ -1,6 +1,5 @@
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
-import type { CaseRoute } from '../../contract/cases/caseRoute'
-import type { CaseStatus } from '../../contract/cases/caseStatus'
+import type { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 
 /** A row of the case queue. */

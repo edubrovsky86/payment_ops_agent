@@ -1,12 +1,11 @@
 import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields'
-import { CaseRoute } from '../cases/caseRoute'
-import { CaseStatus } from '../cases/caseStatus'
+import { CaseRoute, CaseStatus } from '../cases/caseEnums'
 import { caseIdSchema, paymentIdSchema } from '../ids/entityIds'
 import { currencySchema } from '../money/currency'
 import { positiveMinorUnitsSchema } from '../money/minorUnits'
-import { RailName } from '../rails/railName'
+import { RailName } from '../rails/railTypes'
 import { reasonCodeSchema } from '../rails/reasonCodes'
 
 /** One row of the case queue. */

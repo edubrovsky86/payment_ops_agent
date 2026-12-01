@@ -2,8 +2,8 @@ import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../pseud
 import { detokenizeProposal } from './detokenizeProposal'
 import { TOKEN_PATTERN } from '../pseudonym/tokenFormat'
 import { StablecoinNetwork } from '../rails/stablecoin-sim'
-import { FixAction } from '../../contract/cases/fixAction'
-import { ProposalSource } from '../../contract/gateway/proposalSource'
+import { FixAction } from '../../contract/cases/caseEnums'
+import { ProposalSource } from '../../contract/gateway/proposal'
 
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../contract/gateway/proposal'

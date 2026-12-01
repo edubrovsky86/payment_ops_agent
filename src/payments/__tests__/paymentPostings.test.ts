@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { LedgerReason } from '../../../contract/ledger/ledgerReason'
+import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import { accountIdSchema, paymentIdSchema } from '../../../contract/ids/entityIds'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'

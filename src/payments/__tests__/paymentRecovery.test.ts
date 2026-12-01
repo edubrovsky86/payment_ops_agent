@@ -5,8 +5,8 @@ import { RefusalReason } from '../../rails/rail'
 import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { PaymentPoster } from '../paymentPoster'
 import { RailEventHandler } from '../railEventHandler'
-import { SepaReasonCode } from '../../../contract/rails/sepaReasonCode'
-import { PaymentStatus } from '../../../contract/payments/paymentStatus'
+import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
+import { PaymentStatus } from '../../../contract/payments/payment'
 import type { RailEvent } from '../../rails/railEvent'
 import {
   RECOVERY_BATCH_SIZE,

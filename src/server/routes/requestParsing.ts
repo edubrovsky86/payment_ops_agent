@@ -4,7 +4,7 @@ import { caseIdSchema } from '../../../contract/ids/entityIds'
 import type { Request } from 'express'
 import type { z } from 'zod'
 import type { CaseId } from '../../../contract/ids/entityIds'
-import type { Session } from '../../../contract/auth/sessionApi'
+import type { Session } from '../../../contract/auth/session'
 
 /**
  * Parses untrusted input (a body or a query) with its schema.

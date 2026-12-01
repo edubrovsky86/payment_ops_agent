@@ -1,4 +1,4 @@
-import type { Role } from '../../contract/auth/role'
+import type { Role } from '../../contract/auth/session'
 import { ROLE_LABEL } from './roleLabels'
 import styles from './RoleBadge.module.css'
 

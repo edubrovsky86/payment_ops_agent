@@ -5,7 +5,7 @@ import { SANCTIONS_MATCH_THRESHOLD } from './sanctionsMatchThreshold'
 import { MatchBasis, PartyRole, ScreeningResultType } from './screeningResult'
 
 import type { ScreeningClear, ScreeningMatch, ScreeningResult } from './screeningResult'
-import type { Party } from '../../contract/rails/party'
+import type { Party } from '../../contract/rails/railTypes'
 import type { SanctionsEntry } from './sanctionsEntry'
 
 /** Longest normalized name compared, in characters. Bounds the quadratic cost of a match on hostile input. */

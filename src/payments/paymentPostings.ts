@@ -1,5 +1,5 @@
 import { LedgerKey } from '../ledger/ledgerKey'
-import { LedgerReason } from '../../contract/ledger/ledgerReason'
+import { LedgerReason } from '../../contract/ledger/ledgerEnums'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 import { AccountRole } from './accountRole'
 

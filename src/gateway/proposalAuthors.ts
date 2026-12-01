@@ -1,7 +1,7 @@
 import { UnreachableError } from '../errors'
-import { CaseRoute } from '../../contract/cases/caseRoute'
-import { ProposalSource } from '../../contract/gateway/proposalSource'
-import { Role } from '../../contract/auth/role'
+import { CaseRoute } from '../../contract/cases/caseEnums'
+import { ProposalSource } from '../../contract/gateway/proposal'
+import { Role } from '../../contract/auth/session'
 import { PolicyActorType } from './policy/policyActor'
 
 import type { PolicyActor } from './policy'

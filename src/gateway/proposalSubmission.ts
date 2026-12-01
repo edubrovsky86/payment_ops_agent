@@ -1,7 +1,5 @@
 import { ConflictError, NotFoundError, ValidationError } from '../errors'
-import { AuditDecision } from '../../contract/cases/auditDecision'
-import { CaseStatus } from '../../contract/cases/caseStatus'
-import { FixAction } from '../../contract/cases/fixAction'
+import { AuditDecision, CaseStatus, FixAction } from '../../contract/cases/caseEnums'
 import { evaluateProposal } from './policy'
 import { GatewayEvent } from './gatewayAuditEvents'
 import { authorNameOf, policyActorOf, sourceOf, ProposalAuthorType } from './proposalAuthors'

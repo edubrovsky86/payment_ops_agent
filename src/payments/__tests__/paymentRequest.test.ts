@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { PaymentStatus } from '../../../contract/payments/paymentStatus'
-import { RailName } from '../../../contract/rails/railName'
+import { PaymentStatus } from '../../../contract/payments/payment'
+import { RailName } from '../../../contract/rails/railTypes'
 import { accountIdSchema, paymentIdSchema } from '../../../contract/ids/entityIds'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'

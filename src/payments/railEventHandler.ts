@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { PaymentStatus } from '../../contract/payments/paymentStatus'
+import { PaymentStatus } from '../../contract/payments/payment'
 import { nextStatus } from './paymentLifecycle'
 import { openCaseForPayment } from './openCaseForPayment'
 import { PostingStep } from './paymentPostings'

@@ -1,5 +1,5 @@
 import { ValidationError } from '../../errors'
-import { StablecoinReasonCode } from '../../../contract/rails/stablecoinReasonCode'
+import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
 import { EVM_ADDRESS_PATTERN, STABLECOIN_CURRENCY, StablecoinNetwork } from './stablecoinNetwork'
 
 import type { RailInstruction } from '../rail'

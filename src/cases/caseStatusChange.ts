@@ -1,4 +1,4 @@
-import type { CaseStatus } from '../../contract/cases/caseStatus'
+import type { CaseStatus } from '../../contract/cases/caseEnums'
 import type { CaseId } from '../../contract/ids/entityIds'
 
 /** Who claims a case and for how long. */

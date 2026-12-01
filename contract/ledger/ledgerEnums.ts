@@ -11,3 +11,10 @@ export const LedgerReason = {
   Funding: 'funding',
 } as const
 export type LedgerReason = (typeof LedgerReason)[keyof typeof LedgerReason]
+
+/** Whose money an account holds. */
+export const AccountKind = {
+  Customer: 'customer',
+  System: 'system',
+} as const
+export type AccountKind = (typeof AccountKind)[keyof typeof AccountKind]

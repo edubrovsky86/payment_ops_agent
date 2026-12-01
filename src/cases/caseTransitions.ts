@@ -1,5 +1,5 @@
 import { InvalidCaseTransitionError } from './invalidCaseTransitionError'
-import { CaseStatus } from '../../contract/cases/caseStatus'
+import { CaseStatus } from '../../contract/cases/caseEnums'
 
 /**
  * Every allowed status change (src/cases/README.md, Statuses and transitions). `processing` to `processing` is a

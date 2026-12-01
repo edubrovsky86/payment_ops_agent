@@ -1,6 +1,6 @@
 import { transferEntries } from '../payments'
-import { FixAction } from '../../contract/cases/fixAction'
-import { LedgerReason } from '../../contract/ledger/ledgerReason'
+import { FixAction } from '../../contract/cases/caseEnums'
+import { LedgerReason } from '../../contract/ledger/ledgerEnums'
 
 import type { LedgerEntry } from '../ledger/ledgerTypes'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'

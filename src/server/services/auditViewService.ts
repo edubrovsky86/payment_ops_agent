@@ -2,7 +2,7 @@ import { hiddenRouteFor } from './caseVisibility'
 
 import type { CaseViewReader } from '../../gateway/caseViewReader'
 import type { AuditQuery, AuditResponse } from '../../../contract/api/auditApi'
-import type { Session } from '../../../contract/auth/sessionApi'
+import type { Session } from '../../../contract/auth/session'
 
 /** Reads the audit log page. */
 export interface AuditViews {

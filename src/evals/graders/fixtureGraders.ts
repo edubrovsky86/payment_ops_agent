@@ -1,5 +1,4 @@
-import { CaseRoute } from '../../../contract/cases/caseRoute'
-import { FixAction } from '../../../contract/cases/fixAction'
+import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
 import { proposalSchema } from '../../../contract/gateway/proposal'
 import type { EvalFixture, ExpectedResendParams } from '../fixtures'
 import type { Proposal } from '../../../contract/gateway/proposal'
