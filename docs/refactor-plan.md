@@ -35,7 +35,7 @@ Keep an interface when one of these holds; otherwise the consumer depends on the
 |---|---|
 | External system or swappable implementation | `Rail`, `LlmClient`, `Clock`, `AgentTool`, `ApiClient`, `AgentProvider` |
 | Mock passes a shared contract suite with the real one | `LedgerWriter`, `LedgerReader`, `PaymentStore`, `CaseOpener` (also the port that keeps `payments` from importing `cases`) |
-| Store mock for a service with real branching | `CaseStore`, `CaseViewReader`, `EvalRunStore`, only where the services that use them keep unit tests of real logic after phase 3. Their mocks (`MockCaseStore` and the others) get the shared contract suite that `CLAUDE.md` requires; today they have none |
+| Store mock for a service with real branching | `CaseStore`, `CaseViewReader`, `EvalRunStore`, only where the services that use them keep unit tests of real logic after phase 3. Their `vi.fn` mocks need no contract suite (only in-memory mocks do) |
 
 Remove (default verdict; a task may keep one with a written reason):
 
@@ -126,7 +126,7 @@ npm run test:coverage 2>&1 | grep -E 'src/gateway '
 - **R2** done: `rails` and `ledger` 19 files to 10, `screening` 9 to 5, `pseudonym` 17 to 12; no interfaces needed removing in these leaf modules.
 - **R3** done: `payments` 28 source files to 16, `cases` 16 to 9, `rules` 3 to 1, `agent` 30 to 15. Removed `PaymentRecoverer`, `CreatedPaymentSubmitter`, `RailEventReplayer`, `AuditLogWriter`, `CustomerReplyRecorder`, `ChainTransferReader`, `TransferSource`; added a shared `PaymentStore` contract suite; three case rules moved out of repositories into unit-tested pure functions; dead `SimChainReader` and `requestProposal` deleted. Prompts, tool definitions and scripted eval scores unchanged.
 - **R3b** done: `app/` builds pages from named primitives (258 raw elements to 0 outside `app/components/primitives/`); lint rejects any lowercase JSX tag elsewhere. A pixel comparison of six pages before and after showed no difference.
-- **Decision needed (rule conflict):** `CLAUDE.md` says kept store mocks pass a shared contract suite, but the `vi.fn` store mocks (`MockCaseStore` and the like) throw until a test sets a method up (`TESTING.md`), so they have no behavior a contract suite could check. Either make them in-memory stores with contract suites, or drop the contract-suite requirement for `vi.fn` stubs.
+- **Rule conflict resolved:** only mocks with behavior of their own (in-memory stores) need the shared contract suite; `vi.fn` stubs such as `MockCaseStore` state each return value in the test and need none. `CLAUDE.md`, `TESTING.md` and the `review-invariants` skill say so.
 - **R1, phase 4 (union tags)** done: 51 per-variant constants became 19 tag objects (one per file of variants); type imports in `src/`, `contract/` and `scripts/` are now enforced as separate `import type` lines by lint.
 
 ## Baseline (R0, 2026-12-01, commit 35b9735)

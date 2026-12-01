@@ -47,7 +47,7 @@ These are the product. Breaking one is a serious bug, so the database enforces t
 Read [TESTING.md](TESTING.md) before writing or changing tests. In short:
 
 - **Pure logic** (decisions, money math, transitions) is pulled out of services and unit-tested without mocks. Try this first.
-- **Services** with real branching over stored data (error paths, retries, replays) are unit-tested with a mock store. The mock passes the same contract suite as the real repository (`src/testing/mocks/contracts/`). Test doubles are called mocks.
+- **Services** with real branching over stored data (error paths, retries, replays) are unit-tested with a mock store. A mock with behavior of its own (an in-memory store such as `MockLedger`) passes the same contract suite as the real repository (`src/testing/mocks/contracts/`); a `vi.fn` stub that only returns what each test sets up needs none. Test doubles are called mocks.
 - **Repositories** (SQL, constraints, locks, triggers) get integration tests against Postgres only.
 - The LLM, the rails and the clock are always mocked in unit tests.
 - Test behavior through a module's public functions, not one test file per tiny file.

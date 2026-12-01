@@ -1,0 +1,45 @@
+---
+name: frontend-review
+description: Independent review of the front end (app/) against current React and Next.js practice: component design, server and client components, data flow, styling, accessibility, testing and the project's own UI rules. Gives a verdict, compares the approach with what modern teams do, and recommends what to keep or change. Use when the user asks whether the UI code is good, how it compares with modern React, or whether a front-end convention should change.
+---
+
+# Front-end review
+
+Review `app/` as a senior front-end engineer who knows current React (19) and the Next.js App Router well. The reader may not be a front-end specialist, so explain each judgement plainly, with a short code example where it helps. The project's own UI rules (`app/CLAUDE.md`) are part of what you review, not the standard you review against. If a rule makes the code worse than common practice, say so and say what to do instead.
+
+Don't edit code. Never call the real model.
+
+## 1. Understand the context
+
+- Read `docs/product.md` (what the UI is for: an internal ops review tool), `README.md` and `app/CLAUDE.md`.
+- Read `docs/_role.md` if present, so you know what an evaluator of this demo will look for in the front end. It is private, so don't quote it.
+- Look at the screens: `app/` pages, `app/components/` and `app/components/primitives/`, the hooks, `app/api-client/` and the styles (`app/styles/`, the CSS modules).
+
+## 2. Assess
+
+For each area, say what the code does, what current common practice is (name real libraries and conventions where they apply), and whether the difference matters here.
+
+- **Component design:**
+  - The primitives layer and the rule that bans raw HTML elements outside it, compared with the usual approaches:
+    - plain semantic HTML inside feature components with CSS Modules;
+    - a small design system of styled components;
+    - headless libraries (Radix UI, React Aria) or copy-in kits (shadcn/ui);
+    - a full component library.
+  - What each costs and gives (accessibility, consistency, speed, readability, bundle), and which fits this app and team.
+  - Component size and naming, props design, composition, and reuse versus duplication.
+- **Server and client components:** where the `'use client'` boundary sits, data fetching in Server Components, Suspense and streaming, loading and error states, caching.
+- **Data flow:** the typed API client, Zod at the boundary, forms (plain GET forms, client forms, Server Actions, which this project forbids: is that right?), mutations and optimistic updates, state management.
+- **Styling:** CSS Modules and design tokens, compared with Tailwind and other options; theming, dark mode, responsiveness.
+- **Accessibility:** semantics, labels, focus, keyboard, live regions, colour contrast where checkable.
+- **Testing:** what is tested (logic, components, end to end). Point out what's missing, for example React Testing Library component tests or visual regression tests.
+- **Performance and UX:** bundle size from `next build` output, hydration, and perceived speed for an ops user working a queue.
+- **Readability for a newcomer:** how quickly a React developer could make a change.
+
+## 3. Report
+
+1. **Verdict:** one paragraph, then a grade from strong / good / mixed / weak for component design, React and Next usage, data flow, styling, accessibility and testing.
+2. **The current approach, explained:** a short description a non-specialist can follow, with one or two code examples from the repo.
+3. **Compared with modern practice:** a table, with one row per area and the columns *this project*, *common practice*, *matters here?*
+4. **Recommendations:** what to keep, change or drop, as *do now*, *do next* and *consider*. Give each a rough size and say what the change would look like, with a before-and-after snippet for the main one.
+5. **The project's UI rules:** for each rule in `app/CLAUDE.md` that you'd change, the proposed new wording.
+6. **What you didn't check.**

@@ -41,7 +41,7 @@ Review the given diff (default: the current branch against `main`, `git diff mai
 
 **Tests**
 - New behavior has tests that assert outcomes, including the failure paths.
-- Pure logic is tested without mocks; repositories have integration tests; mocks of stores pass the shared contract suite.
+- Pure logic is tested without mocks; repositories have integration tests; in-memory mocks pass the shared contract suite (`vi.fn` stubs need none).
 - Tests follow `TESTING.md`.
 
 Lint, type-check and formatting are checked by tools; don't repeat what they report. Run `npm run lint` and `npm run type-check` if you're unsure whether they pass.

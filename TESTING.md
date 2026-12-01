@@ -26,7 +26,7 @@ describe('postTransaction', () => {
 ## Mocks
 
 - Test doubles are called mocks (`MockRail`, `MockCaseStore`). Shared ones live in `src/testing/mocks/`; a mock used by one module's tests lives in that module's `__tests__/`.
-- **A mock of an interface passes the same contract suite as the real implementation** (`src/testing/mocks/contracts/`), so a test built on the mock can't pass on behavior the real thing lacks.
+- **A mock with behavior of its own** (an in-memory implementation such as `MockLedger` or `MockPaymentStore`) **passes the same contract suite as the real implementation** (`src/testing/mocks/contracts/`), so a test built on it can't pass on behavior the real thing lacks. A `vi.fn` stub has no behavior to check: each test states what it returns, so it needs no contract suite.
 - The `vi.fn` store mocks throw on every method a test did not set up, so a test states exactly what it expects to be called.
 - The LLM, the rails and the clock are always mocked in unit tests. Real model calls happen only in evals.
 
