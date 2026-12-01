@@ -1,13 +1,13 @@
 import { ConflictError, ForbiddenError, NotFoundError, UnreachableError, ValidationError } from '../../errors'
 import { ProposalStatus } from '../../../contract/gateway/proposal'
-import { canSeeRoute } from './caseVisibility'
+import { canSeeRoute } from '../roleAccess'
 import { PolicyActorType } from '../../gateway/policy'
 import { ProposalAuthorType } from '../../gateway/proposalAuthors'
 import { ProposalOutcomeType, SubmittedProposalType } from '../../gateway/proposalOutcomes'
 
 import type { UserActor } from '../../gateway/policy'
 import type { CaseStore } from '../../cases/caseStore'
-import type { CaseViewReader } from '../../gateway/caseViewReader'
+import type { CaseViewReader } from './caseViewRepository'
 import type { CustomerReplyRepository } from '../../cases/customerReplyRepository'
 import type { Gateway } from '../../gateway/gatewayService'
 import type { Logger } from '../../logger'
@@ -15,31 +15,9 @@ import type { CaseDetail } from '../../../contract/api/caseDetailApi'
 import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entityIds'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { Session } from '../../../contract/auth/session'
-import type { CaseReader } from './caseQueryService'
-import type { CreatedPaymentSender } from './createdPaymentSender'
-
-/** What reviewers do to a case. Each call returns the case as it stands afterwards. */
-export interface CaseActions {
-  /**
-   * Records the reviewer's approval. The last required approval carries the fix out.
-   * @throws NotFoundError when the case does not exist or the role may not see it
-   * @throws ForbiddenError when policy does not let this reviewer approve
-   * @throws ConflictError when the case has no open proposal, moved on, or the reviewer already decided
-   */
-  approve(caseId: CaseId, session: Session): Promise<CaseDetail>
-  /** Rejects the open proposal with a note: the case is escalated. Errors as `approve`. */
-  reject(caseId: CaseId, session: Session, note: string): Promise<CaseDetail>
-  /**
-   * Creates a `human` proposal: an edit of the open proposal, or the fix for an escalated case.
-   * @throws ValidationError when the gateway blocks the proposal
-   */
-  submitProposal(caseId: CaseId, session: Session, proposal: Proposal): Promise<CaseDetail>
-  /**
-   * Records the customer's answer to a `request_info`.
-   * @throws ConflictError when the case is not waiting for a reply
-   */
-  reply(caseId: CaseId, session: Session, text: string): Promise<CaseDetail>
-}
+import type { PaymentService } from '../../payments/paymentService'
+import type { PaymentStore } from '../../payments/paymentStore'
+import type { CaseQueryService } from './caseQueryService'
 
 /** What the case action service is built from. */
 export interface CaseActionDependencies {
@@ -47,15 +25,24 @@ export interface CaseActionDependencies {
   readonly views: CaseViewReader
   readonly gateway: Gateway
   readonly replies: CustomerReplyRepository
-  readonly details: CaseReader
-  readonly sender: CreatedPaymentSender
+  readonly details: CaseQueryService
+  readonly sender: StoredPaymentSender
   readonly logger: Logger
 }
 
-/** `CaseActions` over the gateway. The reviewer is the signed-in user, identified by display name. */
-export class CaseActionService implements CaseActions {
+/**
+ * What reviewers do to a case, over the gateway. The reviewer is the signed-in user, identified by display name.
+ * Each call returns the case as it stands afterwards.
+ */
+export class CaseActionService {
   constructor(private readonly _deps: CaseActionDependencies) {}
 
+  /**
+   * Records the reviewer's approval. The last required approval carries the fix out.
+   * @throws NotFoundError when the case does not exist or the role may not see it
+   * @throws ForbiddenError when policy does not let this reviewer approve
+   * @throws ConflictError when the case has no open proposal, moved on, or the reviewer already decided
+   */
   public async approve(caseId: CaseId, session: Session): Promise<CaseDetail> {
     const proposalId = await this._openProposal(caseId, session)
     const outcome = await this._deps.gateway.approve({ proposalId, approver: toActor(session) })
@@ -77,6 +64,7 @@ export class CaseActionService implements CaseActions {
     return this._deps.details.detail(caseId, session)
   }
 
+  /** Rejects the open proposal with a note: the case is escalated. Errors as `approve`. */
   public async reject(caseId: CaseId, session: Session, note: string): Promise<CaseDetail> {
     const proposalId = await this._openProposal(caseId, session)
     const outcome = await this._deps.gateway.reject({ proposalId, reviewer: toActor(session), note })
@@ -95,6 +83,10 @@ export class CaseActionService implements CaseActions {
     return this._deps.details.detail(caseId, session)
   }
 
+  /**
+   * Creates a `human` proposal: an edit of the open proposal, or the fix for an escalated case.
+   * @throws ValidationError when the gateway blocks the proposal
+   */
   public async submitProposal(caseId: CaseId, session: Session, proposal: Proposal): Promise<CaseDetail> {
     await this._visibleCase(caseId, session)
 
@@ -118,6 +110,10 @@ export class CaseActionService implements CaseActions {
     return this._deps.details.detail(caseId, session)
   }
 
+  /**
+   * Records the customer's answer to a `request_info`.
+   * @throws ConflictError when the case is not waiting for a reply
+   */
   public async reply(caseId: CaseId, session: Session, text: string): Promise<CaseDetail> {
     await this._visibleCase(caseId, session)
     await this._deps.replies.recordReply(caseId, { text, enteredBy: session.displayName })
@@ -151,6 +147,21 @@ export class CaseActionService implements CaseActions {
     } catch (err) {
       this._deps.logger.warn({ err, paymentId }, 'Could not send the resent payment, recovery will retry')
     }
+  }
+}
+
+/** Sends a stored payment that is still `created` to its rail: the corrected payment of an approved resend. */
+export class StoredPaymentSender {
+  constructor(
+    private readonly _store: PaymentStore,
+    private readonly _payments: PaymentService,
+  ) {}
+
+  /** Does nothing when the payment is gone. A rail that does not answer leaves the payment `created` for recovery. */
+  public async sendCreated(paymentId: PaymentId): Promise<void> {
+    const payment = await this._store.findPayment(paymentId)
+
+    if (payment !== undefined) await this._payments.submitCreated(payment)
   }
 }
 

@@ -1,5 +1,5 @@
 import { NotFoundError } from '../../errors'
-import { canSeeRoute, hiddenRouteFor } from './caseVisibility'
+import { canSeeRoute, hiddenRouteFor } from '../roleAccess'
 
 import type { CaseStore } from '../../cases/caseStore'
 import type { Session } from '../../../contract/auth/session'
@@ -15,23 +15,13 @@ export const LEDGER_TRANSACTION_LIMIT = 200
  * the money of compliance cases, as the overview does) and are shown to every role. Transactions of compliance
  * cases are shown to `compliance` only.
  */
-export interface LedgerViews {
-  /** Every account with its balance. */
-  accounts(): Promise<AccountsResponse>
-  /**
-   * The newest transactions, or only those a case posted.
-   * @throws NotFoundError when `caseId` names a case that does not exist or the role may not see
-   */
-  transactions(filter: { readonly caseId?: CaseId }, session: Session): Promise<TransactionsResponse>
-}
-
-/** `LedgerViews` over the ledger reader. */
-export class LedgerViewService implements LedgerViews {
+export class LedgerViewService {
   constructor(
     private readonly _ledger: LedgerReader,
     private readonly _cases: CaseStore,
   ) {}
 
+  /** Every account with its balance. */
   public async accounts(): Promise<AccountsResponse> {
     const accounts = await this._ledger.listAccounts()
 
@@ -48,6 +38,10 @@ export class LedgerViewService implements LedgerViews {
     return { accounts: views }
   }
 
+  /**
+   * The newest transactions, or only those a case posted.
+   * @throws NotFoundError when `caseId` names a case that does not exist or the role may not see
+   */
   public async transactions(filter: { readonly caseId?: CaseId }, session: Session): Promise<TransactionsResponse> {
     const excludeCaseRoute = hiddenRouteFor(session.role)
 

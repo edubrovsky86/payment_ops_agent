@@ -2,8 +2,8 @@ import { ConflictError } from '../../errors'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 
 import type { CaseStore } from '../../cases/caseStore'
-import type { CaseBudget } from './caseBudget'
-import type { InFlightPayments } from './inFlightPaymentRepository'
+import type { CreatedPayment, PaymentCreator } from '../../payments/paymentService'
+import type { CreatePaymentRequest } from '../../payments/paymentRecord'
 
 /**
  * Payment creation is refused while this many cases are `new` or `processing`, counting the payments that may still
@@ -13,8 +13,19 @@ import type { InFlightPayments } from './inFlightPaymentRepository'
  */
 export const MAX_OPEN_CASES = 50
 
+/**
+ * What the open case budget needs to know about payments. `InFlightPaymentRepository` implements it; the budget's
+ * unit tests pass a mock.
+ */
+export interface InFlightPayments {
+  /** Payments that are not final and have no case yet. */
+  countInFlight(): Promise<number>
+  /** Whether a payment was already created under this idempotency key. */
+  hasIdempotencyKey(idempotencyKey: string): Promise<boolean>
+}
+
 /** Refuses new payments while too many cases wait for the case processor. */
-export class OpenCaseBudget implements CaseBudget {
+export class OpenCaseBudget {
   constructor(
     private readonly _cases: CaseStore,
     private readonly _payments: InFlightPayments,
@@ -44,5 +55,22 @@ export class OpenCaseBudget implements CaseBudget {
   public async assertRoomForPayment(idempotencyKey: string): Promise<void> {
     if (await this._payments.hasIdempotencyKey(idempotencyKey)) return
     await this.assertRoom()
+  }
+}
+
+/** `PaymentService.createPaymentOutcome` behind the open case budget. */
+export class BudgetedPaymentCreator implements PaymentCreator {
+  constructor(
+    private readonly _payments: PaymentCreator,
+    private readonly _budget: OpenCaseBudget,
+  ) {}
+
+  /**
+   * Creates the payment unless the budget is used up. A replay of an existing payment is never refused.
+   * @throws ConflictError when the key is new and too many cases are open
+   */
+  public async createPaymentOutcome(request: CreatePaymentRequest): Promise<CreatedPayment> {
+    await this._budget.assertRoomForPayment(request.idempotencyKey)
+    return this._payments.createPaymentOutcome(request)
   }
 }

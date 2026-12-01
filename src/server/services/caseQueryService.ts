@@ -4,30 +4,18 @@ import { storedPolicyActor } from '../../gateway/proposalAuthors'
 import { withRealValues, RealValuesType } from '../../gateway/proposalDetokenization'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
 import { ProposalStatus } from '../../../contract/gateway/proposal'
-import { canSeeRoute, hiddenRouteFor } from './caseVisibility'
-import { toCaseSummary } from './caseSummary'
+import { canSeeRoute, hiddenRouteFor } from '../roleAccess'
 import { ProposalOutcomeType } from '../../gateway/proposalOutcomes'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 
 import type { CaseListFilter, CaseRecord, CaseStore } from '../../cases/caseStore'
-import type { AuditSnapshot, CaseViewReader, ProposalSnapshot } from '../../gateway/caseViewReader'
+import type { AuditSnapshot, CaseViewReader, ProposalSnapshot } from './caseViewRepository'
 import type { Gateway } from '../../gateway/gatewayService'
 import type { LedgerEntry, LedgerReader } from '../../ledger/ledger'
 import type { CaseDetail, LedgerPreview, ProposalView } from '../../../contract/api/caseDetailApi'
-import type { CaseListQuery, CaseListResponse } from '../../../contract/api/caseListApi'
-import type { CaseId } from '../../../contract/ids/entityIds'
+import type { CaseListQuery, CaseListResponse, CaseSummary } from '../../../contract/api/caseListApi'
+import type { CaseId, PaymentId } from '../../../contract/ids/entityIds'
 import type { Session } from '../../../contract/auth/session'
-
-/** Reads the case queue and the case detail. */
-export interface CaseReader {
-  /** The cases that match the query. `ops` does not get compliance cases, only how many there are. */
-  list(query: CaseListQuery, session: Session): Promise<CaseListResponse>
-  /**
-   * One case with its evidence (real values), proposal, dry run and audit trail.
-   * @throws NotFoundError when the case does not exist or the reader's role may not see it
-   */
-  detail(caseId: CaseId, session: Session): Promise<CaseDetail>
-}
 
 /** What the case query service is built from. */
 export interface CaseQueryDependencies {
@@ -37,13 +25,17 @@ export interface CaseQueryDependencies {
   readonly accounts: LedgerReader
 }
 
+const REFERENCE_PREFIX = 'PAY-'
+const REFERENCE_LENGTH = 8
+
 /** The policy outcome of a proposal, for the approvals count and the dry run. */
 type PolicyView = LedgerPreview['policy']
 
-/** `CaseReader` over the case tables and the gateway's dry run. */
-export class CaseQueryService implements CaseReader {
+/** Reads the case queue and the case detail, over the case tables and the gateway's dry run. */
+export class CaseQueryService {
   constructor(private readonly _deps: CaseQueryDependencies) {}
 
+  /** The cases that match the query. `ops` does not get compliance cases, only how many there are. */
   public async list(query: CaseListQuery, session: Session): Promise<CaseListResponse> {
     const excludeRoute = hiddenRouteFor(session.role)
 
@@ -55,6 +47,10 @@ export class CaseQueryService implements CaseReader {
     return { cases: records.map(toCaseSummary), hiddenComplianceCount }
   }
 
+  /**
+   * One case with its evidence (real values), proposal, dry run and audit trail.
+   * @throws NotFoundError when the case does not exist or the reader's role may not see it
+   */
   public async detail(caseId: CaseId, session: Session): Promise<CaseDetail> {
     const record = await this._deps.cases.findCase(caseId)
 
@@ -118,6 +114,29 @@ function toListFilter(query: CaseListQuery, excludeRoute: CaseRoute | undefined)
     ...(query.route === undefined ? {} : { route: query.route }),
     ...(excludeRoute === undefined ? {} : { excludeRoute }),
   }
+}
+
+/** The queue row of a case. */
+export function toCaseSummary(record: CaseRecord): CaseSummary {
+  const { payment, failureReasonCode } = record.evidence
+
+  return {
+    id: record.id,
+    paymentId: record.paymentId,
+    reference: paymentReference(record.paymentId),
+    rail: payment.rail,
+    amount: payment.amount,
+    currency: payment.currency,
+    reasonCode: failureReasonCode ?? null,
+    route: record.route,
+    status: record.status,
+    createdAt: record.createdAt.toISOString(),
+  }
+}
+
+/** The short name of a payment shown in lists: the start of its id. */
+function paymentReference(paymentId: PaymentId): string {
+  return `${REFERENCE_PREFIX}${paymentId.slice(0, REFERENCE_LENGTH).toUpperCase()}`
 }
 
 /** Shows an agent proposal with real values, so the reviewer sees what would be sent. */

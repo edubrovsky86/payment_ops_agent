@@ -1,6 +1,6 @@
 import { ConflictError, ValidationError } from '../errors'
 import { PaymentStatus, PaymentEventType } from '../../contract/payments/payment'
-import { InsufficientFundsError } from './paymentErrors'
+import { InsufficientFundsError, PaymentTimeoutError } from './paymentErrors'
 import { PaymentTrigger, nextStatus } from './paymentLifecycle'
 import { PostingStep } from './paymentPostings'
 import { assertPayableRequest, isSameRequest } from './paymentRequest'
@@ -164,7 +164,7 @@ export class PaymentService implements PaymentCreator {
     try {
       return await withTimeout(this._rail(payment.rail).submit(toInstruction(payment)), {
         timeoutMs: this._railSubmitTimeoutMs,
-        name: `${payment.rail} rail`,
+        timeoutError: () => new PaymentTimeoutError(`${payment.rail} rail`, this._railSubmitTimeoutMs),
       })
     } catch (err) {
       this._logger.warn({ err, paymentId: payment.id }, 'Rail submit failed, payment stays created for recovery')

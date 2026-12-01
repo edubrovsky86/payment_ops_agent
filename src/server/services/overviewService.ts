@@ -1,7 +1,7 @@
 import { RAIL_ACCOUNT_SUFFIX } from '../../payments'
 import { RailName } from '../../../contract/rails/railTypes'
 import { CaseRoute } from '../../../contract/cases/caseEnums'
-import { hiddenRouteFor } from './caseVisibility'
+import { hiddenRouteFor } from '../roleAccess'
 
 import type { CaseStore } from '../../cases/caseStore'
 import type { LedgerReader } from '../../ledger/ledger'
@@ -9,18 +9,13 @@ import type { OverviewResponse } from '../../../contract/api/overviewApi'
 import type { Session } from '../../../contract/auth/session'
 
 /** Reads the overview page: suspense balances and case counts. */
-export interface OverviewReader {
-  /** The overview as the signed-in user may see it: `ops` counts no compliance cases, only how many there are. */
-  overview(session: Session): Promise<OverviewResponse>
-}
-
-/** `OverviewReader` over the case queue and the ledger. */
-export class OverviewService implements OverviewReader {
+export class OverviewService {
   constructor(
     private readonly _cases: CaseStore,
     private readonly _ledger: LedgerReader,
   ) {}
 
+  /** The overview as the signed-in user may see it: `ops` counts no compliance cases, only how many there are. */
   public async overview(session: Session): Promise<OverviewResponse> {
     const excludeRoute = hiddenRouteFor(session.role)
 

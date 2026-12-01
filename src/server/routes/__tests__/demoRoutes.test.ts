@@ -33,9 +33,9 @@ describe('POST /api/demo/batch', () => {
 
   describe('when the guard refuses the batch', () => {
     it('answers 409 with the message', async () => {
-      const services = mockAppServices({
-        demo: { loadBatch: vi.fn(() => Promise.reject(new ConflictError('50 cases are still new or processing'))) },
-      })
+      const services = mockAppServices()
+
+      vi.mocked(services.demo.loadBatch).mockRejectedValue(new ConflictError('50 cases are still new or processing'))
 
       const res = await request(createApp(services, nextHandler))
         .post('/api/demo/batch')

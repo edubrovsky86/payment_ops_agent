@@ -1,8 +1,8 @@
 import { vi } from 'vitest'
 
-import { notMocked } from './notMocked'
+import { notMocked } from '../../../testing/mocks/notMocked'
 
-import type { CaseViewReader } from '../../gateway/caseViewReader'
+import type { CaseViewReader } from '../caseViewRepository'
 
 /** `CaseViewReader` whose methods are `vi.fn` mocks. Each throws until the test sets it up (`mockResolvedValue`, `mockImplementation`). */
 export class MockCaseViewReader implements CaseViewReader {

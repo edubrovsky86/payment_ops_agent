@@ -43,13 +43,15 @@ describe('retryWithBackoff', () => {
 
 describe('withTimeout', () => {
   it('returns what the operation resolves to in time', async () => {
-    expect(await withTimeout(Promise.resolve(7), { timeoutMs: 50, name: 'op' })).toBe(7)
+    expect(
+      await withTimeout(Promise.resolve(7), { timeoutMs: 50, timeoutError: () => new PaymentTimeoutError('op', 50) }),
+    ).toBe(7)
   })
 
   it('throws PaymentTimeoutError when the operation is too slow', async () => {
-    await expect(withTimeout(new Promise(() => undefined), { timeoutMs: 5, name: 'op' })).rejects.toThrow(
-      PaymentTimeoutError,
-    )
+    await expect(
+      withTimeout(new Promise(() => undefined), { timeoutMs: 5, timeoutError: () => new PaymentTimeoutError('op', 5) }),
+    ).rejects.toThrow(PaymentTimeoutError)
   })
 })
 

@@ -1,13 +1,13 @@
-import { ConflictError, UnreachableError } from '../../errors'
+import { AppError, ConflictError, UnreachableError } from '../../errors'
 import { assessBatch } from '../../evals/runner'
+import { withTimeout } from '../../payments/boundedAsync'
 import { EvalScenario } from '../../../contract/api/evalApi'
+import { HttpStatus } from '../../../contract/api/httpStatus'
 import { toEvalRun } from './evalRunMapper'
-import { withTimeout } from './evalRunTimeout'
 
 import type { EvalBatch, EvalRunStore } from '../../evals/runner'
 import type { Clock } from '../../types/clock'
 import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../../contract/api/evalApi'
-import type { EvalViews } from './evalViews'
 
 /** Runs the evals with a scripted model. Never touches the real API. */
 export type MockEvalRunner = (scenario: RunEvalsRequest['scenario']) => Promise<EvalBatch>
@@ -28,14 +28,22 @@ export const MIN_MOCK_RUN_INTERVAL_MS = 60_000
 /** A scripted run is a few milliseconds of work. A minute means something is stuck. */
 export const MOCK_EVAL_TIMEOUT_MS = 60_000
 
+/** A scripted run did not finish in `MOCK_EVAL_TIMEOUT_MS`. */
+export class EvalRunTimedOutError extends AppError {
+  constructor() {
+    super('The eval run took too long', { status: HttpStatus.GatewayTimeout, code: 'eval_run_timed_out' })
+  }
+}
+
 /** Reads stored eval runs and starts scripted ones, one at a time and not more often than `MIN_MOCK_RUN_INTERVAL_MS`. */
-export class EvalService implements EvalViews {
+export class EvalService {
   constructor(
     private readonly _repository: EvalRunStore,
     private readonly _runMock: MockEvalRunner,
     private readonly _options: EvalServiceOptions,
   ) {}
 
+  /** The latest stored run of each kind. */
   public async latest(): Promise<EvalsResponse> {
     const [latestRun, injectedRun, realRun] = await Promise.all([
       this._latestOf(EvalScenario.MockCompetent),
@@ -46,6 +54,11 @@ export class EvalService implements EvalViews {
     return { latestRun, injectedRun, realRun }
   }
 
+  /**
+   * Runs the scripted evals, stores the run and returns it.
+   * @throws ConflictError when a run is in progress or the last one started less than a minute ago
+   * @throws EvalRunTimedOutError when the run takes longer than the timeout
+   */
   public async runMock(request: RunEvalsRequest): Promise<EvalRun> {
     const now = this._options.clock.now().getTime()
 
@@ -64,7 +77,10 @@ export class EvalService implements EvalViews {
       this._running = false
     })
 
-    await withTimeout(work, this._options.timeoutMs ?? MOCK_EVAL_TIMEOUT_MS)
+    await withTimeout(work, {
+      timeoutMs: this._options.timeoutMs ?? MOCK_EVAL_TIMEOUT_MS,
+      timeoutError: () => new EvalRunTimedOutError(),
+    })
     const stored = await this._repository.latestBatch(request.scenario)
 
     if (stored === undefined) throw new UnreachableError('A saved eval batch was not found')

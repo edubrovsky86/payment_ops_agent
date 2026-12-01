@@ -17,26 +17,26 @@ import type { Express, RequestHandler, Router } from 'express'
 import type { AuthConfig } from '../auth'
 import type { Logger } from '../logger'
 import type { PaymentCreator } from '../payments/paymentService'
-import type { AuditViews } from './services/auditViewService'
-import type { CaseActions } from './services/caseActionService'
-import type { CaseReader } from './services/caseQueryService'
-import type { DemoBatchLoader } from './services/demoBatchService'
-import type { EvalViews } from './services/evalViews'
-import type { LedgerViews } from './services/ledgerViewService'
-import type { OverviewReader } from './services/overviewService'
+import type { AuditViewService } from './services/auditViewService'
+import type { CaseActionService } from './services/caseActionService'
+import type { CaseQueryService } from './services/caseQueryService'
+import type { DemoBatchService } from './services/demoBatchService'
+import type { EvalService } from './services/evalService'
+import type { LedgerViewService } from './services/ledgerViewService'
+import type { OverviewService } from './services/overviewService'
 
-/** Everything the app needs from the outside. Tests pass mocks. */
+/** Everything the app needs from the outside. Route tests pass `vi.fn` mocks of the services (`mockAppServices`). */
 export interface AppServices {
   readonly logger: Logger
   readonly auth: AuthConfig
-  readonly overview: OverviewReader
-  readonly cases: CaseReader
-  readonly caseActions: CaseActions
+  readonly overview: OverviewService
+  readonly cases: CaseQueryService
+  readonly caseActions: CaseActionService
   readonly payments: PaymentCreator
-  readonly ledger: LedgerViews
-  readonly audit: AuditViews
-  readonly demo: DemoBatchLoader
-  readonly evals: EvalViews
+  readonly ledger: LedgerViewService
+  readonly audit: AuditViewService
+  readonly demo: DemoBatchService
+  readonly evals: EvalService
 }
 
 /**

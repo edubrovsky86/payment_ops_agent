@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { CaseActionService } from '../caseActionService'
-import { caseDetail } from '../../__tests__/mockAppServices'
+import { caseDetail, mockService } from '../../__tests__/mockAppServices'
 import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../errors'
 import { createLogger } from '../../../logger'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
-import { MockCaseViewReader } from '../../../testing/mocks/mockCaseViewReader'
+import { MockCaseViewReader } from './mockCaseViewReader'
 import { MockGateway } from '../../../testing/mocks/mockGateway'
 import { CaseRoute, CaseStatus } from '../../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
@@ -14,7 +14,9 @@ import { ProposalStatus, proposalSchema } from '../../../../contract/gateway/pro
 
 import type { CaseRecord } from '../../../cases/caseStore'
 import type { CustomerReplyRepository } from '../../../cases/customerReplyRepository'
-import type { ProposalSnapshot } from '../../../gateway/caseViewReader'
+import type { StoredPaymentSender } from '../caseActionService'
+import type { CaseQueryService } from '../caseQueryService'
+import type { ProposalSnapshot } from '../caseViewRepository'
 import type { ApprovalOutcome, RejectionOutcome, SubmittedProposal } from '../../../gateway/proposalOutcomes'
 
 const CASE_ID = caseIdSchema.parse('case-1')
@@ -83,7 +85,6 @@ function setup(options: Options = {}) {
   )
 
   const recordReply = vi.fn<CustomerReplyRepository['recordReply']>(() => Promise.resolve())
-  const replies: Pick<CustomerReplyRepository, 'recordReply'> = { recordReply }
   const sendCreated = vi.fn(() => Promise.resolve())
   const detail = vi.fn(() => Promise.resolve(caseDetail()))
 
@@ -91,9 +92,9 @@ function setup(options: Options = {}) {
     cases,
     views,
     gateway,
-    replies: replies as CustomerReplyRepository,
-    details: { list: vi.fn(), detail },
-    sender: { sendCreated },
+    replies: mockService<CustomerReplyRepository>({ recordReply }),
+    details: mockService<CaseQueryService>({ detail }),
+    sender: mockService<StoredPaymentSender>({ sendCreated }),
     logger: createLogger('silent'),
   })
 
