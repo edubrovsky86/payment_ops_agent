@@ -4,6 +4,7 @@ import tseslint from 'typescript-eslint'
 import tsdoc from 'eslint-plugin-tsdoc'
 import nextVitals from 'eslint-config-next/core-web-vitals'
 import prettier from 'eslint-config-prettier'
+import betterTailwind from 'eslint-plugin-better-tailwindcss'
 
 const testFiles = ['**/__tests__/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}']
 
@@ -50,14 +51,27 @@ const clockRules = [
   },
 ]
 
-// Pages and feature components are built from named components: any lowercase JSX tag is a raw DOM element, and
-// only the UI primitives may render those (app/CLAUDE.md, Components). The root layout may render <html> and <body>.
-const RAW_ELEMENT = "JSXOpeningElement[name.type='JSXIdentifier'][name.name=/^[a-z]/]"
-const RAW_ELEMENT_MESSAGE = 'Use a named component; raw HTML elements belong only in app/components/primitives/.'
-const rawElementRule = { selector: RAW_ELEMENT, message: RAW_ELEMENT_MESSAGE }
-const rawElementRuleInLayout = {
-  selector: `${RAW_ELEMENT}:not([name.name=/^(html|body)$/])`,
-  message: RAW_ELEMENT_MESSAGE,
+// Feature code writes semantic HTML, but the elements the UI kit wraps (they add behaviour, accessibility wiring or a
+// shared look) are used through the kit (app/CLAUDE.md, Components).
+const rawElementRule = {
+  selector: "JSXOpeningElement[name.type='JSXIdentifier'][name.name=/^(button|input|select|textarea|table|h[1-6])$/]",
+  message:
+    'Use the UI kit component (Button, TextInput, Select, TextArea, DataTable, Heading) from app/components/ui/.',
+}
+// The kit, and the primitives until they move into it, are the only files that render those elements.
+const uiKitFiles = ['app/components/ui/**', 'app/components/primitives/**']
+
+// eslint-config-next already registers jsx-a11y but turns on only a few of its rules. Its peer range stops at
+// ESLint 9, so it can't be a direct dependency: take the registered copy and turn on its recommended rules.
+const jsxA11y = nextVitals.find((config) => config.plugins?.['jsx-a11y'])?.plugins['jsx-a11y']
+if (jsxA11y === undefined) throw new Error('eslint-config-next no longer registers jsx-a11y; add it directly.')
+
+// The design tokens are the only classes (app/CLAUDE.md, Styling). Variant maps (`*_CLASS` constants) are linted too.
+const tailwindSettings = {
+  entryPoint: 'app/styles/globals.css',
+  selectors: {
+    extends: [{ kind: 'variable', name: '^[A-Z_]*_CLASS(?:ES)?$', match: [{ type: 'objectValues' }] }],
+  },
 }
 
 export default defineConfig([
@@ -75,6 +89,7 @@ export default defineConfig([
 
   eslint.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
+  // Includes eslint-plugin-react-hooks 7's recommended rules: the Rules of React the React Compiler relies on.
   nextVitals,
 
   // Type-aware linting uses the root tsconfig.json (must include src, app and tests).
@@ -144,12 +159,37 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, rawElementRule] },
   },
   {
-    files: ['app/components/primitives/**'],
+    files: uiKitFiles,
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules] },
   },
+
+  // Accessibility checks on every JSX element in the UI.
   {
-    files: ['app/layout.tsx'],
-    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, rawElementRuleInLayout] },
+    files: ['app/**/*.tsx'],
+    rules: jsxA11y.flatConfigs.recommended.rules,
+  },
+
+  // Tailwind classes: only registered (token) classes, no conflicts or duplicates, no arbitrary values.
+  {
+    files: ['app/**/*.{ts,tsx}'],
+    plugins: { 'better-tailwindcss': betterTailwind },
+    settings: { 'better-tailwindcss': tailwindSettings },
+    rules: {
+      'better-tailwindcss/no-unknown-classes': 'error',
+      'better-tailwindcss/no-conflicting-classes': 'error',
+      'better-tailwindcss/no-duplicate-classes': 'error',
+      'better-tailwindcss/no-restricted-classes': [
+        'error',
+        {
+          restrict: [
+            {
+              pattern: '\\[.*\\]',
+              message: 'No arbitrary values ($0): add a design token to app/styles/globals.css instead.',
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     files: ['src/**/*.{ts,tsx}', 'contract/**/*.ts'],

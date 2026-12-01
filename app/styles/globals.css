@@ -1,0 +1,87 @@
+/*
+ * The one global stylesheet: Tailwind CSS v4 and the design tokens as theme variables (app/CLAUDE.md, Styling).
+ *
+ * Preflight (Tailwind's reset) is left out while screens still use CSS Modules, so they don't shift; it is
+ * switched on when the last CSS Module goes. Until then tokens.css keeps the base styles (body, focus ring, links).
+ *
+ * Tokens only: each namespace is cleared first, so Tailwind's default palette, sizes and radii don't exist and an
+ * unknown class fails lint. Spacing keeps Tailwind's default scale.
+ *
+ * Each colour is `light-dark(light, dark)`. With `color-scheme: light dark` on the root it follows the OS
+ * setting, as `prefers-color-scheme` would, and `data-color-scheme` on the root (the Storybook theme toggle)
+ * overrides it. One place per colour pair, and components never write `dark:` variants for colour.
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source('..');
+
+/* Class names written in docs are examples, not markup. */
+@source not '../**/*.md';
+
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+
+  /* Page background, raised surfaces, body text and secondary text. */
+  --color-canvas: light-dark(#f5f6f8, #11141a);
+  --color-surface: light-dark(#fff, #1a1f28);
+  --color-fg: light-dark(#1a1e26, #e6e9ef);
+  --color-muted: light-dark(#566070, #9aa3b2);
+  --color-border: light-dark(#d6dae2, #303743);
+  --color-focus: light-dark(#1b57c7, #8fb3f7);
+
+  /* The main action. `-fg` is the text colour on top of the colour of the same name. */
+  --color-accent: light-dark(#1b57c7, #6b9bf2);
+  --color-accent-fg: light-dark(#fff, #0c1220);
+
+  /* Status tones: a subtle background and the text colour that goes on it. */
+  --color-neutral-subtle: light-dark(#e8eaee, #2a303b);
+  --color-neutral-fg: light-dark(#384050, #cdd3de);
+  --color-info-subtle: light-dark(#dce8fb, #1b2e52);
+  --color-info-fg: light-dark(#12408f, #b6cdf7);
+  --color-success-subtle: light-dark(#d8f0e0, #173a25);
+  --color-success-fg: light-dark(#145a2c, #a6e1bb);
+  --color-warning-subtle: light-dark(#fbe9c6, #473510);
+  --color-warning-fg: light-dark(#6b4600, #f2d28a);
+  --color-danger-subtle: light-dark(#f9d9d9, #4a1d1d);
+  --color-danger-fg: light-dark(#8a1c1c, #f5b4b4);
+
+  /* A destructive action's border and text. */
+  --color-danger: light-dark(#b42525, #ef7a7a);
+
+  /* Font sizes carry no line height: text inherits the body's 1.5. */
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+
+  /* A pill is `rounded-full`. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+
+  /* The UI font, and the monospace font amounts are set in. */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', menlo, monospace;
+
+  /* The widest the page content gets: `max-w-content`. */
+  --container-content: 72rem;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+/*
+ * An explicit choice over the OS setting, set by the Storybook theme toggle. It must be a `color-scheme`
+ * declaration in this stylesheet, not an inline style: for older browsers the build compiles `light-dark()` into
+ * variables that only `color-scheme` declarations it has compiled switch.
+ */
+:root[data-color-scheme='light'] {
+  color-scheme: light;
+}
+
+:root[data-color-scheme='dark'] {
+  color-scheme: dark;
+}
