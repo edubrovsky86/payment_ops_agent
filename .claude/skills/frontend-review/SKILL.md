@@ -1,6 +1,6 @@
 ---
 name: frontend-review
-description: Independent review of the front end (app/) against current React and Next.js practice: component design, server and client components, data flow, styling, accessibility, testing and the project's own UI rules. Gives a verdict, compares the approach with what modern teams do, and recommends what to keep or change. Use when the user asks whether the UI code is good, how it compares with modern React, or whether a front-end convention should change.
+description: Independent review of the whole front end (app/ and how Next.js is served and loaded) against current React and Next.js practice: performance and bundle size, code quality, component design, CSS approach, Next.js setup and loading, data flow, accessibility, testing and the project's own UI rules. Gives a verdict, compares the approach with what modern teams do, and recommends what to keep or change. Use when the user asks whether the UI code is good, how it compares with modern React, or whether a front-end convention should change.
 ---
 
 # Front-end review
@@ -16,6 +16,24 @@ Don't edit code. Never call the real model.
 - Look at the screens: `app/` pages, `app/components/` and `app/components/primitives/`, the hooks, `app/api-client/` and the styles (`app/styles/`, the CSS modules).
 
 ## 2. Assess
+
+Cover every area below with evidence (file:line or a measurement). Run `npm run build` and use its per-route output for the numbers.
+
+- **Performance, latency and size:**
+  - per-route JS and first-load JS, and which routes are static or dynamic and why;
+  - the server/client component split and the hydration cost;
+  - data-fetching waterfalls: sequential versus parallel fetches, Server Components calling the API over HTTP in the same process;
+  - Suspense and streaming, caching and revalidation, fonts, images, link prefetching;
+  - what the user waits for on each page, and the biggest wins.
+- **Next.js and how the app loads:**
+  - the server setup: a custom server versus Next's own server, standalone output, route handlers and Server Actions;
+  - the App Router structure: layouts, `loading.tsx` and `error.tsx`, metadata;
+  - env handling, the deploy and startup cost;
+  - what's fine for a demo versus what production would need.
+- **CSS practice:**
+  - the chosen approach compared honestly with SCSS/Sass, styled-components and other runtime CSS-in-JS (runtime cost, Server Components compatibility), Tailwind, vanilla-extract and Panda;
+  - the organization: tokens, `composes`, nesting, layers, responsive design, dark mode, dead CSS.
+- **Code quality:** across all of `app/`: components, hooks, state, forms, error handling, typing, duplication, naming and layout.
 
 For each area, say what the code does, what current common practice is (name real libraries and conventions where they apply), and whether the difference matters here.
 
