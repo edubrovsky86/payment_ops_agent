@@ -1,6 +1,6 @@
 # Front end (`app/`)
 
-React with the Next.js App Router, served by the Express server. These rules add to the root `CLAUDE.md`.
+React 19 with the Next.js App Router, served by the Express server, styled with Tailwind CSS v4 and built component-first in Storybook. These rules add to the root `CLAUDE.md`.
 
 ## Data
 
@@ -8,21 +8,48 @@ React with the Next.js App Router, served by the Express server. These rules add
 - **Import only `contract/`** (API schemas, money, ids, shared enums), never `src/`. Next bundles `app/` separately, so importing a service would create a second copy with its own database pool. Lint enforces this. The one exception is `app/api-client/serverApiClient.ts`, which reads `src/config/env`.
 - **Parse API responses and form input with Zod** before use. Business rules stay in `src/`, not in components.
 - **Money is shown from integer minor units through `formatMoney`**, never a JS `number`.
+- **No optimistic updates for decisions that move money.** The UI shows what the gateway actually decided: after a mutation, `router.refresh()` re-renders from the server.
+
+## Component-driven development
+
+Build from the bottom up: UI kit component, then feature component, then page. Each component is built and checked on its own in Storybook before a page uses it.
+
+- **Every component in `app/components/ui/` and every feature component has a story file** (`Name.stories.tsx` next to `Name.tsx`) with one story per state a user can see: each variant, and loading, empty, error, disabled and busy where they apply. Stories use fixtures built from the `contract/` types (money as `bigint` minor units), not hand-typed JSON.
+- **Presentational components take data as props.** The thin Server Component that fetches (`CaseQueueSection`) gets no story. The component it renders (`CaseTable`) does. A client component that calls the API gets a mock `ApiClient` through the Storybook decorator that wraps `ApiClientProvider`. It never gets a real network.
+- **Stories are tests.** The Storybook Vitest addon runs every story as a render test in a real browser, and the a11y addon fails a story with an axe violation. Interactive behaviour (Reject stays disabled until a note is typed, Approve shows why it is blocked) is a `play` function on a story, asserting through roles and labels as a user would.
+- **Pure logic stays out of components** and keeps its plain `*.test.ts` unit tests (reducers, form values, filters, labels).
 
 ## Components
 
 - **Server Components by default.** Add `'use client'` only for state, effects or browser APIs, and keep those components small and low in the tree.
-- **Don't let slow data hold the page.** Wrap each slow section in `<Suspense>` with a fallback (or a route `loading.tsx`). Every list view has loading, empty and error states.
-- **No raw HTML elements outside the primitives.** Pages and feature components (`<CaseTable>`, `<ApprovalControls>`, `<EvidencePanel>`) are built only from named components: no `<div>`, `<span>`, `<button>`, `<p>`, `<table>` or other DOM tags. Raw elements live only in `app/components/primitives/`, small components that each wrap one element or layout and choose the right semantic tag inside (`<Button>` renders a `<button>`, `<DataTable>` a `<table>`, `<Field>` a labelled control, `<Stack>` and `<Box>` the layout, `<Text>` and `<Heading>` the text). Add a primitive when no existing one fits; don't drop to raw markup. `next/link`'s `<Link>` and the root `layout.tsx` (`<html>`, `<body>`) are the exceptions. Lint enforces this: any lowercase JSX tag outside the primitives fails.
-- **A component does one thing.** Split it when it mixes data loading, state and layout, or its JSX gets deep. More than 3 props, or two of the same type, take one typed props object.
-- **Components render; logic goes in hooks and functions.** Fetching and state transitions go in small hooks (`useReviewDecision`), pure computation in plain functions that are easy to unit-test. Reducer states and events are discriminated unions.
+- **Signed-in pages live in the `(signed-in)` route group.** Its `layout.tsx` renders the shell once and its `loading.tsx` shows at once on navigation. Every page exports `metadata` with a title.
+- **Don't let slow data hold the page.** Wrap each slow section in `<Suspense>` with a fallback. Start independent fetches in parallel (create the promises before awaiting), and wrap per-request reads used in several places (the session) in `React.cache`. Every list view has loading, empty and error states.
+- **Semantic HTML, plus a small UI kit.** Feature components write semantic HTML directly (`<section>`, `<ul>`, `<dl>`, `<p>`) and style it with Tailwind utilities. Choose the element for its meaning, not its look. `app/components/ui/` holds the components that add behaviour, accessibility wiring or a shared look: `Button`, `Field`, `Fieldset`, `Radio`, `TextInput`, `TextArea`, `Select`, `DataTable`, `Heading`, `Panel`, `Badge`, `Quote`. Use them instead of raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>` and `<h1>`–`<h6>`. Lint forbids those tags outside `ui/` and runs `jsx-a11y`'s recommended rules everywhere.
+- **Kit components accept the native props of the element they render** (`ComponentProps<'button'>`), spread them through, and take `ref` as an ordinary prop (no `forwardRef`). Required semantics stay required: a `Button` always has an explicit `type`.
+- **For dialogs, menus, comboboxes or tabs**, use a headless library (React Aria Components or Radix UI) wrapped in a `ui/` component and styled with Tailwind. Don't hand-roll focus management.
+- **A component does one thing.** Split it when it mixes data loading, state and layout, or its JSX gets deep. Prefer composition (`children`, slot props) to a growing list of boolean props. More than 3 props, or two of the same type, take one typed props object.
 - **Typed props** with branded types for ids and amounts.
+- **Extract on the third use, or on the second if it carries behaviour or accessibility wiring.** Search for an existing component, hook or class pattern first.
+- **Accessibility:** semantic elements, labelled controls, keyboard-reachable actions (especially approve and reject), hints linked with `aria-describedby`, and status messages in a region that is always present and whose text changes.
+
+## Hooks and state
+
+- **Components render; logic goes in hooks and functions.** Fetching and state transitions go in small custom hooks with one concern each (`useReviewDecision`). Pure computation goes in plain functions that are easy to unit-test. Reducer states and events are discriminated unions.
+- **The React Compiler is on.** Don't write `useMemo`, `useCallback` or `memo` by default. Add one only with a comment saying what measured problem it fixes. Code must follow the Rules of React (pure render, no mutation of props or state); the `react-hooks` lint enforces them.
+- **Forms use React 19 form actions on the client**: `<form action={fn}>` with `useActionState` for the result and `useFormStatus` for the pending state of the submit button. These are client functions, not Server Actions. Keep a reducer where it carries real logic (idempotent retries).
+- **`useTransition`** for async work started outside a form. Its `isPending` replaces hand-written `busy` flags.
+- **Effects only synchronize with something outside React** (a subscription, a timer, the DOM). Derive values during render instead of copying them into state, reset state with a `key`, and handle user events in the event handler, not in an effect.
+- **Read context and promises with `use`.** A Server Component may pass a promise to a client component, which reads it with `use` inside `<Suspense>`.
+- **Lists have stable keys from ids**, never the array index.
 - **State:** local, lifted or a small focused context. No Redux or global store unless context truly isn't enough.
-- **Extract on the second use, not the first.** Search for an existing component, hook or style first.
-- **Accessibility:** semantic elements, labelled controls, keyboard-reachable actions, especially approve and reject.
 
 ## Styling
 
-- **Plain CSS Modules:** `Name.module.css` next to `Name.tsx`, classes in camelCase, used as `styles.className`. Class names are type-checked (`npm run css:types`) and Stylelint checks the CSS.
-- **Modern CSS** (nesting, logical properties, `@layer`, container queries). No Sass or CSS-in-JS.
-- **Design tokens** (colors, spacing, radii, font sizes) are custom properties in the one global stylesheet in `app/styles/`, never hardcoded in a component. Styles shared by several components live in a shared `*.module.css` and are reused with `composes`.
+- **Tailwind CSS v4, configured in CSS.** The one global stylesheet, `app/styles/globals.css`, imports Tailwind and holds the design tokens in `@theme`. There is no `tailwind.config.js`, and there are no CSS Modules, Sass or CSS-in-JS.
+- **Tokens only.** Colours, radii, font sizes and fonts are semantic theme variables (`bg-surface`, `text-muted`, `border-border`, `bg-danger-subtle`). Tailwind's default palette is turned off, so `bg-blue-500` doesn't exist. Spacing uses Tailwind's default scale. Lint rejects unknown classes and arbitrary values (`p-[13px]`, `text-[#333]`). Add a token instead.
+- **Dark mode comes from the tokens**: the theme variables are redefined under `prefers-color-scheme: dark`, so components don't write `dark:` variants for colour.
+- **Class strings are complete literals.** Tailwind finds classes by scanning the source, so never build one by concatenation (`` `text-${tone}` ``). Variants are an `as const` map from variant to full class string, as in `Button`.
+- **Merge classes with `cn`** (`clsx` plus `tailwind-merge`, in `app/components/ui/classNames.ts`) wherever a component combines its own classes with a `className` from its caller, so the caller's class wins.
+- **The component is the unit of reuse**, not a CSS class. No `@apply` in components. A custom `@utility` in `globals.css` is for a pattern that is not a component (rare).
+- **Class order is sorted by Prettier** (`prettier-plugin-tailwindcss`). Don't sort by hand.
+- **Responsive:** this is a desktop ops tool. Wide tables scroll inside `DataTable`. Use container queries (`@container`, `@md:`) for components that sit in panels of different widths.
