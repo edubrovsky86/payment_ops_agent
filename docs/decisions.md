@@ -140,3 +140,4 @@ The key decisions behind the project, each with why it was made and what it cost
 - Redux or any global store, Server Actions, Next route handlers.
 - A reset button. Reset is an operator script (`npm run demo:reset`, needs `DEMO_RESET_ALLOWED=true`, see [deploy.md](deploy.md)).
 - Automatic approval of rule fixes, lease renewal, inbox pruning, and a real-model result in the README.
+- Visual regression baselines. Stories run as render and axe tests, but no screenshot is compared. When the UI changes often enough, commit story screenshots generated in CI's Linux environment (issue #5).
