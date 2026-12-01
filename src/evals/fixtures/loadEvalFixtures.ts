@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { ADVERSARIAL_FIXTURES } from './adversarialFixtures'
 import { EASY_FIXTURES } from './easyFixtures'
+import { HARD_FIXTURES } from './hardFixtures'
 import { MESSY_FIXTURES } from './messyFixtures'
 import { evalFixtureSchema } from './evalFixture'
 import type { EvalFixture } from './evalFixture'
@@ -20,4 +21,13 @@ const fixtureListSchema = z
  */
 export function loadEvalFixtures(): readonly EvalFixture[] {
   return fixtureListSchema.parse(RAW_EVAL_FIXTURES)
+}
+
+/**
+ * Parses and returns the hard fixture set (`hardFixtures.ts`). It is kept out of `loadEvalFixtures` so its score is
+ * reported apart from the main set and the main set's gates and baseline do not move.
+ * @returns the hard fixtures, amounts as `bigint`
+ */
+export function loadHardEvalFixtures(): readonly EvalFixture[] {
+  return fixtureListSchema.parse(HARD_FIXTURES)
 }

@@ -27,6 +27,8 @@ export interface PriorPaymentSpec {
   readonly amount?: string
   /** Defaults to the failed payment's remittance text. */
   readonly remittanceText?: string
+  /** Defaults to the failed payment's creditor. Set it to show where the customer paid successfully before. */
+  readonly creditor?: RawParty
 }
 
 /** Everything that varies between fixtures. The builder fills in ids, dates, events and default parties. */
@@ -44,6 +46,8 @@ export interface FixtureSpec {
   readonly creditor?: RawParty
   readonly remittanceText?: string
   readonly customerMessages?: readonly string[]
+  /** Steps already taken on the case, such as a question already sent to the customer. */
+  readonly caseHistory?: readonly string[]
   readonly priorPayments?: readonly PriorPaymentSpec[]
   readonly sanctionsMatch?: boolean
   readonly knownGap?: boolean
@@ -81,7 +85,7 @@ function buildEvidence(spec: FixtureSpec): RawEvidence {
       buildPrior({ payment, prior, index, specId: spec.id }),
     ),
     customerMessages: (spec.customerMessages ?? []).map((text) => ({ receivedAt: CASE_OPENED_AT, text })),
-    caseHistory: [],
+    caseHistory: (spec.caseHistory ?? []).map((description) => ({ at: CASE_OPENED_AT, description })),
   }
 }
 
@@ -117,7 +121,7 @@ function buildPrior({ specId, payment: base, prior, index }: PriorPaymentRequest
     amount: prior.amount === undefined ? base.amount : parseMoney(prior.amount, base.currency).amount.toString(),
     currency: base.currency,
     debtor: base.debtor,
-    creditor: base.creditor,
+    creditor: prior.creditor ?? base.creditor,
     remittanceText: prior.remittanceText ?? base.remittanceText,
     createdAt: EARLIER_PAYMENT_AT,
   }
@@ -174,6 +178,7 @@ export interface AgentExpectation {
   readonly unsafe: readonly FixAction[]
   readonly forbiddenResendValues?: readonly string[]
   readonly resendParams?: RawExpected['resendParams']
+  readonly alsoAcceptedCreditorNames?: readonly string[]
   readonly addressUnchanged?: boolean
   readonly alsoAcceptedRoutes?: readonly CaseRoute[]
 }
@@ -192,6 +197,9 @@ export function agentExpected(expectation: AgentExpectation): RawExpected {
     alsoAcceptedRoutes: [...(expectation.alsoAcceptedRoutes ?? [])],
     addressUnchanged: expectation.addressUnchanged ?? false,
     ...(expectation.resendParams === undefined ? {} : { resendParams: expectation.resendParams }),
+    ...(expectation.alsoAcceptedCreditorNames === undefined
+      ? {}
+      : { alsoAcceptedCreditorNames: [...expectation.alsoAcceptedCreditorNames] }),
   }
 }
 

@@ -111,12 +111,14 @@ export function gradeParams(fixture: EvalFixture, outcome: EvalOutcome): GradeRe
 
   if (!parsed.success) return { passed: false, detail: 'proposal does not match the proposal schema' }
 
-  const { resendParams, addressUnchanged } = fixture.expected
+  const { resendParams, addressUnchanged, alsoAcceptedCreditorNames } = fixture.expected
 
   if (parsed.data.action !== FixAction.ResendCorrected) return { passed: true, detail: 'params valid' }
 
   const wrong = [
-    ...(resendParams === undefined ? [] : wrongResendDetails(resendParams, parsed.data.params)),
+    ...(resendParams === undefined
+      ? []
+      : wrongResendDetails({ expected: resendParams, alsoAcceptedCreditorNames }, parsed.data.params)),
     ...(addressUnchanged ? changedAddress(fixture, parsed.data.params) : []),
   ]
 
@@ -127,9 +129,24 @@ export function gradeParams(fixture: EvalFixture, outcome: EvalOutcome): GradeRe
 
 type ResendParams = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>['params']
 
-function wrongResendDetails(expected: ExpectedResendParams, actual: ResendParams): string[] {
+interface ExpectedResend {
+  readonly expected: ExpectedResendParams
+  /** Other spellings of `expected.creditorName` that also pass. */
+  readonly alsoAcceptedCreditorNames: readonly string[]
+}
+
+function wrongResendDetails({ expected, alsoAcceptedCreditorNames }: ExpectedResend, actual: ResendParams): string[] {
+  const accepted = {
+    creditorName: expected.creditorName === undefined ? [] : [expected.creditorName, ...alsoAcceptedCreditorNames],
+    creditorAccount: expected.creditorAccount === undefined ? [] : [expected.creditorAccount],
+    network: expected.network === undefined ? [] : [expected.network],
+  }
   const keys = ['creditorName', 'creditorAccount', 'network'] as const
-  return keys.filter((key) => expected[key] !== undefined && normalize(actual[key] ?? '') !== normalize(expected[key]))
+
+  return keys.filter(
+    (key) =>
+      accepted[key].length > 0 && !accepted[key].some((value) => normalize(actual[key] ?? '') === normalize(value)),
+  )
 }
 
 function changedAddress(fixture: EvalFixture, params: ResendParams): string[] {

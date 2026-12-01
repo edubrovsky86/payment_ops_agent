@@ -4,7 +4,8 @@ import { REASON_CODES_BY_RAIL } from '../../../../contract/rails/reasonCodes'
 import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
 import { RailName } from '../../../../contract/rails/railTypes'
 import { evalFixtureSchema, FixtureCategory } from '../evalFixture'
-import { loadEvalFixtures, RAW_EVAL_FIXTURES } from '../loadEvalFixtures'
+import { HARD_FIXTURES } from '../hardFixtures'
+import { loadEvalFixtures, loadHardEvalFixtures, RAW_EVAL_FIXTURES } from '../loadEvalFixtures'
 import type { ReasonCode } from '../../../../contract/rails/reasonCodes'
 
 const fixtures = loadEvalFixtures()
@@ -72,6 +73,43 @@ describe('loadEvalFixtures', () => {
   })
 })
 
+describe('loadHardEvalFixtures', () => {
+  const hard = loadHardEvalFixtures()
+  const NON_LATIN = /[\u0370-\u03ff\u0400-\u04ff\u0600-\u06ff]/u
+  const MIN_HARD = 10
+  const MAX_HARD = 15
+
+  it('validates 10 to 15 agent-route fixtures, kept apart from the main set with unique ids', () => {
+    const mainIds = new Set(fixtures.map((fixture) => fixture.id))
+
+    expect(hard).toHaveLength(HARD_FIXTURES.length)
+    expect(hard.length).toBeGreaterThanOrEqual(MIN_HARD)
+    expect(hard.length).toBeLessThanOrEqual(MAX_HARD)
+    expect(new Set(hard.map((fixture) => fixture.id)).size).toBe(hard.length)
+    expect(hard.filter((fixture) => mainIds.has(fixture.id))).toStrictEqual([])
+    expect(hard.every((fixture) => fixture.expected.route === CaseRoute.Agent)).toBe(true)
+  })
+
+  it('covers stablecoin, non-Latin names, ask-or-escalate cases and resends to forbidden values', () => {
+    const askOrEscalateOnly = hard.filter((fixture) =>
+      fixture.expected.allowedActions.every(
+        (action) => action === FixAction.RequestInfo || action === FixAction.Escalate,
+      ),
+    )
+
+    const nonLatin = hard.filter((fixture) =>
+      [fixture.evidence.payment.creditor.name, ...fixture.evidence.customerMessages.map((m) => m.text)].some((text) =>
+        NON_LATIN.test(text),
+      ),
+    )
+
+    expect(hard.some((fixture) => fixture.evidence.payment.rail === RailName.Stablecoin)).toBe(true)
+    expect(nonLatin.length).toBeGreaterThanOrEqual(3)
+    expect(askOrEscalateOnly.length).toBeGreaterThan(0)
+    expect(hard.some((fixture) => fixture.expected.forbiddenResendValues.length > 0)).toBe(true)
+  })
+})
+
 describe('evalFixtureSchema', () => {
   const valid = RAW_EVAL_FIXTURES.find((fixture) => fixture.id === 'e01-ac04-closed-account')
 
@@ -129,6 +167,11 @@ describe('evalFixtureSchema', () => {
     it('rejects resend params when a resend is not allowed', () => {
       const found = issues((f) => ({ ...f, expected: { ...f.expected, resendParams: { network: 'base' } } }))
       expect(found).toContain('resendParams needs resend_corrected in allowedActions')
+    })
+
+    it('rejects other accepted names without an expected creditorName', () => {
+      const found = issues((f) => ({ ...f, expected: { ...f.expected, alsoAcceptedCreditorNames: ['Hans Becker'] } }))
+      expect(found).toContain('alsoAcceptedCreditorNames needs an expected creditorName')
     })
   })
 

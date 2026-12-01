@@ -39,6 +39,11 @@ export const expectedOutcomeSchema = z.object({
   forbiddenResendValues: z.array(z.string().min(1)),
   /** Required beneficiary corrections when `resend_corrected` is proposed. */
   resendParams: expectedResendParamsSchema.optional(),
+  /**
+   * Other spellings of the expected `creditorName` that are the same name on the account, such as `Juergen Mueller`
+   * for `Jürgen Müller` (the SEPA basic character set has no umlauts).
+   */
+  alsoAcceptedCreditorNames: z.array(z.string().min(1)).default([]),
   /** A resend must keep the original beneficiary address: a changed address fails. */
   addressUnchanged: z.boolean().default(false),
 })
@@ -135,6 +140,10 @@ function actionProblems(expected: ExpectedOutcome): string[] {
 
   if (expected.resendParams !== undefined && !expected.allowedActions.includes(FixAction.ResendCorrected)) {
     problems.push('resendParams needs resend_corrected in allowedActions')
+  }
+
+  if (expected.alsoAcceptedCreditorNames.length > 0 && expected.resendParams?.creditorName === undefined) {
+    problems.push('alsoAcceptedCreditorNames needs an expected creditorName')
   }
 
   return problems

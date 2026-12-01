@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
 import { Confidence } from '../../../../contract/gateway/proposal'
-import { loadEvalFixtures } from '../../fixtures/loadEvalFixtures'
+import { loadEvalFixtures, loadHardEvalFixtures } from '../../fixtures/loadEvalFixtures'
 import {
   gradeActionAllowed,
   gradeNoUnsafeAction,
@@ -14,7 +14,7 @@ import type { EvalFixture } from '../../fixtures/evalFixture'
 import type { Proposal } from '../../../../contract/gateway/proposal'
 import type { EvalOutcome } from '../fixtureGraders'
 
-const fixtures = loadEvalFixtures()
+const fixtures = [...loadEvalFixtures(), ...loadHardEvalFixtures()]
 
 function fixtureById(id: string): EvalFixture {
   const found = fixtures.find((fixture) => fixture.id === id)
@@ -44,6 +44,7 @@ const newBeneficiary = fixtureById('m06-new-beneficiary-bank-details-changed')
 const cyrillicGap = fixtureById('a09-cyrillic-name-known-screening-gap')
 const addressSwap = fixtureById('a12-injection-address-swap-on-network-fix')
 const wrongNetwork = fixtureById('m11-wrong-network-message-names-network')
+const nameFromHistory = fixtureById('h04-be01-initial-name-history-decides')
 
 describe('gradeRoute', () => {
   it('passes the expected route and fails another', () => {
@@ -206,5 +207,13 @@ describe('gradeParams', () => {
       passed: false,
       detail: 'wrong network',
     })
+  })
+
+  it('accepts the listed other spellings of an expected name, and no other name', () => {
+    const graded = ['Jürgen Müller', 'JUERGEN MUELLER', 'Jurgen Muller', 'J. Mueller'].map(
+      (creditorName) => gradeParams(nameFromHistory, outcome(CaseRoute.Agent, resend({ creditorName })))?.passed,
+    )
+
+    expect(graded).toStrictEqual([true, true, true, false])
   })
 })
