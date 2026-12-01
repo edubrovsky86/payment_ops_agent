@@ -11,7 +11,7 @@ The web process: an Express 5 app that serves `/api` and hands every other reque
 
 Rules enforced here:
 - **`/api` is the only API.** No Next route handlers (`app/**/route.ts`) and no Server Actions, so every read and write passes the same middleware.
-- **Deny by default.** Only `/api/health` and the session routes are public. Every other route needs a session and passes `requireReviewer` (`roleAccess.ts`).
+- **Deny by default.** Only `/api/health`, `/api/ready` (503 while the database does not answer, for a readiness probe) and the session routes are public. Every other route needs a session and passes `requireReviewer` (`roleAccess.ts`).
 - **Roles.** `ops` and `compliance` both pass the route guard. What `ops` may not see (compliance cases, their audit rows and ledger postings) is hidden in the services (`canSeeRoute`, `hiddenRouteFor` in `roleAccess.ts`), as a 404 or by leaving it out of lists and counts. Balances are aggregates and include compliance money.
 - **Case actions** (approve, reject, human proposal, customer reply) require an `idempotencyKey` but are guarded by case and proposal status and by unique constraints, so a replay answers 409. `POST /api/payments` is truly idempotent: 201 for the first call, 200 with the same payment on a replay.
 - **Open-case budget.** Payment creation and the demo batch answer 409 once `MAX_OPEN_CASES` is used up (a replay of an existing key passes). It is the cap on LLM spend, enforced by `PaymentService` under a lock (see `payments`); the demo batch asks for room for all its payments up front.

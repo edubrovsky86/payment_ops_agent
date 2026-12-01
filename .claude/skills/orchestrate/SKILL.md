@@ -1,13 +1,13 @@
 ---
 name: orchestrate
-description: Run a parallel multi-agent build from docs/tasks.md. Use when starting or continuing an orchestrated build where several implementer agents work in worktrees and a reviewer checks each branch before merge.
+description: Run a parallel multi-agent build from a docs/work/<name>/tasks.md. Use when starting or continuing an orchestrated build where several implementer agents work in worktrees and a reviewer checks each branch before merge.
 ---
 
 # Orchestrating a parallel build
 
-Several implementer agents each build one task from `docs/tasks.md` in their own worktree. A separate reviewer checks every branch before it merges. You are the orchestrator.
+Several implementer agents each build one task from the build's `docs/work/<name>/tasks.md` in their own worktree. A separate reviewer checks every branch before it merges. You are the orchestrator.
 
-`docs/tasks.md` exists only while a build runs: you create it when one starts (the last one, [docs/archive/2026-11-30-initial-build/tasks.md](../../../docs/archive/2026-11-30-initial-build/tasks.md), shows the format). When every task has merged, move it and the build's plan to `docs/archive/<start date>-<name>/` and fix the links that pointed at them.
+Every piece of work, orchestrated or not, lives in its own folder while it is active: `docs/work/<name>/plan.md` (what and why) and, for an orchestrated build, `docs/work/<name>/tasks.md` (the board you keep). You create `tasks.md` when the build starts ([docs/archive/2026-11-30-initial-build/tasks.md](../../../docs/archive/2026-11-30-initial-build/tasks.md) shows the format). When every task has merged, move the whole folder to `docs/archive/<start date>-<name>/` and fix the links that pointed into it. The review follow-up build that started before this layout still uses `docs/tasks.md` until it is archived.
 
 ## When to use this
 

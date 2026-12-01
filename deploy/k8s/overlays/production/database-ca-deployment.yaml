@@ -1,0 +1,10 @@
+# Mounts the database CA bundle into the app container and the wait-for-schema init container of each Deployment.
+- op: add
+  path: /spec/template/spec/volumes/-
+  value: { name: database-ca, configMap: { name: database-ca } }
+- op: add
+  path: /spec/template/spec/containers/0/volumeMounts/-
+  value: { name: database-ca, mountPath: /etc/database-ca, readOnly: true }
+- op: add
+  path: /spec/template/spec/initContainers/0/volumeMounts/-
+  value: { name: database-ca, mountPath: /etc/database-ca, readOnly: true }

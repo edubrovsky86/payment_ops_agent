@@ -1,0 +1,48 @@
+# A real cluster (for example EKS) with a managed Postgres (for example RDS). Written and rendered in CI, not
+# deployed. Before applying, create in the `payment-ops` namespace (docs/deploy-kubernetes.md):
+#   - Secret `payment-ops-secrets`: DATABASE_URL, SESSION_SECRET, optionally ANTHROPIC_API_KEY
+#   - ConfigMap `database-ca`: the database's CA bundle as `ca.pem` (RDS: global-bundle.pem)
+# DATABASE_URL must not carry sslmode, or it replaces PGSSLMODE=verify-full. Install cert-manager with Gateway API
+# support and a DNS-01 ClusterIssuer named `letsencrypt`, and a Gateway API controller whose GatewayClass is `public`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: payment-ops
+resources:
+  - ../../base
+images:
+  - name: payment-ops-agent
+    newName: ghcr.io/owner/payment-ops-agent
+    newTag: set-by-release
+patches:
+  # TLS to the database, verified against its CA: the pg driver reads PGSSLMODE, Node trusts the mounted bundle.
+  - target:
+      kind: ConfigMap
+      name: payment-ops-config
+    patch: |-
+      - op: add
+        path: /data/PGSSLMODE
+        value: verify-full
+      - op: add
+        path: /data/NODE_EXTRA_CA_CERTS
+        value: /etc/database-ca/ca.pem
+  - target:
+      kind: Deployment
+    path: database-ca-deployment.yaml
+  - target:
+      kind: Job
+      name: migrate
+    path: database-ca-job.yaml
+  - target:
+      kind: Gateway
+      name: payment-ops
+    patch: |-
+      - op: replace
+        path: /spec/gatewayClassName
+        value: public
+      - op: add
+        path: /metadata/annotations
+        value:
+          cert-manager.io/cluster-issuer: letsencrypt
+      - op: add
+        path: /spec/listeners/0/hostname
+        value: payment-ops.example.com

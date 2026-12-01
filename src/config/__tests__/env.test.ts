@@ -11,6 +11,7 @@ describe('loadEnv', () => {
       PORT: 3000,
       LOG_LEVEL: 'info',
       DATABASE_URL: 'postgres://x',
+      DB_POOL_MAX: 10,
       LLM_AGENT_MODEL: 'claude-haiku-5-5',
       LLM_EVAL_MODEL: 'claude-haiku-5-5',
       SESSION_SECRET: 's'.repeat(32),
@@ -22,6 +23,12 @@ describe('loadEnv', () => {
     const env = loadEnv({ ...valid, DEMO_RESET_ALLOWED: 'true', PORT: '8080' })
 
     expect({ reset: env.DEMO_RESET_ALLOWED, port: env.PORT }).toStrictEqual({ reset: true, port: 8080 })
+  })
+
+  it('parses DB_POOL_MAX and PROCESSOR_HEALTH_PORT', () => {
+    const env = loadEnv({ ...valid, DB_POOL_MAX: '5', PROCESSOR_HEALTH_PORT: '9090' })
+
+    expect({ pool: env.DB_POOL_MAX, health: env.PROCESSOR_HEALTH_PORT }).toStrictEqual({ pool: 5, health: 9090 })
   })
 
   it('fails fast on a missing database url', () => {

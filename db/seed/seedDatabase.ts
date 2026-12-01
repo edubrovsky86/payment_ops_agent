@@ -6,7 +6,7 @@ import { seedFunding } from './seedFunding'
 
 const env = loadEnv()
 const logger = createLogger(env.LOG_LEVEL)
-const db = createDatabase(createPool(env.DATABASE_URL))
+const db = createDatabase(createPool(env.DATABASE_URL, { max: env.DB_POOL_MAX }))
 
 try {
   await seedAccounts(db)

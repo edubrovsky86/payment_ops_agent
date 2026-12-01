@@ -1,0 +1,12 @@
+# The app on any cluster. Overlays add the database, the Secret and the gateway class (docs/deploy-kubernetes.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: payment-ops-agent
+resources:
+  - config.yaml
+  - migrate-job.yaml
+  - web.yaml
+  - case-processor.yaml
+  - gateway.yaml

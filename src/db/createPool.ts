@@ -2,7 +2,8 @@ import pg from 'pg'
 
 const PG_TYPE_INT8 = 20
 const PG_TYPE_NUMERIC = 1700
-const POOL_MAX = 10
+/** The default pool size; `DB_POOL_MAX` overrides it per process. */
+export const DEFAULT_POOL_MAX = 10
 const STATEMENT_TIMEOUT_MS = 10_000
 const CONNECTION_TIMEOUT_MS = 5_000
 
@@ -21,17 +22,25 @@ function parseBigInt(value: string): bigint {
   return BigInt(value)
 }
 
+/** How a process sizes its pool and reports idle connection errors. */
+export interface PoolOptions {
+  /** Most connections the pool opens; `DEFAULT_POOL_MAX` when absent. */
+  readonly max?: number
+  /** Called with the error of an idle connection; ignored when absent. */
+  readonly onError?: (err: Error) => void
+}
+
 /**
  * Creates the one connection pool of a process, with a size cap and a per-query timeout.
  * An idle connection that the server closes (a restart, a dropped database) makes the pool emit `error`, and an
  * unhandled `error` event would stop the process: `onError` receives it (log it), and without one it is ignored.
  * @param databaseUrl - the connection string
- * @param onError - called with the error of an idle connection
  */
-export function createPool(databaseUrl: string, onError: (err: Error) => void = ignoreIdleError): pg.Pool {
+export function createPool(databaseUrl: string, options: PoolOptions = {}): pg.Pool {
+  const { max = DEFAULT_POOL_MAX, onError = ignoreIdleError } = options
   const pool = new pg.Pool({
     connectionString: databaseUrl,
-    max: POOL_MAX,
+    max,
     statement_timeout: STATEMENT_TIMEOUT_MS,
     connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
     types: bigintTypes,

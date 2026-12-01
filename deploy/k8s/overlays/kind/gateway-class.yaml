@@ -1,0 +1,25 @@
+# Envoy Gateway, installed by smoke.sh with Helm. kind has no load balancer, so Envoy is exposed as a ClusterIP
+# Service (smoke.sh port-forwards to it); with the default LoadBalancer the Gateway would never get an address and
+# never be Programmed.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: cluster-ip
+    namespace: payment-ops
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: cluster-ip
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: ClusterIP

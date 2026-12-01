@@ -1,6 +1,8 @@
 import path from 'node:path'
 
 import { CaseOpenerRepository } from '../cases/caseOpenerRepository'
+import { pingDatabase } from '../db'
+import { ServiceUnavailableError } from '../errors'
 import { decideRoute } from '../rules/evaluateRules'
 import { CaseRepository } from '../cases/caseRepository'
 import { CustomerReplyRepository } from '../cases/customerReplyRepository'
@@ -144,6 +146,13 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
           }),
         { clock },
       ),
+      checkReady: async (): Promise<void> => {
+        try {
+          await pingDatabase(db)
+        } catch (err) {
+          throw new ServiceUnavailableError('Database unavailable', { cause: err })
+        }
+      },
     },
     start: (): void => {
       stopListening = handler.start()

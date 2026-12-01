@@ -151,3 +151,11 @@ The key decisions behind the project, each with why it was made and what it cost
 - A reset button. Reset is an operator script (`npm run demo:reset`, needs `DEMO_RESET_ALLOWED=true`, see [deploy.md](deploy.md)).
 - Automatic approval of rule fixes, lease renewal, inbox pruning, and a real-model result in the README.
 - Visual regression baselines. Stories run as render and axe tests, but no screenshot is compared. When the UI changes often enough, commit story screenshots generated in CI's Linux environment (issue #5).
+
+## 19. Kubernetes: proven in CI, not deployed
+
+**Decision.** The app ships Kubernetes manifests (Kustomize base, a kind overlay and a production overlay) and one Docker image, and CI deploys them to a kind cluster on every push and runs an end-to-end smoke test over HTTPS. The live demo stays on a single host. To make the manifests honest, the app gained what a cluster needs: `db:migrate --check` for a wait-for-schema init container, `DB_POOL_MAX`, a readiness endpoint that checks the database, and a liveness endpoint for the case processor's loop. See [deploy-kubernetes.md](deploy-kubernetes.md).
+
+**Why.** A managed cluster costs several times the single host for one small app. Manifests that are deployed and exercised on every push show the setup works, which files alone would not.
+
+**Trade-off.** Nothing runs on a real cluster, so cloud-specific parts (the managed database's TLS, cert-manager, the registry) are rendered but untested. The web process stays at one replica while the simulated rails live in it.

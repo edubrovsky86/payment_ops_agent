@@ -1,0 +1,29 @@
+# A throwaway cluster (kind) for CI and local runs: Postgres inside the cluster, Envoy Gateway, a self-signed
+# certificate created by smoke.sh. The secrets here are test values for this cluster only.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: payment-ops
+resources:
+  - namespace.yaml
+  - ../../base
+  - postgres.yaml
+  - gateway-class.yaml
+images:
+  # Built and loaded into kind by smoke.sh; a tag other than `latest` keeps the pull policy IfNotPresent.
+  - name: payment-ops-agent
+    newTag: kind
+secretGenerator:
+  - name: payment-ops-secrets
+    literals:
+      - DATABASE_URL=postgres://app:app@postgres:5432/app
+      - SESSION_SECRET=kind-only-session-secret-not-used-anywhere-else
+generatorOptions:
+  disableNameSuffixHash: true
+patches:
+  - target:
+      kind: Gateway
+      name: payment-ops
+    patch: |-
+      - op: replace
+        path: /spec/gatewayClassName
+        value: envoy

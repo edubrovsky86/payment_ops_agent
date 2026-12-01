@@ -25,7 +25,10 @@ async function main(): Promise<void> {
     process.exit(1)
   })
 
-  const pool = createPool(env.DATABASE_URL, (err) => logger.warn({ err }, 'Idle database connection failed'))
+  const pool = createPool(env.DATABASE_URL, {
+    max: env.DB_POOL_MAX,
+    onError: (err) => logger.warn({ err }, 'Idle database connection failed'),
+  })
   const db = createDatabase(pool)
 
   const nextApp = next({ dev: env.NODE_ENV !== NodeEnv.Production })

@@ -1,0 +1,7 @@
+# Mounts the database CA bundle into the migrate Job.
+- op: add
+  path: /spec/template/spec/volumes/-
+  value: { name: database-ca, configMap: { name: database-ca } }
+- op: add
+  path: /spec/template/spec/containers/0/volumeMounts/-
+  value: { name: database-ca, mountPath: /etc/database-ca, readOnly: true }

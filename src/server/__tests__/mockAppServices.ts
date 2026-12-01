@@ -84,6 +84,7 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
   return {
     logger: createLogger('silent'),
     auth: { sessionSecret: SESSION_SECRET, secureCookie: false },
+    checkReady: vi.fn(() => Promise.resolve()),
     overview: mockService<OverviewService>({
       overview: vi.fn(() =>
         Promise.resolve({
