@@ -1,7 +1,7 @@
 ---
 name: frontend-review
 description: >-
-  Independent review of the whole front end (app/ and how Next.js is served and loaded) against current React and Next.js practice: performance and bundle size, code quality, component design, CSS approach, Next.js setup and loading, data flow, accessibility, testing and the project's own UI rules. Gives a verdict, compares the approach with what modern teams do, and recommends what to keep or change. Use when the user asks whether the UI code is good, how it compares with modern React, or whether a front-end convention should change.
+  Independent review of the whole front end (app/ and how Next.js is served and loaded) against current React and Next.js practice: performance and bundle size, code quality, component design, CSS approach, Next.js setup and loading, data flow, accessibility, testing and the project's own UI rules. Gives a short verdict, then ranked recommended changes; pass `verbose` for the full analysis and the comparison with what modern teams do. Use when the user asks whether the UI code is good, how it compares with modern React, or whether a front-end convention should change.
 ---
 
 # Front-end review
@@ -56,9 +56,25 @@ For each area, say what the code does, what current common practice is (name rea
 
 ## 3. Report
 
-1. **Verdict:** one paragraph, then a grade from strong / good / mixed / weak for component design, React and Next usage, data flow, styling, accessibility and testing.
-2. **The current approach, explained:** a short description a non-specialist can follow, with one or two code examples from the repo.
-3. **Compared with modern practice:** a table, with one row per area and the columns *this project*, *common practice*, *matters here?*
-4. **Recommendations:** what to keep, change or drop, as *do now*, *do next* and *consider*. Give each a rough size and say what the change would look like, with a before-and-after snippet for the main one.
-5. **The project's UI rules:** for each rule in `app/CLAUDE.md` that you'd change, the proposed new wording.
-6. **What you didn't check.**
+Write the report to `docs/_frontend-review.md`, replacing the previous one (it is local only and never committed). Read the previous report first, if there is one, so you can mark which items are new.
+
+The report leads with what to change. Analysis supports the recommendations; it is not the product. Say each thing once, lead with the point, and use plain words a non-specialist can follow.
+
+**Default** (no argument). About one screen of summary, then the recommendations. Aim for 600–900 words in total.
+
+1. **Summary**, at most five lines:
+   - the verdict in one sentence;
+   - the grades on one line, strong / good / mixed / weak, for component design, React and Next usage, data flow, styling, accessibility and testing;
+   - the one change that matters most, and why.
+2. **Recommended changes.** This is the main section and takes most of the report. One numbered list in priority order, under the headings *Do now*, *Do next* and *Consider*. Each item has:
+   - a title that says the change ("Approve by `proposalId`"), not the problem area;
+   - why, in one sentence: what goes wrong, or what is lost, if it is left;
+   - where: file:line, or the measurement that shows it;
+   - the size (hours or days), and *new* or *still open* if a previous report exists.
+
+   Give a short before-and-after for the top one or two items. A change to a rule in `app/CLAUDE.md` is an item like any other, with the proposed new wording. Put the items the previous report recommended that are now done in one line at the end of the section.
+3. **Not checked**, in one or two lines, so nobody over-trusts the review.
+
+**Verbose** (invoked with `verbose`). Summary and recommended changes as above, unchanged, then the analysis, then *Not checked* last:
+
+- **Analysis:** the current approach explained for a non-specialist, with one or two code examples from the repo; for each area in step 2, what the code does and what it does well; a table with one row per area and the columns *this project*, *common practice*, *matters here?* Back each claim with file:line or a measurement. Separate defects from design debt and from taste.

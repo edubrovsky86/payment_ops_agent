@@ -1,6 +1,6 @@
 ---
 name: architecture-review
-description: Independent review of the whole system against what the product is meant to achieve, drawing on software architecture, TypeScript and Node practice, and payments-domain knowledge. Gives a verdict and ranked recommendations covering stack, architecture, implementation, logic and process. Use when the user asks whether the project is good overall, what to change, or for a design or architecture review; not for reviewing a single diff (use review-invariants for that).
+description: Independent review of the whole system against what the product is meant to achieve, drawing on software architecture, TypeScript and Node practice, and payments-domain knowledge. Gives a short verdict, then ranked recommended changes covering stack, architecture, implementation, logic and process; pass `verbose` for the full analysis as well. Use when the user asks whether the project is good overall, what to change, or for a design or architecture review; not for reviewing a single diff (use review-invariants for that).
 ---
 
 # Architecture and product review
@@ -52,9 +52,26 @@ Separate real defects (wrong behavior, risk) from design debt and from taste. Do
 
 ## 4. Report
 
-1. **Verdict:** one paragraph, then a grade from strong / good / mixed / weak, for each of fitness for purpose, architecture, domain correctness, code quality and LLM design.
-2. **What is good:** the decisions worth keeping, briefly.
-3. **Problems, ranked by impact:** each with evidence (file:line or measurement), why it matters for this product, and the fix.
-4. **Recommendations:** what to do differently, grouped as *do now*, *do next* and *consider*. Give each a rough size (hours, days) and say what it costs if left undone.
-5. **How an evaluator would see it:** the impression a hiring reviewer for the target role would form, and the two or three changes that would most improve it.
-6. **What you didn't check**, so nobody over-trusts the review.
+Write the report to `docs/_architecture-review.md`, replacing the previous one (it is local only and never committed). Read the previous report first, if there is one, so you can mark which items are new.
+
+The report leads with what to change. Analysis supports the recommendations; it is not the product. Say each thing once, lead with the point, and use plain words a non-specialist can follow.
+
+**Default** (no argument). About one screen of summary, then the recommendations. Aim for 600–900 words in total.
+
+1. **Summary**, at most five lines:
+   - the verdict in one sentence;
+   - the grades on one line, strong / good / mixed / weak, for fitness for purpose, architecture, domain correctness, code quality and LLM design;
+   - how an evaluator for the target role would see it, in one sentence;
+   - the one change that matters most, and why.
+2. **Recommended changes.** This is the main section and takes most of the report. One numbered list in priority order, under the headings *Do now*, *Do next* and *Consider*. Each item has:
+   - a title that says the change ("Approve by `proposalId`"), not the problem area;
+   - why, in one sentence: what goes wrong, or what is lost, if it is left;
+   - where: file:line, or the measurement that shows it;
+   - the size (hours or days), and *new* or *still open* if a previous report exists.
+
+   Give a short before-and-after for the top one or two items. Put the items the previous report recommended that are now done in one line at the end of the section.
+3. **Not checked**, in one or two lines, so nobody over-trusts the review.
+
+**Verbose** (invoked with `verbose`). Summary and recommended changes as above, unchanged, then the analysis, then *Not checked* last:
+
+- **Analysis:** for each area in step 3, what is good and what is wrong and why it matters for this product; the decisions worth keeping; how a hiring reviewer for the target role would see the project. Back each claim with file:line or a measurement. Separate defects from design debt and from taste.
