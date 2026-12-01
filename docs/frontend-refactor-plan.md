@@ -95,7 +95,10 @@ Each part does the same things to the directories it owns:
   - one shared surface style for the bordered box (`rounded-md border border-border bg-surface p-4`, now repeated in `Panel`, `EmptyState`, `ErrorState` and several feature components): a `SURFACE_CLASS` in `ui/Panel.tsx` or a `ui/Surface` component;
   - after Preflight, sweep out the margin resets (`my-0`, `mt-0 mb-2`, …) that only stood in for it, and give explicit margins to the `<p>` elements that relied on browser defaults;
   - small items: `RunMockEvalsButton`'s status ternary as a named function, its story's module-level spy moved into `beforeEach`, `EvalScoreTable`'s surface class on the scroll wrapper instead of the `<table>`, the `DemoBatchStateType` example in `docs/coding-style.md`.
-- Fixture rule (write it into `TESTING.md`): fixtures shared through the contract stay in `contract/**/__tests__`, fixtures used by one feature live next to it.
+- More from the F2A review: a `--grid-template-columns-facts: max-content 1fr` token so `FactList` becomes a grid (and the case columns can switch at their old 41rem if a container token allows it); one surface style also covers `ApprovalControls`, `CustomerReplyForm`, `ProposalEditor`, `SuspenseBalanceCard`, `TransactionList`, `EvalFailureList`, `EvalScoreTable`; story mocks with call state move from module level into `beforeEach` in all three areas.
+- Reword the form-actions rule in `app/CLAUDE.md`: React resets a form after its action, which snaps controlled selects back, so a form with controlled selects keeps `onSubmit` with `startTransition` (as `ProposalEditor` does).
+- Install hooks in every new worktree (`npm run prepare` after `npm ci --ignore-scripts`): write it into the `orchestrate` skill.
+- Fixture rule (write it into `TESTING.md`): fixtures shared through the contract stay in `contract/**/__tests__`, fixtures used by one feature live next to it. Names: `*Fixture.ts` in `contract/`, `*Data.ts` next to a feature.
 - Add an `@axe-core/playwright` scan on every page the end-to-end path visits.
 - Update the docs:
   - root `CLAUDE.md`: the `lint` command comment, the lint list and the Storybook commands;
