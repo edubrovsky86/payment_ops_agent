@@ -1,3 +1,4 @@
+import { useState, type ComponentProps } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
 import { expect, fn, waitFor } from 'storybook/test'
@@ -6,9 +7,11 @@ import { mockApiClient } from '../../../../.storybook/mockApiClient'
 import { PROPOSAL_CHANGED_ERROR_CODE } from '../../../../contract/api/caseActionApi'
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { ApprovalDecision } from '../../../../contract/gateway/proposal'
+import { proposalIdSchema } from '../../../../contract/ids/entityIds'
 import { ApiError } from '../../../api-client/ApiError'
 import { buildCaseDetail } from './caseDetailData'
 import { ApprovalControls } from './ApprovalControls'
+import { Button } from '../../../components/ui/Button'
 
 import type { CaseDetail } from '../../../../contract/api'
 import type { ApiClient } from '../../../api-client/apiClient'
@@ -256,4 +259,50 @@ function withoutKey(request: { readonly idempotencyKey: string } | undefined): o
   const { idempotencyKey: _key, ...rest } = request
 
   return rest
+}
+
+/** The edited proposal the page shows after "Show the current proposal". */
+const editedProposal = { ...detail.proposal!, id: proposalIdSchema.parse('prop-2') }
+
+/** The controls inside a page whose proposal can be replaced, as a refresh replaces it. */
+function ReloadedControls(props: ComponentProps<typeof ApprovalControls>) {
+  const [proposal, setProposal] = useState(props.proposal)
+
+  return (
+    <>
+      <ApprovalControls {...props} proposal={proposal} />
+      <Button type="button" onClick={() => setProposal(editedProposal)}>
+        Simulate the refresh
+      </Button>
+    </>
+  )
+}
+
+/** After the refresh shows the edited proposal, the old refusal and note are gone and the new one can be decided. */
+export const ProposalChangedThenReloaded: Story = {
+  render: (args) => <ReloadedControls {...args} />,
+  parameters: mockApiClient({ approveCase: approveSpy }),
+  beforeEach: () => {
+    approveSpy.mockReset()
+    approveSpy
+      .mockRejectedValueOnce(new ApiError(CONFLICT, PROPOSAL_CHANGED_ERROR_CODE, PROPOSAL_CHANGED_MESSAGE))
+      .mockResolvedValueOnce(closed)
+  },
+  play: async ({ canvas, userEvent }) => {
+    const note = canvas.getByRole('textbox', { name: 'Review note' })
+
+    await userEvent.type(note, 'Looks right')
+    await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
+    await userEvent.click(await canvas.findByRole('button', { name: 'Show the current proposal' }))
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Simulate the refresh' }))
+
+    await waitFor(() => expect(canvas.getByRole('alert')).toBeEmptyDOMElement())
+    await expect(canvas.queryByRole('button', { name: 'Show the current proposal' })).toBeNull()
+    await expect(note).toHaveValue('')
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Decision recorded.'))
+    await expect(withoutKey(approveSpy.mock.lastCall?.[1])).toStrictEqual({ proposalId: editedProposal.id })
+  },
 }

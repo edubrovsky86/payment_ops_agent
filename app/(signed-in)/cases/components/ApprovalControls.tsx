@@ -38,6 +38,13 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
   const { state, pending, approve, reject } = useReviewDecision({ caseId, proposalId: proposal.id })
   const router = useRouter()
   const [note, setNote] = useState('')
+  const [noteFor, setNoteFor] = useState(proposal.id)
+
+  // A note belongs to the proposal it was written for: start empty when the page shows another one.
+  if (noteFor !== proposal.id) {
+    setNoteFor(proposal.id)
+    setNote('')
+  }
   const blockedId = useId()
   const noteHintId = useId()
   const busy = pending || state.type === CaseChangeStateType.Decided

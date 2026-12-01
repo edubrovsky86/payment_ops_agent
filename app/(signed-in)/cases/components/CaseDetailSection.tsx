@@ -89,7 +89,6 @@ async function CaseReview({ detail: loading }: { detail: Promise<CaseDetail> }) 
       <AuditTrail entries={detail.auditTrail} />
       {proposal && availability.type === ReviewAvailabilityType.Reviewable ? (
         <ApprovalControls
-          key={proposal.id}
           caseId={summary.id}
           proposal={proposal}
           approveBlockedReason={availability.approveBlockedReason}
