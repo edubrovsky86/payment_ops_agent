@@ -134,7 +134,7 @@ export class FixturePipeline {
 
 type Made = ProposalMade | NoProposal
 
-const ProposalMade = 'made'
+const ProposalMade = 'proposalMade'
 interface ProposalMade {
   readonly type: typeof ProposalMade
   readonly proposal: Proposal
