@@ -4,13 +4,13 @@ import { z } from 'zod'
 import { overviewResponseSchema } from '../../../contract/api/overviewApi'
 import { sessionOf } from './requestParsing'
 
-import { requireReviewer } from './routeRoles'
+import { requireReviewer } from '../roleAccess'
 
 import type { Router } from 'express'
-import type { OverviewReader } from '../services/overviewService'
+import type { OverviewService } from '../services/overviewService'
 
 /** `GET /api/overview`: suspense balances and case counts. */
-export function createOverviewRoutes(overview: OverviewReader): Router {
+export function createOverviewRoutes(overview: OverviewService): Router {
   const router = express.Router()
 
   router.use(requireReviewer())

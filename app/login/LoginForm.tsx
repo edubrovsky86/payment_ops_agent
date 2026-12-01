@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 
-import { Role } from '../../contract/auth/session'
+import { MAX_DISPLAY_NAME_LENGTH, Role } from '../../contract/auth/session'
 import { Button } from '../components/primitives/Button'
 import { Field, Fieldset } from '../components/primitives/Field'
 import { Form } from '../components/primitives/Form'
@@ -12,8 +12,6 @@ import { ROLE_LABEL } from '../components/roleLabels'
 import { DEFAULT_LOGIN_ROLE, LoginStateType } from './loginState'
 import styles from './LoginForm.module.css'
 import { useLogin } from './useLogin'
-
-const MAX_DISPLAY_NAME_LENGTH = 60
 
 /** Role picker, display name and a sign-in button. */
 export function LoginForm() {

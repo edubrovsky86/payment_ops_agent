@@ -1,9 +1,20 @@
 import { ForbiddenError, UnauthorizedError } from '../errors'
-import { API_PATH_PREFIX, LOGIN_PATH, NEXT_ASSET_PREFIX, PUBLIC_STATIC_PATHS } from './authPaths'
 import { SESSION_COOKIE_NAME, verifySession } from './sessionCookie'
 
 import type { RequestHandler } from 'express'
 import type { Role, Session } from '../../contract/auth/session'
+
+/** Page that shows the mock login. Pages without a session redirect here. */
+const LOGIN_PATH = '/login'
+
+/** Path prefix of the JSON API. */
+const API_PATH_PREFIX = '/api'
+
+/** Path prefix of Next.js build assets. */
+const NEXT_ASSET_PREFIX = '/_next/'
+
+/** Static files Next serves from the site root that need no session. */
+const PUBLIC_STATIC_PATHS: readonly string[] = ['/favicon.ico']
 
 declare module 'express-serve-static-core' {
   interface Request {

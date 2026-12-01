@@ -4,8 +4,7 @@ import { CASE_LEASE_MS } from '../cases/caseStore'
 import { loadEnv } from '../config/env'
 import { createDatabase, createPool } from '../db'
 import { createLogger } from '../logger'
-import { CaseProcessor } from './caseProcessor'
-import { runCaseProcessorLoop } from './caseProcessorLoop'
+import { CaseProcessor, runCaseProcessorLoop } from './caseProcessor'
 import { installShutdown } from './caseProcessorShutdown'
 import { createCaseRouter } from './caseProcessorWiring'
 import { PostgresCaseQueue } from './caseQueue'
@@ -24,7 +23,7 @@ function main(): void {
 
   const processor = new CaseProcessor(
     queue,
-    createCaseRouter({ db, escalator: queue, logger: workerLogger, llm: env }),
+    createCaseRouter({ db, queue, logger: workerLogger, llm: env }),
     workerLogger,
   )
 

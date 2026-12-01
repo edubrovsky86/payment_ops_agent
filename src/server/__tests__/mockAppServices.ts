@@ -15,6 +15,13 @@ import type { PaymentRecord } from '../../payments/paymentRecord'
 import type { CaseDetail } from '../../../contract/api/caseDetailApi'
 import type { CaseSummary } from '../../../contract/api/caseListApi'
 import type { AppServices } from '../createApp'
+import type { AuditViewService } from '../services/auditViewService'
+import type { CaseActionService } from '../services/caseActionService'
+import type { CaseQueryService } from '../services/caseQueryService'
+import type { DemoBatchService } from '../services/demoBatchService'
+import type { EvalService } from '../services/evalService'
+import type { LedgerViewService } from '../services/ledgerViewService'
+import type { OverviewService } from '../services/overviewService'
 
 export const SESSION_SECRET = 'x'.repeat(32)
 export const CASE_ID = caseIdSchema.parse('case-1')
@@ -60,12 +67,21 @@ export function paymentRecord(): PaymentRecord {
   }
 }
 
+/**
+ * A mock of a service class with only the methods a test drives. The classes have private members, which no object
+ * literal can match, so the mock is cast: the methods it has are still checked against the class, and a method the
+ * code calls but the mock lacks fails the test.
+ */
+export function mockService<T>(methods: Partial<T>): T {
+  return methods as T
+}
+
 /** App services whose every call is a `vi.fn` that returns a fixture. Pass overrides for the services a test drives. */
 export function mockAppServices(overrides: Partial<AppServices> = {}): AppServices {
   return {
     logger: createLogger('silent'),
     auth: { sessionSecret: SESSION_SECRET, secureCookie: false },
-    overview: {
+    overview: mockService<OverviewService>({
       overview: vi.fn(() =>
         Promise.resolve({
           suspense: [{ rail: RailName.Sepa, currency: 'EUR' as const, balance: toMinorUnits(0n) }],
@@ -80,28 +96,30 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
           complianceCaseCount: 0,
         }),
       ),
-    },
-    cases: {
+    }),
+    cases: mockService<CaseQueryService>({
       list: vi.fn(() => Promise.resolve({ cases: [caseSummary()], hiddenComplianceCount: 0 })),
       detail: vi.fn(() => Promise.resolve(caseDetail())),
-    },
-    caseActions: {
+    }),
+    caseActions: mockService<CaseActionService>({
       approve: vi.fn(() => Promise.resolve(caseDetail())),
       reject: vi.fn(() => Promise.resolve(caseDetail())),
       submitProposal: vi.fn(() => Promise.resolve(caseDetail())),
       reply: vi.fn(() => Promise.resolve(caseDetail())),
-    },
+    }),
     payments: { createPaymentOutcome: vi.fn(() => Promise.resolve({ payment: paymentRecord(), created: true })) },
-    ledger: {
+    ledger: mockService<LedgerViewService>({
       accounts: vi.fn(() => Promise.resolve({ accounts: [] })),
       transactions: vi.fn(() => Promise.resolve({ transactions: [] })),
-    },
-    audit: { list: vi.fn(() => Promise.resolve({ rows: [] })) },
-    demo: { loadBatch: vi.fn(() => Promise.resolve({ batchId: 'batch-1', paymentsCreated: 30 })) },
-    evals: {
+    }),
+    audit: mockService<AuditViewService>({ list: vi.fn(() => Promise.resolve({ rows: [] })) }),
+    demo: mockService<DemoBatchService>({
+      loadBatch: vi.fn(() => Promise.resolve({ batchId: 'batch-1', paymentsCreated: 30 })),
+    }),
+    evals: mockService<EvalService>({
       latest: vi.fn(() => Promise.resolve({ latestRun: evalRunFixture(), injectedRun: null, realRun: null })),
       runMock: vi.fn(() => Promise.resolve(evalRunFixture())),
-    },
+    }),
     ...overrides,
   }
 }

@@ -321,7 +321,7 @@ describe('the system wired end to end', () => {
 
       const router = createCaseRouter({
         db: h.db,
-        escalator: queue,
+        queue,
         logger: createLogger('silent'),
         llm: { ANTHROPIC_API_KEY: undefined, LLM_AGENT_MODEL: 'model' },
       })

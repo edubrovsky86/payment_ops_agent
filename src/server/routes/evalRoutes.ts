@@ -3,14 +3,14 @@ import { z } from 'zod'
 
 import { evalRunSchema, evalsResponseSchema, runEvalsRequestSchema } from '../../../contract/api/evalApi'
 import { parseInput } from './requestParsing'
-import { requireReviewer } from './routeRoles'
+import { requireReviewer } from '../roleAccess'
 import { HttpStatus } from '../../../contract/api/httpStatus'
 
 import type { Router } from 'express'
-import type { EvalViews } from '../services/evalViews'
+import type { EvalService } from '../services/evalService'
 
 /** `GET /api/evals`: the latest stored runs. `POST /api/evals/run`: runs the scripted evals, never the real model. */
-export function createEvalRoutes(evals: EvalViews): Router {
+export function createEvalRoutes(evals: EvalService): Router {
   const router = express.Router()
 
   router.use(requireReviewer())

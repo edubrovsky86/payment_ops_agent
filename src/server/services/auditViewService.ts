@@ -1,19 +1,14 @@
-import { hiddenRouteFor } from './caseVisibility'
+import { hiddenRouteFor } from '../roleAccess'
 
-import type { CaseViewReader } from '../../gateway/caseViewReader'
+import type { CaseViewReader } from './caseViewRepository'
 import type { AuditQuery, AuditResponse } from '../../../contract/api/auditApi'
 import type { Session } from '../../../contract/auth/session'
 
 /** Reads the audit log page. */
-export interface AuditViews {
-  /** The newest rows that match the query. `ops` does not get the rows of compliance cases. */
-  list(query: AuditQuery, session: Session): Promise<AuditResponse>
-}
-
-/** `AuditViews` over the case view repository. */
-export class AuditViewService implements AuditViews {
+export class AuditViewService {
   constructor(private readonly _views: CaseViewReader) {}
 
+  /** The newest rows that match the query. `ops` does not get the rows of compliance cases. */
   public async list(query: AuditQuery, session: Session): Promise<AuditResponse> {
     const excludeRoute = hiddenRouteFor(session.role)
 

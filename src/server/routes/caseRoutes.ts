@@ -11,16 +11,16 @@ import { caseDetailSchema } from '../../../contract/api/caseDetailApi'
 import { caseListQuerySchema, caseListResponseSchema } from '../../../contract/api/caseListApi'
 import { caseIdOf, parseInput, sessionOf } from './requestParsing'
 
-import { requireReviewer } from './routeRoles'
+import { requireReviewer } from '../roleAccess'
 
 import type { Router } from 'express'
-import type { CaseActions } from '../services/caseActionService'
-import type { CaseReader } from '../services/caseQueryService'
+import type { CaseActionService } from '../services/caseActionService'
+import type { CaseQueryService } from '../services/caseQueryService'
 
 /** What the case routes call. */
 export interface CaseRouteServices {
-  readonly cases: CaseReader
-  readonly actions: CaseActions
+  readonly cases: CaseQueryService
+  readonly actions: CaseActionService
 }
 
 /**

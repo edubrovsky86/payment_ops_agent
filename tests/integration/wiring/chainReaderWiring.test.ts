@@ -47,7 +47,7 @@ describe('check_chain_tx through the case processor wiring', () => {
 
       const router = createCaseRouter({
         db: h.db,
-        escalator: queue,
+        queue,
         logger: createLogger('silent'),
         llm: { ANTHROPIC_API_KEY: undefined, LLM_AGENT_MODEL: 'mock-model' },
         llmClient: model,

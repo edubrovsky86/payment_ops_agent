@@ -8,7 +8,7 @@ import { positiveMinorUnitsSchema } from '../../../contract/money/minorUnits'
 import { partySchema, RailName } from '../../../contract/rails/railTypes'
 import { paymentSchema } from '../../../contract/payments/payment'
 import { parseInput } from './requestParsing'
-import { requireReviewer } from './routeRoles'
+import { requireReviewer } from '../roleAccess'
 import { HttpStatus } from '../../../contract/api/httpStatus'
 
 import type { Router } from 'express'

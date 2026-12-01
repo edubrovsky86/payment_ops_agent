@@ -5,15 +5,15 @@ import { caseIdSchema } from '../../../contract/ids/entityIds'
 import { accountsResponseSchema, transactionsResponseSchema } from '../../../contract/api/ledgerApi'
 import { parseInput, sessionOf } from './requestParsing'
 
-import { requireReviewer } from './routeRoles'
+import { requireReviewer } from '../roleAccess'
 
 import type { Router } from 'express'
-import type { LedgerViews } from '../services/ledgerViewService'
+import type { LedgerViewService } from '../services/ledgerViewService'
 
 const transactionsQuerySchema = z.object({ caseId: caseIdSchema.optional() })
 
 /** `/api/ledger`: accounts with balances and transactions with their entries (`?caseId=` for one case). */
-export function createLedgerRoutes(ledger: LedgerViews): Router {
+export function createLedgerRoutes(ledger: LedgerViewService): Router {
   const router = express.Router()
 
   router.use(requireReviewer())

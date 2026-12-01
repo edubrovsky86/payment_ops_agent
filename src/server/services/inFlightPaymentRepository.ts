@@ -1,14 +1,7 @@
 import { PaymentStatus } from '../../../contract/payments/payment'
 
 import type { Database } from '../../db'
-
-/** What the open case budget needs to know about payments. */
-export interface InFlightPayments {
-  /** Payments that are not final and have no case yet. */
-  countInFlight(): Promise<number>
-  /** Whether a payment was already created under this idempotency key. */
-  hasIdempotencyKey(idempotencyKey: string): Promise<boolean>
-}
+import type { InFlightPayments } from './openCaseBudget'
 
 /** `InFlightPayments` over the `payments` table. */
 export class InFlightPaymentRepository implements InFlightPayments {

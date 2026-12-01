@@ -1,4 +1,5 @@
 import { EvalConfig, EvalGatewayDecision, EvalScenario } from '../../../contract/api/evalApi'
+import { PERCENT } from '../graders/scoreRun'
 import { findRegressions } from './evalRegression'
 import { NO_MODEL } from './evalRunner'
 
@@ -135,5 +136,3 @@ function realModelProblems(batch: EvalBatch): string[] {
 
   return problems
 }
-
-const PERCENT = 100

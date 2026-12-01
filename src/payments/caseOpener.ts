@@ -1,3 +1,4 @@
+import { PaymentTimeoutError } from './paymentErrors'
 import { withTimeout } from './boundedAsync'
 
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
@@ -38,9 +39,11 @@ export interface CaseOpeningRequest {
  * @throws PaymentTimeoutError when the opener does not answer in time
  */
 export async function openCaseForPayment(request: CaseOpeningRequest): Promise<void> {
+  const timeoutMs = request.timeoutMs ?? CASE_OPEN_TIMEOUT_MS
+
   await withTimeout(request.opener.openCase(request.paymentId), {
-    timeoutMs: request.timeoutMs ?? CASE_OPEN_TIMEOUT_MS,
-    name: 'Case opener',
+    timeoutMs,
+    timeoutError: () => new PaymentTimeoutError('Case opener', timeoutMs),
   })
   await request.store.markCaseOpened(request.paymentId)
 }

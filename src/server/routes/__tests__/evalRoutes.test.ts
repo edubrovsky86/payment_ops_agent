@@ -69,12 +69,9 @@ describe('POST /api/evals/run', () => {
 
   describe('while a run is in progress', () => {
     it('answers 409', async () => {
-      const services = mockAppServices({
-        evals: {
-          latest: vi.fn(),
-          runMock: vi.fn(() => Promise.reject(new ConflictError('An eval run is already in progress'))),
-        },
-      })
+      const services = mockAppServices()
+
+      vi.mocked(services.evals.runMock).mockRejectedValue(new ConflictError('An eval run is already in progress'))
 
       const res = await request(createApp(services, nextHandler)).post('/api/evals/run').set('cookie', sessionCookie())
 

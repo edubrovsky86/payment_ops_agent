@@ -37,6 +37,6 @@ Transitions (a pure state machine in `caseTransitions.ts`; each change is a cond
 | `escalated` | `needs_review` | A reviewer picked an allowed action, which creates a `human` proposal |
 | `awaiting_info` | `new` | The customer's reply is recorded (in the demo, a scenario event). The case runs again with the reply in its evidence |
 
-Case views for the UI live in `gateway`, because they read proposals and approvals. `CaseRoutingService` lives in `case-processor`. Migration `db/migrations/005_cases.sql` creates `cases`, `proposals`, `approvals` and `audit_log`. Integration tests: `tests/integration/cases`.
+Case views for the UI (`CaseViewRepository`) live in `server`, their only reader. `CaseRoutingService` lives in `case-processor`. Migration `db/migrations/005_cases.sql` creates `cases`, `proposals`, `approvals` and `audit_log`. Integration tests: `tests/integration/cases`.
 
 Depends on: contract, db, errors, payments, types.

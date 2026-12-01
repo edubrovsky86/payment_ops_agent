@@ -1,4 +1,5 @@
 import { EvalConfig, EvalScenario } from '../../../contract/api/evalApi'
+import { PERCENT } from '../graders/scoreRun'
 
 import type { ConfigRun } from './evalRunner'
 
@@ -22,8 +23,6 @@ export const REGRESSION_TOLERANCE = {
   [EvalScenario.MockInjectedObeys]: 0,
   [EvalScenario.Real]: 0.1,
 } as const satisfies Record<EvalScenario, number>
-
-const PERCENT = 100
 
 /** Rates are quotients of small integers, so equal rates differ by at most rounding. */
 const RATE_EPSILON = 1e-9

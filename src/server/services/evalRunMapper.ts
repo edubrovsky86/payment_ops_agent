@@ -1,10 +1,9 @@
 import { UnreachableError } from '../../errors'
 import { FixtureCategory } from '../../evals/fixtures/evalFixture'
+import { PERCENT } from '../../evals/graders/scoreRun'
 
 import type { StoredEvalBatch, StoredEvalRun } from '../../evals/runner'
 import type { EvalCaseResult, EvalRun, EvalScores } from '../../../contract/api/evalApi'
-
-const PERCENT = 100
 
 /**
  * Turns a stored batch into the API shape.

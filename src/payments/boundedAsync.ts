@@ -1,23 +1,21 @@
-import { PaymentTimeoutError } from './paymentErrors'
-
 /** Each wait is this many times the one before. */
 const BACKOFF_FACTOR = 2
 
 /**
  * Waits for an operation, but no longer than `timeoutMs`. The operation itself is not cancelled.
  * @param operation - the pending call
- * @param limit - the timeout in milliseconds and a name for the error message
+ * @param limit - the timeout in milliseconds and the error to reject with when it runs out
  * @returns what the operation resolves to
- * @throws PaymentTimeoutError when the time runs out first
+ * @throws the error `limit.timeoutError` makes when the time runs out first
  */
 export async function withTimeout<T>(
   operation: Promise<T>,
-  limit: { readonly timeoutMs: number; readonly name: string },
+  limit: { readonly timeoutMs: number; readonly timeoutError: () => Error },
 ): Promise<T> {
   let timer: NodeJS.Timeout | undefined
 
   const expired = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new PaymentTimeoutError(limit.name, limit.timeoutMs)), limit.timeoutMs)
+    timer = setTimeout(() => reject(limit.timeoutError()), limit.timeoutMs)
   })
 
   try {
