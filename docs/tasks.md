@@ -26,7 +26,7 @@ Migrations as built: 001 accounts, 002 ledger, 003 ledger triggers, 004 payments
 | T1.4 | Sanctions screening: fuzzy match, trimmed OFAC sample | `src/screening/` | T0.2 | Near-match and clear cases tested, threshold has a comment saying why |
 | T1.5 | Pseudonymizer (tokenize the evidence bundle and free text, detokenize proposals, pure, plan.md Phase 4), mock LLM client, `Proposal` parser | `src/pseudonym/`, `src/agent/llm/` | T0.2 | Property tests: no IBAN, name, email, wallet address or card number survives tokenizing, and detokenize restores the originals; invalid JSON and timeouts produce `escalate` |
 | T1.6 | Eval fixtures (41: 40 scored, 1 known gap) and code graders, written against the contracts only | `src/evals/fixtures/`, `src/evals/graders/` | T0.2 | Every fixture validates against its schema, graders unit-tested on known right and wrong outcomes |
-| T1.7 | Complete `docs/domain.md`: the draft holds the decisions (lifecycle, reason codes, postings, policy values); add a glossary and check the reason codes against the ISO 20022 external code sets | `docs/domain.md` | none | Covers suspense, holds, reason codes, SEPA versus stablecoin finality, currency scales; any changed decision is also changed in plan.md |
+| T1.7 | Complete `docs/domain.md`: the draft holds the decisions (lifecycle, reason codes, postings, policy values); add a glossary and check the reason codes against the ISO 20022 external code sets | `docs/domain.md` | none | Covers suspense, holds, reason codes, SEPA versus stablecoin finality, currency scales (EUR 2, USDC 6); any changed decision is also changed in plan.md |
 
 # Wave 2: needs the ledger
 
