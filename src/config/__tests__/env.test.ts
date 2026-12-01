@@ -11,7 +11,7 @@ describe('loadEnv', () => {
       PORT: 3000,
       LOG_LEVEL: 'info',
       DATABASE_URL: 'postgres://x',
-      LLM_AGENT_MODEL: 'claude-sonnet-5-5',
+      LLM_AGENT_MODEL: 'claude-haiku-5-5',
       LLM_EVAL_MODEL: 'claude-haiku-5-5',
       SESSION_SECRET: 's'.repeat(32),
       DEMO_RESET_ALLOWED: false,

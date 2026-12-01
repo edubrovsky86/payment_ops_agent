@@ -31,7 +31,7 @@ heroku config:set NODE_ENV=production
 heroku config:set SESSION_SECRET="$(openssl rand -hex 32)"
 heroku config:set PGSSLMODE=no-verify
 heroku config:set DEMO_RESET_ALLOWED=false
-heroku config:set LLM_AGENT_MODEL=claude-sonnet-5-5 LLM_EVAL_MODEL=claude-haiku-5-5
+heroku config:set LLM_AGENT_MODEL=claude-haiku-5-5 LLM_EVAL_MODEL=claude-haiku-5-5
 # optional: turn the agent on
 heroku config:set ANTHROPIC_API_KEY=<your key>
 ```

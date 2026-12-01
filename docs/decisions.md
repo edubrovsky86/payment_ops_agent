@@ -56,6 +56,8 @@ The key decisions behind the project, each with why it was made and what it cost
 
 **Decision.** The agent has five read-only tools (`compare_names`, `validate_iban`, `check_chain_tx`, `lookup_prior_payments`, `get_payment_events`), and a test checks that none writes. Its own loop on the plain Anthropic SDK has a step limit (8 calls), one timeout for the whole run (60 s) and a Zod-validated final answer. Any failure (timeout, refusal, invalid output, provider error) becomes an `escalate` proposal. Every call logs prompt version, model, latency and token usage. A resend may change only the detail its reason code names (account for `AC01`, name for `BE01`, network for a wrong-network failure).
 
+**Model.** The agent runs on Claude Haiku 5.5 by default (`LLM_AGENT_MODEL`). It has the features the loop needs (strict tools, adaptive thinking, an effort setting) at about a twentieth of Sonnet 5.5's price, and the work is narrow: read a tokenized case, call a few tools, pick one of four actions. The real-model evals decide whether it is good enough; a larger model is one config value away.
+
 **Why.** Our own loop is about 100 lines, fully loggable, and every tool call can be gated. A write tool would make "advisory only" a promise instead of a property.
 
 **Trade-off.** More code than a framework, and no framework features. A slow or failing provider never blocks transaction processing, because the case processor is a separate process.

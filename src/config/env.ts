@@ -16,7 +16,7 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.string().min(1),
   ANTHROPIC_API_KEY: z.string().optional(),
-  LLM_AGENT_MODEL: z.string().min(1).default('claude-sonnet-5-5'),
+  LLM_AGENT_MODEL: z.string().min(1).default('claude-haiku-5-5'),
   LLM_EVAL_MODEL: z.string().min(1).default('claude-haiku-5-5'),
   SESSION_SECRET: z.string().min(MIN_SESSION_SECRET_LENGTH),
   DEMO_RESET_ALLOWED: z
