@@ -50,15 +50,15 @@ const clockRules = [
   },
 ]
 
-// DOM elements that only the UI primitives may render (app/CLAUDE.md, Components).
-const rawHtmlElements = [
-  ...['div', 'span', 'p', 'strong', 'em', 'small', 'code', 'pre', 'time', 'blockquote', 'figure', 'figcaption'],
-  ...['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'section', 'nav', 'header', 'footer', 'main', 'article', 'aside'],
-  ...['ul', 'ol', 'li', 'dl', 'dt', 'dd', 'details', 'summary', 'a', 'img', 'hr', 'br'],
-  ...['table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'],
-  ...['form', 'fieldset', 'legend', 'label', 'input', 'select', 'option', 'textarea', 'button', 'output'],
-  ...['html', 'body'],
-]
+// Pages and feature components are built from named components: any lowercase JSX tag is a raw DOM element, and
+// only the UI primitives may render those (app/CLAUDE.md, Components). The root layout may render <html> and <body>.
+const RAW_ELEMENT = "JSXOpeningElement[name.type='JSXIdentifier'][name.name=/^[a-z]/]"
+const RAW_ELEMENT_MESSAGE = 'Use a named component; raw HTML elements belong only in app/components/primitives/.'
+const rawElementRule = { selector: RAW_ELEMENT, message: RAW_ELEMENT_MESSAGE }
+const rawElementRuleInLayout = {
+  selector: `${RAW_ELEMENT}:not([name.name=/^(html|body)$/])`,
+  message: RAW_ELEMENT_MESSAGE,
+}
 
 export default defineConfig([
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
@@ -133,7 +133,15 @@ export default defineConfig([
   // two infrastructure files that own time: the system clock and request latency logging.
   {
     files: ['app/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, rawElementRule] },
+  },
+  {
+    files: ['app/components/primitives/**'],
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules] },
+  },
+  {
+    files: ['app/layout.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, rawElementRuleInLayout] },
   },
   {
     files: ['src/**/*.{ts,tsx}', 'contract/**/*.ts'],
@@ -198,24 +206,6 @@ export default defineConfig([
               message: 'app/ imports only from contract/. Move what the UI needs there.',
             },
           ],
-        },
-      ],
-    },
-  },
-
-  // Pages and feature components are built from named components; raw DOM elements live only in the primitives
-  // (app/CLAUDE.md, Components). The root layout owns <html> and <body>.
-  {
-    files: ['app/**/*.tsx'],
-    ignores: ['app/components/primitives/**', 'app/layout.tsx'],
-    rules: {
-      'react/forbid-elements': [
-        'error',
-        {
-          forbid: rawHtmlElements.map((element) => ({
-            element,
-            message: `use a named component from app/components/primitives/ instead of <${element}>.`,
-          })),
         },
       ],
     },

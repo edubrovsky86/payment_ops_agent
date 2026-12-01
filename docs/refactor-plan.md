@@ -68,7 +68,7 @@ Convert the 51 per-variant constants to one `as const` tag object per concept fi
 
 ### 4b. UI: named components only
 
-Pages and feature components in `app/` render about 236 raw HTML elements across 49 files. The rule in `app/CLAUDE.md` is that raw elements live only in `app/components/primitives/` (Button, Text, Heading, Stack, Row, DataTable, Field and the like, each choosing the right semantic element), and everything else is composed from named components. Move the existing layout pieces (`Stack`, `Panel` where it is only a box) into the primitives, add the missing ones, replace the raw markup, then turn on `react/forbid-elements` for `app/**` outside the primitives and the root layout. No visual or behavior change: same DOM semantics, same CSS, same text, and the Playwright path still passes.
+Pages and feature components in `app/` render about 236 raw HTML elements across 49 files. The rule in `app/CLAUDE.md` is that raw elements live only in `app/components/primitives/` (Button, Text, Heading, Stack, Box, DataTable, Field and the like, each choosing the right semantic element), and everything else is composed from named components. Move the existing layout pieces (`Stack`, `Panel` where it is only a box) into the primitives, add the missing ones, replace the raw markup, then make lint reject any lowercase JSX tag in `app/` outside the primitives (the root layout may render only `html` and `body`). No visual or behavior change: same DOM semantics, same CSS, same text, and the Playwright path still passes.
 
 ### 5. Open correctness and design points
 
