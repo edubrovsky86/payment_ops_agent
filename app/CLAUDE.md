@@ -47,7 +47,8 @@ Build from the bottom up: UI kit component, then feature component, then page. E
 
 - **Tailwind CSS v4, configured in CSS.** The one global stylesheet, `app/styles/globals.css`, imports Tailwind and holds the design tokens in `@theme`. There is no `tailwind.config.js`, and there are no CSS Modules, Sass or CSS-in-JS.
 - **Tokens only.** Colours, radii, font sizes and fonts are semantic theme variables (`bg-surface`, `text-muted`, `border-border`, `bg-danger-subtle`). Tailwind's default palette is turned off, so `bg-blue-500` doesn't exist. Spacing uses Tailwind's default scale. Lint rejects unknown classes and arbitrary values (`p-[13px]`, `text-[#333]`). Add a token instead.
-- **Dark mode comes from the tokens**: the theme variables are redefined under `prefers-color-scheme: dark`, so components don't write `dark:` variants for colour.
+- **Dark mode comes from the tokens**: each colour token is a `light-dark(light, dark)` pair and the page sets `color-scheme: light dark`, so it follows the OS (Storybook overrides it with `data-color-scheme`). Components don't write `dark:` variants for colour.
+- **Global element styles (`body`, `a`, `:focus-visible`) live in `@layer base`**, so any utility on an element overrides them.
 - **Class strings are complete literals.** Tailwind finds classes by scanning the source, so never build one by concatenation (`` `text-${tone}` ``). Variants are an `as const` map from variant to full class string, as in `Button`.
 - **Merge classes with `cn`** (`clsx` plus `tailwind-merge`, in `app/components/ui/classNames.ts`) wherever a component combines its own classes with a `className` from its caller, so the caller's class wins.
 - **The component is the unit of reuse**, not a CSS class. No `@apply` in components. A custom `@utility` in `globals.css` is for a pattern that is not a component (rare).

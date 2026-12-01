@@ -37,7 +37,7 @@ Phase 1 is shared ground (tooling, the kit, the shell, route moves), so it runs 
 
 **1a. Tooling**
 - Add `tailwindcss`, `@tailwindcss/postcss` and `postcss.config.mjs`. Create `app/styles/globals.css` with the tokens from `tokens.css` moved into `@theme` under Tailwind's namespaces:
-  - `--color-*: initial` first, so the default palette is gone. Then semantic colours (`surface`, `muted`, `border`, `accent`, `danger`, `danger-subtle`, …), with dark values redefined under `prefers-color-scheme: dark`.
+  - `--color-*: initial` first, so the default palette is gone. Then semantic colours (`surface`, `muted`, `border`, `accent`, `danger`, `danger-subtle`, …), each a `light-dark()` pair so the app follows the OS and Storybook can toggle the scheme.
   - Font sizes under Tailwind's own names (`--text-sm`, `--text-base`, `--text-lg`, `--text-xl`), so `tailwind-merge` recognises them without extra config. The same goes for radii.
   - Spacing: Tailwind's default scale already matches `--space-1..6` (1, 2, 3, 4, 6, 8).
 - **During migration, import only Tailwind's theme and utilities, not Preflight**, so screens still on CSS Modules don't shift. Preflight is switched on in Phase 3.
