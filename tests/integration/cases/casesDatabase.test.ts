@@ -504,6 +504,36 @@ describe('case tables', () => {
 
       await expect(approve('reviewer-1')).rejects.toMatchObject({ code: UNIQUE_VIOLATION })
       await expect(approve('reviewer-2')).resolves.toBeDefined()
+
+      const reject = (reviewer: string, note: string | null): Promise<unknown> =>
+        setupResult.db
+          .insertInto('approvals')
+          .values({ id: randomUUID(), proposal_id: proposalId, reviewer, decision: 'reject', note })
+          .execute()
+
+      await expect(reject('reviewer-3', null)).rejects.toThrow(/approvals_reject_has_note/)
+      await expect(reject('reviewer-3', ' \n\t ')).rejects.toThrow(/approvals_reject_has_note/)
+      await expect(reject('reviewer-3', 'Wrong IBAN')).resolves.toBeDefined()
+
+      await expect(setupResult.db.updateTable('approvals').set({ decision: 'reject' }).execute()).rejects.toThrow(
+        'append-only',
+      )
+      await expect(setupResult.db.deleteFrom('approvals').execute()).rejects.toThrow('append-only')
+      await expect(sql`TRUNCATE approvals`.execute(setupResult.db)).rejects.toThrow('append-only')
+    })
+  })
+
+  describe('payment_events', () => {
+    it('refuses updates and deletes', async () => {
+      const setupResult = await setup()
+
+      await openCase(setupResult)
+
+      await expect(setupResult.db.updateTable('payment_events').set({ reason_code: null }).execute()).rejects.toThrow(
+        'append-only',
+      )
+      await expect(setupResult.db.deleteFrom('payment_events').execute()).rejects.toThrow('append-only')
+      await expect(sql`TRUNCATE payment_events`.execute(setupResult.db)).rejects.toThrow('append-only')
     })
   })
 

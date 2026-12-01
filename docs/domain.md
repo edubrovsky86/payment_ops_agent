@@ -71,14 +71,14 @@ A balance check runs before the hold is posted, so a customer without enough fun
 
 ## Data model
 
-Money columns are `bigint` minor units of the row's currency. Ledger tables are append-only.
+Money columns are `bigint` minor units of the row's currency. The ledger, `payment_events`, `approvals`, `audit_log`, `llm_calls` and the eval tables are append-only.
 
 | Table | Purpose |
 |---|---|
 | `accounts` | Customer accounts (EUR and USDC) plus system accounts, one set per rail because every account has one currency: `holds_sepa`, `holds_stable`, `suspense_sepa`, `suspense_stable`, `rail_settlement_sepa`, `rail_settlement_stable`. Has `currency` and `kind` |
 | `ledger_transactions` | One row per posting: id, `idempotency_key` (unique), `reason`, `reverses_id`, `created_at` |
 | `ledger_entries` | Signed `amount` per account per transaction. Never updated or deleted |
-| `payments` | Instruction, rail, status, amounts, counterparty, `idempotency_key` (unique), `resends_payment_id` (set when the payment is a `resend_corrected` fix) |
+| `payments` | Instruction, rail, status, amount, debtor and creditor (name, account and network columns), `idempotency_key` (unique), `resends_payment_id` (set when the payment is a `resend_corrected` fix) |
 | `payment_events` | Every state change and every rail message (accept, settle, reject with reason code, return) |
 | `cases` | One per failed payment (unique `payment_id`): status, route (`rules`, `agent` or `compliance`), evidence, `attempts`, `locked_by`, `lock_expires_at` (the lease used by case processors) |
 | `proposals` | Fix proposed by rules, the agent or a human: `source` (`rules`, `agent`, `human`), `status` (`open`, `approved`, `rejected`, `superseded`), action, params (with tokens, not real values), reasoning, author, model and prompt version. At most one `open` proposal per case |
@@ -92,7 +92,15 @@ Money columns are `bigint` minor units of the row's currency. Ledger tables are 
 - A **deferred constraint trigger** checks that a transaction's entries sum to zero and all have one currency, equal to their accounts' currency. An unbalanced or mixed-currency transaction fails at commit, so no posting can convert currencies.
 - **Triggers** reject `UPDATE`, `DELETE` and `TRUNCATE` on `ledger_transactions` and `ledger_entries`.
 - A unique index on `idempotency_key` makes a repeated request return the original result instead of posting twice.
+- An entry is never zero. A transaction that names a payment or a case must name a real one.
+- A reversal must negate the original account by account (checked at commit), and a reversal is never itself reversed.
 - Balances are derived (`SUM(amount)` per account), never stored and edited.
+
+### Payment and review rules enforced in SQL
+
+- A payment's currency fits its rail (SEPA in EUR, the stablecoin rail in USDC), and it debits a customer account in that currency.
+- A payment's debtor and creditor have a non-empty name and account; a network matches the `partySchema` format.
+- A rejection in `approvals` has a non-blank note. A discarded inbox event has a reason.
 
 ## Postings
 

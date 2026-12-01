@@ -616,6 +616,23 @@ describe('payments under load and failure', () => {
     ).rejects.toThrow(/debits an account in USDC/)
   })
 
+  it('rejects an inbox event discarded without a reason', async () => {
+    const env = await setup()
+
+    await expect(
+      env.db
+        .insertInto('rail_event_inbox')
+        .values({ id: 'evt-1', payment_id: 'pay-1', payload: {}, discarded_at: new Date(0) })
+        .execute(),
+    ).rejects.toThrow(/rail_event_inbox_discard_has_reason/)
+    await expect(
+      env.db
+        .insertInto('rail_event_inbox')
+        .values({ id: 'evt-2', payment_id: 'pay-1', payload: {}, discard_reason: 'Payment not found' })
+        .execute(),
+    ).rejects.toThrow(/rail_event_inbox_discard_has_reason/)
+  })
+
   it('rejects a ledger transaction that names a payment that does not exist', async () => {
     const env = await setup()
 

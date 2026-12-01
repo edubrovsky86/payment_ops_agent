@@ -1,6 +1,6 @@
 # Schema refactor plan
 
-Started 2026-12-01. Goal: the database enforces what the app already assumes, and every query has the index it needs. No behaviour changes. Migrations 001–008 stay as they are (they're immutable); every change is a new migration, numbered from 013 because the review follow-up build (`docs/tasks.md`) has reserved 009–012, with `src/db/schema.ts` regenerated in the same commit.
+Started 2026-12-01. Status: 013–016 done; the two items under *Do later* are open. Goal: the database enforces what the app already assumes, and every query has the index it needs. No behaviour changes. Migrations 001–008 stay as they are (they're immutable); every change is a new migration, numbered from 013 because the review follow-up build (`docs/tasks.md`) has reserved 009–012, with `src/db/schema.ts` regenerated in the same commit.
 
 ## Findings
 
