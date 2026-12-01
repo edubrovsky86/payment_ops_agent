@@ -111,5 +111,18 @@ for f in $(find src contract -name '*.ts' | grep -v __tests__ | grep -v src/test
 grep -rEc "^export const [A-Z]\w+ = '[a-z]\w+'$" src contract app | awk -F: '{s+=$2} END {print s}'
 
 # Gateway unit coverage
-npm run test:coverage 2>&1 | grep -E '^ gateway '
+npm run test:coverage 2>&1 | grep -E 'src/gateway '
 ```
+
+## Baseline (R0, 2026-12-01, commit 35b9735)
+
+All gates pass: build, 991 unit tests, lint with the cycle check, format, type-check, 157 integration tests, 2 Playwright tests.
+
+| Measure (from the commands above) | R0 | R6 |
+|---|---|---|
+| Source files | 404 | |
+| `src/` + `contract/` files with 15 or fewer non-blank lines | 80 | |
+| Per-variant tag constants (tests included) | 55 | |
+| `src/gateway` unit statement coverage | 29.5% | |
+
+The counts in "Why" came from a slightly different script; this table is the reference for R6.
