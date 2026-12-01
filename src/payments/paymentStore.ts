@@ -1,5 +1,5 @@
 import type { RailEvent } from '../rails/railEvent'
-import type { LedgerWriter } from '../ledger/ledgerWriter'
+import type { LedgerWriter } from '../ledger/ledger'
 import type { ReasonCode } from '../../contract/rails/reasonCodes'
 import type { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import type { AccountId, PaymentId, RailEventId } from '../../contract/ids/entityIds'

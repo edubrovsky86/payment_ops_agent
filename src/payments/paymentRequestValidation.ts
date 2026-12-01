@@ -2,7 +2,7 @@ import { ValidationError } from '../errors'
 import { AccountKind } from '../../contract/ledger/ledgerEnums'
 import { RAIL_CURRENCY } from './railCurrency'
 
-import type { LedgerAccount } from '../ledger/ledgerTypes'
+import type { LedgerAccount } from '../ledger/ledger'
 import type { CreatePaymentRequest } from './paymentRecord'
 
 /** The largest amount a Postgres `bigint` column holds. */

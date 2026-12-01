@@ -1,6 +1,6 @@
 import { isValidIban, isWalletAddress, TokenKind, UnknownTokenError } from '../pseudonym'
 import { SepaReasonCode, StablecoinReasonCode } from '../../contract/rails/reasonCodes'
-import { StablecoinNetwork } from '../rails/stablecoin-sim'
+import { StablecoinNetwork } from '../rails/stablecoin-sim/stablecoinChain'
 import { Confidence } from '../../contract/gateway/proposal'
 import { FixAction } from '../../contract/cases/caseEnums'
 import type { TokenMap } from '../pseudonym'

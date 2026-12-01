@@ -2,7 +2,7 @@ import { transferEntries } from '../payments'
 import { FixAction } from '../../contract/cases/caseEnums'
 import { LedgerReason } from '../../contract/ledger/ledgerEnums'
 
-import type { LedgerEntry } from '../ledger/ledgerTypes'
+import type { LedgerEntry } from '../ledger/ledger'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { RailAccounts } from './railAccounts'
 

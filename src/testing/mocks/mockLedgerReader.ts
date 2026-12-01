@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 
 import { notMocked } from './notMocked'
 
-import type { LedgerReader } from '../../ledger/ledgerReader'
+import type { LedgerReader } from '../../ledger/ledger'
 
 /** `LedgerReader` whose methods are `vi.fn` mocks. Each throws until the test sets it up (`mockResolvedValue`, `mockImplementation`). */
 export class MockLedgerReader implements LedgerReader {

@@ -12,8 +12,13 @@ import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
 import { RefusalReason } from '../../rail'
 import type { RailInstruction } from '../../rail'
 import type { RailEvent } from '../../railEvent'
-import { DEFAULT_RETURN_DELAY_MS, DEFAULT_SETTLE_DELAY_MS, SepaOutcomeType } from '../sepaOutcome'
-import { loadScenarioFile, parseScenario } from '../sepaScenarioFile'
+import {
+  DEFAULT_RETURN_DELAY_MS,
+  DEFAULT_SETTLE_DELAY_MS,
+  SepaOutcomeType,
+  loadScenarioFile,
+  parseScenario,
+} from '../sepaScenario'
 import type { SepaScenario } from '../sepaScenario'
 import { SepaSimRail } from '../sepaSimRail'
 

@@ -2,8 +2,12 @@ import { readFile } from 'node:fs/promises'
 
 import { z } from 'zod'
 
+import { ValidationError } from '../../errors'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
-import { StablecoinNetwork } from './stablecoinNetwork'
+import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
+import { EVM_ADDRESS_PATTERN, STABLECOIN_CURRENCY, StablecoinNetwork } from './stablecoinChain'
+
+import type { RailInstruction } from '../rail'
 
 /** Time between two simulated confirmations. Fast enough for a live demo, slow enough to see the count move. */
 export const DEFAULT_CONFIRMATION_INTERVAL_MS = 2_000
@@ -37,4 +41,78 @@ export function parseStablecoinScenario(json: unknown): StablecoinScenario {
 export async function loadStablecoinScenario(path: string): Promise<StablecoinScenario> {
   const text = await readFile(path, 'utf8')
   return parseStablecoinScenario(JSON.parse(text))
+}
+
+/** What the chain does with a payment. */
+export type StablecoinOutcome = Unbroadcastable | Settles | Rejected
+
+/** Tags of `StablecoinOutcome`. */
+export const StablecoinOutcomeType = {
+  Unbroadcastable: 'unbroadcastable',
+  Settles: 'settles',
+  Rejected: 'rejected',
+} as const
+
+/** The payment cannot be broadcast: the address or network is malformed. */
+export interface Unbroadcastable {
+  readonly type: typeof StablecoinOutcomeType.Unbroadcastable
+}
+
+/** The transaction reaches finality. */
+export interface Settles {
+  readonly type: typeof StablecoinOutcomeType.Settles
+  readonly network: StablecoinNetwork
+}
+
+/** The transaction is broadcast, then fails before finality. */
+export interface Rejected {
+  readonly type: typeof StablecoinOutcomeType.Rejected
+  readonly network: StablecoinNetwork
+  readonly reasonCode: StablecoinReasonCode
+}
+
+/**
+ * Decides what the chain does with a payment.
+ * @param instruction - the payment, in USDC with the creditor's network set
+ * @param scenario - what the simulated chain does
+ * @returns the outcome
+ * @throws ValidationError when the currency is not USDC
+ */
+export function planOutcome(instruction: RailInstruction, scenario: StablecoinScenario): StablecoinOutcome {
+  if (instruction.currency !== STABLECOIN_CURRENCY) {
+    throw new ValidationError(`The stablecoin rail only moves ${STABLECOIN_CURRENCY}, got ${instruction.currency}`)
+  }
+
+  const address = instruction.creditor.account
+  const network = knownNetwork(instruction.creditor.network)
+  if (!network || !EVM_ADDRESS_PATTERN.test(address)) return { type: StablecoinOutcomeType.Unbroadcastable }
+
+  const reasonCode = rejectionCode(instruction, network, scenario)
+
+  return reasonCode
+    ? { type: StablecoinOutcomeType.Rejected, network, reasonCode }
+    : { type: StablecoinOutcomeType.Settles, network }
+}
+
+function rejectionCode(
+  instruction: RailInstruction,
+  network: StablecoinNetwork,
+  scenario: StablecoinScenario,
+): StablecoinReasonCode | undefined {
+  const address = instruction.creditor.account.toLowerCase()
+
+  if (scenario.flaggedAddresses.some((flagged) => flagged.toLowerCase() === address)) {
+    return StablecoinReasonCode.AddressFlagged
+  }
+
+  const home = Object.entries(scenario.addressNetworks).find(([known]) => known.toLowerCase() === address)?.[1]
+  if (home && home !== network) return StablecoinReasonCode.WrongNetwork
+
+  if (scenario.droppedPayments.includes(instruction.paymentId)) return StablecoinReasonCode.Unconfirmed
+
+  return undefined
+}
+
+function knownNetwork(network: string | undefined): StablecoinNetwork | undefined {
+  return Object.values(StablecoinNetwork).find((known) => known === network)
 }

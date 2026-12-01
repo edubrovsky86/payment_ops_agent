@@ -1,9 +1,9 @@
-import { LedgerKey } from '../ledger/ledgerKey'
+import { LedgerKey } from '../ledger/ledger'
 import { LedgerReason } from '../../contract/ledger/ledgerEnums'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 import { AccountRole } from './accountRole'
 
-import type { LedgerEntry } from '../ledger/ledgerTypes'
+import type { LedgerEntry } from '../ledger/ledger'
 import type { AccountId, PaymentId } from '../../contract/ids/entityIds'
 import type { Money } from '../../contract/money/money'
 

@@ -3,8 +3,7 @@ import { canSeeRoute, hiddenRouteFor } from './caseVisibility'
 
 import type { CaseStore } from '../../cases/caseStore'
 import type { Session } from '../../../contract/auth/session'
-import type { LedgerReader } from '../../ledger/ledgerReader'
-import type { LedgerTransaction } from '../../ledger/ledgerTypes'
+import type { LedgerReader, LedgerTransaction } from '../../ledger/ledger'
 import type { AccountsResponse, TransactionsResponse, TransactionView } from '../../../contract/api/ledgerApi'
 import type { CaseId } from '../../../contract/ids/entityIds'
 

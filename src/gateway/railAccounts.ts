@@ -1,6 +1,6 @@
 import { RAIL_ACCOUNT_SUFFIX } from '../payments'
 
-import type { LedgerReader } from '../ledger/ledgerReader'
+import type { LedgerReader } from '../ledger/ledger'
 import type { AccountId } from '../../contract/ids/entityIds'
 import type { RailName } from '../../contract/rails/railTypes'
 

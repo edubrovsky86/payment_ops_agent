@@ -1,6 +1,6 @@
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import type { PaymentId } from '../../../contract/ids/entityIds'
-import type { OnChainTransfer } from '../../rails/stablecoin-sim'
+import type { OnChainTransfer } from '../../rails/stablecoin-sim/stablecoinSim'
 import type { ChainReader, ChainTransfer } from './chainReader'
 
 /** The one method of the stablecoin simulator the reader uses. */

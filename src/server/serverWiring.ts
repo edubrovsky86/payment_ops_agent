@@ -17,9 +17,10 @@ import {
   RailEventHandler,
   ResendPaymentRepository,
 } from '../payments'
-import { loadScenarioFile } from '../rails/sepa-sim/sepaScenarioFile'
+import { loadScenarioFile } from '../rails/sepa-sim/sepaScenario'
 import { SepaSimRail } from '../rails/sepa-sim/sepaSimRail'
-import { loadStablecoinScenario, StablecoinSim } from '../rails/stablecoin-sim'
+import { loadStablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
+import { StablecoinSim } from '../rails/stablecoin-sim/stablecoinSim'
 import { createSystemClock } from '../types/clock'
 import { DeliveryTicker } from './deliveryTicker'
 import { CaseActionService } from './services/caseActionService'
@@ -38,7 +39,7 @@ import type { AuthConfig } from '../auth'
 import type { Database } from '../db'
 import type { Logger } from '../logger'
 import type { SepaScenario } from '../rails/sepa-sim/sepaScenario'
-import type { StablecoinScenario } from '../rails/stablecoin-sim'
+import type { StablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
 import type { Clock } from '../types/clock'
 import type { AppServices } from './createApp'
 

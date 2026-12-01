@@ -11,8 +11,8 @@ import type { Kysely, Selectable, Transaction } from 'kysely'
 import type { DB, LedgerEntries, LedgerTransactions, Accounts } from '../db/schema'
 import type { AccountId, TransactionId } from '../../contract/ids/entityIds'
 import type { Money } from '../../contract/money/money'
-import type { LedgerReader } from './ledgerReader'
 import type {
+  LedgerReader,
   LedgerAccount,
   LedgerEntry,
   LedgerReference,
@@ -20,8 +20,8 @@ import type {
   ListTransactionsOptions,
   PostTransactionRequest,
   ReverseTransactionRequest,
-} from './ledgerTypes'
-import type { LedgerWriter } from './ledgerWriter'
+  LedgerWriter,
+} from './ledger'
 
 type Queryable = Kysely<DB>
 

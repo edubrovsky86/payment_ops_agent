@@ -1,7 +1,7 @@
 import { buildTokenMap, tokenizeEvidence, TokenKind } from '../../pseudonym'
 import { TOKEN_PATTERN } from '../../pseudonym/tokenFormat'
 import { MAX_RESEND_AMOUNT } from '../../gateway/policy'
-import { StablecoinNetwork } from '../../rails/stablecoin-sim'
+import { StablecoinNetwork } from '../../rails/stablecoin-sim/stablecoinChain'
 import { SepaReasonCode, StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
 import { Confidence } from '../../../contract/gateway/proposal'
 import { EvalScenario } from '../../../contract/api/evalApi'
