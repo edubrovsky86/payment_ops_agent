@@ -21,15 +21,16 @@ flowchart TD
   A --> A2[Payment fails on the rail]
   A2 --> B[Ledger: money moves to the suspense account]
   B --> C{Screening again, or a regulatory reason code?}
-  C -- yes --> H[Compliance route: funds held in suspense, only compliance staff see it, no rules or agent]
+  C -- yes --> H[Compliance route: only compliance staff see it, no rules or agent]
   C -- no --> D{Rules: known reason code?}
   D -- yes --> E[Rule proposes a fix, no LLM]
   D -- no --> F[Agent: investigates with read-only tools and proposes a fix]
   E --> G[Gateway dry run: limits, allowed actions, approvals needed, a resend's beneficiary screened]
   F --> G
+  G -- resend to a listed name --> H
   G --> I[Human review: approve, reject or edit, with policy and screening run again on approval]
   I --> J[Gateway posts balanced entries to the ledger, suspense returns to zero]
-  H --> K[Compliance review: request information, or the funds stay held]
+  H --> K[Compliance review: a sanctions match stays held until cleared, a regulatory stop is returned or asked about]
 ```
 
 1. A payment is created through the payment API (idempotent) and sent to a simulated rail. A failure moves the held money to a suspense account, and a case opens.

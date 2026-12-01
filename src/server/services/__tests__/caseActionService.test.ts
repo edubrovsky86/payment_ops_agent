@@ -1,3 +1,4 @@
+import { PROPOSAL_CHANGED_ERROR_CODE } from '../../../../contract/api/caseActionApi'
 import { describe, expect, it, vi } from 'vitest'
 
 import { CaseActionService } from '../caseActionService'
@@ -149,6 +150,12 @@ describe('CaseActionService', () => {
       const { service } = setup({ approval })
 
       await expect(service.approve(CASE_ID, OPS, SHOWN)).rejects.toThrow(error)
+    })
+
+    it('reports an invalidated proposal as changed, so the reviewer is offered the current one', async () => {
+      const { service } = setup({ approval: { type: 'proposalInvalidated', reason: 'policy' } })
+
+      await expect(service.approve(CASE_ID, OPS, SHOWN)).rejects.toMatchObject({ code: PROPOSAL_CHANGED_ERROR_CODE })
     })
 
     it.each([

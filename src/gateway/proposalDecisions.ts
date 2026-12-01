@@ -2,8 +2,9 @@ import { ConflictError, NotFoundError, ValidationError } from '../errors'
 import { LedgerKey } from '../ledger/ledger'
 import { ApprovalDecision, ProposalStatus } from '../../contract/gateway/proposal'
 import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
-import { PolicyDecisionType } from '../../contract/gateway/policyDecision'
-import { approvalPolicy, openProposal, reviewerRefusal } from './gatewayDecisions'
+import { BlockCode, PolicyDecisionType } from '../../contract/gateway/policyDecision'
+import { approvalNeedsNote } from './policy'
+import { approvalPolicy, heldForSanctions, openProposal, reviewerRefusal } from './gatewayDecisions'
 import { FixPlanType, planFix, previewFix } from './fixPlan'
 import { RealValuesType } from './proposalDetokenization'
 import { GatewayEvent, ProposalOutcomeType } from './proposalOutcomes'
@@ -28,6 +29,7 @@ import type { CaseId, PaymentId, ProposalId, TransactionId } from '../../contrac
 import type { OpenProposal } from './gatewayDecisions'
 import type { FixPosting } from './fixPlan'
 import type { UserActor } from './policy'
+import type { PolicyBlocked } from '../../contract/gateway/policyDecision'
 import type { ApproveProposalRequest, RejectProposalRequest } from './gatewayService'
 import type { PaymentResolutionRepository } from './paymentResolutionRepository'
 import type { RailAccountDirectory } from './railAccounts'
@@ -88,13 +90,17 @@ export class ProposalDecisions {
     // Policy runs again on approval: a proposal it no longer allows (a resend to a name now listed) never executes.
     const policy = approvalPolicy(open)
 
-    if (policy.type === PolicyDecisionType.PolicyBlocked) return this._invalidate(open, policy.reason)
+    if (policy.type === PolicyDecisionType.PolicyBlocked) return this._invalidateBlocked(open, policy)
 
     const refusal = reviewerRefusal(open, request.approver, ApprovalDecision.Approve)
 
     if (refusal) return this._refuse(open, request.approver, refusal)
 
     const note = request.note?.trim() || undefined
+
+    if (note === undefined && approvalNeedsNote(open.real.action, open.record.evidence)) {
+      throw new ValidationError('Releasing the funds of a sanctions match needs a note on each approval')
+    }
 
     const recorded = await this._deps.proposals.recordApproval({
       proposalId: open.stored.id,
@@ -194,6 +200,17 @@ export class ProposalDecisions {
     if (open.type === RealValuesType.DetokenizeFailure) return this._invalidate(locked, open.reason)
 
     return open
+  }
+
+  /** Invalidates a proposal policy no longer allows; a resend to a listed party also holds the case for compliance. */
+  private async _invalidateBlocked(open: OpenProposal, policy: PolicyBlocked): Promise<ProposalInvalidated> {
+    const invalidated = await this._invalidate(open, policy.reason)
+
+    if (policy.code === BlockCode.SanctionsMatch) {
+      await this._deps.cases.reroute(open.record.id, heldForSanctions(open.record.evidence))
+    }
+
+    return invalidated
   }
 
   /** Rejects a proposal that cannot be trusted any more, escalates the case and audits it. */

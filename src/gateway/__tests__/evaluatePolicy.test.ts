@@ -5,8 +5,11 @@ import {
   DUAL_APPROVAL_AMOUNT,
   MAX_RESEND_AMOUNT,
   MAX_RETURN_AMOUNT,
+  approvalNeedsNote,
   evaluateApproval,
   evaluateProposal,
+  isSanctionsHold,
+  reviewerActions,
 } from '../policy'
 import { ApprovalsRequired, BlockCode } from '../../../contract/gateway/policyDecision'
 import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
@@ -108,7 +111,7 @@ describe('evaluateProposal', () => {
       [CaseRoute.Agent, FixAction.ResendCorrected, AGENT, true],
       [CaseRoute.Agent, FixAction.RequestInfo, AGENT, true],
       [CaseRoute.Agent, FixAction.Escalate, AGENT, true],
-      [CaseRoute.Compliance, FixAction.ReturnToSender, CY_COMPLIANCE, false],
+      [CaseRoute.Compliance, FixAction.ReturnToSender, CY_COMPLIANCE, true],
       [CaseRoute.Compliance, FixAction.RequestInfo, CY_COMPLIANCE, true],
       [CaseRoute.Compliance, FixAction.ResendCorrected, CY_COMPLIANCE, false],
       [CaseRoute.Compliance, FixAction.Escalate, CY_COMPLIANCE, false],
@@ -127,20 +130,6 @@ describe('evaluateProposal', () => {
       const decision = decide(proposal(action, params), evidence({ route, prior: [settledTo(IBAN)] }), proposer)
 
       expect(decision.type === 'policyAllowed').toBe(isAllowed)
-    })
-
-    it('holds the funds of a compliance case: a return is blocked by route', () => {
-      const decision = decide(
-        proposal(FixAction.ReturnToSender),
-        evidence({ route: CaseRoute.Compliance }),
-        CY_COMPLIANCE,
-      )
-
-      expect(decision).toStrictEqual({
-        type: 'policyBlocked',
-        code: BlockCode.ActionNotAllowedOnRoute,
-        reason: 'return_to_sender is not allowed on route compliance',
-      })
     })
 
     it('blocks with the route code', () => {
@@ -221,23 +210,72 @@ describe('evaluateProposal', () => {
     })
   })
 
+  describe('a sanctions match on the compliance route', () => {
+    const regulatory = evidence({ route: CaseRoute.Compliance })
+    const listed = {
+      ...regulatory,
+      payment: { ...regulatory.payment, creditor: { name: 'Viktor Morozoff', account: IBAN } },
+    }
+    const heldAfterResend = { ...regulatory, sanctionsHold: true as const }
+    const info = proposal(FixAction.RequestInfo, { message: 'Source of funds, please' })
+    const ret = proposal(FixAction.ReturnToSender)
+
+    it('allows only a return, with two approvals, on a listed party or a held resend', () => {
+      for (const e of [listed, heldAfterResend]) {
+        expect([decide(ret, e, CY_COMPLIANCE), decide(info, e, CY_COMPLIANCE)]).toStrictEqual([
+          {
+            type: 'policyAllowed',
+            approvalsRequired: ApprovalsRequired.Two,
+            reason: 'Releasing the funds of a sanctions match needs two compliance approvals',
+          },
+          {
+            type: 'policyBlocked',
+            code: BlockCode.ActionNotAllowedOnRoute,
+            reason:
+              'request_info is not allowed on a sanctions match: the funds are held, and only a cleared match is returned',
+          },
+        ])
+        expect([reviewerActions(e), approvalNeedsNote(FixAction.ReturnToSender, e)]).toStrictEqual([
+          [FixAction.ReturnToSender],
+          true,
+        ])
+      }
+    })
+
+    it('allows a return and a request for information on a regulatory case, with the usual approvals', () => {
+      expect([decide(ret, regulatory, CY_COMPLIANCE).type, decide(info, regulatory, CY_COMPLIANCE).type]).toStrictEqual(
+        ['policyAllowed', 'policyAllowed'],
+      )
+      expect(decide(ret, regulatory, CY_COMPLIANCE)).toMatchObject({ approvalsRequired: ApprovalsRequired.One })
+      expect([reviewerActions(regulatory), approvalNeedsNote(FixAction.ReturnToSender, regulatory)]).toStrictEqual([
+        [FixAction.ReturnToSender, FixAction.RequestInfo],
+        false,
+      ])
+    })
+
+    it('treats a listed party off the compliance route as no hold, and never offers escalate to a reviewer', () => {
+      const offRoute = { ...listed, route: CaseRoute.Agent }
+
+      expect([isSanctionsHold(offRoute), reviewerActions(offRoute)]).toStrictEqual([
+        false,
+        [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo],
+      ])
+    })
+  })
+
   describe('sanctions screening of a resend', () => {
     it.each([
-      ['a listed name', { creditorName: 'Viktor Morozoff' }, 'creditor (name) to list entry SAMPLE-1001, score 1.00'],
-      ['a spelling variant', { creditorName: 'Viktor A. Morozov' }, 'creditor (name) to list entry SAMPLE-1001'],
-      [
-        'a listed wallet address',
-        { creditorAccount: '0x7F3A9C1D5E8B2046A1C9D3E7F5B80246ACDE1357' },
-        'creditor (walletAddress) to list entry SAMPLE-1004, score 1.00',
-      ],
-    ])('blocks a resend to %s, by any proposer', (_name, params, reason) => {
+      ['a listed name', { creditorName: 'Viktor Morozoff' }],
+      ['a spelling variant', { creditorName: 'Viktor A. Morozov' }],
+      ['a listed wallet address', { creditorAccount: '0x7F3A9C1D5E8B2046A1C9D3E7F5B80246ACDE1357' }],
+    ])('blocks a resend to %s, by any proposer, without naming the list entry', (_name, params) => {
+      const reason = "Sanctions screening matched the resend's creditor: the case is held for compliance"
       const e = evidence({ prior: [settledTo(IBAN)] })
 
       for (const proposer of [AGENT, ANA_OPS]) {
         const decision = decide(proposal(FixAction.ResendCorrected, params), e, proposer)
 
-        expect(decision).toMatchObject({ type: 'policyBlocked', code: BlockCode.SanctionsMatch })
-        expect(decision.reason).toContain(`Sanctions screening matched the resend's ${reason}`)
+        expect(decision).toStrictEqual({ type: 'policyBlocked', code: BlockCode.SanctionsMatch, reason })
       }
     })
 

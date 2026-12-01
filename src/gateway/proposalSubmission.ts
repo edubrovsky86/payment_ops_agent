@@ -1,6 +1,6 @@
 import { assertNever, ConflictError, LeaseLostError, NotFoundError, ValidationError } from '../errors'
 import { AuditDecision, CaseStatus, FixAction } from '../../contract/cases/caseEnums'
-import { checkCaseTakesProposal, decideSubmission, SubmissionDecisionType } from './gatewayDecisions'
+import { checkCaseTakesProposal, decideSubmission, heldForSanctions, SubmissionDecisionType } from './gatewayDecisions'
 import { authorNameOf, ProposalAuthorType } from './proposalAuthors'
 import { GatewayEvent, SubmittedProposalType } from './proposalOutcomes'
 
@@ -89,8 +89,23 @@ export class ProposalSubmission {
     })
 
     if (blocked.escalatesCase) await this._moveCase(record, CaseStatus.Escalated, request.lockedBy)
+    if (blocked.holdsForCompliance) await this._holdForCompliance(record, blocked.escalatesCase)
 
     return { type: SubmittedProposalType.ProposalBlocked, reason: blocked.reason }
+  }
+
+  /**
+   * A resend to a listed party leaves ops: any open proposal is superseded, the case is escalated (the hold) and
+   * moved to the compliance route.
+   */
+  private async _holdForCompliance(record: CaseRecord, escalated: boolean): Promise<void> {
+    await this._proposals.supersedeOpen(record.id)
+
+    if (!escalated && record.status === CaseStatus.NeedsReview) {
+      await this._moveCase(record, CaseStatus.Escalated, undefined)
+    }
+
+    await this._cases.reroute(record.id, heldForSanctions(record.evidence))
   }
 
   private async _escalate(

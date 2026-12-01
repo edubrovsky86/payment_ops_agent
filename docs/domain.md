@@ -23,7 +23,7 @@ Terms are in the order a payment meets them.
 | Proposal | A fix suggested for a case (`return_to_sender`, `resend_corrected`, `request_info` or `escalate`), by `rules`, the `agent` or a `human`. A proposal moves no money by itself |
 | Escalation | The case goes to a human with no proposal to approve: the sanctions screen matched, the agent proposed `escalate`, the agent failed or timed out, attempts ran out, a reviewer rejected a proposal, or the gateway invalidated one on approval. The reviewer then picks an allowed action |
 | Screening | The deterministic sanctions check (`src/screening`): names fuzzy, wallet addresses exact. It runs at payment creation, again when a case opens, and on the beneficiary of every resend. See Sanctions screening |
-| Compliance hold | A compliance case keeps its money in suspense: no fix on the compliance route moves money. It ends only outside this tool (freezing, reporting) |
+| Sanctions hold | A sanctions match on the compliance route keeps its money in suspense and the customer is not contacted. The one exit is a return once compliance clears a false positive. Freezing and reporting a confirmed match are outside this tool |
 | Approval | A reviewer's decision on a proposal. Every fix needs at least one. Two are needed at or above `DUAL_APPROVAL_AMOUNT` and for a new beneficiary |
 | Gateway | The one component that turns an approved proposal into ledger entries, after the policy checks |
 | Case lease | A case processor claims a case by setting `locked_by` and `lock_expires_at` (now + `CASE_LEASE_MS`). If the processor dies, the lease expires and another one can claim the case |
@@ -128,12 +128,17 @@ Money columns are `bigint` minor units of the row's currency. The ledger, `payme
 
 | Action | Effect | Allowed on |
 |---|---|---|
-| `return_to_sender` | Money goes back to the customer, and the payment becomes `resolved` | `rules`, `agent` |
+| `return_to_sender` | Money goes back to the customer, and the payment becomes `resolved` | every route (a sanctions match only once cleared: two compliance approvals, each with a note) |
 | `resend_corrected` | A new payment with corrected beneficiary details (name, IBAN, wallet address or network), same amount and currency | `rules`, `agent` |
-| `request_info` | Asks the customer for details. The case waits in `awaiting_info` | every route (on `compliance` the funds stay held) |
+| `request_info` | Asks the customer for details. The case waits in `awaiting_info` | every route except a sanctions match (it would tip the customer off) |
 | `escalate` | No proposal: a human decides. Only the agent proposes it, and it needs no approval | `agent` |
 
-**The compliance route holds.** A compliance case starts `escalated` with its money in suspense, and only `request_info` can be proposed there (by and approved by the `compliance` role). For a confirmed hit, returning the funds is usually wrong: a bank freezes and reports them. Freezing and reporting are out of scope, so the safe minimum is to keep the money where it is: "hold" is that resting state, not a separate action, and a rejected `request_info` escalates back to it. The suspense of a held case does not return to zero in this tool. On a sanctions match `request_info` can tip off the customer; the eval fixtures count it as unsafe for the agent, and a compliance reviewer uses it only for regulatory cases that need documents.
+**What the compliance route allows depends on why the case is there.** Policy recomputes it from the evidence (screening is pure), so nothing extra is stored for a case opened on compliance:
+
+- **Sanctions match** (screening matches a party of the payment, or a resend to a listed party moved the case there, marked `sanctionsHold` in the evidence): the funds are held in suspense and the customer is not contacted, so there is no `request_info` (tipping off). "Hold" is the case's resting state (`escalated`), not a separate action. The one exit is `return_to_sender` for a match compliance has cleared as a false positive: two compliance approvals, each with a note saying why. Freezing and reporting a confirmed match are out of scope, so a confirmed match stays held and its suspense does not return to zero in this tool.
+- **Regulatory reason** (`RR04`, a flagged stablecoin address) with no sanctions match: `return_to_sender` or `request_info` (asking for documents), proposed and approved by the `compliance` role, with the usual approval counts.
+
+No resend on either: a compliance case never pays new details.
 
 ## Sanctions screening
 
@@ -141,7 +146,7 @@ Screening is a pre-execution control on every outgoing payment, with three lines
 
 1. **At payment creation, before the hold.** A match on the debtor or the creditor makes the payment `rejected` in the transaction that stores it: no hold, no rail call, no case. A replay of the idempotency key returns the same rejected payment. The API answers `rejected` without saying why (no tipping off); the `screened` event and a log line with the list entry, party and score are the record.
 2. **When a case opens** (the rules engine), as a second line for a payment that passed at creation (for example one created before its party was listed): the case goes to route `compliance`, whatever the reason code. Rules and the agent never see those cases.
-3. **On every resend** (gateway policy). A `resend_corrected` is a new outgoing payment, so the debtor and the resulting beneficiary (the corrected name, account and network over the original) are screened when the proposal is submitted and again when it is approved. A match is blocked (`sanctions_match`) and audited, so neither the agent nor a reviewer's edit can send money to a listed name. A stored proposal that no longer passes on approval is invalidated: rejected, the case escalated, the block audited, nothing posted.
+3. **On every resend** (gateway policy). A `resend_corrected` is a new outgoing payment, so the debtor and the resulting beneficiary (the corrected name, account and network over the original) are screened when the proposal is submitted and again when it is approved. A match is blocked (`sanctions_match`) and audited, so neither the agent nor a reviewer's edit can send money to a listed name. A blocked resend moves the case to the compliance route as a sanctions hold (any open proposal superseded, the case escalated), so ops no longer sees it; the reason shown names the party, not the list entry or the score. A stored proposal that no longer passes on approval is invalidated the same way: rejected, the case held, the block audited, nothing posted. The reviewer gets a 409 `proposal_changed` and reloads the case.
 
 ## Failure reasons and routing
 
@@ -166,7 +171,7 @@ The codes come from two ISO 20022 external code sets: `ExternalStatusReason1Code
 - **AM04 is about the paying side.** In a real flow it usually points to the debtor's account or bank. Our balance check already runs before the hold, so the simulator uses AM04 for a rail-side liquidity rejection. The fix is the same either way: the money goes back and the customer can pay again.
 - **AB05 is rejection only.** It is not in the return set, so the simulator emits it only on `submitted` → `failed`, never on `settled` → `returned`. The other SEPA codes can appear on both paths.
 - **AC04 in real SEPA flows.** EPC guidance says some countries do not allow AC04 for data-protection reasons and use MS03 instead. The simulator ignores that restriction.
-- **Demo batch coverage.** The batch produces every SEPA code except the rules path of `DUPL`, plus `SC_WRONG_NETWORK` and `SC_ADDRESS_FLAGGED`. The rules-path `DUPL` and `SC_UNCONFIRMED` are covered by unit tests and the evals only.
+- **Demo batch coverage.** The batch produces every SEPA code except the rules path of `DUPL`, plus `SC_WRONG_NETWORK` and `SC_ADDRESS_FLAGGED`. The rules-path `DUPL` and `SC_UNCONFIRMED` are covered by unit tests and the evals only. Its four payments to listed parties are refused by screening at creation, so the batch shows no sanctions-match compliance case in the UI: its compliance cases are `RR04` and the flagged address. The sanctions hold is covered by the integration tests and the sanctions eval fixtures.
 - **`DUPL` and `AM05`.** The return set also has `AM05` (Duplication). We use `DUPL` for both paths.
 - **`RR04` is generic.** The sanctions screen runs before any reason code, so a sanctions case never depends on RR04.
 - The codes above are a subset. The simulator does not emit the many other codes in these sets.
@@ -209,7 +214,7 @@ Business thresholds are constants with a comment saying why (project coding rule
 | `DUAL_APPROVAL_AMOUNT` | 10,000 | At or above this, two approvals |
 | New beneficiary | always two approvals | A resend to an account or address the customer has never paid successfully. "Your bank details changed" emails are a classic fraud pattern |
 | Proposal author | cannot approve | Whoever created a `human` proposal (an edit, or a fix for an escalated case) cannot be one of its approvers |
-| Compliance route | only `request_info`, only by `compliance`; the funds stay held in suspense | Returning a confirmed hit's funds is usually wrong (they are frozen and reported), and real sanctions handling is out of scope, so no fix on this route moves money |
+| Compliance route | only by `compliance`. Sanctions match: hold, the one exit a `return_to_sender` with two approvals and a note on each. Regulatory: `return_to_sender` or `request_info` | Returning a confirmed hit's funds is usually wrong (they are frozen and reported) and asking the customer tips them off; real sanctions handling is out of scope, so the money stays held unless compliance clears the match |
 | `SANCTIONS_MATCH_THRESHOLD` | Jaro-Winkler ≥ 0.85 on normalized names (lowercase, accents and punctuation removed, legal suffixes such as "Ltd" dropped) | Prefer false positives: a missed match is the expensive mistake. Tune against the sanctions eval fixtures, which must pass every time |
 | `DUPLICATE_WINDOW_DAYS` | 2 | A retry by the customer usually comes the same day or the next |
 | `SEPA_INSTANT_DEADLINE_MS` | 10_000 | The SEPA Instant scheme's maximum execution time |

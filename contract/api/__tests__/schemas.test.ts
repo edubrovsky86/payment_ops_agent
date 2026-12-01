@@ -128,6 +128,7 @@ describe('api schemas', () => {
         ],
         policy: { type: 'policyAllowed', approvalsRequired: 1 },
       },
+      reviewerActions: ['return_to_sender', 'resend_corrected', 'request_info'],
       auditTrail: [{ at: AT, description: 'Rule proposed' }],
     }
 

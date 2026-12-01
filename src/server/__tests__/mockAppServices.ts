@@ -53,6 +53,7 @@ export function caseDetail(): CaseDetail {
     evidence: evidenceFixture(),
     proposal: null,
     ledgerPreview: null,
+    reviewerActions: ['return_to_sender', 'resend_corrected', 'request_info'],
     auditTrail: [{ at: '2026-01-01T10:00:00.000Z', description: 'system: case_opened (allowed): Case opened' }],
   }
 }

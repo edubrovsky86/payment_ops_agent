@@ -1,6 +1,6 @@
 import { ConflictError } from '../errors'
 import { ApprovalDecision, ProposalStatus } from '../../contract/gateway/proposal'
-import { CaseStatus, FixAction } from '../../contract/cases/caseEnums'
+import { CaseRoute, CaseStatus, FixAction } from '../../contract/cases/caseEnums'
 import { BlockCode, PolicyDecisionType } from '../../contract/gateway/policyDecision'
 import { ApprovalCheckType, evaluateApproval, evaluateProposal } from './policy'
 import { authorNameOf, policyActorOf, sourceOf, storedPolicyActor, ProposalAuthorType } from './proposalAuthors'
@@ -37,6 +37,8 @@ export interface SubmissionBlocked {
   readonly reason: string
   /** Rules and the agent hand a blocked case to a person. A reviewer's case stays where it is. */
   readonly escalatesCase: boolean
+  /** A resend matched sanctions screening: the case moves to compliance and is held (`heldForSanctions`). */
+  readonly holdsForCompliance: boolean
 }
 
 /** An allowed `escalate`: the case moves to `escalated` and nothing is stored for review. */
@@ -100,7 +102,8 @@ export function decideSubmission(
 
   const policy = evaluateProposal({ proposal: real.proposal, evidence, proposer: policyActorOf(author) })
 
-  if (policy.type === PolicyDecisionType.PolicyBlocked) return blocked(author, policy.reason)
+  if (policy.type === PolicyDecisionType.PolicyBlocked)
+    return blocked(author, policy.reason, policy.code === BlockCode.SanctionsMatch)
 
   if (real.proposal.action === FixAction.Escalate)
     return { type: SubmissionDecisionType.SubmissionEscalated, reason: real.proposal.params.reason }
@@ -182,10 +185,21 @@ export function approvalPolicy(open: OpenProposal): PolicyDecision {
   })
 }
 
-function blocked(author: ProposalAuthor, reason: string): SubmissionBlocked {
+/**
+ * The evidence of a case held for compliance after a proposed resend matched sanctions screening: route `compliance`
+ * and `sanctionsHold`, so policy treats it as a sanctions match and ops no longer sees it.
+ * @param evidence - the case evidence
+ * @returns the evidence to store with the route change
+ */
+export function heldForSanctions(evidence: EvidenceBundle): EvidenceBundle {
+  return { ...evidence, route: CaseRoute.Compliance, sanctionsHold: true }
+}
+
+function blocked(author: ProposalAuthor, reason: string, holdsForCompliance = false): SubmissionBlocked {
   return {
     type: SubmissionDecisionType.SubmissionBlocked,
     reason,
     escalatesCase: author.type !== ProposalAuthorType.HumanAuthor,
+    holdsForCompliance,
   }
 }

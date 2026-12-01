@@ -7,6 +7,7 @@ import { caseIdSchema, proposalIdSchema } from '../ids/entityIds'
 import { evidenceBundleSchema } from '../cases/evidenceBundle'
 import { previewEntrySchema } from './ledgerApi'
 import { PolicyDecisionType } from '../gateway/policyDecision'
+import { FixAction } from '../cases/caseEnums'
 
 const approvalSchema = z.object({
   reviewer: z.string().min(1),
@@ -50,6 +51,8 @@ export const caseDetailSchema = z.object({
   evidence: evidenceBundleSchema,
   proposal: proposalViewSchema.nullable(),
   ledgerPreview: ledgerPreviewSchema.nullable(),
+  /** The fixes a reviewer may propose on this case, as gateway policy decides them (route, sanctions hold). */
+  reviewerActions: z.array(z.enum(FixAction)),
   auditTrail: z.array(z.object({ at: isoDateSchema, description: z.string().min(1) })),
 })
 export type CaseDetail = z.infer<typeof caseDetailSchema>

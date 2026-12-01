@@ -98,7 +98,13 @@ async function CaseReview({ detail: loading }: { detail: Promise<CaseDetail> }) 
         />
       ) : null}
       {availability.type === ReviewAvailabilityType.Reviewable || summary.status === CaseStatus.Escalated ? (
-        <ProposalEditor key={proposal?.id ?? 'none'} caseId={summary.id} route={summary.route} current={proposal} />
+        <ProposalEditor
+          key={proposal?.id ?? 'none'}
+          caseId={summary.id}
+          route={summary.route}
+          actions={detail.reviewerActions}
+          current={proposal}
+        />
       ) : null}
       {summary.status === CaseStatus.AwaitingInfo ? <CustomerReplyForm caseId={summary.id} /> : null}
     </>

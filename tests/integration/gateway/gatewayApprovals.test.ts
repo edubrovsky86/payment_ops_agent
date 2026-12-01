@@ -221,11 +221,10 @@ describe('GatewayService.approve', () => {
     })
   })
 
-  describe('when the case is on the compliance route', () => {
-    it('lets only a compliance reviewer approve', async () => {
+  describe('when a regulatory compliance case (RR04) gets a request for information', () => {
+    it('lets only a compliance reviewer approve, and the funds stay in suspense', async () => {
       const h = await createHarness()
-      const creditorName = SAMPLE_SANCTIONS_LIST[0]?.name ?? ''
-      const { caseId, amount } = await openClaimedCase(h, { creditorName })
+      const { caseId, amount } = await openClaimedCase(h, { reasonCode: SepaReasonCode.RegulatoryReason })
       const proposalId = await submitStored(h, { caseId, proposal: INFO, author: humanAuthor(COMPLIANCE) })
 
       const byOps = await h.gateway.approve({ caseId, proposalId, approver: ANA })
@@ -239,17 +238,56 @@ describe('GatewayService.approve', () => {
       })
       expect(await balanceOf(h, 'suspense_sepa')).toBe(amount)
     })
+
+    it('returns the funds with one compliance approval', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.RegulatoryReason })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: humanAuthor(COMPLIANCE) })
+
+      const result = await h.gateway.approve({ caseId, proposalId, approver: reviewer('Eve', Role.Compliance) })
+
+      expect(result).toMatchObject({ type: 'proposalExecuted', caseStatus: CaseStatus.Closed })
+      expect(await balanceOf(h, 'suspense_sepa')).toBe(0n)
+    })
+  })
+
+  describe('when compliance releases the funds of a cleared sanctions match', () => {
+    it('needs two compliance approvals, each with a note, before the return posts', async () => {
+      const h = await createHarness()
+      const creditorName = SAMPLE_SANCTIONS_LIST[0]?.name ?? ''
+      const { caseId, amount } = await openClaimedCase(h, { creditorName })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: humanAuthor(COMPLIANCE) })
+      const eve = reviewer('Eve', Role.Compliance)
+      const fay = reviewer('Fay', Role.Compliance)
+      const note = 'False positive: different date of birth'
+
+      const byOps = await h.gateway.approve({ caseId, proposalId, approver: ANA, note })
+
+      await expect(h.gateway.approve({ caseId, proposalId, approver: eve, note: '  ' })).rejects.toBeInstanceOf(
+        ValidationError,
+      )
+      const suspenseBefore = await balanceOf(h, 'suspense_sepa')
+      const first = await h.gateway.approve({ caseId, proposalId, approver: eve, note })
+      const second = await h.gateway.approve({ caseId, proposalId, approver: fay, note })
+
+      expect([byOps, first, second]).toMatchObject([
+        { type: 'approvalRefused', code: 'role_not_permitted' },
+        { type: 'approvalRecorded', approvals: 1, approvalsRequired: 2 },
+        { type: 'proposalExecuted', action: 'return_to_sender', caseStatus: CaseStatus.Closed },
+      ])
+      expect([suspenseBefore, await balanceOf(h, 'suspense_sepa')]).toStrictEqual([amount, 0n])
+    })
   })
 
   describe('when an open resend would pay a listed name', () => {
-    it('invalidates it instead of approving: audited, case escalated, nothing posted or created', async () => {
+    it('invalidates it instead of approving: audited, case held for compliance, nothing posted or created', async () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
       const proposalId = await storeOpenResendUnscreened(h, caseId, 'Viktor Morozoff')
 
       const result = await h.gateway.approve({ caseId, proposalId, approver: BEN })
 
-      const reason = "Sanctions screening matched the resend's creditor (name) to list entry SAMPLE-1001, score 1.00"
+      const reason = "Sanctions screening matched the resend's creditor: the case is held for compliance"
 
       expect(result).toStrictEqual({ type: 'proposalInvalidated', reason })
 
@@ -263,6 +301,7 @@ describe('GatewayService.approve', () => {
 
       expect({
         caseStatus: await caseStatus(h, caseId),
+        route: (await h.cases.findCase(caseId))?.route,
         proposal: (await h.db.selectFrom('proposals').select('status').executeTakeFirst())?.status,
         approvals: await h.db.selectFrom('approvals').select('id').execute(),
         posted: await transactionsOf(h, LedgerReason.FixResendCorrected),
@@ -270,6 +309,7 @@ describe('GatewayService.approve', () => {
         suspense: await balanceOf(h, 'suspense_sepa'),
       }).toStrictEqual({
         caseStatus: CaseStatus.Escalated,
+        route: 'compliance',
         proposal: ProposalStatus.Rejected,
         approvals: [],
         posted: [],
@@ -584,7 +624,7 @@ describe('GatewayService.reject', () => {
       const h = await createHarness()
       const creditorName = SAMPLE_SANCTIONS_LIST[0]?.name ?? ''
       const { caseId } = await openClaimedCase(h, { creditorName })
-      const proposalId = await submitStored(h, { caseId, proposal: INFO, author: humanAuthor(COMPLIANCE) })
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: humanAuthor(COMPLIANCE) })
 
       const result = await h.gateway.reject({ caseId, proposalId, reviewer: ANA, note: 'No' })
 

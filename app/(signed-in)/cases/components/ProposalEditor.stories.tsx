@@ -4,7 +4,7 @@ import { expect, fn, within } from 'storybook/test'
 import { mockApiClient } from '../../../../.storybook/mockApiClient'
 import { CaseRoute, CaseStatus, FixAction } from '../../../../contract/cases/caseEnums'
 import { ApiError } from '../../../api-client/ApiError'
-import { buildCaseDetail } from './caseDetailData'
+import { buildCaseDetail, SANCTIONS_HOLD_ACTIONS } from './caseDetailData'
 import { ProposalEditor } from './ProposalEditor'
 
 import type { ApiClient } from '../../../api-client/apiClient'
@@ -13,11 +13,17 @@ import type { ApiClient } from '../../../api-client/apiClient'
 const UNPROCESSABLE = 422
 
 const open = buildCaseDetail({ route: CaseRoute.Agent })
-const escalated = buildCaseDetail({ route: CaseRoute.Compliance, status: CaseStatus.Escalated, proposal: null })
+const regulatory = buildCaseDetail({ route: CaseRoute.Compliance, status: CaseStatus.Escalated, proposal: null })
+const sanctions = buildCaseDetail({
+  route: CaseRoute.Compliance,
+  status: CaseStatus.Escalated,
+  proposal: null,
+  reviewerActions: SANCTIONS_HOLD_ACTIONS,
+})
 
 const meta = {
   component: ProposalEditor,
-  args: { caseId: open.summary.id, route: open.summary.route, current: open.proposal },
+  args: { caseId: open.summary.id, route: open.summary.route, actions: open.reviewerActions, current: open.proposal },
 } satisfies Meta<typeof ProposalEditor>
 
 export default meta
@@ -46,12 +52,24 @@ export const FieldsFollowTheAction: Story = {
 /** Records the proposals sent; the story that uses it sets its answer in `beforeEach`. */
 const submitProposal = fn<ApiClient['submitProposal']>()
 
+/** The options of the Action select, as a user reads them. */
+function actionOptions(canvas: Parameters<NonNullable<Story['play']>>[0]['canvas']): (string | null)[] {
+  return within(canvas.getByRole('combobox', { name: 'Action' }))
+    .getAllByRole('option')
+    .map((option) => option.textContent)
+}
+
 /**
- * An escalated compliance case: its funds stay held, so only request information is offered, and an incomplete form
+ * An escalated regulatory compliance case (RR04): return or request information, no resend, and an incomplete form
  * is not sent.
  */
-export const ProposeForEscalated: Story = {
-  args: { caseId: escalated.summary.id, route: escalated.summary.route, current: null },
+export const ProposeForRegulatoryCase: Story = {
+  args: {
+    caseId: regulatory.summary.id,
+    route: regulatory.summary.route,
+    actions: regulatory.reviewerActions,
+    current: null,
+  },
   parameters: mockApiClient({ submitProposal }),
   beforeEach: () => {
     submitProposal.mockReset()
@@ -61,10 +79,10 @@ export const ProposeForEscalated: Story = {
     const alert = canvas.getByRole('alert')
 
     await expect(canvas.getByRole('heading', { name: 'Propose a fix' })).toBeVisible()
-    await expect(canvas.getByText(/funds stay held in suspense/)).toBeVisible()
-    const actions = within(canvas.getByRole('combobox', { name: 'Action' })).getAllByRole('option')
-    await expect(actions.map((option) => option.textContent)).toStrictEqual(['Request information'])
+    await expect(canvas.getByText(/asks the customer for documents/)).toBeVisible()
+    await expect(actionOptions(canvas)).toStrictEqual(['Return to sender', 'Request information'])
 
+    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Action' }), 'Request information')
     await userEvent.type(canvas.getByRole('textbox', { name: 'Message to the customer' }), 'Source of funds, please')
     await userEvent.click(canvas.getByRole('button', { name: 'Save proposal' }))
     await expect(alert).toHaveTextContent('Say why this fix is right.')
@@ -81,6 +99,21 @@ export const ProposeForEscalated: Story = {
       params: { message: 'Source of funds, please' },
       reasoning: 'RR04: documents needed',
     })
+  },
+}
+
+/** A sanctions match: the funds are held, and the only fix offered is returning a cleared false positive. */
+export const ProposeForSanctionsHold: Story = {
+  args: {
+    caseId: sanctions.summary.id,
+    route: sanctions.summary.route,
+    actions: sanctions.reviewerActions,
+    current: null,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Sanctions match: the funds stay held in suspense/)).toBeVisible()
+    await expect(actionOptions(canvas)).toStrictEqual(['Return to sender'])
+    await expect(canvas.queryByRole('textbox', { name: 'Message to the customer' })).toBeNull()
   },
 }
 

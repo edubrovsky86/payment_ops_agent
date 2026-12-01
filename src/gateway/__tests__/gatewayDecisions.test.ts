@@ -6,6 +6,7 @@ import {
   decideSubmission,
   openProposal,
   approvalPolicy,
+  heldForSanctions,
   reviewerRefusal,
   OpenProposalType,
 } from '../gatewayDecisions'
@@ -111,28 +112,48 @@ describe('decideSubmission', () => {
       RETURN,
       RULES,
       evidenceFixture({ route: CaseRoute.Rules, amount: OVER_RETURN_LIMIT }),
-      { type: 'submissionBlocked', reason: 'return_to_sender is limited to 100000 EUR', escalatesCase: true },
+      {
+        type: 'submissionBlocked',
+        reason: 'return_to_sender is limited to 100000 EUR',
+        escalatesCase: true,
+        holdsForCompliance: false,
+      },
     ],
     [
       'blocks a reviewer proposal over the limit and leaves the case where it is',
       RETURN,
       ANA_AUTHOR,
       evidenceFixture({ amount: OVER_RETURN_LIMIT }),
-      { type: 'submissionBlocked', reason: 'return_to_sender is limited to 100000 EUR', escalatesCase: false },
+      {
+        type: 'submissionBlocked',
+        reason: 'return_to_sender is limited to 100000 EUR',
+        escalatesCase: false,
+        holdsForCompliance: false,
+      },
     ],
     [
       'blocks a reviewer escalate',
       ESCALATE,
       ANA_AUTHOR,
       evidenceFixture(),
-      { type: 'submissionBlocked', reason: 'Only the agent can escalate', escalatesCase: false },
+      {
+        type: 'submissionBlocked',
+        reason: 'Only the agent can escalate',
+        escalatesCase: false,
+        holdsForCompliance: false,
+      },
     ],
     [
       'blocks an agent resend with a raw value before policy runs',
       proposal(FixAction.ResendCorrected, { creditorAccount: 'DE89370400440532013000' }),
       AGENT,
       evidenceFixture(),
-      { type: 'submissionBlocked', reason: 'Agent parameter creditorAccount must be a token', escalatesCase: true },
+      {
+        type: 'submissionBlocked',
+        reason: 'Agent parameter creditorAccount must be a token',
+        escalatesCase: true,
+        holdsForCompliance: false,
+      },
     ],
   ])('%s', (_name, submitted, author, evidence, expected) => {
     expect(decideSubmission(submitted, author, evidence)).toStrictEqual(expected)
@@ -241,6 +262,27 @@ describe('reviewerRefusal', () => {
     ],
   ])('%s', (_name, proposed, reviewer, decision, expected) => {
     expect(reviewerRefusal(proposed, reviewer, decision)).toStrictEqual(expected)
+  })
+})
+
+describe('decideSubmission for a resend to a listed name', () => {
+  it('blocks it and holds the case for compliance, without naming the list entry', () => {
+    const resend = proposal(FixAction.ResendCorrected, { creditorName: 'Viktor Morozoff' })
+
+    expect(decideSubmission(resend, ANA_AUTHOR, evidenceFixture())).toStrictEqual({
+      type: 'submissionBlocked',
+      reason: "Sanctions screening matched the resend's creditor: the case is held for compliance",
+      escalatesCase: false,
+      holdsForCompliance: true,
+    })
+  })
+})
+
+describe('heldForSanctions', () => {
+  it('moves the evidence to compliance and marks the hold', () => {
+    const evidence = evidenceFixture()
+
+    expect(heldForSanctions(evidence)).toStrictEqual({ ...evidence, route: CaseRoute.Compliance, sanctionsHold: true })
   })
 })
 

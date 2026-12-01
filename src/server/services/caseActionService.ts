@@ -1,3 +1,4 @@
+import { PROPOSAL_CHANGED_ERROR_CODE } from '../../../contract/api/caseActionApi'
 import { ConflictError, ForbiddenError, NotFoundError, UnreachableError, ValidationError } from '../../errors'
 import { canSeeRoute } from '../roleAccess'
 import { PolicyActorType } from '../../gateway/policy'
@@ -69,7 +70,8 @@ export class CaseActionService {
       case ProposalOutcomeType.ApprovalRefused:
         throw new ForbiddenError(outcome.reason)
       case ProposalOutcomeType.ProposalInvalidated:
-        throw new ConflictError(outcome.reason)
+        // The gateway withdrew the proposal: like an edit, the reviewer must look at the case again.
+        throw new ConflictError(outcome.reason, undefined, PROPOSAL_CHANGED_ERROR_CODE)
       default:
         throw new UnreachableError(`Unhandled approval outcome: ${JSON.stringify(outcome satisfies never)}`)
     }
@@ -95,7 +97,8 @@ export class CaseActionService {
       case ProposalOutcomeType.ApprovalRefused:
         throw new ForbiddenError(outcome.reason)
       case ProposalOutcomeType.ProposalInvalidated:
-        throw new ConflictError(outcome.reason)
+        // The gateway withdrew the proposal: like an edit, the reviewer must look at the case again.
+        throw new ConflictError(outcome.reason, undefined, PROPOSAL_CHANGED_ERROR_CODE)
       default:
         throw new UnreachableError(`Unhandled rejection outcome: ${JSON.stringify(outcome satisfies never)}`)
     }

@@ -3,7 +3,7 @@
 import { startTransition, useState, type FormEvent } from 'react'
 
 import { Confidence } from '../../../../contract/gateway/proposal'
-import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
+import { FixAction, type CaseRoute } from '../../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../../contract/ids/entityIds'
 import { type ProposalView } from '../../../../contract/api'
 import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../../components/caseLabels'
@@ -17,7 +17,7 @@ import { Heading } from '../../../components/ui/Heading'
 import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { buildProposal, ProposalFormResultType } from '../buildProposal'
 import { confidenceSchema, editableActionSchema } from '../proposalFormSchemas'
-import { editableActions, initialFormValues, type ProposalFormValues } from '../proposalFormValues'
+import { complianceHint, editableActions, initialFormValues, type ProposalFormValues } from '../proposalFormValues'
 import { useProposalEdit } from '../useProposalEdit'
 import { CaseChangeStateType } from '../caseChangeState'
 
@@ -27,20 +27,21 @@ const REASONING_ROWS = 3
 const MESSAGE_ROWS = 2
 /** Every confidence level, as select choices. */
 const CONFIDENCE_OPTIONS = Object.values(Confidence).map((level) => ({ value: level, label: CONFIDENCE_LABEL[level] }))
-/** Why a compliance case offers only request information. */
-const COMPLIANCE_HOLD_HINT =
-  'The funds stay held in suspense: on a compliance case no fix moves money. Freezing and reporting happen outside this tool.'
-
-/** Props of `ProposalEditor`. `current` is the open proposal to edit, or `null` to propose a fix for an escalated case. */
+/**
+ * Props of `ProposalEditor`. `current` is the open proposal to edit, or `null` to propose a fix for an escalated case.
+ * `actions` are the case's reviewer actions from the case detail.
+ */
 interface ProposalEditorProps {
   readonly caseId: CaseId
   readonly route: CaseRoute
+  readonly actions: readonly FixAction[]
   readonly current: ProposalView | null
 }
 
 /** Edit the proposal, or pick a fix for an escalated case. Saving creates a new human proposal, so approvals start again. */
-export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) {
-  const [values, setValues] = useState<ProposalFormValues>(() => initialFormValues(current, route))
+export function ProposalEditor({ caseId, route, actions, current }: ProposalEditorProps) {
+  const [values, setValues] = useState<ProposalFormValues>(() => initialFormValues(current, actions))
+  const hint = complianceHint(route, actions)
   const [problem, setProblem] = useState<string | null>(null)
   const { state, pending, submit } = useProposalEdit(caseId)
   const busy = pending || state.type === CaseChangeStateType.Decided
@@ -78,13 +79,13 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
       <Heading level="section" className="text-lg font-bold">
         {current ? 'Edit proposal' : 'Propose a fix'}
       </Heading>
-      {route === CaseRoute.Compliance && <p className="text-muted">{COMPLIANCE_HOLD_HINT}</p>}
+      {hint && <p className="text-muted">{hint}</p>}
       <Field label="Action">
         <Select
           value={values.action}
           disabled={busy}
           onValueChange={changeAction}
-          options={editableActions(route).map((action) => ({ value: action, label: FIX_ACTION_LABEL[action] }))}
+          options={editableActions(actions).map((action) => ({ value: action, label: FIX_ACTION_LABEL[action] }))}
         />
       </Field>
       <ProposalParams values={values} disabled={busy} onValueChange={change} />

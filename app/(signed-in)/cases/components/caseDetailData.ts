@@ -47,7 +47,19 @@ export interface CaseDetailParts {
   readonly approvals?: ProposalView['approvals']
   readonly approvalsRequired?: number
   readonly customerMessages?: readonly CustomerMessage[]
+  /** The case's reviewer actions; by default what policy allows on the route of a case that is not a sanctions match. */
+  readonly reviewerActions?: readonly FixAction[]
 }
+
+/** What gateway policy lets a reviewer propose on each route, for a case that is not a sanctions match. */
+const REVIEWER_ACTIONS_BY_ROUTE: Readonly<Record<CaseRoute, readonly FixAction[]>> = {
+  [CaseRoute.Rules]: [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo],
+  [CaseRoute.Agent]: [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo],
+  [CaseRoute.Compliance]: [FixAction.ReturnToSender, FixAction.RequestInfo],
+}
+
+/** A sanctions match on the compliance route: the funds are held, and only a cleared match is returned. */
+export const SANCTIONS_HOLD_ACTIONS: readonly FixAction[] = [FixAction.ReturnToSender]
 
 /**
  * A case as the API client returns it.
@@ -118,6 +130,7 @@ export function buildCaseDetail(parts: CaseDetailParts = {}): CaseDetail {
             ],
             policy: parts.policy ?? { type: PolicyDecisionType.PolicyAllowed, approvalsRequired: 1 },
           },
+    reviewerActions: [...(parts.reviewerActions ?? REVIEWER_ACTIONS_BY_ROUTE[route])],
     auditTrail: [{ at: CREATED_AT, description: 'Case opened' }],
   }
 }

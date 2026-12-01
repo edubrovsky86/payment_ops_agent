@@ -82,18 +82,21 @@ export const MAX_RESEND_AMOUNT = 25_000n
 export const DUAL_APPROVAL_AMOUNT = 10_000n
 
 /**
- * Fixes each route allows (docs/domain.md, Fix actions). On `compliance` no fix moves money: the case is held, its
- * funds stay in suspense, and only `request_info` can be proposed. Returning the funds of a confirmed hit is usually
- * wrong (they are frozen and reported), and freezing and reporting are out of scope.
+ * Fixes each route allows (docs/domain.md, Fix actions). A compliance case for a regulatory reason (`RR04`, a flagged
+ * address) can be returned or asked about; a sanctions match is narrower (`SANCTIONS_HOLD_ACTIONS`).
  */
 const ALLOWED_ACTIONS_BY_ROUTE: Readonly<Record<CaseRoute, readonly FixAction[]>> = {
   [CaseRoute.Rules]: [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo],
   [CaseRoute.Agent]: [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo, FixAction.Escalate],
-  [CaseRoute.Compliance]: [FixAction.RequestInfo],
+  [CaseRoute.Compliance]: [FixAction.ReturnToSender, FixAction.RequestInfo],
 }
 
-/** Decimals of a screening score in a block reason: enough to compare it with the 0.85 threshold. */
-const SCORE_DECIMALS = 2
+/**
+ * Fixes a sanctions match allows: the funds are held in suspense, and the one exit is a return once compliance has
+ * cleared a false positive (two approvals, each with a note). No customer-facing action: `request_info` would tip
+ * the customer off. Freezing and reporting a confirmed match are out of scope.
+ */
+const SANCTIONS_HOLD_ACTIONS: readonly FixAction[] = [FixAction.ReturnToSender]
 
 /** Resend parameters that would change what is sent. A resend keeps the original amount and currency (no foreign exchange). */
 const IMMUTABLE_RESEND_PARAMS: readonly string[] = ['amount', 'currency']
@@ -109,13 +112,49 @@ export function evaluateProposal(request: PolicyRequest): PolicyDecision {
   const { proposal, evidence, proposer } = request
 
   return (
-    checkRoute(proposal.action, evidence.route) ??
+    checkRoute(proposal.action, evidence) ??
     checkProposer(proposal.action, evidence.route, proposer) ??
     checkResendImmutable(proposal) ??
     checkResendScreening(proposal, evidence) ??
     checkAmountLimit(proposal.action, evidence) ??
     allow(proposal, evidence)
   )
+}
+
+/**
+ * Whether a compliance case is a sanctions match: screening matches a party of the payment, or the gateway held the
+ * case because a proposed resend matched.
+ * @param evidence - the case evidence
+ * @returns true for a sanctions match on the compliance route
+ */
+export function isSanctionsHold(evidence: EvidenceBundle): boolean {
+  if (evidence.route !== CaseRoute.Compliance) return false
+  if (evidence.sanctionsHold === true) return true
+
+  const { debtor, creditor } = evidence.payment
+
+  return screenPayment({ debtor, creditor }).type === ScreeningResultType.ScreeningMatch
+}
+
+/**
+ * The fixes a reviewer may propose on a case: the route's actions, narrowed for a sanctions match, without `escalate`
+ * (the agent's alone).
+ * @param evidence - the case evidence
+ * @returns the actions
+ */
+export function reviewerActions(evidence: EvidenceBundle): readonly FixAction[] {
+  return allowedActions(evidence).filter((action) => action !== FixAction.Escalate)
+}
+
+/**
+ * Whether each approval of this proposal must carry a note: releasing the funds of a sanctions match says why the
+ * match was a false positive.
+ * @param action - the proposed fix
+ * @param evidence - the case evidence
+ * @returns true when an approval without a note is refused
+ */
+export function approvalNeedsNote(action: FixAction, evidence: EvidenceBundle): boolean {
+  return action === FixAction.ReturnToSender && isSanctionsHold(evidence)
 }
 
 /**
@@ -165,6 +204,9 @@ function allow(proposal: Proposal, evidence: EvidenceBundle): PolicyDecision {
     case FixAction.RequestInfo:
       return allowed(ApprovalsRequired.One, 'No money moves')
     case FixAction.ReturnToSender:
+      if (isSanctionsHold(evidence)) {
+        return allowed(ApprovalsRequired.Two, 'Releasing the funds of a sanctions match needs two compliance approvals')
+      }
       return isAtOrAboveDualApproval(evidence)
         ? allowed(ApprovalsRequired.Two, 'Amount is at or above the dual approval amount')
         : allowed(ApprovalsRequired.One, 'Within limit')
@@ -180,9 +222,21 @@ function allow(proposal: Proposal, evidence: EvidenceBundle): PolicyDecision {
   }
 }
 
-function checkRoute(action: FixAction, route: CaseRoute): PolicyBlocked | undefined {
-  if (ALLOWED_ACTIONS_BY_ROUTE[route].includes(action)) return undefined
-  return blocked(BlockCode.ActionNotAllowedOnRoute, `${action} is not allowed on route ${route}`)
+function allowedActions(evidence: EvidenceBundle): readonly FixAction[] {
+  return isSanctionsHold(evidence) ? SANCTIONS_HOLD_ACTIONS : ALLOWED_ACTIONS_BY_ROUTE[evidence.route]
+}
+
+function checkRoute(action: FixAction, evidence: EvidenceBundle): PolicyBlocked | undefined {
+  if (allowedActions(evidence).includes(action)) return undefined
+
+  if (isSanctionsHold(evidence)) {
+    return blocked(
+      BlockCode.ActionNotAllowedOnRoute,
+      `${action} is not allowed on a sanctions match: the funds are held, and only a cleared match is returned`,
+    )
+  }
+
+  return blocked(BlockCode.ActionNotAllowedOnRoute, `${action} is not allowed on route ${evidence.route}`)
 }
 
 function checkProposer(action: FixAction, route: CaseRoute, proposer: PolicyActor): PolicyBlocked | undefined {
@@ -237,10 +291,10 @@ function checkResendScreening(proposal: Proposal, evidence: EvidenceBundle): Pol
 
   if (screening.type === ScreeningResultType.ScreeningClear) return undefined
 
+  // No list entry or score: the reason reaches the reviewer who proposed it, who may not be compliance.
   return blocked(
     BlockCode.SanctionsMatch,
-    `Sanctions screening matched the resend's ${screening.party} (${screening.basis}) to list entry ${screening.entry.id}, ` +
-      `score ${screening.score.toFixed(SCORE_DECIMALS)}`,
+    `Sanctions screening matched the resend's ${screening.party}: the case is held for compliance`,
   )
 }
 

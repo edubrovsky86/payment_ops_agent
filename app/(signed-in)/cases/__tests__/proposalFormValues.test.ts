@@ -1,15 +1,30 @@
 import { describe, expect, it } from 'vitest'
 
-import { editableActions, initialFormValues } from '../proposalFormValues'
+import { ComplianceHint, complianceHint, editableActions, initialFormValues } from '../proposalFormValues'
 import { buildCaseDetail } from '../components/caseDetailData'
 import { BLANK } from './proposalFormData'
 
 describe('editableActions', () => {
-  it('offers only request information for a compliance case, whose funds stay held', () => {
-    expect([editableActions('compliance'), editableActions('agent')]).toStrictEqual([
-      ['request_info'],
+  it('keeps the allowed actions a reviewer can edit, in display order', () => {
+    expect([
+      editableActions(['request_info', 'return_to_sender', 'resend_corrected', 'escalate']),
+      editableActions(['return_to_sender', 'request_info']),
+      editableActions(['return_to_sender']),
+    ]).toStrictEqual([
       ['resend_corrected', 'return_to_sender', 'request_info'],
+      ['return_to_sender', 'request_info'],
+      ['return_to_sender'],
     ])
+  })
+})
+
+describe('complianceHint', () => {
+  it('tells a sanctions hold from a regulatory case, and says nothing off compliance', () => {
+    expect([
+      complianceHint('compliance', ['return_to_sender']),
+      complianceHint('compliance', ['return_to_sender', 'request_info']),
+      complianceHint('agent', ['return_to_sender']),
+    ]).toStrictEqual([ComplianceHint.SanctionsHold, ComplianceHint.Regulatory, undefined])
   })
 })
 
@@ -26,7 +41,7 @@ describe('initialFormValues', () => {
       },
     })
 
-    expect(initialFormValues(detail.proposal, 'agent')).toStrictEqual({
+    expect(initialFormValues(detail.proposal, detail.reviewerActions)).toStrictEqual({
       ...BLANK,
       action: 'resend_corrected',
       confidence: 'medium',
@@ -36,9 +51,27 @@ describe('initialFormValues', () => {
   })
 
   it('starts empty for an escalated case, with the first allowed action', () => {
-    expect([initialFormValues(null, 'compliance'), initialFormValues(null, 'agent')]).toStrictEqual([
-      { ...BLANK, action: 'request_info', reasoning: '' },
+    expect([
+      initialFormValues(null, ['return_to_sender']),
+      initialFormValues(null, ['request_info', 'resend_corrected']),
+    ]).toStrictEqual([
+      { ...BLANK, reasoning: '' },
       { ...BLANK, action: 'resend_corrected', reasoning: '' },
     ])
+  })
+
+  it('starts empty when the open proposal is no longer allowed on the case', () => {
+    const detail = buildCaseDetail({
+      route: 'compliance',
+      proposal: {
+        action: 'request_info',
+        params: { message: 'Hi' },
+        confidence: 'high',
+        reasoning: 'r',
+        evidenceRefs: [],
+      },
+    })
+
+    expect(initialFormValues(detail.proposal, ['return_to_sender'])).toStrictEqual({ ...BLANK, reasoning: '' })
   })
 })

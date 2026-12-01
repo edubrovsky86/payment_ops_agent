@@ -11,6 +11,7 @@ import type { Database } from '../db'
 import type { Cases } from '../db/schema'
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
 import type { CaseDraft } from './caseDraft'
+import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { ClaimedCase } from './caseRouter'
 import type { CaseClaim, CaseLease, CaseListFilter, CaseRecord, CaseStatusChange, CaseStore } from './caseStore'
 
@@ -162,6 +163,24 @@ export class CaseRepository implements CaseStore {
       .where('locked_by', '=', lease.lockedBy)
       .executeTakeFirst()
     return result.numUpdatedRows > 0n
+  }
+
+  /**
+   * Moves a case to the route its evidence names and stores that evidence. Only the gateway calls it, under its lock on
+   * the case row, to hold a case for compliance; the status is changed separately through `transition`.
+   * @param caseId - the case
+   * @param evidence - the evidence with the new route
+   */
+  public async reroute(caseId: CaseId, evidence: EvidenceBundle): Promise<void> {
+    await this._db
+      .updateTable('cases')
+      .set({
+        route: evidence.route,
+        evidence: z.encode(evidenceBundleSchema, evidence),
+        updated_at: sql<Date>`now()`,
+      })
+      .where('id', '=', caseId)
+      .executeTakeFirstOrThrow()
   }
 
   /**

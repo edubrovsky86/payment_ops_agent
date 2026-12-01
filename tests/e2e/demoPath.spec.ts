@@ -6,7 +6,7 @@ import { expectNoAxeViolations, reloadUntilVisible, signIn } from './helpers'
 const RULES_CASE_AMOUNT = '1,200.00 EUR'
 /** A closed-account payment at or above DUAL_APPROVAL_AMOUNT (10,000): two different reviewers must approve. */
 const DUAL_APPROVAL_CASE_AMOUNT = '18,500.00 EUR'
-/** The regulatory (RR04) payment of the demo batch: the case is for `compliance` only, and its funds stay held. */
+/** The regulatory (RR04) payment of the demo batch: the case is for `compliance` only, who return or ask. */
 const COMPLIANCE_CASE_AMOUNT = '9,000.00 EUR'
 /** A payment to a listed name: screening refuses it at creation, so it never becomes a case. */
 const SCREENED_PAYMENT_AMOUNT = '12,000.00 EUR'
@@ -125,8 +125,9 @@ test.describe('demo path', () => {
     expect(complianceHref).toMatch(/^\/cases\//)
 
     await compliance.goto(complianceHref ?? '/cases/none')
-    await expect(compliance.getByText(/funds stay held in suspense/)).toBeVisible()
+    await expect(compliance.getByText(/asks the customer for documents/)).toBeVisible()
     await expect(compliance.getByRole('combobox', { name: 'Action' }).getByRole('option')).toHaveText([
+      'Return to sender',
       'Request information',
     ])
     await expectNoAxeViolations(compliance)

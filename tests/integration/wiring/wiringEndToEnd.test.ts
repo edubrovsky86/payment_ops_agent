@@ -439,40 +439,80 @@ describe('the system wired end to end', () => {
       expect([auditAsOps.body.rows.length, auditAsCompliance.body.rows.length > 0]).toStrictEqual([0, true])
     })
 
-    it('holds the funds: no return or resend, only a request for information approved by a second compliance reviewer', async () => {
+    it('is returned by a compliance proposal and a second compliance reviewer, with no resend allowed', async () => {
       const h = await start()
       const { id: caseId, paymentId } = await openCaseOf(h, REGULATORY_ACCOUNT, SMALL_AMOUNT)
       const base = { confidence: 'high', reasoning: 'Compliance decision', evidenceRefs: [] }
       const returnToSender = { ...base, action: 'return_to_sender', params: {} }
       const resend = { ...base, action: 'resend_corrected', params: { creditorName: 'Hans Becker GmbH' } }
-      const requestInfo = { ...base, action: 'request_info', params: { message: 'Please send the contract.' } }
 
-      const returned = await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal: returnToSender })
+      const asCompliance = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(COMPLIANCE_DANA))
       const resent = await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal: resend })
-      const asOps = await act(h, OPS_ANA, caseId, 'proposals', { ...KEY, proposal: requestInfo })
-      const proposed = await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal: requestInfo })
+      const asOps = await act(h, OPS_ANA, caseId, 'proposals', { ...KEY, proposal: returnToSender })
+      const proposed = await act(h, COMPLIANCE_DANA, caseId, 'proposals', { ...KEY, proposal: returnToSender })
       const byAuthor = await act(h, COMPLIANCE_DANA, caseId, 'approve')
       const byOps = await act(h, OPS_BEN, caseId, 'approve')
       const approved = await act(h, COMPLIANCE_EVE, caseId, 'approve')
-      const audit = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(COMPLIANCE_DANA))
 
       expect([
-        returned.status,
+        asCompliance.body.reviewerActions,
         resent.status,
         asOps.status,
         proposed.body.summary.status,
         byAuthor.status,
         byOps.status,
         approved.body.summary.status,
-      ]).toStrictEqual([400, 400, 404, 'needs_review', 403, 404, 'awaiting_info'])
-
-      expect(JSON.stringify(audit.body)).toContain('return_to_sender is not allowed on route compliance')
+      ]).toStrictEqual([['return_to_sender', 'request_info'], 400, 404, 'needs_review', 403, 404, 'closed'])
 
       expect({
         customer: await balanceOf(h, 'acme_gmbh_eur'),
         suspense: await suspenseBalances(h),
         payment: await paymentStatusOf(h, paymentId),
-      }).toStrictEqual({ customer: FUNDED - SMALL_AMOUNT, suspense: [SMALL_AMOUNT, 0n], payment: 'failed' })
+      }).toStrictEqual({ customer: FUNDED, suspense: [0n, 0n], payment: 'resolved' })
+    })
+  })
+
+  describe('a resend to a listed name proposed by ops', () => {
+    it('is refused without naming the list entry, and the case moves to compliance, out of ops sight', async () => {
+      const h = await start()
+      const { id: caseId } = await openCaseOf(h, BAD_IBAN_ACCOUNT, SMALL_AMOUNT)
+      const queue = h.queueFor('worker-1')
+      const router = createCaseRouter({
+        db: h.db,
+        queue,
+        logger: createLogger('silent'),
+        llm: { ANTHROPIC_API_KEY: undefined, LLM_AGENT_MODEL: 'model' },
+      })
+      const claimed = await queue.claimNext()
+
+      if (claimed !== undefined) await router.routeCase(claimed)
+      const proposal = {
+        action: 'resend_corrected',
+        params: { creditorName: SANCTIONED_NAME },
+        confidence: 'high',
+        reasoning: 'The customer gave a new beneficiary',
+        evidenceRefs: [],
+      }
+
+      const refused = await act(h, OPS_ANA, caseId, 'proposals', { ...KEY, proposal })
+      const asOps = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(OPS_ANA))
+      const asCompliance = await h.api.get(`/api/cases/${caseId}`).set('cookie', cookieOf(COMPLIANCE_DANA))
+
+      expect({
+        refused: refused.status,
+        namesEntry: JSON.stringify(refused.body).includes('SAMPLE'),
+        asOps: asOps.status,
+        route: asCompliance.body.summary.route,
+        status: asCompliance.body.summary.status,
+        reviewerActions: asCompliance.body.reviewerActions,
+      }).toStrictEqual({
+        refused: 400,
+        namesEntry: false,
+        asOps: 404,
+        route: 'compliance',
+        status: 'escalated',
+        reviewerActions: ['return_to_sender'],
+      })
     })
   })
 

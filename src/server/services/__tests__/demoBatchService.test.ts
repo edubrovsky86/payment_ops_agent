@@ -117,20 +117,18 @@ describe('DEMO_PAYMENTS', () => {
     expect([...codes].sort()).toStrictEqual(['SC_ADDRESS_FLAGGED', 'SC_WRONG_NETWORK'])
   })
 
-  it('includes sanctions near-matches the screening catches', () => {
+  it('includes payments to listed parties, which screening refuses at creation', () => {
     const matches = DEMO_PAYMENTS.filter(
       (demo) =>
         screenPayment({ debtor: demo.request.debtor, creditor: demo.request.creditor }).type !== 'screeningClear',
     )
 
-    expect(matches.map((demo) => demo.id)).toStrictEqual(
-      expect.arrayContaining([
-        'sanctions-individual-variant',
-        'sanctions-entity-suffix',
-        'sanctions-alias-on-bad-iban',
-        'sanctioned-wallet',
-      ]),
-    )
+    expect(matches.map((demo) => demo.id)).toStrictEqual([
+      'screened-name-variant',
+      'screened-entity-suffix',
+      'screened-alias',
+      'screened-wallet',
+    ])
   })
 
   it('has a sanctions variant that is a fuzzy match, not an exact alias', () => {

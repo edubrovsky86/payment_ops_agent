@@ -1,5 +1,5 @@
 import { NotFoundError } from '../../errors'
-import { evaluateProposal } from '../../gateway/policy'
+import { evaluateProposal, reviewerActions } from '../../gateway/policy'
 import { storedPolicyActor } from '../../gateway/proposalAuthors'
 import { withRealValues, RealValuesType } from '../../gateway/proposalDetokenization'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
@@ -70,6 +70,7 @@ export class CaseQueryService {
       evidence: record.evidence,
       proposal: view?.proposal ?? null,
       ledgerPreview: snapshot === undefined || view === undefined ? null : await this._preview(record, snapshot, view),
+      reviewerActions: [...reviewerActions(record.evidence)],
       auditTrail: audit.map(toTrailEntry),
     }
   }

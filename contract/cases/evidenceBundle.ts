@@ -40,5 +40,10 @@ export const evidenceBundleSchema = z.object({
   priorPayments: z.array(paymentSchema),
   customerMessages: z.array(customerMessageSchema),
   caseHistory: z.array(caseHistoryEntrySchema),
+  /**
+   * Set when the gateway moved the case to compliance because a proposed resend matched sanctions screening. The case
+   * is then held like a sanctions match on the payment itself, which screening of `payment` alone would not show.
+   */
+  sanctionsHold: z.literal(true).optional(),
 })
 export type EvidenceBundle = z.infer<typeof evidenceBundleSchema>

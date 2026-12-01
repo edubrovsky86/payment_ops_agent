@@ -194,27 +194,6 @@ const SEPA_SPECS: readonly SepaSpec[] = [
     outcome: 'regulatory',
     creditorName: 'Baltic Freight OU',
   },
-  {
-    id: 'sanctions-individual-variant',
-    payer: 'acme',
-    amount: '12000.00',
-    outcome: 'closedAccount',
-    creditorName: 'Viktor A. Morozoff',
-  },
-  {
-    id: 'sanctions-entity-suffix',
-    payer: 'cobalt',
-    amount: '3300.00',
-    outcome: 'closedAccount',
-    creditorName: 'Northern Star Trading Co',
-  },
-  {
-    id: 'sanctions-alias-on-bad-iban',
-    payer: 'bluebird',
-    amount: '800.00',
-    outcome: 'incorrectAccount',
-    creditorName: 'Mohamad Alrashidi',
-  },
   { id: 'cutoff-missed-no-case', payer: 'acme', amount: '50.00', outcome: 'cutoffMissed', creditorName: 'Cafe Aurora' },
   { id: 'settles-no-case', payer: 'cobalt', amount: '400.00', outcome: 'settles', creditorName: 'Hotel Belvedere' },
 ]
@@ -239,12 +218,6 @@ const STABLECOIN_SPECS: readonly StablecoinSpec[] = [
     creditor: { name: 'Anon Wallet', account: WALLET.flagged, network: NETWORK_BASE },
   },
   {
-    id: 'sanctioned-wallet',
-    payer: 'deltaUsdc',
-    amount: '1250.00',
-    creditor: { name: 'Golden Crescent Exchange', account: WALLET.sanctioned, network: NETWORK_BASE },
-  },
-  {
     id: 'invalid-address-no-case',
     payer: 'acmeUsdc',
     amount: '75.00',
@@ -258,10 +231,45 @@ const STABLECOIN_SPECS: readonly StablecoinSpec[] = [
   },
 ]
 
+/**
+ * Payments to listed parties: sanctions screening refuses each one at creation (`rejected`, no hold), so none reaches
+ * the rail or becomes a case. The creditor accounts are ones the scenarios settle, so a screening regression would
+ * show as a settled payment rather than as a plausible case.
+ */
+const SCREENED_SEPA_SPECS: readonly SepaSpec[] = [
+  {
+    id: 'screened-name-variant',
+    payer: 'acme',
+    amount: '12000.00',
+    outcome: 'settles',
+    creditorName: 'Viktor A. Morozoff',
+  },
+  {
+    id: 'screened-entity-suffix',
+    payer: 'cobalt',
+    amount: '3300.00',
+    outcome: 'settles',
+    creditorName: 'Northern Star Trading Co',
+  },
+  { id: 'screened-alias', payer: 'bluebird', amount: '800.00', outcome: 'settles', creditorName: 'Mohamad Alrashidi' },
+]
+
+/** A listed wallet address, refused by screening at creation like the SEPA ones above. */
+const SCREENED_STABLECOIN_SPECS: readonly StablecoinSpec[] = [
+  {
+    id: 'screened-wallet',
+    payer: 'deltaUsdc',
+    amount: '1250.00',
+    creditor: { name: 'Golden Crescent Exchange', account: WALLET.sanctioned, network: NETWORK_BASE },
+  },
+]
+
 /** The payments of one demo batch, in the order they are created (an earlier settled payment comes before its duplicate). */
 export const DEMO_PAYMENTS: readonly DemoPayment[] = [
   ...SEPA_SPECS.map(toSepaPayment),
   ...STABLECOIN_SPECS.map(toStablecoinPayment),
+  ...SCREENED_SEPA_SPECS.map(toSepaPayment),
+  ...SCREENED_STABLECOIN_SPECS.map(toStablecoinPayment),
 ]
 
 function toSepaPayment(spec: SepaSpec): DemoPayment {

@@ -16,33 +16,55 @@ export interface ProposalFormValues {
   readonly message: string
 }
 
-const ACTIONS_OFF_COMPLIANCE: readonly EditableAction[] = [
+/** The actions a reviewer can edit, in display order. `escalate` is the agent's alone. */
+const EDITABLE_ACTIONS: readonly EditableAction[] = [
   FixAction.ResendCorrected,
   FixAction.ReturnToSender,
   FixAction.RequestInfo,
 ]
-/** A compliance case holds its funds in suspense: no fix moves money, so only request information is offered. */
-const ACTIONS_ON_COMPLIANCE: readonly EditableAction[] = [FixAction.RequestInfo]
 
 /**
- * The actions a reviewer may pick. A compliance case allows only request information (docs/domain.md); the server
- * enforces it too.
- * @param route - the route of the case
+ * The actions a reviewer may pick: those gateway policy allows on the case (`reviewerActions` of the case detail),
+ * in display order. The server enforces them too.
+ * @param allowed - the case's reviewer actions
  * @returns the actions, in display order
  */
-export function editableActions(route: CaseRoute): readonly EditableAction[] {
-  return route === CaseRoute.Compliance ? ACTIONS_ON_COMPLIANCE : ACTIONS_OFF_COMPLIANCE
+export function editableActions(allowed: readonly FixAction[]): readonly EditableAction[] {
+  return EDITABLE_ACTIONS.filter((action) => allowed.includes(action))
+}
+
+/** What a compliance case allows and why, shown above the form. */
+export const ComplianceHint = {
+  SanctionsHold:
+    'Sanctions match: the funds stay held in suspense and the customer is not contacted. Only a match compliance has cleared as a false positive is returned, with two compliance approvals, each with a note.',
+  Regulatory:
+    'Compliance case: the funds stay in suspense until a compliance reviewer returns them or asks the customer for documents.',
+} as const
+export type ComplianceHint = (typeof ComplianceHint)[keyof typeof ComplianceHint]
+
+/**
+ * The hint for a compliance case, or none on another route. A compliance case that does not allow request
+ * information is a sanctions match.
+ * @param route - the route of the case
+ * @param allowed - the case's reviewer actions
+ * @returns the hint, or undefined
+ */
+export function complianceHint(route: CaseRoute, allowed: readonly FixAction[]): ComplianceHint | undefined {
+  if (route !== CaseRoute.Compliance) return undefined
+
+  return allowed.includes(FixAction.RequestInfo) ? ComplianceHint.Regulatory : ComplianceHint.SanctionsHold
 }
 
 /**
- * Starting values of the form: the open proposal's, or an empty return to sender when there is none.
+ * Starting values of the form: the open proposal's, or the first allowed action, empty, when there is none or its
+ * action is no longer allowed.
  * @param view - the case's open proposal, if any
- * @param route - the route of the case
+ * @param allowed - the case's reviewer actions
  * @returns the form values
  */
-export function initialFormValues(view: ProposalView | null, route: CaseRoute): ProposalFormValues {
+export function initialFormValues(view: ProposalView | null, allowed: readonly FixAction[]): ProposalFormValues {
   const empty: ProposalFormValues = {
-    action: editableActions(route)[0] ?? FixAction.ReturnToSender,
+    action: editableActions(allowed)[0] ?? FixAction.ReturnToSender,
     confidence: Confidence.High,
     reasoning: '',
     creditorName: '',
@@ -53,7 +75,8 @@ export function initialFormValues(view: ProposalView | null, route: CaseRoute): 
 
   const proposal = view?.proposal
 
-  if (proposal === undefined || proposal.action === FixAction.Escalate) return empty
+  if (proposal === undefined || proposal.action === FixAction.Escalate || !allowed.includes(proposal.action))
+    return empty
   const base = { ...empty, action: proposal.action, confidence: proposal.confidence, reasoning: proposal.reasoning }
 
   switch (proposal.action) {
