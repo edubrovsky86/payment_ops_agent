@@ -6,7 +6,7 @@ import { CaseRoute, FixAction } from '../../contract/cases/caseEnums'
 import { Confidence, ProposalSource } from '../../contract/gateway/proposal'
 import { PaymentStatus } from '../../contract/payments/payment'
 import { RouteReason, RulesOutcomeType } from './rulesOutcome'
-import { ScreeningResultType } from '../screening/screeningResult'
+import { ScreeningResultType } from '../screening/screenPayment'
 
 import type { ReasonCode } from '../../contract/rails/reasonCodes'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
