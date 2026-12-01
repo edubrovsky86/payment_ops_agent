@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { AgentLoop, CaseAgent, FailSafeLlmCallLog, LlmCallRepository } from '../agent'
 import { createAnthropicLlmClient } from '../agent/llm/anthropicLlmClient'
 import { ChainTransferRepository } from '../agent/tools/chainTransferRepository'
@@ -6,13 +9,18 @@ import { CaseRoutingService } from './caseRoutingService'
 import { GatewayService } from '../gateway/gatewayService'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import { ResendPaymentRepository } from '../payments'
+import { parseStablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
 
 import type { LlmClient } from '../agent/llmClient'
 import type { CaseRouter } from '../cases/caseRouter'
 import type { Env } from '../config/env'
 import type { Database } from '../db'
 import type { Logger } from '../logger'
+import type { StablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
 import type { CaseQueue } from './caseProcessor'
+
+/** The stablecoin scenario the web process's simulator runs: its address registry answers `lookup_address`. */
+const STABLECOIN_SCENARIO_FILE = path.join(import.meta.dirname, '../../scenarios/stablecoin/default.json')
 
 /** What the case router is built from. */
 export interface CaseRouterWiring {
@@ -22,6 +30,8 @@ export interface CaseRouterWiring {
   readonly llm: Pick<Env, 'ANTHROPIC_API_KEY' | 'LLM_AGENT_MODEL'>
   /** Replaces the Anthropic client, so a test can run the real wiring with a mock model. */
   readonly llmClient?: LlmClient
+  /** Defaults to the demo scenario file. Tests pass the scenario their simulator runs. */
+  readonly stablecoinScenario?: StablecoinScenario
 }
 
 /**
@@ -58,5 +68,15 @@ function createAgent(wiring: CaseRouterWiring): CaseAgent | undefined {
   const callLog = new FailSafeLlmCallLog(new LlmCallRepository(wiring.db), wiring.logger)
   const loop = new AgentLoop(client, callLog, model)
 
-  return new CaseAgent(loop, new ChainTransferRepository(wiring.db), wiring.logger)
+  const { networkAddresses } = wiring.stablecoinScenario ?? readDemoStablecoinScenario()
+
+  return new CaseAgent(loop, new ChainTransferRepository(wiring.db, networkAddresses), wiring.logger)
+}
+
+/**
+ * Reads the scenario the web process's simulator runs. The case processor has no chain, so the address registry
+ * comes from the same file. Read synchronously when the agent is built, so `createCaseRouter` stays synchronous.
+ */
+function readDemoStablecoinScenario(): StablecoinScenario {
+  return parseStablecoinScenario(JSON.parse(readFileSync(STABLECOIN_SCENARIO_FILE, 'utf8')))
 }

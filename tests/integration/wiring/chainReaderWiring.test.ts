@@ -4,6 +4,7 @@ import { proposalResponse, toolUseResponse } from '../../../src/agent/__tests__/
 import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
 import { createCaseRouter } from '../../../src/case-processor/caseProcessorWiring'
 import { createLogger } from '../../../src/logger'
+import { parseStablecoinScenario } from '../../../src/rails/stablecoin-sim/stablecoinScenario'
 import { MockLlmClient } from '../../../src/testing/mocks/mockLlmClient'
 import {
   caseOf,
@@ -22,11 +23,12 @@ const AMOUNT = 5_000_000n
 
 afterAll(() => databases.dropAll())
 
-describe('check_chain_tx through the case processor wiring', () => {
-  it('reports a settled payment as final and a wrong-network payment as dropped before finality', async () => {
+describe('the chain tools through the case processor wiring', () => {
+  it('reports a settled payment as final, a wrong-network payment as not final, and where the address exists', async () => {
     const settled = { value: '' }
     const dropped = { value: '' }
-    const h = await createHarness([], { networkAddresses: { base: [HOME_BASE_ADDRESS] } })
+    const scenario = { networkAddresses: { base: [HOME_BASE_ADDRESS] } }
+    const h = await createHarness([], scenario)
 
     try {
       settled.value = await createStablecoinPayment(h, {
@@ -51,6 +53,7 @@ describe('check_chain_tx through the case processor wiring', () => {
         logger: createLogger('silent'),
         llm: { ANTHROPIC_API_KEY: undefined, LLM_AGENT_MODEL: 'mock-model' },
         llmClient: model,
+        stablecoinScenario: parseStablecoinScenario(scenario),
       })
 
       await processAll(new CaseProcessor(queue, router, createLogger('silent')))
@@ -60,6 +63,7 @@ describe('check_chain_tx through the case processor wiring', () => {
       expect(toolResults(model.requests.at(-1)?.messages.flatMap((message) => message.content) ?? [])).toStrictEqual([
         { found: true, network: 'ethereum', final: false, confirmationsRequired: 3 },
         { found: true, network: 'ethereum', confirmations: 3, final: true, confirmationsRequired: 3 },
+        { networks: ['base'] },
       ])
     } finally {
       await h.stop()
@@ -71,6 +75,7 @@ function scriptedModel(settledId: string, droppedId: string): MockLlmClient {
   return new MockLlmClient([
     toolUseResponse('check_chain_tx', { paymentId: droppedId }, 'use-1'),
     toolUseResponse('check_chain_tx', { paymentId: settledId }, 'use-2'),
+    toolUseResponse('lookup_address', { address: '[WALLET:creditor]' }, 'use-3'),
     proposalResponse({
       action: 'request_info',
       params: { message: 'Which network does the beneficiary use?' },
