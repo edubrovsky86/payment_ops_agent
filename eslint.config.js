@@ -53,7 +53,15 @@ const clockRules = [
 export default defineConfig([
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
 
-  globalIgnores(['node_modules/**', 'dist/**', '.next/**', 'coverage/**', 'next-env.d.ts', 'src/db/schema.ts']),
+  globalIgnores([
+    '.claude/**',
+    'node_modules/**',
+    'dist/**',
+    '.next/**',
+    'coverage/**',
+    'next-env.d.ts',
+    'src/db/schema.ts',
+  ]),
 
   eslint.configs.recommended,
   tseslint.configs.recommendedTypeChecked,

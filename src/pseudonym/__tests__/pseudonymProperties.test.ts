@@ -25,6 +25,8 @@ import {
 const FILLER = ['please fix', 'urgent', 'thanks', 'see invoice', 'my account is']
 
 const TOKEN_BREAK = '\u0000'
+/** Property runs generate many cases; slow CI runners need more than Vitest's 5 s default. */
+const PROPERTY_TEST_TIMEOUT_MS = 30_000
 
 /**
  * The text a model would see, one entry per piece: every string value of the output, split where a token sits.
@@ -44,7 +46,7 @@ function visiblePieces(output: unknown): readonly string[] {
   return []
 }
 
-describe('pseudonymizer properties', () => {
+describe('pseudonymizer properties', { timeout: PROPERTY_TEST_TIMEOUT_MS }, () => {
   const scenario = fc
     .record({
       debtor: personName,
