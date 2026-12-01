@@ -9,8 +9,8 @@ import type { MinorUnits } from './minorUnits'
 
 const DIGITS_PER_GROUP = 3
 
-/** Matches a human-entered decimal amount: optional minus sign, digits, optional fraction. */
 const MINUS_SIGN = '-'
+/** Matches a human-entered decimal amount: optional minus sign, digits, optional fraction. */
 const DECIMAL_AMOUNT = /^(-?)(\d+)(?:\.(\d+))?$/
 
 /** An amount and the currency it is in. */

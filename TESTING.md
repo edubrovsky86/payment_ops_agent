@@ -4,7 +4,7 @@ How tests are organized and written in this project. The three test layers (pure
 
 ## Where tests live
 
-- **Unit tests** sit next to the code in `__tests__/` (`src/ledger/__tests__/postTransaction.test.ts`). Run with `npm test`.
+- **Unit tests** sit next to the code in `__tests__/` (`src/ledger/__tests__/ledgerEntries.test.ts`). Run with `npm test`.
 - **Integration tests** run against a real Postgres in `tests/integration/<module>/`. Run with `npm run test:integ` (needs `DATABASE_URL` and migrated tables).
 - **The Playwright demo path** is in `tests/e2e/`. Run with `npm run test:e2e`.
 - **Test behavior through a module's public functions.** One test file per behavior area, not one per tiny file.
