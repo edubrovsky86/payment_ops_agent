@@ -12,3 +12,5 @@ next-env.d.ts
 test-results
 playwright-report
 tsconfig.tsbuildinfo
+storybook-static
+__screenshots__

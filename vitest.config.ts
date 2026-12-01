@@ -1,3 +1,5 @@
+import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
+import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
 import { readLocalEnv } from './scripts/localEnv'
 
@@ -30,6 +32,19 @@ export default defineConfig({
           environment: 'node',
           testTimeout: 30_000,
           fileParallelism: false,
+        },
+      },
+      // Every story in app/ runs as a render test in headless Chromium, with its play function and an axe scan.
+      {
+        plugins: [storybookTest({ configDir: '.storybook', storybookScript: 'npm run storybook -- --no-open' })],
+        test: {
+          name: 'stories',
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: 'chromium' }],
+          },
         },
       },
     ],

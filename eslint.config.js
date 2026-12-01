@@ -83,6 +83,7 @@ export default defineConfig([
     'dist/**',
     '.next/**',
     'coverage/**',
+    'storybook-static/**',
     'next-env.d.ts',
     'src/db/schema.ts',
   ]),
@@ -161,6 +162,16 @@ export default defineConfig([
   {
     files: uiKitFiles,
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules] },
+  },
+  // Stories are tests (app/CLAUDE.md): their fixtures and args are literal, but they still use the kit.
+  {
+    files: ['app/**/*.stories.tsx'],
+    ignores: uiKitFiles,
+    rules: { 'no-restricted-syntax': ['error', rawElementRule] },
+  },
+  {
+    files: uiKitFiles.map((dir) => `${dir}/*.stories.tsx`),
+    rules: { 'no-restricted-syntax': 'off' },
   },
 
   // Accessibility checks on every JSX element in the UI.

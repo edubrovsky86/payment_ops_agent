@@ -8,3 +8,4 @@ src/db/schema.ts
 .vscode
 *.css.d.ts
 .claude
+storybook-static

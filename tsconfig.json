@@ -30,6 +30,7 @@
     "tests",
     "db",
     "scripts",
+    ".storybook/**/*",
     "next-env.d.ts",
     ".next/types/**/*.ts",
     "*.config.ts",

@@ -37,6 +37,8 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run test:coverage
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:stories
       - run: npm run test:integ
 
   e2e:
