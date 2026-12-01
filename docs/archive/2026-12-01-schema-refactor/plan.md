@@ -1,6 +1,6 @@
 # Schema refactor plan
 
-Started 2026-12-01. Status: 013–016 done; the two items under *Do later* are open. Goal: the database enforces what the app already assumes, and every query has the index it needs. No behaviour changes. Migrations 001–008 stay as they are (they're immutable); every change is a new migration, numbered from 013 because the review follow-up build (`docs/tasks.md`) has reserved 009–012, with `src/db/schema.ts` regenerated in the same commit.
+Started 2026-12-01. Status: done. 013–016, then 019 and 020 for the two *Do later* items (017 and 018 are reserved for T3.1 and T3.2 in `docs/tasks.md`). Goal: the database enforces what the app already assumes, and every query has the index it needs. No behaviour changes. Migrations 001–008 stay as they are (they're immutable); every change is a new migration, numbered from 013 because the review follow-up build (`docs/tasks.md`) has reserved 009–012, with `src/db/schema.ts` regenerated in the same commit.
 
 ## Findings
 
@@ -63,10 +63,10 @@ Ordered by risk to money and data.
 - `CHECK (decision = 'approve' OR note IS NOT NULL)` on `approvals`.
 - `CHECK ((discarded_at IS NULL) = (discard_reason IS NULL))` on `rail_event_inbox`.
 
-### Do later, decide after the four above
+### Do later, decided after the four above: `019_currency_domain.sql` and `020_payment_lifecycle.sql`
 
-- **Finding 11, lifecycle triggers.** A trigger per table that allows only the transitions in the code's transition tables (`caseTransitions.ts`, and the payment lifecycle). It duplicates those tables in SQL, so the integration tests must check that the two agree. Worth it for `payments` (money state). For `cases`, the conditional updates are probably enough.
-- **Finding 12, a currency domain.** `CREATE DOMAIN currency_code` and switch the three columns to it. Small, but it touches the ledger tables.
+- **Finding 11, lifecycle triggers.** A trigger per table that allows only the transitions in the code's transition tables (`caseTransitions.ts`, and the payment lifecycle). It duplicates those tables in SQL, so the integration tests must check that the two agree. Worth it for `payments` (money state). For `cases`, the conditional updates are probably enough. **Done for payments only** (020): the trigger allows the steps of `nextStatus`, and `tests/integration/payments/paymentLifecycleDatabase.test.ts` tries every status pair on both rails against the code. Cases keep their conditional updates.
+- **Finding 12, a currency domain.** `CREATE DOMAIN currency_code` and switch the three columns to it. Small, but it touches the ledger tables. **Done** (019): `accounts`, `ledger_entries` and `payments` use the domain, and the three old `CHECK`s are dropped. The payments debit-account trigger (014) names the column, so 019 recreates it around the type change. The generated `src/db/schema.ts` doesn't change (the domain is `text`).
 
 ## Rules for every migration
 
@@ -78,4 +78,4 @@ Ordered by risk to money and data.
 
 Sequential: each migration regenerates the shared `src/db/schema.ts`, and 013–015 touch core payment and ledger code. One commit per migration, in the order above. Each commit passes all the gates, including integration and Playwright, and gets an independent `review-invariants` review before it's committed.
 
-Size: 013 is about half a day; 014–016 are about two hours each. Archive this plan to `docs/archive/<start date>-schema-refactor/` when it's done.
+Size: 013 is about half a day; 014–016 are about two hours each. Archived to `docs/archive/2026-12-01-schema-refactor/` when done.

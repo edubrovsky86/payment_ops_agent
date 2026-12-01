@@ -1,4 +1,5 @@
-import { PaymentNotFoundError } from '../paymentErrors'
+import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../paymentErrors'
+import { nextStatus, PaymentTrigger } from '../paymentLifecycle'
 import { PaymentStatus } from '../../../contract/payments/payment'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
@@ -223,8 +224,12 @@ export class MockPaymentStore implements PaymentStore {
     return toMinorUnits((await this._ledger.getBalance(accountId)).amount)
   }
 
+  /** Changes the status, refusing a step outside the lifecycle as the database does (migration 020). */
   private _update(change: StatusChange): void {
     const payment = this._get(change.paymentId)
+    if (change.status !== payment.status && !lifecycleAllows(payment, change.status)) {
+      throw new InvalidPaymentTransitionError(payment.status, `go to ${change.status}`)
+    }
     this._payments.set(change.paymentId, {
       ...payment,
       status: change.status,
@@ -251,4 +256,15 @@ export class MockPaymentStore implements PaymentStore {
   private _events = new Map<string, NewPaymentEvent>()
   private _inbox = new Map<string, InboxEntry>()
   private _openCases = 0
+}
+
+/** Whether one lifecycle step takes this payment, on its rail, to the status. */
+function lifecycleAllows(payment: PaymentRecord, status: PaymentStatus): boolean {
+  return Object.values(PaymentTrigger).some((trigger) => {
+    try {
+      return nextStatus(payment.status, trigger, payment.rail) === status
+    } catch {
+      return false
+    }
+  })
 }

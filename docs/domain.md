@@ -37,6 +37,7 @@ Terms are in the order a payment meets them.
 | `USDC` | 6 | 0.000001 USDC | Not an ISO code. The scale is the token contract's decimals |
 
 - The table matches `CURRENCY_SCALE` in `contract/money/currency.ts`, the one place that holds the scales; `formatMoney` and the amount parsers read it. Change a scale there and here together.
+- In the database, the `currency_code` domain (migration 019) lists the currencies once, and every currency column uses it. Adding a currency means a new migration that changes the domain, plus `CURRENCY_SCALE`.
 - 1 cent of USDC is 10,000 units.
 - Every account and every ledger transaction has one currency, so there is no foreign exchange and no posting or fix can change the currency.
 - The scale belongs to the currency in our ledger, not to the chain: USDC has 6 decimals on Ethereum, Solana and Base but 18 in the Binance-Peg version on BNB Chain. The stablecoin rail converts on-chain raw amounts to ledger minor units and rejects any amount finer than the ledger scale instead of rounding it.
@@ -100,6 +101,7 @@ Money columns are `bigint` minor units of the row's currency. The ledger, `payme
 
 - A payment's currency fits its rail (SEPA in EUR, the stablecoin rail in USDC), and it debits a customer account in that currency.
 - A payment's debtor and creditor have a non-empty name and account; a network matches the `partySchema` format.
+- A payment's status changes only along the lifecycle above (a trigger, migration 020, with the same steps as `nextStatus` in `paymentLifecycle.ts`; an integration test checks the two agree). Case statuses aren't checked this way: every case change is a conditional `UPDATE … WHERE status = $from` in one place, and no money state depends on a case alone.
 - A rejection in `approvals` has a non-blank note. A discarded inbox event has a reason.
 
 ## Postings

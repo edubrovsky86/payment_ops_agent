@@ -8,7 +8,7 @@ Fields: **Owns** (the only paths the task may change), **Needs** (tasks that mus
 
 Branches started from `ef73565`; each rebases onto `main` before it merges and reruns its checks.
 
-Migrations: 009 unused, 010 is T2.2. 013–016 came from the schema refactor (`docs/schema-refactor-plan.md`), so T3.1 takes 017 and T3.2 takes 018: a migration numbered below 016 would run before them on a fresh database. 011 and 012 stay unused. A task that needs another asks the orchestrator.
+Migrations: 009 unused, 010 is T2.2. 013–016 came from the schema refactor (`docs/archive/2026-12-01-schema-refactor/plan.md`), so T3.1 takes 017 and T3.2 takes 018; the schema refactor's last two are 019 and 020: a migration numbered below 016 would run before them on a fresh database. 011 and 012 stay unused. A task that needs another asks the orchestrator.
 
 Dropped (the review's section 7, agreed 2026-12-01): merging integration coverage into the unit report, and simplifying the `CLAUDE.md` rules as a separate task.
 

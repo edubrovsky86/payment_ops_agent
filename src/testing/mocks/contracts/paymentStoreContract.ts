@@ -90,6 +90,7 @@ export function describePaymentStoreContract(
       }
 
       const recorded = await f.store.transaction(async (tx) => {
+        await tx.updateStatus({ paymentId: payment.id, status: PaymentStatus.Submitted })
         await tx.updateStatus({ paymentId: payment.id, status: PaymentStatus.Settled, settledAt: SETTLED_AT })
         return [await tx.recordEvent(event), await tx.recordEvent(event)]
       })
@@ -107,7 +108,10 @@ export function describePaymentStoreContract(
       const created = await insert(f, requestFor(f, 'contract-created'))
       const failed = await insert(f, requestFor(f, 'contract-failed'))
 
-      await f.store.transaction((tx) => tx.updateStatus({ paymentId: failed.id, status: PaymentStatus.Failed }))
+      await f.store.transaction(async (tx) => {
+        await tx.updateStatus({ paymentId: failed.id, status: PaymentStatus.Submitted })
+        await tx.updateStatus({ paymentId: failed.id, status: PaymentStatus.Failed })
+      })
       const awaiting = await f.store.listAwaitingCase(LIST_LIMIT)
       await f.store.markCaseOpened(failed.id)
 
@@ -125,6 +129,18 @@ export function describePaymentStoreContract(
       expect((await f.store.findPayment(failed.id))?.caseOpenedAt).toEqual(expect.any(String))
     })
 
+    it('refuses a status change outside the lifecycle and keeps the stored status', async () => {
+      const f = await createFixture()
+      const payment = await insert(f, requestFor(f, 'contract-skip-submitted'))
+
+      await expect(
+        f.store.transaction((tx) =>
+          tx.updateStatus({ paymentId: payment.id, status: PaymentStatus.Settled, settledAt: SETTLED_AT }),
+        ),
+      ).rejects.toThrow(/cannot go/)
+      expect((await f.store.findPayment(payment.id))?.status).toBe(PaymentStatus.Created)
+    })
+
     it('counts the payments that may still become a case for the open-case budget', async () => {
       const f = await createFixture()
       const created = await insert(f, requestFor(f, 'contract-open-created'))
@@ -133,6 +149,9 @@ export function describePaymentStoreContract(
       const count = (): Promise<number> => f.store.transaction((tx) => tx.lockAndCountOpenCases())
 
       await f.store.transaction(async (tx) => {
+        // Each through `submitted`, as the lifecycle (and the database, migration 020) requires.
+        for (const id of [failed.id, settled.id])
+          await tx.updateStatus({ paymentId: id, status: PaymentStatus.Submitted })
         await tx.updateStatus({ paymentId: failed.id, status: PaymentStatus.Failed })
         await tx.updateStatus({ paymentId: settled.id, status: PaymentStatus.Settled, settledAt: SETTLED_AT })
       })
