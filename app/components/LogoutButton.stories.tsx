@@ -16,10 +16,15 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-const logout = fn(() => Promise.resolve())
+/** Records the sign-outs sent; the story that uses it sets its answer in `beforeEach`. */
+const logout = fn<() => Promise<void>>()
 
 export const SignsOut: Story = {
   parameters: mockApiClient({ logout }),
+  beforeEach: () => {
+    logout.mockReset()
+    logout.mockResolvedValue(undefined)
+  },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Sign out' }))
     await expect(logout).toHaveBeenCalledOnce()

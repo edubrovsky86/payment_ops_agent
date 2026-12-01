@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 
 /** How long the rails and the case processor may take to turn the demo batch into cases (simulated delay 5 s, polling 2 s). */
@@ -32,4 +33,17 @@ export async function reloadUntilVisible(page: Page, locator: ReturnType<Page['l
 
     await expect(locator).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: CASES_APPEAR_TIMEOUT_MS, intervals: [1_000] })
+}
+
+/**
+ * Runs axe on the page as it is now and fails on any violation, naming each rule and the elements it flagged. It runs
+ * axe's default rules, the same as the Storybook a11y addon, on whole pages rather than single components.
+ * @param page - the browser page
+ */
+export async function expectNoAxeViolations(page: Page): Promise<void> {
+  const { violations } = await new AxeBuilder({ page }).analyze()
+
+  expect(
+    violations.map((violation) => ({ rule: violation.id, targets: violation.nodes.map((node) => node.target) })),
+  ).toStrictEqual([])
 }

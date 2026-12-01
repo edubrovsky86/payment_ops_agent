@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { reloadUntilVisible, signIn } from './helpers'
+import { expectNoAxeViolations, reloadUntilVisible, signIn } from './helpers'
 
 /** The small closed-account (AC04) payment of the demo batch: a rule proposes return to sender, one approval is enough. */
 const RULES_CASE_AMOUNT = '1,200.00 EUR'
@@ -16,9 +16,13 @@ test.describe('demo path', () => {
     const opsContext = await browser.newContext()
     const ops = await opsContext.newPage()
 
+    await ops.goto('/login')
+    await expectNoAxeViolations(ops)
+
     await signIn(ops, { role: 'Ops', name: 'Ana' })
 
     await expect(ops.getByTestId('suspense-indicator')).toBeVisible()
+    await expectNoAxeViolations(ops)
 
     await ops.getByRole('button', { name: 'Load demo batch' }).click()
 
@@ -34,11 +38,13 @@ test.describe('demo path', () => {
       .first()
 
     await reloadUntilVisible(ops, rulesRow)
+    await expectNoAxeViolations(ops)
 
     await rulesRow.getByRole('link').click()
 
     await expect(ops.getByRole('heading', { name: 'Proposal', exact: true })).toBeVisible()
     await expect(ops.getByText('Return to sender').first()).toBeVisible()
+    await expectNoAxeViolations(ops)
 
     await ops.getByRole('button', { name: 'Approve' }).click()
 
@@ -51,6 +57,7 @@ test.describe('demo path', () => {
     await expect(transactions.getByText('suspense_sepa')).toBeVisible()
     await expect(transactions.getByText(`-${RULES_CASE_AMOUNT}`)).toBeVisible()
     await expect(transactions.getByText(RULES_CASE_AMOUNT, { exact: true })).toBeVisible()
+    await expectNoAxeViolations(ops)
 
     await ops.getByRole('link', { name: 'Overview' }).click()
 
@@ -61,6 +68,7 @@ test.describe('demo path', () => {
     const closedCount = ops.getByLabel('Cases by status').locator('div').filter({ hasText: 'Closed' }).locator('dd')
 
     await expect(closedCount).not.toHaveText('0')
+    await expectNoAxeViolations(ops)
 
     await ops.goto('/cases?status=needs_review&route=rules')
 
@@ -81,6 +89,7 @@ test.describe('demo path', () => {
 
     await expect(ops.getByText('1 of 2 approvals', { exact: true })).toBeVisible()
     await expect(ops.getByRole('button', { name: 'Approve' })).toBeDisabled()
+    await expectNoAxeViolations(ops)
 
     const secondContext = await browser.newContext()
     const second = await secondContext.newPage()
@@ -97,6 +106,7 @@ test.describe('demo path', () => {
 
     await expect(ops.getByText(/cases with compliance are not shown for your role/)).toBeVisible()
     await expect(ops.getByRole('row').filter({ hasText: SANCTIONS_CASE_AMOUNT })).toHaveCount(0)
+    await expectNoAxeViolations(ops)
 
     const complianceContext = await browser.newContext()
     const compliance = await complianceContext.newPage()
@@ -106,6 +116,7 @@ test.describe('demo path', () => {
     const sanctionsRow = compliance.getByRole('row').filter({ hasText: SANCTIONS_CASE_AMOUNT }).first()
 
     await reloadUntilVisible(compliance, sanctionsRow)
+    await expectNoAxeViolations(compliance)
     const sanctionsHref = await sanctionsRow.getByRole('link').getAttribute('href')
 
     expect(sanctionsHref).toMatch(/^\/cases\//)
@@ -113,6 +124,7 @@ test.describe('demo path', () => {
     await ops.goto(sanctionsHref ?? '/cases/none')
 
     await expect(ops.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+    await expectNoAxeViolations(ops)
 
     await opsContext.close()
     await complianceContext.close()
@@ -129,5 +141,6 @@ test.describe('demo path', () => {
 
     await expect(page.getByRole('columnheader', { name: 'Rules only (real code)' }).first()).toBeVisible()
     await expect(page.getByText('Gates pass').first()).toBeVisible()
+    await expectNoAxeViolations(page)
   })
 })

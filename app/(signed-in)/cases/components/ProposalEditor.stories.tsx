@@ -43,12 +43,17 @@ export const FieldsFollowTheAction: Story = {
   },
 }
 
-const submitProposal = fn<ApiClient['submitProposal']>(() => Promise.resolve(open))
+/** Records the proposals sent; the story that uses it sets its answer in `beforeEach`. */
+const submitProposal = fn<ApiClient['submitProposal']>()
 
 /** An escalated compliance case: only the fixes compliance may pick, and an incomplete form is not sent. */
 export const ProposeForEscalated: Story = {
   args: { caseId: escalated.summary.id, route: escalated.summary.route, current: null },
   parameters: mockApiClient({ submitProposal }),
+  beforeEach: () => {
+    submitProposal.mockReset()
+    submitProposal.mockResolvedValue(open)
+  },
   play: async ({ args, canvas, userEvent }) => {
     const alert = canvas.getByRole('alert')
 

@@ -8,23 +8,16 @@ import { EvalScenario, type EvalRun } from '../../../../contract/api'
 import { evalRunFixture } from '../../../../contract/api/__tests__/evalRunFixture'
 import { RunMockEvalsButton } from './RunMockEvalsButton'
 
+import type { ApiClient } from '../../../api-client/apiClient'
+
 /** The status the API answers when the eval run is refused. */
 const SERVICE_UNAVAILABLE = 503
 
-/** A run the story finishes when it is ready to, so the running state can be checked first. */
-function heldRun(): { readonly runEvals: () => Promise<EvalRun>; readonly finish: () => void } {
-  let finish = (): void => undefined
+/** Records the runs started; the story that uses it sets its answer in `beforeEach`. */
+const runEvals = fn<ApiClient['runEvals']>()
 
-  return {
-    runEvals: fn(
-      () =>
-        new Promise<EvalRun>((resolve) => {
-          finish = () => resolve(evalRunFixture())
-        }),
-    ),
-    finish: () => finish(),
-  }
-}
+/** Answers the run `RunsThenFinishes` holds, so its play function sees the running state first. */
+let finishRun = (): void => undefined
 
 const meta = {
   component: RunMockEvalsButton,
@@ -42,19 +35,26 @@ export const Idle: Story = {
   },
 }
 
-const held = heldRun()
-
 /** The button is busy while the run lasts, then the page refreshes to show the new scores. */
 export const RunsThenFinishes: Story = {
-  parameters: mockApiClient({ runEvals: held.runEvals }),
+  parameters: mockApiClient({ runEvals }),
+  beforeEach: () => {
+    runEvals.mockReset()
+    runEvals.mockImplementation(
+      () =>
+        new Promise<EvalRun>((resolve) => {
+          finishRun = () => resolve(evalRunFixture())
+        }),
+    )
+  },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Run scripted evals' }))
 
     await expect(await canvas.findByRole('button', { name: 'Running…' })).toBeDisabled()
     await expect(canvas.getByRole('status')).toHaveTextContent('Running the scripted evals.')
-    await expect(held.runEvals).toHaveBeenCalledWith({ scenario: EvalScenario.MockCompetent })
+    await expect(runEvals).toHaveBeenCalledWith({ scenario: EvalScenario.MockCompetent })
 
-    held.finish()
+    finishRun()
 
     await expect(await canvas.findByRole('button', { name: 'Run scripted evals' })).toBeEnabled()
     await expect(canvas.getByRole('status')).toHaveTextContent('Scripted evals finished.')

@@ -23,11 +23,16 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-const replyToCase = fn<ApiClient['replyToCase']>(() => Promise.resolve(replied))
+/** Records the replies sent; the story that uses it sets its answer in `beforeEach`. */
+const replyToCase = fn<ApiClient['replyToCase']>()
 
 /** Send stays disabled until there is a reply; sending it records it and the form stays disabled. */
 export const Sends: Story = {
   parameters: mockApiClient({ replyToCase }),
+  beforeEach: () => {
+    replyToCase.mockReset()
+    replyToCase.mockResolvedValue(replied)
+  },
   play: async ({ args, canvas, userEvent }) => {
     const send = canvas.getByRole('button', { name: 'Send reply' })
     const reply = canvas.getByRole('textbox', { name: 'Reply from the customer (simulated channel)' })

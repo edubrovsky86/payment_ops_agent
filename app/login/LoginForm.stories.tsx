@@ -15,7 +15,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-const login = fn((request: LoginRequest): Promise<Session> => Promise.resolve(request))
+/** Records the sign-ins sent; the story that uses it sets its answer in `beforeEach`. */
+const login = fn<(request: LoginRequest) => Promise<Session>>()
 
 /** Sign in stays disabled until a name is typed. */
 export const Empty: Story = {
@@ -30,6 +31,10 @@ export const Empty: Story = {
 /** The role and the trimmed name are sent, and the button stays disabled while the overview loads. */
 export const SignsIn: Story = {
   parameters: mockApiClient({ login }),
+  beforeEach: () => {
+    login.mockReset()
+    login.mockImplementation((request) => Promise.resolve(request))
+  },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('radio', { name: 'Compliance' }))
     await userEvent.type(canvas.getByLabelText('Display name'), ' Dana ')

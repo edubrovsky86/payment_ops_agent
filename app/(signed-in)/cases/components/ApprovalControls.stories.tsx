@@ -53,6 +53,18 @@ export const ApproveBlocked: Story = {
   },
 }
 
+/** What the client says when a request may not have reached the server. */
+const NETWORK_FAILURE_MESSAGE = 'The request failed. Please try again.'
+
+/** Records the approvals sent; each story that uses it sets what it answers in `beforeEach`. */
+const approveSpy = fn<ApiClient['approveCase']>()
+
+/** Records the rejections sent; each story that uses it sets what it answers in `beforeEach`. */
+const rejectSpy = fn<ApiClient['rejectCase']>()
+
+/** Answers the approval `Approving` holds, so its play function sees the sending state first. */
+let finishApproval: (detail: CaseDetail) => void = () => undefined
+
 /** A large amount: one of two approvals is in. */
 export const SecondApproval: Story = {
   args: {
@@ -63,12 +75,13 @@ export const SecondApproval: Story = {
   },
 }
 
-let finishApproval: (detail: CaseDetail) => void = () => undefined
-const approveCase = fn(() => new Promise<CaseDetail>((resolve) => (finishApproval = resolve)))
-
 /** Approving: the status says the decision is on its way, then what it did. The controls stay disabled after. */
 export const Approving: Story = {
-  parameters: mockApiClient({ approveCase }),
+  parameters: mockApiClient({ approveCase: approveSpy }),
+  beforeEach: () => {
+    approveSpy.mockReset()
+    approveSpy.mockImplementation(() => new Promise<CaseDetail>((resolve) => (finishApproval = resolve)))
+  },
   play: async ({ canvas, userEvent }) => {
     const status = canvas.getByRole('status')
 
@@ -77,7 +90,7 @@ export const Approving: Story = {
 
     await expect(status).toHaveTextContent('Sending decision…')
     await expect(canvas.getByRole('button', { name: 'Approve' })).toBeDisabled()
-    await expect(approveCase).toHaveBeenCalledOnce()
+    await expect(approveSpy).toHaveBeenCalledOnce()
 
     finishApproval(closed)
 
@@ -87,18 +100,20 @@ export const Approving: Story = {
   },
 }
 
-const rejectCase = fn<ApiClient['rejectCase']>(() => Promise.resolve(closed))
-
 /** Rejecting sends the note. */
 export const Rejecting: Story = {
-  parameters: mockApiClient({ rejectCase }),
+  parameters: mockApiClient({ rejectCase: rejectSpy }),
+  beforeEach: () => {
+    rejectSpy.mockReset()
+    rejectSpy.mockResolvedValue(closed)
+  },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.type(canvas.getByRole('textbox', { name: 'Rejection note' }), ' Wrong beneficiary ')
     await userEvent.click(canvas.getByRole('button', { name: 'Reject' }))
 
     await expect(await canvas.findByText('Decision recorded. Case is now Closed.')).toBeVisible()
-    await expect(rejectCase.mock.lastCall?.[0]).toBe(args.caseId)
-    await expect(rejectCase.mock.lastCall?.[1].note).toBe('Wrong beneficiary')
+    await expect(rejectSpy.mock.lastCall?.[0]).toBe(args.caseId)
+    await expect(rejectSpy.mock.lastCall?.[1].note).toBe('Wrong beneficiary')
   },
 }
 
@@ -117,15 +132,6 @@ export const Failed: Story = {
     await expect(canvas.getByRole('button', { name: 'Approve' })).toBeEnabled()
   },
 }
-
-/** What the client says when a request may not have reached the server. */
-const NETWORK_FAILURE_MESSAGE = 'The request failed. Please try again.'
-
-/** Records the approvals sent; each retry story sets what it answers in `beforeEach`. */
-const approveSpy = fn<ApiClient['approveCase']>()
-
-/** Records the rejections sent; each retry story sets what it answers in `beforeEach`. */
-const rejectSpy = fn<ApiClient['rejectCase']>()
 
 /** A failure that may not have reached the server is retried with the same key, so the gateway decides once. */
 export const ApproveRetryReusesKey: Story = {

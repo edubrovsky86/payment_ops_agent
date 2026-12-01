@@ -24,7 +24,7 @@ const GUARD_REFUSAL = new ApiError(
   'Too many cases are still new or processing.',
 )
 
-/** Records the batch ids sent; each retry story sets what it answers in `beforeEach`. */
+/** Records the batch ids sent; each story that uses it sets what it answers in `beforeEach`. */
 const loadDemoBatch = fn<(request: LoadDemoBatchRequest) => Promise<LoadDemoBatchResponse>>()
 
 /** The batch ids of the calls so far. */
@@ -32,7 +32,7 @@ function sentBatchIds(): (string | undefined)[] {
   return loadDemoBatch.mock.calls.map(([request]) => request.batchId)
 }
 
-/** Answers the pending `loadDemoBatch` call, so the play function sees the loading state first. */
+/** Answers the call `LoadsBatch` holds, so its play function sees the loading state first. */
 let answerLoad = (): void => undefined
 
 export const Idle: Story = {
@@ -46,12 +46,16 @@ export const Idle: Story = {
 
 /** The button says it is loading and stays disabled, then the status region says how many payments were created. */
 export const LoadsBatch: Story = {
-  parameters: mockApiClient({
-    loadDemoBatch: () =>
-      new Promise((resolve) => {
-        answerLoad = () => resolve(RESULT)
-      }),
-  }),
+  parameters: mockApiClient({ loadDemoBatch }),
+  beforeEach: () => {
+    loadDemoBatch.mockReset()
+    loadDemoBatch.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerLoad = () => resolve(RESULT)
+        }),
+    )
+  },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Load demo batch' }))
     await expect(await canvas.findByRole('button', { name: 'Loading demo batch…' })).toBeDisabled()
