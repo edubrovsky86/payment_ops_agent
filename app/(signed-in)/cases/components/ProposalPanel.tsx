@@ -1,10 +1,9 @@
 import type { ProposalView } from '../../../../contract/api'
 import { FIX_ACTION_LABEL } from '../../../components/caseLabels'
 import { humanizeKey } from '../../../components/humanizeKey'
-import { Description, DescriptionGroup, DescriptionList, Term } from '../../../components/ui/DescriptionList'
 import { Panel } from '../../../components/ui/Panel'
 import { ConfidenceBadge } from './ConfidenceBadge'
-import styles from './ProposalPanel.module.css'
+import { Fact, FactList } from './FactList'
 
 /** The proposed fix: action, its parameters, confidence and where it came from. */
 export function ProposalPanel({ view }: { view: ProposalView }) {
@@ -12,25 +11,21 @@ export function ProposalPanel({ view }: { view: ProposalView }) {
 
   return (
     <Panel title="Proposal">
-      <DescriptionList className={styles.facts}>
-        <Term>Action</Term>
-        <Description>{FIX_ACTION_LABEL[proposal.action]}</Description>
+      <FactList>
+        <Fact term="Action">{FIX_ACTION_LABEL[proposal.action]}</Fact>
         {Object.entries(proposal.params).map(([key, value]) => (
-          <DescriptionGroup key={key} className={styles.param}>
-            <Term>{humanizeKey(key)}</Term>
-            <Description>{String(value)}</Description>
-          </DescriptionGroup>
+          <Fact key={key} term={humanizeKey(key)}>
+            {String(value)}
+          </Fact>
         ))}
-        <Term>Confidence</Term>
-        <Description>
+        <Fact term="Confidence">
           <ConfidenceBadge confidence={proposal.confidence} />
-        </Description>
-        <Term>Source</Term>
-        <Description>
+        </Fact>
+        <Fact term="Source">
           {view.author} ({view.source}){view.model ? `, model ${view.model}` : ''}
           {view.promptVersion ? `, prompt ${view.promptVersion}` : ''}
-        </Description>
-      </DescriptionList>
+        </Fact>
+      </FactList>
     </Panel>
   )
 }

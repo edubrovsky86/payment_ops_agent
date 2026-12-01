@@ -5,53 +5,62 @@ import { Suspense } from 'react'
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../../contract/ids/entityIds'
 import { ApiError } from '../../../api-client/ApiError'
-import { getServerApiClient } from '../../../api-client/serverApiClient'
+import { getCaseDetail } from '../../../api-client/serverApiClient'
 import { EmptyState } from '../../../components/EmptyState'
 import { LoadingState } from '../../../components/LoadingState'
 import { MoneyText } from '../../../components/MoneyText'
 import { PageHeader } from '../../../components/PageHeader'
 import { RAIL_LABEL } from '../../../components/ledgerLabels'
-import { Box } from '../../../components/ui/Box'
-import { Stack } from '../../../components/ui/Stack'
-import { Text } from '../../../components/ui/Text'
 import { StatusBadge } from '../../../components/StatusBadge'
 import { TransactionsSection } from '../../ledger/components/TransactionsSection'
 import { getReviewAvailability, ReviewAvailabilityType } from '../reviewAvailability'
 import { ApprovalControls } from './ApprovalControls'
 import { AuditTrail } from './AuditTrail'
 import { CustomerReplyForm } from './CustomerReplyForm'
-import styles from './CaseDetailSection.module.css'
 import { EvidencePanel } from './EvidencePanel'
 import { LedgerPreview } from './LedgerPreview'
 import { ProposalEditor } from './ProposalEditor'
 import { ProposalPanel } from './ProposalPanel'
 import { ReasoningPanel } from './ReasoningPanel'
 
+import type { CaseDetail } from '../../../../contract/api'
+
 const NOT_FOUND_STATUS = 404
 
-/** Loads one case and lays out evidence, proposal, ledger preview, audit trail and the review controls. */
-export async function CaseDetailSection({ caseId }: { caseId: CaseId }) {
-  const client = await getServerApiClient()
-
-  const detail = await client.getCase(caseId).catch((error: unknown) => {
-    if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) notFound()
-    throw error
-  })
-
-  const { summary, proposal, ledgerPreview } = detail
-  const availability = getReviewAvailability(detail)
+/**
+ * Lays out one case: evidence, proposal, ledger preview, the case's ledger transactions, audit trail and the review
+ * controls. The case read (cached per request, shared with the page's metadata) starts here, and the transactions
+ * section loads beside the parts that wait for the case, so the two calls run in parallel.
+ */
+export function CaseDetailSection({ caseId }: { caseId: CaseId }) {
+  const detail = readCase(caseId)
 
   return (
-    <Stack>
+    <div className="@container flex flex-col gap-4">
+      <CaseOverview detail={detail} />
+      <Suspense fallback={<LoadingState label="Loading ledger transactions" />}>
+        <TransactionsSection title="Ledger transactions of this case" caseId={caseId} />
+      </Suspense>
+      <CaseReview detail={detail} />
+    </div>
+  )
+}
+
+/** The case and its proposal: the parts above the ledger transactions. */
+async function CaseOverview({ detail }: { detail: Promise<CaseDetail> }) {
+  const { summary, evidence, proposal, ledgerPreview } = await detail
+
+  return (
+    <>
       <Link href="/cases">Back to cases</Link>
       <PageHeader title={summary.reference}>
-        <Text inline>{RAIL_LABEL[summary.rail]}</Text>
+        <span>{RAIL_LABEL[summary.rail]}</span>
         <MoneyText money={{ amount: summary.amount, currency: summary.currency }} />
         <StatusBadge status={summary.status} />
       </PageHeader>
-      <Box className={styles.columns}>
-        <EvidencePanel evidence={detail.evidence} />
-        <Stack>
+      <div className="grid gap-4 @2xl:grid-cols-2">
+        <EvidencePanel evidence={evidence} />
+        <div className="flex flex-col gap-4">
           {proposal ? (
             <>
               <ProposalPanel view={proposal} />
@@ -60,12 +69,21 @@ export async function CaseDetailSection({ caseId }: { caseId: CaseId }) {
           ) : (
             <EmptyState message={noProposalMessage(summary.status)} />
           )}
-        </Stack>
-      </Box>
+        </div>
+      </div>
       {ledgerPreview ? <LedgerPreview preview={ledgerPreview} /> : null}
-      <Suspense fallback={<LoadingState label="Loading ledger transactions" />}>
-        <TransactionsSection title="Ledger transactions of this case" caseId={summary.id} />
-      </Suspense>
+    </>
+  )
+}
+
+/** The audit trail and what the reviewer can do: the parts below the ledger transactions. */
+async function CaseReview({ detail: loading }: { detail: Promise<CaseDetail> }) {
+  const detail = await loading
+  const { summary, proposal } = detail
+  const availability = getReviewAvailability(detail)
+
+  return (
+    <>
       <AuditTrail entries={detail.auditTrail} />
       {proposal && availability.type === ReviewAvailabilityType.Reviewable ? (
         <ApprovalControls
@@ -78,8 +96,16 @@ export async function CaseDetailSection({ caseId }: { caseId: CaseId }) {
         <ProposalEditor key={proposal?.id ?? 'none'} caseId={summary.id} route={summary.route} current={proposal} />
       ) : null}
       {summary.status === CaseStatus.AwaitingInfo ? <CustomerReplyForm caseId={summary.id} /> : null}
-    </Stack>
+    </>
   )
+}
+
+/** The case, with an unknown id sent to the 404 page. */
+async function readCase(caseId: CaseId): Promise<CaseDetail> {
+  return getCaseDetail(caseId).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) notFound()
+    throw error
+  })
 }
 
 function noProposalMessage(status: CaseStatus): string {

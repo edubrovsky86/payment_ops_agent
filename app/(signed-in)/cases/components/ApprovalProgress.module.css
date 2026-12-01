@@ -1,4 +1,0 @@
-.progress {
-  composes: mutedText from '../../../styles/shared.module.css';
-  margin: 0;
-}

@@ -56,20 +56,19 @@ describe('countApprovals', () => {
 })
 
 describe('reviewDecisionReducer', () => {
-  it('moves from idle through submitting to decided and then stays decided', () => {
+  it('moves from idle to decided and then stays decided', () => {
     const detail = buildCaseDetail()
-    const submitting = reviewDecisionReducer(IDLE_REVIEW_DECISION, { type: 'submitted' })
-    const decided = reviewDecisionReducer(submitting, { type: 'succeeded', detail })
+    const decided = reviewDecisionReducer(IDLE_REVIEW_DECISION, { type: 'succeeded', detail })
 
-    expect(submitting).toEqual({ type: 'submitting' })
     expect(decided).toEqual({ type: 'decided', detail })
     expect(reviewDecisionReducer(decided, { type: 'failed', message: 'late' })).toBe(decided)
   })
 
   it('records a failure and allows a new attempt', () => {
-    const failed = reviewDecisionReducer({ type: 'submitting' }, { type: 'failed', message: 'nope' })
+    const failed = reviewDecisionReducer(IDLE_REVIEW_DECISION, { type: 'failed', message: 'nope' })
+    const detail = buildCaseDetail()
 
     expect(failed).toEqual({ type: 'failed', message: 'nope' })
-    expect(reviewDecisionReducer(failed, { type: 'submitted' })).toEqual({ type: 'submitting' })
+    expect(reviewDecisionReducer(failed, { type: 'succeeded', detail })).toEqual({ type: 'decided', detail })
   })
 })

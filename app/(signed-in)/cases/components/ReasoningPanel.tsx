@@ -1,15 +1,13 @@
 import type { Proposal } from '../../../../contract/gateway/proposal'
 import { Panel } from '../../../components/ui/Panel'
-import { Text } from '../../../components/ui/Text'
-import styles from './ReasoningPanel.module.css'
 
 /** Why the proposal was made and which evidence it cites. */
 export function ReasoningPanel({ proposal }: { proposal: Proposal }) {
   return (
     <Panel title="Reasoning">
-      <Text className={styles.reasoning}>{proposal.reasoning}</Text>
+      <p className="mt-0">{proposal.reasoning}</p>
       {proposal.evidenceRefs.length > 0 ? (
-        <Text className={styles.refs}>Evidence: {proposal.evidenceRefs.join(', ')}</Text>
+        <p className="mb-0 text-sm text-muted">Evidence: {proposal.evidenceRefs.join(', ')}</p>
       ) : null}
     </Panel>
   )

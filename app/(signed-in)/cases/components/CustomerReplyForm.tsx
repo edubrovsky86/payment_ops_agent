@@ -1,35 +1,32 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 
 import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../../contract/api'
 import { type CaseId } from '../../../../contract/ids/entityIds'
 import { Button } from '../../../components/ui/Button'
 import { Field } from '../../../components/ui/Field'
-import { Form } from '../../../components/ui/Form'
 import { TextArea } from '../../../components/ui/FormControls'
 import { Heading } from '../../../components/ui/Heading'
-import { Text } from '../../../components/ui/Text'
 import { useCustomerReply } from '../useCustomerReply'
-import styles from './CustomerReplyForm.module.css'
 import { ReviewDecisionStateType } from '../reviewDecisionState'
 
 /** Visible lines of the reply text. */
 const REPLY_ROWS = 3
+
 /** Enter the customer's answer to the request for information. It is a simulated customer channel: the reviewer types the reply. */
 export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
   const [text, setText] = useState('')
-  const { state, send } = useCustomerReply(caseId)
-  const busy = state.type === ReviewDecisionStateType.Submitting || state.type === ReviewDecisionStateType.Decided
-
-  const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault()
-    send(text.trim())
-  }
+  const { state, pending, send } = useCustomerReply(caseId)
+  const busy = pending || state.type === ReviewDecisionStateType.Decided
 
   return (
-    <Form className={styles.form} label="Customer reply" onSubmit={onSubmit}>
-      <Heading level="section" className={styles.title}>
+    <form
+      aria-label="Customer reply"
+      action={() => send(text.trim())}
+      className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
+    >
+      <Heading level="section" className="m-0 text-lg">
         Customer reply
       </Heading>
       <Field label="Reply from the customer (simulated channel)">
@@ -41,13 +38,15 @@ export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
           onValueChange={setText}
         />
       </Field>
-      <Button type="submit" variant="primary" className={styles.send} disabled={busy || text.trim() === ''}>
+      <Button type="submit" variant="primary" className="self-end" disabled={busy || text.trim() === ''}>
         Send reply
       </Button>
-      {state.type === ReviewDecisionStateType.Decided ? (
-        <Text role="status">Reply recorded. The case goes back to the queue.</Text>
-      ) : null}
-      {state.type === ReviewDecisionStateType.Failed ? <Text role="alert">{state.message}</Text> : null}
-    </Form>
+      <p role="status" className="empty:absolute">
+        {state.type === ReviewDecisionStateType.Decided ? 'Reply recorded. The case goes back to the queue.' : ''}
+      </p>
+      <p role="alert" className="empty:absolute">
+        {state.type === ReviewDecisionStateType.Failed ? state.message : ''}
+      </p>
+    </form>
   )
 }

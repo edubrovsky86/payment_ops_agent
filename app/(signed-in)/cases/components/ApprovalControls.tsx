@@ -3,22 +3,19 @@
 import { useId, useState } from 'react'
 
 import { CASE_STATUS_LABEL } from '../../../components/caseLabels'
-import { Box } from '../../../components/ui/Box'
 import { Button } from '../../../components/ui/Button'
 import { Field } from '../../../components/ui/Field'
-import { Form } from '../../../components/ui/Form'
 import { TextArea } from '../../../components/ui/FormControls'
-import { Text } from '../../../components/ui/Text'
 import { useReviewDecision } from '../useReviewDecision'
 import { ApprovalProgress } from './ApprovalProgress'
-import styles from './ApprovalControls.module.css'
-import { ReviewDecisionStateType } from '../reviewDecisionState'
+import { ReviewDecisionStateType, type ReviewDecisionState } from '../reviewDecisionState'
 
 import type { CaseId } from '../../../../contract/ids/entityIds'
 import type { ProposalView } from '../../../../contract/api'
 
 /** Visible lines of the rejection note. */
 const NOTE_ROWS = 2
+
 /** Props of `ApprovalControls`. `approveBlockedReason` is set when the gateway policy blocks approving. */
 interface ApprovalControlsProps {
   readonly caseId: CaseId
@@ -28,33 +25,30 @@ interface ApprovalControlsProps {
 
 /** Approve and reject. Rejecting needs a note. Both are real buttons, reachable and operable by keyboard. */
 export function ApprovalControls({ caseId, proposal, approveBlockedReason }: ApprovalControlsProps) {
-  const { state, approve, reject } = useReviewDecision(caseId)
+  const { state, pending, approve, reject } = useReviewDecision(caseId)
   const [note, setNote] = useState('')
   const blockedId = useId()
   const noteHintId = useId()
-  const busy = state.type === ReviewDecisionStateType.Submitting || state.type === ReviewDecisionStateType.Decided
+  const busy = pending || state.type === ReviewDecisionStateType.Decided
 
   return (
-    <Form
-      className={styles.controls}
-      label="Review decision"
-      onSubmit={(event) => {
-        event.preventDefault()
-        approve()
-      }}
+    <form
+      aria-label="Review decision"
+      action={approve}
+      className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
     >
       <ApprovalProgress view={proposal} />
       <Field label="Rejection note" hint={{ id: noteHintId, text: 'A note is required to reject.' }}>
         <TextArea value={note} onValueChange={setNote} rows={NOTE_ROWS} disabled={busy} />
       </Field>
-      {approveBlockedReason ? <Text id={blockedId}>Approve is disabled: {approveBlockedReason}</Text> : null}
-      <Box className={styles.actions}>
+      {approveBlockedReason ? <p id={blockedId}>Approve is disabled: {approveBlockedReason}</p> : null}
+      <div className="flex justify-end gap-3">
         <Button
-          type="button"
+          type="submit"
+          formAction={() => reject(note.trim())}
           variant="danger"
           disabled={busy || note.trim() === ''}
           aria-describedby={noteHintId}
-          onClick={() => reject(note.trim())}
         >
           Reject
         </Button>
@@ -66,12 +60,20 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
         >
           Approve
         </Button>
-      </Box>
-      <Text role="status">{state.type === ReviewDecisionStateType.Submitting ? 'Sending decision…' : null}</Text>
-      {state.type === ReviewDecisionStateType.Decided ? (
-        <Text role="status">Decision recorded. Case is now {CASE_STATUS_LABEL[state.detail.summary.status]}.</Text>
-      ) : null}
-      {state.type === ReviewDecisionStateType.Failed ? <Text role="alert">{state.message}</Text> : null}
-    </Form>
+      </div>
+      <p role="status">{decisionStatus(state, pending)}</p>
+      <p role="alert" className="empty:absolute">
+        {state.type === ReviewDecisionStateType.Failed ? state.message : ''}
+      </p>
+    </form>
   )
+}
+
+function decisionStatus(state: ReviewDecisionState, pending: boolean): string {
+  if (pending) return 'Sending decision…'
+  if (state.type === ReviewDecisionStateType.Decided) {
+    return `Decision recorded. Case is now ${CASE_STATUS_LABEL[state.detail.summary.status]}.`
+  }
+
+  return ''
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { startTransition, useState, type FormEvent } from 'react'
 
 import { Confidence } from '../../../../contract/gateway/proposal'
 import { FixAction, type CaseRoute } from '../../../../contract/cases/caseEnums'
@@ -9,15 +9,12 @@ import { type ProposalView } from '../../../../contract/api'
 import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../../components/caseLabels'
 import { Button } from '../../../components/ui/Button'
 import { Field } from '../../../components/ui/Field'
-import { Form } from '../../../components/ui/Form'
 import { Select, TextArea, TextInput } from '../../../components/ui/FormControls'
 import { Heading } from '../../../components/ui/Heading'
-import { Text } from '../../../components/ui/Text'
 import { buildProposal, ProposalFormResultType } from '../buildProposal'
 import { confidenceSchema, editableActionSchema } from '../proposalFormSchemas'
 import { editableActions, initialFormValues, type ProposalFormValues } from '../proposalFormValues'
 import { useProposalEdit } from '../useProposalEdit'
-import styles from './ProposalEditor.module.css'
 import { ReviewDecisionStateType } from '../reviewDecisionState'
 
 /** Visible lines of the reasoning field. */
@@ -37,8 +34,8 @@ interface ProposalEditorProps {
 export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) {
   const [values, setValues] = useState<ProposalFormValues>(() => initialFormValues(current, route))
   const [problem, setProblem] = useState<string | null>(null)
-  const { state, submit } = useProposalEdit(caseId)
-  const busy = state.type === ReviewDecisionStateType.Submitting || state.type === ReviewDecisionStateType.Decided
+  const { state, pending, submit } = useProposalEdit(caseId)
+  const busy = pending || state.type === ReviewDecisionStateType.Decided
   const change = (patch: Partial<ProposalFormValues>): void => setValues({ ...values, ...patch })
 
   const changeAction = (value: string): void => {
@@ -53,18 +50,24 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
     if (confidence.success) change({ confidence: confidence.data })
   }
 
+  // Not a form action: React resets a form after its action, and a controlled select keeps only its first value as
+  // the one to reset to, so after a failed save the Action select would jump back while the state kept the new one.
   const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
     const result = buildProposal(values)
 
     if (result.type === ProposalFormResultType.InvalidProposal) return setProblem(result.message)
     setProblem(null)
-    submit(result.proposal)
+    startTransition(() => submit(result.proposal))
   }
 
   return (
-    <Form className={styles.editor} label={current ? 'Edit proposal' : 'Propose a fix'} onSubmit={onSubmit}>
-      <Heading level="section" className={styles.title}>
+    <form
+      aria-label={current ? 'Edit proposal' : 'Propose a fix'}
+      onSubmit={onSubmit}
+      className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
+    >
+      <Heading level="section" className="m-0 text-lg">
         {current ? 'Edit proposal' : 'Propose a fix'}
       </Heading>
       <Field label="Action">
@@ -75,7 +78,7 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
           options={editableActions(route).map((action) => ({ value: action, label: FIX_ACTION_LABEL[action] }))}
         />
       </Field>
-      <ProposalParams values={values} disabled={busy} onChange={change} />
+      <ProposalParams values={values} disabled={busy} onValueChange={change} />
       <Field label="Confidence">
         <Select
           value={values.confidence}
@@ -92,25 +95,28 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
           onValueChange={(reasoning) => change({ reasoning })}
         />
       </Field>
-      <Button type="submit" variant="primary" className={styles.save} disabled={busy}>
+      <Button type="submit" variant="primary" className="self-end" disabled={busy}>
         Save proposal
       </Button>
-      {problem ? <Text role="alert">{problem}</Text> : null}
-      {state.type === ReviewDecisionStateType.Decided ? (
-        <Text role="status">Proposal saved. Approvals start again.</Text>
-      ) : null}
-      {state.type === ReviewDecisionStateType.Failed ? <Text role="alert">{state.message}</Text> : null}
-    </Form>
+      <p role="status" className="empty:absolute">
+        {state.type === ReviewDecisionStateType.Decided ? 'Proposal saved. Approvals start again.' : ''}
+      </p>
+      <p role="alert" className="empty:absolute">
+        {problem ?? (state.type === ReviewDecisionStateType.Failed ? state.message : '')}
+      </p>
+    </form>
   )
 }
 
+/** Props of `ProposalParams`. `onValueChange` gets the fields that changed. */
 interface ProposalParamsProps {
   readonly values: ProposalFormValues
   readonly disabled: boolean
-  readonly onChange: (patch: Partial<ProposalFormValues>) => void
+  readonly onValueChange: (patch: Partial<ProposalFormValues>) => void
 }
 
-function ProposalParams({ values, disabled, onChange }: ProposalParamsProps) {
+/** The fields of the chosen action's parameters. */
+function ProposalParams({ values, disabled, onValueChange }: ProposalParamsProps) {
   if (values.action === FixAction.RequestInfo) {
     return (
       <Field label="Message to the customer">
@@ -118,7 +124,7 @@ function ProposalParams({ values, disabled, onChange }: ProposalParamsProps) {
           value={values.message}
           rows={MESSAGE_ROWS}
           disabled={disabled}
-          onValueChange={(message) => onChange({ message })}
+          onValueChange={(message) => onValueChange({ message })}
         />
       </Field>
     )
@@ -131,18 +137,22 @@ function ProposalParams({ values, disabled, onChange }: ProposalParamsProps) {
           <TextInput
             value={values.creditorName}
             disabled={disabled}
-            onValueChange={(creditorName) => onChange({ creditorName })}
+            onValueChange={(creditorName) => onValueChange({ creditorName })}
           />
         </Field>
         <Field label="Corrected IBAN or wallet address">
           <TextInput
             value={values.creditorAccount}
             disabled={disabled}
-            onValueChange={(creditorAccount) => onChange({ creditorAccount })}
+            onValueChange={(creditorAccount) => onValueChange({ creditorAccount })}
           />
         </Field>
         <Field label="Network (stablecoin)">
-          <TextInput value={values.network} disabled={disabled} onValueChange={(network) => onChange({ network })} />
+          <TextInput
+            value={values.network}
+            disabled={disabled}
+            onValueChange={(network) => onValueChange({ network })}
+          />
         </Field>
       </>
     )

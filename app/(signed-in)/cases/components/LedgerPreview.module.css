@@ -1,8 +1,0 @@
-.allowed {
-  color: var(--color-success-text);
-}
-
-.blocked {
-  color: var(--color-danger-text);
-  font-weight: 600;
-}
