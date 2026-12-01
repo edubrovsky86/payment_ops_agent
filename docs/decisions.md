@@ -122,7 +122,7 @@ The key decisions behind the project, each with why it was made and what it cost
 
 **Why.** The work was split among parallel agents with a separate reviewer (the `orchestrate` and `review-invariants` skills in `.claude/skills/`). Clear ownership and checkable rules let several agents work without colliding and let a reviewer check a diff against a short list.
 
-**Trade-off.** More files and more ceremony than a demo strictly needs. Early rules (one function per file, a small interface for every dependency) produced too many tiny files and single-implementation interfaces; the rules now group by concept, and the older code is being consolidated.
+**Trade-off.** Early rules (one function per file, a small interface for every dependency) produced too many tiny files and single-implementation interfaces. A refactor ([refactor-plan.md](refactor-plan.md)) consolidated them: 404 source files to 307, files of 15 lines or fewer from 80 to 17, and only interfaces at real seams kept, each with a stated reason. The orchestrate skill now marks interfaces created for parallel work as build seams and removes them when the build ends.
 
 ## 16. Simulated rails behind an interface
 

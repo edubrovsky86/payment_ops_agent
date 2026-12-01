@@ -75,7 +75,7 @@ Pages and feature components in `app/` render about 236 raw HTML elements across
 These are decisions, not mechanical changes. Raise each with the human before changing it.
 
 - **Open-case budget is check-then-write without a lock** (`src/server/services/openCaseBudget.ts`, documented as "can overshoot slightly"). It breaks the new rule in `CLAUDE.md`. Options: an advisory lock around check and insert, or accept it and record it in `docs/decisions.md`.
-- **`CaseViewRepository` lives in `gateway` but reads the audit log owned by `cases`.** Decide its owner after phase 1.
+- **`CaseViewRepository` owner:** decided in R5. It moved from `gateway` to `src/server/services/`, its only reader (the gateway never used it); moving it to `cases` would have had `cases` read the gateway's proposal and approval tables.
 - **Test-only upward imports:** three pseudonym tests and `caseAgent.test.ts` import `detokenizeProposal` from `gateway`. Move those tests to `gateway` or test through the public API.
 - **Small duplicates:** `PERCENT = 100` (4 files), `MAX_DISPLAY_NAME_LENGTH` (2), repeated local `inputSchema`s in agent tools.
 
@@ -121,10 +121,19 @@ npm run test:coverage 2>&1 | grep -E 'src/gateway '
 
 ## Progress
 
+**Open decisions for the human** (everything else is done):
+
+1. Gateway unit coverage: exclude the three integration-tested orchestration classes from unit coverage, like the repositories, or drop the 80% gateway target.
+2. Open-case budget: add an advisory lock around check and insert, or accept the small overshoot and record it in `docs/decisions.md` (phase 5).
+3. Front-end primitives: `docs/_frontend-review.md` recommends shrinking `app/components/primitives/` to a small kit and narrowing the lint rule.
+4. The correctness and product items in `docs/_architecture-review.md` (approval targeting, screening at creation, the real-model eval run, deploying).
+
 - **R0** done: baseline recorded below.
 - **R1, `contract/` merges** done: 55 files to 34.
 - **R2** done: `rails` and `ledger` 19 files to 10, `screening` 9 to 5, `pseudonym` 17 to 12; no interfaces needed removing in these leaf modules.
 - **R3** done: `payments` 28 source files to 16, `cases` 16 to 9, `rules` 3 to 1, `agent` 30 to 15. Removed `PaymentRecoverer`, `CreatedPaymentSubmitter`, `RailEventReplayer`, `AuditLogWriter`, `CustomerReplyRecorder`, `ChainTransferReader`, `TransferSource`; added a shared `PaymentStore` contract suite; three case rules moved out of repositories into unit-tested pure functions; dead `SimChainReader` and `requestProposal` deleted. Prompts, tool definitions and scripted eval scores unchanged.
+- **R5** done: `case-processor` 9 source files to 6, `server` 34 to 29, `auth` 5 to 3. Removed the seven server view interfaces (routes take the service classes; route tests build typed mocks with a test-only `mockService` helper), the case-processor role slices (`CaseEscalator`, `CaseEscalation`, `CaseLookup`, `CaseProposer`, `CaseWork`), `CaseBudget` and `CreatedPaymentSender`. Kept `CaseQueue` and `ShutdownProcess` (mocked by unit tests of real branching, and the OS process), `InFlightPayments` (the open-case budget, the LLM-spend cap, is unit-tested against it; the plan's "no mock" premise was wrong) and `CaseViewReader`. `CaseViewRepository` moved to `server`. One `withTimeout`; `PERCENT` and `MAX_DISPLAY_NAME_LENGTH` have one owner each. `escalatingCaseRouter` moved next to the only test that uses it.
+- **R6** done, except the decisions below: measurements recorded in the table at the end; `docs/decisions.md` section 15 updated. The plan stays open (not archived) until the human settles the open decisions.
 - **R4** done: `gateway` (with `policy/`) 25 source files to 14, `evals` 34 to 20. `ProposalReviewer` and `ProposalSubmitter` became one `Gateway` interface (kept because `GatewayService` has private members and three services with real branching unit-test against `MockGateway`); `ResendPaymentCreator` and `EvalProposer` removed; `AgentProvider`, `EvalRunStore` and, until R5, `CaseViewReader` kept. The gateway's decisions (`gatewayDecisions.ts`) and fix planning (`fixPlan.ts`) are pure and table-tested; the lock-and-write classes only orchestrate. Gateway unit coverage 42% to 58%: the rest is the three orchestration classes, integration-tested by design (without them the gateway is about 96%). Decision for the human: exclude those classes from unit coverage, like the repositories, or drop the 80% gateway target. The `detokenizeProposal` tests moved from `pseudonym` into `gateway`. Scripted eval scores unchanged.
 - **R3b** done: `app/` builds pages from named primitives (258 raw elements to 0 outside `app/components/primitives/`); lint rejects any lowercase JSX tag elsewhere. A pixel comparison of six pages before and after showed no difference.
 - **Rule conflict resolved:** only mocks with behavior of their own (in-memory stores) need the shared contract suite; `vi.fn` stubs such as `MockCaseStore` state each return value in the test and need none. `CLAUDE.md`, `TESTING.md` and the `review-invariants` skill say so.
@@ -136,9 +145,9 @@ All gates pass: build, 991 unit tests, lint with the cycle check, format, type-c
 
 | Measure (from the commands above) | R0 | R6 |
 |---|---|---|
-| Source files | 404 | |
-| `src/` + `contract/` files with 15 or fewer non-blank lines | 80 | |
-| Per-variant tag constants (tests included) | 55 | |
-| `src/gateway` unit statement coverage | 29.5% | |
+| Source files | 404 | 307 |
+| `src/` + `contract/` files with 15 or fewer non-blank lines | 80 | 17 (barrels, the clock, the logger, the db client, three small API schema files) |
+| Per-variant tag constants (tests included) | 55 | 0 (the command still matches 4 ordinary constants) |
+| `src/gateway` unit statement coverage | 29.5% | 57.9% (about 96% without the three integration-tested orchestration classes) |
 
 The counts in "Why" came from a slightly different script; this table is the reference for R6.
