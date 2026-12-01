@@ -124,6 +124,9 @@ npm run test:coverage 2>&1 | grep -E 'src/gateway '
 - **R0** done: baseline recorded below.
 - **R1, `contract/` merges** done: 55 files to 34.
 - **R2** done: `rails` and `ledger` 19 files to 10, `screening` 9 to 5, `pseudonym` 17 to 12; no interfaces needed removing in these leaf modules.
+- **R3** done: `payments` 28 source files to 16, `cases` 16 to 9, `rules` 3 to 1, `agent` 30 to 15. Removed `PaymentRecoverer`, `CreatedPaymentSubmitter`, `RailEventReplayer`, `AuditLogWriter`, `CustomerReplyRecorder`, `ChainTransferReader`, `TransferSource`; added a shared `PaymentStore` contract suite; three case rules moved out of repositories into unit-tested pure functions; dead `SimChainReader` and `requestProposal` deleted. Prompts, tool definitions and scripted eval scores unchanged.
+- **R3b** done: `app/` builds pages from named primitives (258 raw elements to 0 outside `app/components/primitives/`); lint rejects any lowercase JSX tag elsewhere. A pixel comparison of six pages before and after showed no difference.
+- **Decision needed (rule conflict):** `CLAUDE.md` says kept store mocks pass a shared contract suite, but the `vi.fn` store mocks (`MockCaseStore` and the like) throw until a test sets a method up (`TESTING.md`), so they have no behavior a contract suite could check. Either make them in-memory stores with contract suites, or drop the contract-suite requirement for `vi.fn` stubs.
 - **R1, phase 4 (union tags)** done: 51 per-variant constants became 19 tag objects (one per file of variants); type imports in `src/`, `contract/` and `scripts/` are now enforced as separate `import type` lines by lint.
 
 ## Baseline (R0, 2026-12-01, commit 35b9735)
