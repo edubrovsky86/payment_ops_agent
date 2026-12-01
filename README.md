@@ -80,7 +80,7 @@ npm test               # unit tests
 npm run test:coverage  # unit tests with coverage (thresholds: 80%)
 npm run test:stories   # every Storybook story as a render, interaction and axe test in Chromium
 npm run storybook      # Storybook on http://localhost:6006, each UI component in each of its states
-npm run check:cycles   # fails on an import cycle between modules (part of npm run lint)
+npm run check:cycles   # dependency-cruiser: fails on an import loop between folders (not inside contract/) or a runtime loop between files (part of npm run lint)
 npm run test:integ     # integration tests, need Postgres in DATABASE_URL
 npm run test:e2e       # Playwright demo path with an axe scan per page, needs an empty throwaway database in DATABASE_URL
 npm run evals          # the evals with the scripted model (needs Postgres to store the run)
