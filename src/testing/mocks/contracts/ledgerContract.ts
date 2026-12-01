@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { LedgerReader, LedgerEntry, LedgerWriter } from '../../../ledger/ledger'
 import { LedgerReason } from '../../../../contract/ledger/ledgerEnums'
-import { caseIdSchema, transactionIdSchema } from '../../../../contract/ids/entityIds'
-import type { AccountId } from '../../../../contract/ids/entityIds'
+import { transactionIdSchema } from '../../../../contract/ids/entityIds'
+import type { AccountId, CaseId } from '../../../../contract/ids/entityIds'
 import { ConflictError } from '../../../errors'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
@@ -18,6 +18,8 @@ export interface LedgerContractFixture {
   readonly eurSource: AccountId
   readonly eurTarget: AccountId
   readonly usdc: AccountId
+  /** A case that exists in the store, for postings that reference one (the database requires it to exist). */
+  readonly caseId: CaseId
 }
 
 /**
@@ -92,7 +94,7 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
     describe('references and conflicts', () => {
       it('keeps the payment and case reference, and an empty one when none is given', async () => {
         const f = await createFixture()
-        const reference = { caseId: caseIdSchema.parse('c1') }
+        const reference = { caseId: f.caseId }
 
         const withReference = await f.writer.post({
           entries: transfer(f, 1n),
@@ -208,7 +210,7 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
           entries: transfer(f, 3n),
           idempotencyKey: 'k3',
           reason: LedgerReason.PaymentHold,
-          reference: { caseId: caseIdSchema.parse('case-x') },
+          reference: { caseId: f.caseId },
         })
 
         expect(accounts.map((account) => account.id)).toContain(f.eurSource)
@@ -222,9 +224,9 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
 
         expect(await f.reader.listTransactions({ limit: 1 })).toHaveLength(1)
 
-        expect(
-          (await f.reader.listTransactions({ limit: 10, caseId: caseIdSchema.parse('case-x') })).map((tx) => tx.id),
-        ).toStrictEqual([forCase.id])
+        expect((await f.reader.listTransactions({ limit: 10, caseId: f.caseId })).map((tx) => tx.id)).toStrictEqual([
+          forCase.id,
+        ])
       })
 
       it('rejects an unknown account', async () => {

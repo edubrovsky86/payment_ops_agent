@@ -46,6 +46,7 @@ function createLedgerFixture(): Promise<LedgerContractFixture> {
     eurSource: account('a1', 'customer_eur_1', Currency.Eur),
     eurTarget: account('a2', 'holds_sepa', Currency.Eur),
     usdc: account('a3', 'customer_usdc_1', Currency.Usdc),
+    caseId: caseIdSchema.parse('case-1'),
   })
 }
 

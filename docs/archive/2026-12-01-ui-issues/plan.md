@@ -24,5 +24,5 @@ All pages, signed in as Ops with demo data, at 320, 390, 768, 1280 and 2560px:
 
 ## Found along the way (not fixed here)
 
-The gateway matches a proposal's author with its approver by normalized name (NFKC, trimmed, lowercase), but earlier approvals by exact name (`UNIQUE (proposal_id, reviewer)` and the repository's lookups). So "Ana" and then "ana" can give both approvals of a dual-approval fix. The UI's new hint is stricter, so it misleads nobody, but the gateway needs a normalized reviewer key (a migration and an integration test), or the limit written down in `docs/decisions.md`.
+The gateway matches a proposal's author with its approver by normalized name (NFKC, trimmed, lowercase), but earlier approvals by exact name (`UNIQUE (proposal_id, reviewer)` and the repository's lookups). So "Ana" and then "ana" can give both approvals of a dual-approval fix. The UI's new hint is stricter, so it misleads nobody, but the gateway needs a normalized reviewer key (a migration and an integration test), or the limit written down in `docs/decisions.md`. Decided: written down as an accepted demo limit (§11), since the login is a mock and anyone can type any name.
 

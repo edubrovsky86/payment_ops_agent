@@ -92,7 +92,7 @@ The key decisions behind the project, each with why it was made and what it cost
 
 **Why.** The demo needs roles (ops and compliance visibility) and a reviewer identity for four-eyes approval. Building an identity system would take time away from what the demo is about, and faking one without saying so would be dishonest.
 
-**Trade-off.** Anyone can claim any role or name. Sessions do not expire server-side. Approvals are matched by display name, so names must be unique. A real deployment would put an identity provider here.
+**Trade-off.** Anyone can claim any role or name. Sessions do not expire server-side. Approvals are matched by display name, so names must be unique. Those matches aren't consistent either. The author check ignores case and spacing, but the check for a reviewer who already approved compares names exactly. So "Ana" and then "ana" can give both approvals of a dual-approval fix. That is acceptable for a demo where the name is typed in, not authenticated. A real deployment would put an identity provider here and match approvals by a stable user id.
 
 ## 12. The case processor is a separate process with leases
 

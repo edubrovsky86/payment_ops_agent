@@ -6,14 +6,14 @@ import { ConflictError, ValidationError } from '../../../src/errors'
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
 import { describeLedgerContract } from '../../../src/testing/mocks/contracts'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
-import { accountIdSchema } from '../../../contract/ids/entityIds'
+import { accountIdSchema, caseIdSchema } from '../../../contract/ids/entityIds'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { TestDatabases } from './testDatabase'
 
 import type { Database } from '../../../src/db'
 import type { LedgerEntry } from '../../../src/ledger/ledger'
-import type { AccountId } from '../../../contract/ids/entityIds'
+import type { AccountId, CaseId } from '../../../contract/ids/entityIds'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const EUR_SOURCE = accountIdSchema.parse('acme_gmbh_eur')
@@ -41,17 +41,78 @@ function transfer(amount: bigint): LedgerEntry[] {
   return [entry(EUR_SOURCE, -amount), entry(EUR_TARGET, amount)]
 }
 
-describeLedgerContract('postgres', async () => {
-  const { ledger } = await newLedger()
+/** Idempotency keys of `insertRaw`, unique within a run. */
+let rawPostings = 0
 
-  return { writer: ledger, reader: ledger, eurSource: EUR_SOURCE, eurTarget: EUR_TARGET, usdc: USDC }
+/** Posts a transaction with plain SQL, past every application check, so only the database's rules apply. */
+async function insertRaw(db: Database, reversesId: string | null, entries: readonly LedgerEntry[]): Promise<void> {
+  rawPostings += 1
+
+  await db.transaction().execute(async (trx) => {
+    const { id } = await trx
+      .insertInto('ledger_transactions')
+      .values({
+        idempotency_key: `raw-${rawPostings}`,
+        reason: reversesId === null ? LedgerReason.PaymentHold : LedgerReason.Reversal,
+        reverses_id: reversesId,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow()
+
+    await trx
+      .insertInto('ledger_entries')
+      .values(
+        entries.map((e) => ({ transaction_id: id, account_id: e.accountId, amount: e.amount, currency: e.currency })),
+      )
+      .execute()
+  })
+}
+
+describeLedgerContract('postgres', async () => {
+  const { db, ledger } = await newLedger()
+
+  return {
+    writer: ledger,
+    reader: ledger,
+    eurSource: EUR_SOURCE,
+    eurTarget: EUR_TARGET,
+    usdc: USDC,
+    caseId: await insertCase(db),
+  }
 })
+
+/** A failed payment and its case, so a posting can reference a case that exists. */
+async function insertCase(db: Database): Promise<CaseId> {
+  await db
+    .insertInto('payments')
+    .values({
+      id: 'pay-1',
+      idempotency_key: 'pay-1',
+      rail: 'sepa',
+      status: 'failed',
+      amount: 100n,
+      currency: Currency.Eur,
+      debit_account_id: EUR_SOURCE,
+      debtor_name: 'Acme GmbH',
+      debtor_account: 'DE00000000000000000099',
+      creditor_name: 'Hans Becker',
+      creditor_account: 'FR1420041010050500013M02606',
+      remittance_text: 'Invoice 42',
+    })
+    .execute()
+  await db
+    .insertInto('cases')
+    .values({ id: 'case-1', payment_id: 'pay-1', status: 'new', route: 'rules', evidence: {} })
+    .execute()
+
+  return caseIdSchema.parse('case-1')
+}
 
 describe('ledger database rules', () => {
   describe('when the application checks are bypassed', () => {
     it.each([
       ['unbalanced entries', 'does not sum to zero', [entry(EUR_SOURCE, -100n), entry(EUR_TARGET, 60n)]],
-      ['a single entry', 'at least two entries', [entry(EUR_SOURCE, 0n)]],
+      ['a single entry', 'at least two entries', [entry(EUR_SOURCE, 100n)]],
       ['mixed currencies', 'mixes currencies', [entry(EUR_SOURCE, -100n), entry(USDC, 100n, Currency.Usdc)]],
       [
         'an entry in another currency than its account',
@@ -92,6 +153,59 @@ describe('ledger database rules', () => {
         .executeTakeFirstOrThrow()
 
       expect(BigInt(count.n)).toBe(0n)
+    })
+  })
+
+  describe('when the application checks are bypassed for a reversal or an entry', () => {
+    it('rejects a reversal that does not mirror the original', async () => {
+      const { db, ledger } = await newLedger()
+      const original = await ledger.post({
+        entries: transfer(100n),
+        idempotencyKey: 'k1',
+        reason: LedgerReason.PaymentHold,
+      })
+
+      await expect(insertRaw(db, original.id, [entry(EUR_SOURCE, 40n), entry(EUR_TARGET, -40n)])).rejects.toThrow(
+        'does not mirror',
+      )
+      await expect(insertRaw(db, original.id, [entry(EUR_SOURCE, 100n), entry(EUR_THIRD, -100n)])).rejects.toThrow(
+        'does not mirror',
+      )
+      await insertRaw(db, original.id, [entry(EUR_SOURCE, 100n), entry(EUR_TARGET, -100n)])
+      expect((await ledger.getBalance(EUR_TARGET)).amount).toBe(0n)
+    })
+
+    it('rejects a reversal of a reversal', async () => {
+      const { db, ledger } = await newLedger()
+      const original = await ledger.post({
+        entries: transfer(100n),
+        idempotencyKey: 'k1',
+        reason: LedgerReason.PaymentHold,
+      })
+      const reversal = await ledger.reverse({ transactionId: original.id, idempotencyKey: 'k2' })
+
+      await expect(insertRaw(db, reversal.id, transfer(100n))).rejects.toThrow('reverses a reversal')
+    })
+
+    it('rejects a zero entry', async () => {
+      const { db } = await newLedger()
+
+      await expect(insertRaw(db, null, [entry(EUR_SOURCE, 0n), entry(EUR_TARGET, 0n)])).rejects.toThrow(
+        /ledger_entries_amount_not_zero/,
+      )
+    })
+
+    it('rejects a transaction that names a case that does not exist', async () => {
+      const { ledger } = await newLedger()
+
+      await expect(
+        ledger.post({
+          entries: transfer(1n),
+          idempotencyKey: 'k1',
+          reason: LedgerReason.PaymentRelease,
+          reference: { caseId: caseIdSchema.parse('no-such-case') },
+        }),
+      ).rejects.toThrow(/ledger_transactions_case_id_fkey/)
     })
   })
 
