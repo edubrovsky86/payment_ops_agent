@@ -1,45 +1,37 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps } from 'react'
 
-import styles from './Button.module.css'
+import { cn } from './classNames'
 
 /** What the button does in its form: run its own handler, or submit the form. */
 type ButtonType = 'button' | 'submit'
 
 /** Look of a button: the main action, a destructive one, or a plain one. */
-const BUTTON_VARIANT_CLASS = { plain: styles.plain, primary: styles.primary, danger: styles.danger } as const
+const BUTTON_VARIANT_CLASS = {
+  plain: 'border-border bg-surface text-fg',
+  primary: 'border-accent bg-accent text-accent-fg',
+  danger: 'border-danger bg-surface text-danger',
+} as const
 
-/** Props of `Button`. */
-interface ButtonProps {
-  readonly children: ReactNode
+/** A variant of `Button`. */
+export type ButtonVariant = keyof typeof BUTTON_VARIANT_CLASS
+
+/** Props of `Button`: the native button props, with `type` required. */
+type ButtonProps = Omit<ComponentProps<'button'>, 'type'> & {
   readonly type: ButtonType
-  readonly variant?: keyof typeof BUTTON_VARIANT_CLASS
-  readonly disabled?: boolean
-  readonly onClick?: () => void
-  readonly 'aria-describedby'?: string | undefined
-  readonly className?: string
+  readonly variant?: ButtonVariant
 }
 
 /** A real button, reachable and operable by keyboard. Its type is always explicit. */
-export function Button({
-  children,
-  type,
-  variant = 'plain',
-  disabled,
-  onClick,
-  'aria-describedby': describedBy,
-  className,
-}: ButtonProps) {
-  const variantClass = BUTTON_VARIANT_CLASS[variant]
-
+export function Button({ type, variant = 'plain', className, ...native }: ButtonProps) {
   return (
     <button
+      {...native}
       type={type}
-      className={className === undefined ? variantClass : `${variantClass} ${className}`}
-      disabled={disabled}
-      aria-describedby={describedBy}
-      onClick={onClick}
-    >
-      {children}
-    </button>
+      className={cn(
+        'cursor-pointer rounded-sm border px-4 py-2 font-sans text-base leading-normal disabled:cursor-not-allowed disabled:opacity-50',
+        BUTTON_VARIANT_CLASS[variant],
+        className,
+      )}
+    />
   )
 }

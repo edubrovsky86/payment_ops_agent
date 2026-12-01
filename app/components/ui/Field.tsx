@@ -1,40 +1,62 @@
-import type { ReactNode } from 'react'
+'use client'
 
-import styles from './Field.module.css'
+import { createContext, use, type ComponentProps, type ReactNode } from 'react'
 
-/** Props of `Field`. `hint` is a short help text other controls can point to with its `id`. */
+/** The id of the hint of the `Field` around a control, which the control's `aria-describedby` points to. */
+const FieldHintContext = createContext<string | undefined>(undefined)
+
+/**
+ * The control's `aria-describedby`: its own ids, plus the hint of the `Field` around it.
+ * @param own - the ids the control was given
+ * @returns the ids to set, or `undefined` for none
+ */
+export function useFieldDescribedBy(own: string | undefined): string | undefined {
+  const hintId = use(FieldHintContext)
+  const ids = [hintId, own].filter((id) => id !== undefined && id !== '')
+
+  return ids.length === 0 ? undefined : ids.join(' ')
+}
+
+/** Props of `Field`. `hint` is a short help text; other elements (a button) can point to it with its `id`. */
 interface FieldProps {
   readonly label: string
   readonly children: ReactNode
   readonly hint?: { readonly id: string; readonly text: string }
 }
 
-/** A form control with its visible label. The label wraps the control, so clicking it focuses the control. */
+/**
+ * A form control with its visible label. The label wraps the control, so clicking it focuses the control. The hint
+ * sits outside the label, and the kit's controls point to it with `aria-describedby`.
+ */
 export function Field({ label, children, hint }: FieldProps) {
-  return (
-    <label className={styles.field}>
+  const labelled = (
+    <label className="flex flex-col gap-1 text-sm font-semibold">
       {label}
       {children}
-      {hint ? (
-        <span id={hint.id} className={styles.hint}>
-          {hint.text}
-        </span>
-      ) : null}
     </label>
+  )
+
+  if (!hint) return labelled
+
+  return (
+    <FieldHintContext value={hint.id}>
+      <div className="flex flex-col gap-1">
+        {labelled}
+        <p id={hint.id} className="m-0 text-sm text-muted">
+          {hint.text}
+        </p>
+      </div>
+    </FieldHintContext>
   )
 }
 
-/** Props of `Fieldset`. */
-interface FieldsetProps {
-  readonly legend: string
-  readonly children: ReactNode
-  readonly className?: string
-}
+/** Props of `Fieldset`: the native fieldset props, named by `legend`. */
+type FieldsetProps = ComponentProps<'fieldset'> & { readonly legend: string }
 
 /** A group of related controls (a set of radio buttons) named by its legend. */
-export function Fieldset({ legend, children, className }: FieldsetProps) {
+export function Fieldset({ legend, children, ...native }: FieldsetProps) {
   return (
-    <fieldset className={className}>
+    <fieldset {...native}>
       <legend>{legend}</legend>
       {children}
     </fieldset>

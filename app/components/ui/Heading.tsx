@@ -1,23 +1,17 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps } from 'react'
 
 /** Heading element per level of the document outline. */
 const HEADING_ELEMENT = { page: 'h1', section: 'h2', subsection: 'h3' } as const
 
-/** Props of `Heading`. `level` is the place in the outline: the page title, a section or a part of a section. */
-interface HeadingProps {
-  readonly children: ReactNode
-  readonly level: keyof typeof HEADING_ELEMENT
-  readonly className?: string
-  readonly id?: string
-}
+/** Props of `Heading`: the native heading props. `level` is the place in the outline. */
+type HeadingProps = ComponentProps<'h1'> & { readonly level: keyof typeof HEADING_ELEMENT }
 
-/** A heading at the given outline level. */
-export function Heading({ children, level, className, id }: HeadingProps) {
+/**
+ * A heading at the given outline level: the page title, a section or a part of a section. It has no look of its own;
+ * the caller sizes it.
+ */
+export function Heading({ level, ...native }: HeadingProps) {
   const Element = HEADING_ELEMENT[level]
 
-  return (
-    <Element className={className} id={id}>
-      {children}
-    </Element>
-  )
+  return <Element {...native} />
 }

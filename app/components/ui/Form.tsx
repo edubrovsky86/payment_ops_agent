@@ -10,7 +10,11 @@ interface FormProps {
   readonly onSubmit?: (event: FormEvent<HTMLFormElement>) => void
 }
 
-/** A form, named for assistive technology by `label`. */
+/**
+ * A form, named for assistive technology by `label`.
+ * @deprecated Write a `<form>` instead (app/CLAUDE.md, Components).
+ *   Phase 2 inlines the uses; Phase 3 deletes it.
+ */
 export function Form({ children, label, className, method, action, onSubmit }: FormProps) {
   return (
     <form method={method} action={action} className={className} aria-label={label} onSubmit={onSubmit}>

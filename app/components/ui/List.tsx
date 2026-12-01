@@ -8,7 +8,11 @@ interface ListProps {
   readonly label?: string
 }
 
-/** A list of items, numbered when `ordered`. */
+/**
+ * A list of items, numbered when `ordered`.
+ * @deprecated Write a `<ul>` or `<ol>` with `<li>` instead (app/CLAUDE.md, Components).
+ *   Phase 2 inlines the uses; Phase 3 deletes it.
+ */
 export function List({ children, ordered = false, className, label }: ListProps) {
   const Element = ordered ? 'ol' : 'ul'
 
@@ -19,7 +23,11 @@ export function List({ children, ordered = false, className, label }: ListProps)
   )
 }
 
-/** One item of a `List`. */
+/**
+ * One item of a `List`.
+ * @deprecated Write a `<ul>` or `<ol>` with `<li>` instead (app/CLAUDE.md, Components).
+ *   Phase 2 inlines the uses; Phase 3 deletes it.
+ */
 export function ListItem({ children, className }: { children: ReactNode; className?: string }) {
   return <li className={className}>{children}</li>
 }

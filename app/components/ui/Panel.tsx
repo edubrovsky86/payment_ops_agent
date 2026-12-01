@@ -1,14 +1,21 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type ComponentProps } from 'react'
 
-import styles from './Panel.module.css'
+import { cn } from './classNames'
 
-/** A titled box of content: a section with an accessible heading. */
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+/** Props of `Panel`: the native section props, named by its visible `title`. */
+type PanelProps = Omit<ComponentProps<'section'>, 'title'> & { readonly title: string }
+
+/** A titled box of content: a section named by its heading. */
+export function Panel({ title, children, className, ...native }: PanelProps) {
   const titleId = useId()
 
   return (
-    <section className={styles.panel} aria-labelledby={titleId}>
-      <h2 id={titleId} className={styles.title}>
+    <section
+      {...native}
+      aria-labelledby={titleId}
+      className={cn('rounded-md border border-border bg-surface p-4', className)}
+    >
+      <h2 id={titleId} className="mt-0 mb-3 text-lg">
         {title}
       </h2>
       {children}
