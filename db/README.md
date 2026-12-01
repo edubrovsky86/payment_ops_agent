@@ -75,7 +75,7 @@ erDiagram
   reversal_requests {
     text id PK
     text idempotency_key UK
-    text transaction_id FK "the transaction to reverse; one open request each"
+    text transaction_id FK "the funding posting to reverse; one open request each"
     text requested_by
     text status "open, posted or rejected"
     text reversal_id FK,UK "the reversal, once posted"
@@ -123,7 +123,7 @@ What the diagram can't show, enforced in SQL:
 - A ledger transaction's entries sum to zero, in one currency that matches their accounts (checked at commit).
 - `ledger_transactions`, `ledger_entries`, `payment_events`, `approvals`, `reversal_approvals`, `audit_log` and `llm_calls` are append-only: triggers reject `UPDATE`, `DELETE` and `TRUNCATE`. Balances are `SUM(amount)`, never stored.
 - A reversal negates the original account by account and is never itself reversed. Only a `reversal` has a `reverses_id`, and it always has one (`reversal_has_target`, `target_only_on_reversal`).
-- A `reversal_requests` row is never deleted and only closes (`open` to `posted` with a reversal of its own transaction, or to `rejected`). Its requester cannot approve it, and a rejection has a note.
+- A `reversal_requests` row names a `funding` posting, is never deleted and only closes (`open` to `posted` with a reversal of its own transaction, or to `rejected`). Its requester cannot approve it, and a rejection has a note.
 - `payments.status` changes only along the lifecycle in [src/payments/README.md](../src/payments/README.md) (a trigger).
 - `currency_code` is a domain: `EUR` or `USDC`.
 

@@ -10,7 +10,7 @@ import { caseIdSchema, reversalRequestIdSchema, transactionIdSchema } from '../i
 /** Longest reason accepted for a reversal request. It is stored with the request and shown in the audit trail. */
 export const MAX_REVERSAL_REASON_LENGTH = 1_000
 
-/** Body of `POST /api/ledger/reversals`: reverse this posted transaction, and why it was a mistake. */
+/** Body of `POST /api/ledger/reversals`: reverse this funding posting (the only kind that is reversible), and why it was a mistake. */
 export const requestReversalRequestSchema = z.object({
   idempotencyKey: idempotencyKeySchema,
   transactionId: transactionIdSchema,

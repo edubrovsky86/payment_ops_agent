@@ -4,8 +4,20 @@ import { sql } from 'kysely'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { databases } from './gatewayHarness'
-import { createReversalHarness, fundCustomer, insertOpenRequest, openRequest, reversalsOf } from './reversalHarness'
+import {
+  CUSTOMER,
+  createReversalHarness,
+  fundCustomer,
+  insertOpenRequest,
+  openRequest,
+  reversalsOf,
+} from './reversalHarness'
 import { ANA, BEN, CY } from './gatewayHarness'
+
+import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
+import { accountIdSchema } from '../../../contract/ids/entityIds'
+import { Currency } from '../../../contract/money/currency'
+import { toMinorUnits } from '../../../contract/money/minorUnits'
 
 import type { Harness } from './gatewayHarness'
 import type { ReversalRequestId } from '../../../contract/ids/entityIds'
@@ -57,6 +69,20 @@ describe('reversal rules in the database', () => {
   })
 
   describe('reversal_requests', () => {
+    it('takes a request only for a manual (funding) posting', async () => {
+      const h = await createReversalHarness()
+      await fundCustomer(h)
+      const hold = await h.ledger.post({
+        idempotencyKey: randomUUID(),
+        reason: LedgerReason.PaymentHold,
+        entries: [
+          { accountId: accountIdSchema.parse(CUSTOMER), amount: toMinorUnits(-1n), currency: Currency.Eur },
+          { accountId: accountIdSchema.parse('holds_sepa'), amount: toMinorUnits(1n), currency: Currency.Eur },
+        ],
+      })
+      await expect(insertOpenRequest(h, hold.id, 'Ana')).rejects.toThrow('is not a manual posting')
+    })
+
     it('allows one open request per transaction', async () => {
       const h = await createReversalHarness()
       const fundingId = await fundCustomer(h)

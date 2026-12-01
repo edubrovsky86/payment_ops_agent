@@ -5,7 +5,7 @@ The only code that turns a proposal into ledger entries. Rules, the agent and re
 ## Concepts
 
 - **`Gateway`**, implemented by `GatewayService` with one transaction per call: `submit` for rules, the agent and reviewers; `approve`, `reject` and `preview` for reviewers; `peek`, the read-only dry run. Callers depend on the interface so their unit tests can use `MockGateway`.
-- **Decisions** (pure, unit-tested): `policy.ts`; `reversalPolicy.ts` (whether a transaction may be reversed and by whom); `gatewayDecisions.ts` (what a submission leads to, whether a proposal can still be decided, whether a reviewer is refused, how many approvals are needed); `fixPlan.ts` (the entries, resent payment and case status of an approved fix). The dry run and the posting share `fixPlan`, so they match.
+- **Decisions** (pure, unit-tested): `policy.ts`; `reversalPolicy.ts` (only funding postings are reversed, and by whom); `gatewayDecisions.ts` (what a submission leads to, whether a proposal can still be decided, whether a reviewer is refused, how many approvals are needed); `fixPlan.ts` (the entries, resent payment and case status of an approved fix). The dry run and the posting share `fixPlan`, so they match.
 - **Orchestration** (`ProposalSubmission`, `ProposalDecisions`; integration-tested): lock the case row, read, call the decisions, write. They hold only guards (the lease, a reject note, already decided). A new rule goes into the decisions.
 - **`Proposal`** and its stored values. `FixAction` lives in `cases` because the audit log stores it too.
 
@@ -36,7 +36,7 @@ stateDiagram-v2
 
 ## Reversals
 
-`ReversalDesk` is the operator flow that reverses a posted ledger transaction (docs/domain.md, Reversals); the rules are pure in `reversalPolicy.ts`, the SQL in `ReversalRequestRepository`. Each call is one transaction that locks the original transaction's row first, then the request's: a request (refused and audited when the transaction is a reversal, already reversed, has a request open, belongs to a payment that is not final, or would take a customer account below zero), approvals by two people other than the requester (the second runs the rules again, then posts with `LedgerWriter.reverse` under `reversal:<transaction id>`), or a rejection with a note. A posting of a compliance case is `compliance` only and a 404 for `ops`. Audit entries go on the posting's case, when it has one, with the transaction as reference.
+`ReversalDesk` is the operator flow that reverses a manual (`funding`) posting (docs/domain.md, Reversals); the rules are pure in `reversalPolicy.ts`, the SQL in `ReversalRequestRepository`. Each call is one transaction that locks the original transaction's row first, then the request's: a request (refused and audited when the transaction is not a funding posting, is already reversed, has a request open, or would take a customer account below zero), approvals by two people other than the requester (the second runs the rules again, then posts with `LedgerWriter.reverse` under `reversal:<transaction id>`), or a rejection with a note. A posting of a compliance case would be `compliance` only and a 404 for `ops` (a safeguard: funding has no case). Audit entries go on the posting's case, when it has one, with the transaction as reference.
 
 ```mermaid
 stateDiagram-v2

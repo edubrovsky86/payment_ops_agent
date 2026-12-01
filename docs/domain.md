@@ -28,7 +28,7 @@ Terms are in the order a payment meets them.
 | Gateway | The one component that turns an approved proposal into ledger entries, after the policy checks |
 | Case lease | A case processor claims a case by setting `locked_by` and `lock_expires_at` (now + `CASE_LEASE_MS`). If the processor dies, the lease expires and another one can claim the case |
 | Pseudonymization token | A stable placeholder (`[IBAN:creditor]`) that replaces an identifier in LLM prompts. Tools and the gateway map it back to the real value on the server |
-| Reversal | A new transaction with the opposite entries and `reverses_id` pointing to the original. It undoes a posting that was a mistake, and the original stays in the ledger. No `UPDATE` or `DELETE` ever. An operator requests it and two other people approve it (see Reversals) |
+| Reversal | A new transaction with the opposite entries and `reverses_id` pointing to the original. It undoes a posting that was a mistake, and the original stays in the ledger. No `UPDATE` or `DELETE` ever. Only a manual (`funding`) posting is reversed: an operator requests it and two other people approve it (see Reversals) |
 | Fix | A new forward posting that resolves a case (`return_to_sender`, `resend_corrected`). It is not a reversal: the original postings were right. A payment that failed on the rail was correctly moved to suspense, and the fix moves it onward |
 
 ## Currencies
@@ -86,7 +86,7 @@ Money columns are `bigint` minor units of the row's currency. The ledger, `payme
 | `cases` | One per failed payment (unique `payment_id`): status, route (`rules`, `agent` or `compliance`), evidence, `attempts`, `locked_by`, `lock_expires_at` (the lease used by case processors) |
 | `proposals` | Fix proposed by rules, the agent or a human: `source` (`rules`, `agent`, `human`), `status` (`open`, `approved`, `rejected`, `superseded`), action, params (with tokens, not real values), reasoning, author, model and prompt version. At most one `open` proposal per case |
 | `approvals` | Proposal, reviewer, decision (`approve` or `reject`), timestamp, note. One per reviewer per proposal |
-| `reversal_requests` | A request to reverse one posted transaction: `requested_by`, `reason`, `status` (`open`, `posted`, `rejected`), `reversal_id` once posted, `idempotency_key` (unique). At most one `open` per transaction |
+| `reversal_requests` | A request to reverse one `funding` posting: `requested_by`, `reason`, `status` (`open`, `posted`, `rejected`), `reversal_id` once posted, `idempotency_key` (unique). At most one `open` per transaction |
 | `reversal_approvals` | Request, reviewer, decision (`approve` or `reject`), note. One per reviewer per request |
 | `audit_log` | Every gateway decision, allowed or blocked, with the reason |
 | `llm_calls` | Prompt version, model, latency, tokens, scrubbed input and output |
@@ -98,8 +98,8 @@ Money columns are `bigint` minor units of the row's currency. The ledger, `payme
 - **Triggers** reject `UPDATE`, `DELETE` and `TRUNCATE` on `ledger_transactions` and `ledger_entries`.
 - A unique index on `idempotency_key` makes a repeated request return the original result instead of posting twice.
 - An entry is never zero. A transaction that names a payment or a case must name a real one.
-- A reversal must negate the original account by account (checked at commit), and a reversal is never itself reversed. A `reversal` row has a `reverses_id` (`reversal_has_target`) and no other reason has one (`target_only_on_reversal`), migration 018.
-- A reversal request only closes (`open` to `posted` or `rejected`, nothing else about it changes), and a posted one names a reversal of its own transaction. Its requester never approves it (a trigger compares names as the gateway does), and a rejection has a note.
+- A reversal must negate the original account by account (checked at commit), and a reversal is never itself reversed. A `reversal` row has a `reverses_id` (`reversal_has_target`) and no other reason has one (`target_only_on_reversal`), migration 021.
+- A reversal request names a `funding` posting, only closes (`open` to `posted` or `rejected`, nothing else about it changes), and a posted one names a reversal of its own transaction. Its requester never approves it (a trigger compares names as the gateway does), and a rejection has a note.
 - Balances are derived (`SUM(amount)` per account), never stored and edited.
 
 ### Payment and review rules enforced in SQL
@@ -125,27 +125,28 @@ Money columns are `bigint` minor units of the row's currency. The ledger, `payme
 | Fix `resend_corrected` | `suspense` → `holds` for a new payment (`resends_payment_id` points to the original), which then follows the normal lifecycle | `proposal:<id>:post` |
 | `request_info`, `escalate` | none | - |
 | Demo opening balance | `funding_sepa` or `funding_stable` → customer (reason `funding`, written by the seed only) | `seed:funding:<account>` |
-| Reversal of a posting (see Reversals) | the opposite entries, `reverses_id` set, same payment and case reference | `reversal:<transaction id>` |
+| Reversal of a `funding` posting (see Reversals) | the opposite entries, `reverses_id` set | `reversal:<transaction id>` |
 
 ## Reversals
 
-A reversal undoes a posting that was a mistake (an opening balance on the wrong account, a fix posted twice). It is an operator flow on the ledger page, decided by the gateway (`ReversalDesk`, `src/gateway`):
+A reversal undoes a manual posting that was a mistake: an opening balance (`funding`) on the wrong account or of the wrong amount. It is an operator flow on the ledger page, decided by the gateway (`ReversalDesk`, `src/gateway`):
 
-1. **Request.** An `ops` or `compliance` user asks for a posted transaction to be reversed and says why (required). A posting of a compliance case (its own `case_id`, or its payment's case) is requested, seen and decided by `compliance` only; for `ops` it does not exist (404), as the case doesn't.
+1. **Request.** An `ops` or `compliance` user asks for a `funding` posting to be reversed and says why (required).
 2. **Approve.** Two people other than the requester approve (`REVERSAL_APPROVALS_REQUIRED`); one rejection with a note closes the request. The requester may reject (withdraw) but never approve. A reviewer repeating their decision gets the request as it stands and nothing is written twice.
 3. **Post.** The second approval posts the opposite entries with `LedgerWriter.reverse` under `reversal:<transaction id>`, in the same database transaction as the approval, the request's `posted` status and the audit entry, under a lock on the original transaction's row. Concurrent approvals post once.
+
+**Only manual postings are reversible.** Every system posting (hold, release, settle, fail, return, the fixes, a reversal) follows a payment's or a case's status, and reconciliation and the suspense rule compare the two. Reversing one would make the ledger disagree with a status: a rejected payment's hold reversed after its release credits the customer twice, and a reversed fix puts money back in suspense with no open case. A balance check on `holds`, `suspense` or `rail_settlement` cannot catch that, because those accounts pool every payment's money. A wrong system posting is corrected by a forward fix, as today. The gateway refuses the request and the database refuses to store it (migration 021).
 
 Refused, and audited as `blocked`:
 
 | Refusal | Why |
 |---|---|
-| A reversal | A reversal is never reversed: post a new transaction instead |
+| Not a manual posting (`not_manual_posting`), or a reversal (`reversal_of_reversal`) | See above |
 | Already reversed, or a request already open | A transaction is reversed once, through one request at a time |
-| A posting of a payment that is not final (`created`, `submitted`, `failed`, `returned`, a settled SEPA payment) | The payment's next posting (settle, fail, return, its fix) would move money the reversal already moved back, and drive a system account below what its payments hold. Final means no lifecycle step is left: `rejected`, `resolved`, a settled stablecoin payment |
-| A customer account would go below zero | The customer may have spent the money since. Checked under the account locks when the request is made and again on the last approval; a request that no longer passes then is closed as rejected by the gateway (`reversal_invalidated`) and nothing is posted |
+| A customer account would go below zero | Reversing a funding takes the money back from the customer, who may have spent it. Checked under the account locks when the request is made and again on the last approval; a request that no longer passes then is closed as rejected by the gateway (`reversal_invalidated`) and nothing is posted |
 | The requester approving | Four eyes besides the requester (403) |
 
-**Effects on statuses and reconciliation.** A reversal changes balances, never a payment or case status: the payment stays `resolved` (or `rejected`, `settled`) and its case stays `closed`. So reversing a posting of a payment shows up in the reconciliation check (`src/ledger/reconciliation.ts`) as a difference on the account it moved: reversing a `return_to_sender` fix puts the money back in `suspense` with no `failed` or `returned` payment to account for it; reversing a hold or release of a rejected payment leaves it in `holds`. That is intended: the ledger now disagrees with the payment's status, and the reconciliation break is the record of that until someone explains it (a corrected status or a new posting, outside this tool). Hiding it would make a correction look like no event. A reversal of a `funding` posting touches no reconciled account. The reversal carries the original's payment and case reference, so it is listed with them.
+A funding posting belongs to no payment or case, so a reversal changes no payment or case status and no reconciled account. A posting of a compliance case would be `compliance` only and a 404 for `ops`, as the case is; with funding only, that rule is a safeguard.
 
 ## Fix actions
 

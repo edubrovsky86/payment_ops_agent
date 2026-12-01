@@ -11,8 +11,6 @@ import { PolicyActorType } from '../policy'
 import { AccountKind, LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import { ApprovalDecision } from '../../../contract/gateway/proposal'
 import { CaseRoute } from '../../../contract/cases/caseEnums'
-import { PaymentStatus } from '../../../contract/payments/payment'
-import { RailName } from '../../../contract/rails/railTypes'
 import { Role } from '../../../contract/auth/session'
 import { Currency } from '../../../contract/money/currency'
 import { accountIdSchema, transactionIdSchema } from '../../../contract/ids/entityIds'
@@ -35,7 +33,6 @@ function facts(overrides: Partial<ReversalFacts> = {}): ReversalFacts {
     ],
     reversedBy: null,
     otherOpenRequest: false,
-    payment: null,
     accounts: new Map([
       [FUNDING, { kind: AccountKind.System, balance: toMinorUnits(-AMOUNT) }],
       [CUSTOMER, { kind: AccountKind.Customer, balance: toMinorUnits(AMOUNT) }],
@@ -67,26 +64,12 @@ describe('reversalRefusal', () => {
     ])
   })
 
-  describe('when the transaction belongs to a payment', () => {
-    it.each([
-      [PaymentStatus.Created, RailName.Sepa],
-      [PaymentStatus.Submitted, RailName.Stablecoin],
-      [PaymentStatus.Failed, RailName.Sepa],
-      [PaymentStatus.Returned, RailName.Sepa],
-      [PaymentStatus.Settled, RailName.Sepa],
-    ])('refuses while a %s %s payment still has a lifecycle step left', (status, rail) => {
-      expect(reversalRefusal(facts({ payment: { status, rail } }))).toStrictEqual({
-        code: ReversalRefusalCode.PaymentNotFinal,
-        reason: `The payment is ${status}: a posting of a payment in flight is reversed only once the payment is final`,
-      })
-    })
-
-    it.each([
-      [PaymentStatus.Rejected, RailName.Sepa],
-      [PaymentStatus.Resolved, RailName.Sepa],
-      [PaymentStatus.Settled, RailName.Stablecoin],
-    ])('allows it once a %s %s payment is final', (status, rail) => {
-      expect(reversalRefusal(facts({ payment: { status, rail } }))).toBeUndefined()
+  it.each(
+    Object.values(LedgerReason).filter((reason) => reason !== LedgerReason.Funding && reason !== LedgerReason.Reversal),
+  )('refuses a %s posting: only a manual posting is reversed', (reason) => {
+    expect(reversalRefusal(facts({ reason }))).toStrictEqual({
+      code: ReversalRefusalCode.NotManualPosting,
+      reason: `Only a manual posting (funding) can be reversed; a ${reason} posting is corrected by a fix`,
     })
   })
 

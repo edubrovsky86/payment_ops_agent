@@ -5,30 +5,27 @@ import {
   reversalApprovalFixture,
   reversalRequestFixture,
 } from '../../../../contract/api/__tests__/reversalRequestFixture'
-import { LedgerReason } from '../../../../contract/ledger/ledgerEnums'
-import { caseIdSchema, reversalRequestIdSchema, transactionIdSchema } from '../../../../contract/ids/entityIds'
+import { reversalRequestIdSchema, transactionIdSchema } from '../../../../contract/ids/entityIds'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 import { ReversalRequestList } from './ReversalRequestList'
 
-/** A mistaken fix of a closed case, with one of its two approvals. */
-const FIX = reversalRequestFixture({
+/** A mistaken USDC opening balance, with one of its two approvals. */
+const USDC_FUNDING = reversalRequestFixture({
   id: reversalRequestIdSchema.parse('reversal-request-2'),
-  transactionId: transactionIdSchema.parse('txn-fix-1'),
-  transactionReason: LedgerReason.FixReturnToSender,
-  caseId: caseIdSchema.parse('case-1'),
+  transactionId: transactionIdSchema.parse('txn-funding-2'),
   requestedBy: 'Ben',
-  reason: 'The customer was refunded twice',
+  reason: 'Funded twice',
   entries: [
     { accountName: 'acme_gmbh_usdc', amount: toMinorUnits(-25_000_000n), currency: Currency.Usdc },
-    { accountName: 'suspense_stable', amount: toMinorUnits(25_000_000n), currency: Currency.Usdc },
+    { accountName: 'funding_stable', amount: toMinorUnits(25_000_000n), currency: Currency.Usdc },
   ],
   decisions: [reversalApprovalFixture('Cy', 'Ledger and statement checked')],
 })
 
 const meta = {
   component: ReversalRequestList,
-  args: { requests: [reversalRequestFixture(), FIX] },
+  args: { requests: [reversalRequestFixture(), USDC_FUNDING] },
 } satisfies Meta<typeof ReversalRequestList>
 
 export default meta
@@ -38,15 +35,15 @@ type Story = StoryObj<typeof meta>
 /** Each request shows what it reverses, why, what the reversal posts and the approvals so far. */
 export const Default: Story = {
   play: async ({ canvas }) => {
-    const [funding, fix] = canvas.getAllByRole('article')
+    const [eur, usdc] = canvas.getAllByRole('article')
 
     await expect(canvas.getByRole('list', { name: 'Open reversal requests' })).toBeVisible()
-    await expect(funding).toHaveTextContent('Reverse Funding (opening balance)')
-    await expect(funding).toHaveTextContent('0 of 2')
-    await expect(funding).toHaveTextContent('-1,200.50 EUR')
-    await expect(fix).toHaveTextContent('1 of 2 (Cy)')
-    await expect(fix).toHaveTextContent('25.000000 USDC')
-    await expect(canvas.getByRole('form', { name: 'Decide on the reversal of txn-fix-1' })).toBeVisible()
+    await expect(eur).toHaveTextContent('Reverse Funding (opening balance)')
+    await expect(eur).toHaveTextContent('0 of 2')
+    await expect(eur).toHaveTextContent('-1,200.50 EUR')
+    await expect(usdc).toHaveTextContent('1 of 2 (Cy)')
+    await expect(usdc).toHaveTextContent('25.000000 USDC')
+    await expect(canvas.getByRole('form', { name: 'Decide on the reversal of txn-funding-2' })).toBeVisible()
   },
 }
 

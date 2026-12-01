@@ -1,4 +1,3 @@
-import { InvalidPaymentTransitionError, PaymentTrigger, nextStatus } from '../payments'
 import { AccountKind, LedgerReason } from '../../contract/ledger/ledgerEnums'
 import { ApprovalDecision } from '../../contract/gateway/proposal'
 import { CaseRoute } from '../../contract/cases/caseEnums'
@@ -7,8 +6,6 @@ import { isSameName } from './policy'
 
 import type { AccountId, TransactionId } from '../../contract/ids/entityIds'
 import type { MinorUnits } from '../../contract/money/minorUnits'
-import type { PaymentStatus } from '../../contract/payments/payment'
-import type { RailName } from '../../contract/rails/railTypes'
 import type { LedgerEntry } from '../ledger/ledger'
 import type { UserActor } from './policy'
 
@@ -23,7 +20,7 @@ export const ReversalRefusalCode = {
   ReversalOfReversal: 'reversal_of_reversal',
   AlreadyReversed: 'already_reversed',
   RequestAlreadyOpen: 'request_already_open',
-  PaymentNotFinal: 'payment_not_final',
+  NotManualPosting: 'not_manual_posting',
   CustomerBalanceTooLow: 'customer_balance_too_low',
   RequesterCannotApprove: 'requester_cannot_approve',
 } as const
@@ -50,8 +47,6 @@ export interface ReversalFacts {
   readonly reversedBy: TransactionId | null
   /** Whether another open request already asks for its reversal. */
   readonly otherOpenRequest: boolean
-  /** The payment the transaction belongs to, if any. */
-  readonly payment: { readonly status: PaymentStatus; readonly rail: RailName } | null
   /** Every account of the transaction. */
   readonly accounts: ReadonlyMap<AccountId, ReversalAccount>
 }
@@ -62,20 +57,30 @@ export interface ReversalDecisionRecord {
   readonly decision: ApprovalDecision
 }
 
+/** The only postings an operator may reverse: those a person made by hand (docs/domain.md, Reversals). */
+const MANUAL_POSTING_REASONS: readonly LedgerReason[] = [LedgerReason.Funding]
+
 /**
  * Whether a posted transaction may be reversed now. Pure: checked when the request is made and again on the last
  * approval, because balances can change in between.
- * - A reversal is never reversed, and a transaction is reversed once, through one open request at a time.
- * - A payment's posting waits until the payment is final (no lifecycle step left): the next posting of a payment in
- *   flight (settle, fail, a fix) would move money the reversal already moved back, and drive a system account below
- *   what its payments hold. Once final, the reversal shows as a reconciliation difference on purpose (docs/domain.md).
+ * - Only a manual posting (`funding`) is reversed. Every system posting follows a payment or a case: reversing one would
+ *   make the ledger disagree with a status (a rejected payment's hold reversed after its release credits the customer
+ *   twice; a reversed fix leaves suspense with no open case), so those are corrected by a forward fix instead.
+ * - A transaction is reversed once, through one open request at a time.
  * - A customer account never goes below zero: the customer may have spent the money since.
- * @param facts - the transaction, its payment and accounts, read under the lock
+ * @param facts - the transaction and its accounts, read under the lock
  * @returns the refusal, or `undefined` when the reversal may go ahead
  */
 export function reversalRefusal(facts: ReversalFacts): ReversalRefusal | undefined {
   if (facts.reason === LedgerReason.Reversal) {
     return refusal(ReversalRefusalCode.ReversalOfReversal, 'A reversal cannot be reversed')
+  }
+
+  if (!MANUAL_POSTING_REASONS.includes(facts.reason)) {
+    return refusal(
+      ReversalRefusalCode.NotManualPosting,
+      `Only a manual posting (funding) can be reversed; a ${facts.reason} posting is corrected by a fix`,
+    )
   }
 
   if (facts.reversedBy !== null) {
@@ -86,13 +91,6 @@ export function reversalRefusal(facts: ReversalFacts): ReversalRefusal | undefin
     return refusal(
       ReversalRefusalCode.RequestAlreadyOpen,
       'A reversal of this transaction is already waiting for approval',
-    )
-  }
-
-  if (facts.payment !== null && !isFinalPayment(facts.payment.status, facts.payment.rail)) {
-    return refusal(
-      ReversalRefusalCode.PaymentNotFinal,
-      `The payment is ${facts.payment.status}: a posting of a payment in flight is reversed only once the payment is final`,
     )
   }
 
@@ -140,24 +138,6 @@ export function previousDecision(
   reviewer: string,
 ): ApprovalDecision | undefined {
   return decisions.find((stored) => isSameName(stored.reviewer, reviewer))?.decision
-}
-
-/**
- * Whether no lifecycle step is left for a payment (`rejected`, `resolved`, a settled stablecoin payment), from the
- * lifecycle itself so the two never disagree.
- */
-function isFinalPayment(status: PaymentStatus, rail: RailName): boolean {
-  return Object.values(PaymentTrigger).every((trigger) => !canStep(status, trigger, rail))
-}
-
-function canStep(status: PaymentStatus, trigger: PaymentTrigger, rail: RailName): boolean {
-  try {
-    nextStatus(status, trigger, rail)
-    return true
-  } catch (error) {
-    if (error instanceof InvalidPaymentTransitionError) return false
-    throw error
-  }
 }
 
 /** A customer account the reversal debits must still hold the money. The reversal posts each entry negated. */

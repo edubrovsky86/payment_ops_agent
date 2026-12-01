@@ -5,9 +5,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { ConflictError, NotFoundError, ValidationError } from '../../../src/errors'
 import { LedgerKey } from '../../../src/ledger/ledger'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
-import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
+import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledgerEnums'
-import { PaymentStatus } from '../../../contract/payments/payment'
 import { Role } from '../../../contract/auth/session'
 import {
   ANA,
@@ -29,7 +28,6 @@ import {
   auditOf,
   createReversalHarness,
   fundCustomer,
-  insertOpenRequest,
   openRequest,
   requestReversal,
   reversalsOf,
@@ -207,23 +205,37 @@ describe('ReversalDesk', () => {
       })
     })
 
-    it('refuses a posting of a payment in flight, and allows one of a resolved payment', async () => {
+    it('refuses every system posting (hold, failure, fix) of a payment, even once it is resolved, and audits it on the case', async () => {
       const h = await createReversalHarness()
-      const inFlight = await openClaimedCase(h, { reasonCode: SepaReasonCode.ReasonNotSpecified })
-      const [hold] = (await transactionsOf(h, LedgerReason.PaymentHold)).filter(
-        (transaction) => transaction.reference.paymentId === inFlight.paymentId,
-      )
-
-      expect(await requestReversal(h, hold?.id as TransactionId, ANA)).toStrictEqual({
-        type: 'reversalRefused',
-        code: 'payment_not_final',
-        reason: 'The payment is failed: a posting of a payment in flight is reversed only once the payment is final',
-      })
 
       await fundCustomer(h)
       const resolved = await resolvedCase(h)
+      const postings = (await h.ledger.listTransactions({ limit: 100 })).filter(
+        (transaction) =>
+          transaction.reference.caseId === resolved.caseId || transaction.reference.paymentId === resolved.paymentId,
+      )
 
-      expect((await requestReversal(h, resolved.fixId, BEN)).type).toBe('reversalRequested')
+      const outcomes = await Promise.all(
+        postings.map(async (posting) => [posting.reason, (await requestReversal(h, posting.id, ANA)).type]),
+      )
+
+      expect(outcomes.sort()).toStrictEqual([
+        [LedgerReason.FixReturnToSender, 'reversalRefused'],
+        [LedgerReason.PaymentFail, 'reversalRefused'],
+        [LedgerReason.PaymentHold, 'reversalRefused'],
+      ])
+      expect(await requestReversal(h, resolved.fixId, BEN)).toStrictEqual({
+        type: 'reversalRefused',
+        code: 'not_manual_posting',
+        reason: 'Only a manual posting (funding) can be reversed; a fix_return_to_sender posting is corrected by a fix',
+      })
+      expect(
+        (await auditOf(h, resolved.fixId))
+          .filter((entry) => entry.event === 'reversal_request_blocked')
+          .map((entry) => entry.case_id),
+      ).toStrictEqual([resolved.caseId, resolved.caseId])
+      expect(await h.db.selectFrom('reversal_requests').select('id').execute()).toStrictEqual([])
+      expect(await balanceOf(h, 'suspense_sepa')).toBe(0n)
     })
 
     it('refuses when the customer no longer holds the money', async () => {
@@ -356,62 +368,33 @@ describe('ReversalDesk', () => {
   })
 
   describe('roles', () => {
-    it('hides a compliance case posting from ops and lets compliance act on it, auditing on the case', async () => {
+    it('hides a compliance case posting from ops, and refuses it to compliance as a system posting', async () => {
       const h = await createReversalHarness()
       const compliance = await openClaimedCase(h, { reasonCode: SepaReasonCode.RegulatoryReason })
       const [hold] = (await transactionsOf(h, LedgerReason.PaymentHold)).filter(
         (transaction) => transaction.reference.paymentId === compliance.paymentId,
       )
       const holdId = hold?.id as TransactionId
-      const requestId = await insertOpenRequest(h, holdId, 'Dana')
 
       expect((await h.cases.findCase(compliance.caseId))?.route).toBe(CaseRoute.Compliance)
       await expect(requestReversal(h, holdId, BEN)).rejects.toThrow(NotFoundError)
-      await expect(h.desk.approve({ requestId, reviewer: BEN })).rejects.toThrow(NotFoundError)
-      await expect(h.desk.reject({ requestId, reviewer: BEN, note: 'No' })).rejects.toThrow(NotFoundError)
-      expect((await h.requests.listOpen({ excludeRoute: CaseRoute.Compliance })).map((r) => r.id)).toStrictEqual([])
-      expect((await h.requests.listOpen({})).map((r) => r.id)).toStrictEqual([requestId])
-
-      const byCompliance = await requestReversal(h, holdId, reviewer('Eve', Role.Compliance))
-
-      expect(byCompliance).toMatchObject({ type: 'reversalRefused', code: 'request_already_open' })
+      expect(await requestReversal(h, holdId, reviewer('Eve', Role.Compliance))).toMatchObject({
+        type: 'reversalRefused',
+        code: 'not_manual_posting',
+      })
       expect((await auditOf(h, holdId)).map((entry) => [entry.case_id, entry.event])).toStrictEqual([
         [compliance.caseId, 'reversal_request_blocked'],
       ])
     })
-  })
 
-  describe('a reversal of a resolved payment fix', () => {
-    it('moves the money back to suspense and leaves the payment and case as they were', async () => {
+    it('lets compliance request and approve a funding reversal too', async () => {
       const h = await createReversalHarness()
+      const fundingId = await fundCustomer(h)
+      const requestId = await openRequest(h, fundingId, reviewer('Eve', Role.Compliance))
 
-      await fundCustomer(h)
-      const resolved = await resolvedCase(h)
-      const requestId = await openRequest(h, resolved.fixId, BEN)
+      await h.desk.approve({ requestId, reviewer: reviewer('Dana', Role.Compliance) })
 
-      await h.desk.approve({ requestId, reviewer: CY })
-      const posted = await h.desk.approve({ requestId, reviewer: reviewer('Dee') })
-
-      const payment = await h.db
-        .selectFrom('payments')
-        .select('status')
-        .where('id', '=', resolved.paymentId)
-        .executeTakeFirst()
-
-      expect(posted.type).toBe('reversalPosted')
-      expect({
-        suspense: await balanceOf(h, 'suspense_sepa'),
-        payment: payment?.status,
-        caseStatus: (await h.cases.findCase(resolved.caseId))?.status,
-        auditCase: (await auditOf(h, resolved.fixId))
-          .filter((entry) => entry.event.startsWith('reversal_'))
-          .map((entry) => entry.case_id),
-      }).toStrictEqual({
-        suspense: resolved.amount,
-        payment: PaymentStatus.Resolved,
-        caseStatus: CaseStatus.Closed,
-        auditCase: [resolved.caseId, resolved.caseId],
-      })
+      expect((await h.desk.approve({ requestId, reviewer: BEN })).type).toBe('reversalPosted')
     })
   })
 })

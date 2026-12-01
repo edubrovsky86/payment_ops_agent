@@ -143,7 +143,7 @@ export class ReversalDesk {
   constructor(private readonly _deps: ReversalDeskDependencies) {}
 
   /**
-   * Opens a request to reverse a posted transaction, or audits why it may not be reversed.
+   * Opens a request to reverse a funding posting, or audits why the transaction may not be reversed.
    * @throws NotFoundError when the transaction does not exist or the requester's role may not see it
    * @throws ConflictError when the idempotency key was used for another request
    */

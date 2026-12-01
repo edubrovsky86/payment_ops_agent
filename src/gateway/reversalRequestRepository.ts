@@ -15,8 +15,6 @@ import {
 } from '../../contract/ids/entityIds'
 import { currencySchema } from '../../contract/money/currency'
 import { toMinorUnits } from '../../contract/money/minorUnits'
-import { PaymentStatus } from '../../contract/payments/payment'
-import { RailName } from '../../contract/rails/railTypes'
 
 import type { Selectable } from 'kysely'
 import type { Database } from '../db'
@@ -30,8 +28,6 @@ const caseRouteSchema = z.enum(CaseRoute)
 const accountKindSchema = z.enum(AccountKind)
 const ledgerReasonSchema = z.enum(LedgerReason)
 const reversalStatusSchema = z.enum(ReversalRequestStatus)
-const paymentStatusSchema = z.enum(PaymentStatus)
-const railNameSchema = z.enum(RailName)
 
 /** A request to reverse a posted transaction, with its decisions in the order they were made. */
 export interface StoredReversalRequest {
@@ -140,7 +136,7 @@ export class ReversalRequestRepository {
   public async facts(transactionId: TransactionId, exceptRequestId?: ReversalRequestId): Promise<ReversalFacts> {
     const transaction = await this._db
       .selectFrom('ledger_transactions')
-      .select(['reason', 'payment_id'])
+      .select('reason')
       .where('id', '=', transactionId)
       .executeTakeFirstOrThrow()
 
@@ -164,7 +160,6 @@ export class ReversalRequestRepository {
       entries,
       reversedBy: reversal === undefined ? null : transactionIdSchema.parse(reversal.id),
       otherOpenRequest: (await openRequests.executeTakeFirst()) !== undefined,
-      payment: transaction.payment_id === null ? null : await this._payment(transaction.payment_id),
       accounts: await this._lockedAccounts(entries.map((entry) => entry.accountId)),
     }
   }
@@ -372,16 +367,6 @@ export class ReversalRequestRepository {
       amount: toMinorUnits(BigInt(row.amount)),
       currency: currencySchema.parse(row.currency),
     }))
-  }
-
-  private async _payment(paymentId: string): Promise<ReversalFacts['payment']> {
-    const row = await this._db
-      .selectFrom('payments')
-      .select(['status', 'rail'])
-      .where('id', '=', paymentId)
-      .executeTakeFirstOrThrow()
-
-    return { status: paymentStatusSchema.parse(row.status), rail: railNameSchema.parse(row.rail) }
   }
 
   /** Locks the accounts in id order (so two lockers never deadlock), then sums each one's entries. */

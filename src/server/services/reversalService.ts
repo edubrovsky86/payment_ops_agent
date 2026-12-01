@@ -44,10 +44,10 @@ export class ReversalService {
   }
 
   /**
-   * Asks for a posted transaction to be reversed. A retry with the same idempotency key answers with the first request.
+   * Asks for a funding posting to be reversed. A retry with the same idempotency key answers with the first request.
    * @throws NotFoundError when the transaction does not exist or the role may not see it
-   * @throws ConflictError when the transaction may not be reversed (a reversal, already reversed, a request already
-   *   open, a payment still in flight, a customer who no longer holds the money)
+   * @throws ConflictError when the transaction may not be reversed (not a funding posting, already reversed, a request
+   *   already open, a customer who no longer holds the money)
    */
   public async request(session: Session, input: RequestReversalRequest): Promise<ReversalRequestView> {
     const outcome = await this._deps.desk.request({

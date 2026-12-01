@@ -14,7 +14,7 @@ import type { CaseId } from '../../../../contract/ids/entityIds'
 
 /**
  * Props of `TransactionsSection`. Without `caseId` it shows the newest transactions of the whole ledger. With
- * `offerReversal`, each transaction that is not a reversal and not reversed in the list offers a reversal request.
+ * `offerReversal`, each funding posting not reversed in the list offers a reversal request.
  */
 interface TransactionsSectionProps {
   readonly title: string
@@ -45,14 +45,15 @@ export async function TransactionsSection({ title, caseId, offerReversal = false
 }
 
 /**
- * The reversal control of each transaction. A reversal is newer than what it reverses, so a reversed transaction in
- * the list has its reversal in the list too; the gateway refuses any other case anyway.
+ * The reversal control of each manual (funding) posting: only those are reversible (docs/domain.md, Reversals). A
+ * reversal is newer than what it reverses, so a reversed posting in the list has its reversal in the list too; the
+ * gateway refuses any other case anyway.
  */
 function reversalAction(transactions: readonly TransactionView[]): (transaction: TransactionView) => ReactNode {
   const reversed = new Set(transactions.map((transaction) => transaction.reversesId))
 
   return function ReversalAction(transaction) {
-    if (transaction.reason === LedgerReason.Reversal || reversed.has(transaction.id)) return null
+    if (transaction.reason !== LedgerReason.Funding || reversed.has(transaction.id)) return null
 
     return <RequestReversalForm transactionId={transaction.id} />
   }

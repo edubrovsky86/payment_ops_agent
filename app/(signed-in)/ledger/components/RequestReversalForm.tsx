@@ -18,7 +18,7 @@ import type { TransactionId } from '../../../../contract/ids/entityIds'
 const REASON_ROWS = 2
 
 /**
- * Asks for a posted transaction to be reversed, with the reason it was a mistake. Folded away until opened, so the
+ * Asks for a funding posting to be reversed, with the reason it was a mistake. Folded away until opened, so the
  * transaction list stays short. The gateway decides whether it may be reversed; its refusal shows in the alert.
  */
 export function RequestReversalForm({ transactionId }: { transactionId: TransactionId }) {
