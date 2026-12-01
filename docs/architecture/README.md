@@ -13,7 +13,7 @@ flowchart LR
   subgraph web["Web process: src/server"]
     api["Express /api"]
     next["Next.js UI (app/)"]
-    payments["payments: create, rail events, recovery"]
+    payments["payments: create (screened), rail events, recovery"]
     sims["Rail simulators (src/rails)"]
     gwWeb["gateway: approve, reject"]
   end
@@ -66,6 +66,7 @@ sequenceDiagram
   participant GW as gateway
   actor Reviewer
 
+  Note over Pay: at creation both parties were screened: a listed party is rejected before the hold and never reaches the rail
   Rail->>Pay: railRejected (reason code)
   Pay->>Ledger: post holds → suspense (payment:ID:fail)
   Note over Pay: payment submitted → failed
