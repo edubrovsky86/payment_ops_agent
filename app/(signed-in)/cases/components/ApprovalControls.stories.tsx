@@ -278,7 +278,10 @@ function ReloadedControls(props: ComponentProps<typeof ApprovalControls>) {
   )
 }
 
-/** After the refresh shows the edited proposal, the old refusal and note are gone and the new one can be decided. */
+/**
+ * After the refresh shows the edited proposal, the old refusal and note are gone and the new one can be decided;
+ * while that decision is on its way, the old refusal does not come back.
+ */
 export const ProposalChangedThenReloaded: Story = {
   render: (args) => <ReloadedControls {...args} />,
   parameters: mockApiClient({ approveCase: approveSpy }),
@@ -286,7 +289,7 @@ export const ProposalChangedThenReloaded: Story = {
     approveSpy.mockReset()
     approveSpy
       .mockRejectedValueOnce(new ApiError(CONFLICT, PROPOSAL_CHANGED_ERROR_CODE, PROPOSAL_CHANGED_MESSAGE))
-      .mockResolvedValueOnce(closed)
+      .mockImplementationOnce(() => new Promise<CaseDetail>((resolve) => (finishApproval = resolve)))
   },
   play: async ({ canvas, userEvent }) => {
     const note = canvas.getByRole('textbox', { name: 'Review note' })
@@ -302,6 +305,12 @@ export const ProposalChangedThenReloaded: Story = {
     await expect(note).toHaveValue('')
 
     await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Sending decision…'))
+    await expect(canvas.getByRole('alert')).toBeEmptyDOMElement()
+    await expect(canvas.queryByRole('button', { name: 'Show the current proposal' })).toBeNull()
+
+    finishApproval(closed)
+
     await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Decision recorded.'))
     await expect(withoutKey(approveSpy.mock.lastCall?.[1])).toStrictEqual({ proposalId: editedProposal.id })
   },

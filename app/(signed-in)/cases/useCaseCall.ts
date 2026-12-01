@@ -5,12 +5,19 @@ import { useActionState, useRef } from 'react'
 
 import { describeError, isProposalChanged } from '../../api-client/ApiError'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../../api-client/idempotencyKeys'
-import { IDLE_CASE_CHANGE, caseChangeReducer, type CaseChangeState, CaseChangeEventType } from './caseChangeState'
+import {
+  IDLE_CASE_CHANGE,
+  caseChangeReducer,
+  type CaseChangeState,
+  type ChangeSubject,
+  CaseChangeEventType,
+} from './caseChangeState'
 
 import type { CaseDetail } from '../../../contract/api'
 
-/** One change to send: what identifies its content, and the call that sends it with an idempotency key. */
-interface CaseChange {
+/** One change to send: what it is about, what identifies its content, and the call that sends it with a key. */
+export interface CaseChange {
+  readonly subject: ChangeSubject
   readonly fingerprint: string
   readonly send: (idempotencyKey: string) => Promise<CaseDetail>
 }
@@ -23,9 +30,9 @@ export interface CaseCall {
   /**
    * Sends a change. Call it from a form action or inside `startTransition`. `fingerprint` identifies the request
    * content: an identical retry after a network failure reuses its idempotency key, any other request gets a new
-   * one (`idempotencyKeys.ts`).
+   * one (`idempotencyKeys.ts`). `subject` is the proposal a decision is about; its outcome carries it.
    */
-  readonly run: (fingerprint: string, send: (idempotencyKey: string) => Promise<CaseDetail>) => void
+  readonly run: (change: CaseChange) => void
 }
 
 /**
@@ -48,12 +55,13 @@ export function useCaseCall(): CaseCall {
 
         router.refresh()
 
-        return caseChangeReducer(previous, { type: CaseChangeEventType.Succeeded, detail })
+        return caseChangeReducer(previous, { type: CaseChangeEventType.Succeeded, subject: change.subject, detail })
       } catch (error) {
         attempt.current = afterFailure(current, error)
 
         return caseChangeReducer(previous, {
           type: CaseChangeEventType.Failed,
+          subject: change.subject,
           message: describeError(error),
           proposalChanged: isProposalChanged(error),
         })
@@ -62,5 +70,5 @@ export function useCaseCall(): CaseCall {
     IDLE_CASE_CHANGE,
   )
 
-  return { state, pending, run: (fingerprint, send) => dispatch({ fingerprint, send }) }
+  return { state, pending, run: dispatch }
 }

@@ -1,6 +1,10 @@
 import { assertNever } from '../../../contract/errors/appErrors'
 
 import type { CaseDetail } from '../../../contract/api'
+import type { ProposalId } from '../../../contract/ids/entityIds'
+
+/** The proposal a change was about (a decision), or `null` for a change about the case (an edit, a reply). */
+export type ChangeSubject = ProposalId | null
 
 /** Tags of `CaseChangeState`. */
 export const CaseChangeStateType = {
@@ -15,12 +19,13 @@ export const CaseChangeStateType = {
  */
 export type CaseChangeState =
   | { readonly type: typeof CaseChangeStateType.Idle }
-  | { readonly type: typeof CaseChangeStateType.Decided; readonly detail: CaseDetail }
+  | { readonly type: typeof CaseChangeStateType.Decided; readonly detail: CaseDetail; readonly subject: ChangeSubject }
   | CaseChangeFailure
 
 /** A change the server refused or that did not arrive. */
 export interface CaseChangeFailure {
   readonly type: typeof CaseChangeStateType.Failed
+  readonly subject: ChangeSubject
   readonly message: string
   /** The proposal on screen changed meanwhile: the reviewer needs to see the current one. */
   readonly proposalChanged: boolean
@@ -34,25 +39,40 @@ export const CaseChangeEventType = {
 
 /** How a sent change ended. */
 export type CaseChangeEvent =
-  | { readonly type: typeof CaseChangeEventType.Succeeded; readonly detail: CaseDetail }
-  | { readonly type: typeof CaseChangeEventType.Failed; readonly message: string; readonly proposalChanged: boolean }
+  | {
+      readonly type: typeof CaseChangeEventType.Succeeded
+      readonly subject: ChangeSubject
+      readonly detail: CaseDetail
+    }
+  | {
+      readonly type: typeof CaseChangeEventType.Failed
+      readonly subject: ChangeSubject
+      readonly message: string
+      readonly proposalChanged: boolean
+    }
 
 export const IDLE_CASE_CHANGE: CaseChangeState = { type: CaseChangeStateType.Idle }
 
 /**
- * Reducer of a change to a case. A decided change stays decided; a failure leaves room for a new attempt.
+ * Reducer of a change to a case. A decided change stays decided for its subject; a failure, or a change about
+ * another proposal, leaves room for a new attempt.
  * @param state - current state
  * @param event - what happened
  * @returns the next state
  */
 export function caseChangeReducer(state: CaseChangeState, event: CaseChangeEvent): CaseChangeState {
-  if (state.type === CaseChangeStateType.Decided) return state
+  if (state.type === CaseChangeStateType.Decided && state.subject === event.subject) return state
 
   switch (event.type) {
     case CaseChangeEventType.Succeeded:
-      return { type: CaseChangeStateType.Decided, detail: event.detail }
+      return { type: CaseChangeStateType.Decided, subject: event.subject, detail: event.detail }
     case CaseChangeEventType.Failed:
-      return { type: CaseChangeStateType.Failed, message: event.message, proposalChanged: event.proposalChanged }
+      return {
+        type: CaseChangeStateType.Failed,
+        subject: event.subject,
+        message: event.message,
+        proposalChanged: event.proposalChanged,
+      }
     default:
       return assertNever(event)
   }

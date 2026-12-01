@@ -23,7 +23,11 @@ export function useCustomerReply(caseId: CaseId): CustomerReply {
   const { state, pending, run } = useCaseCall()
 
   const send = (text: string): void => {
-    run(text, (idempotencyKey) => client.replyToCase(caseId, { idempotencyKey, text }))
+    run({
+      subject: null,
+      fingerprint: text,
+      send: (idempotencyKey) => client.replyToCase(caseId, { idempotencyKey, text }),
+    })
   }
 
   return { state, pending, send }

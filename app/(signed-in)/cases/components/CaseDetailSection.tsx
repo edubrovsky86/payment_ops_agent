@@ -87,6 +87,8 @@ async function CaseReview({ detail: loading }: { detail: Promise<CaseDetail> }) 
   return (
     <>
       <AuditTrail entries={detail.auditTrail} />
+      {/* No key on ApprovalControls: ProposalEditor below already uses the proposal id as its key, and siblings must
+          not share one (React then keeps a stale copy). The controls drop a decision about another proposal themselves. */}
       {proposal && availability.type === ReviewAvailabilityType.Reviewable ? (
         <ApprovalControls
           caseId={summary.id}

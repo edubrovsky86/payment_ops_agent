@@ -24,7 +24,11 @@ export function useProposalEdit(caseId: CaseId): ProposalEdit {
   const { state, pending, run } = useCaseCall()
 
   const submit = (proposal: Proposal): void => {
-    run(JSON.stringify(proposal), (idempotencyKey) => client.submitProposal(caseId, { idempotencyKey, proposal }))
+    run({
+      subject: null,
+      fingerprint: JSON.stringify(proposal),
+      send: (idempotencyKey) => client.submitProposal(caseId, { idempotencyKey, proposal }),
+    })
   }
 
   return { state, pending, submit }

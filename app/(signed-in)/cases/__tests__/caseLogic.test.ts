@@ -4,6 +4,7 @@ import { parseCaseFilters } from '../caseFilters'
 import { IDLE_CASE_CHANGE, caseChangeReducer } from '../caseChangeState'
 import { countApprovals, getReviewAvailability } from '../reviewAvailability'
 import { buildCaseDetail } from '../components/caseDetailData'
+import { proposalIdSchema } from '../../../../contract/ids/entityIds'
 
 import type { ProposalView } from '../../../../contract/api'
 
@@ -56,19 +57,44 @@ describe('countApprovals', () => {
 })
 
 describe('caseChangeReducer', () => {
-  it('moves from idle to decided and then stays decided', () => {
-    const detail = buildCaseDetail()
-    const decided = caseChangeReducer(IDLE_CASE_CHANGE, { type: 'succeeded', detail })
+  const A = proposalIdSchema.parse('prop-a')
+  const B = proposalIdSchema.parse('prop-b')
 
-    expect(decided).toEqual({ type: 'decided', detail })
-    expect(caseChangeReducer(decided, { type: 'failed', message: 'late', proposalChanged: false })).toBe(decided)
+  it('moves from idle to decided and then stays decided for the same proposal', () => {
+    const detail = buildCaseDetail()
+    const decided = caseChangeReducer(IDLE_CASE_CHANGE, { type: 'succeeded', subject: A, detail })
+
+    expect(decided).toStrictEqual({ type: 'decided', subject: A, detail })
+    expect(caseChangeReducer(decided, { type: 'failed', subject: A, message: 'late', proposalChanged: false })).toBe(
+      decided,
+    )
   })
 
-  it('records a failure and allows a new attempt', () => {
-    const failed = caseChangeReducer(IDLE_CASE_CHANGE, { type: 'failed', message: 'nope', proposalChanged: true })
+  it('takes the outcome of a decision on another proposal after a decided one', () => {
+    const detail = buildCaseDetail()
+    const decided = caseChangeReducer(IDLE_CASE_CHANGE, { type: 'succeeded', subject: A, detail })
+
+    expect(caseChangeReducer(decided, { type: 'succeeded', subject: B, detail })).toStrictEqual({
+      type: 'decided',
+      subject: B,
+      detail,
+    })
+  })
+
+  it('records a failure with its proposal and allows a new attempt', () => {
+    const failed = caseChangeReducer(IDLE_CASE_CHANGE, {
+      type: 'failed',
+      subject: A,
+      message: 'nope',
+      proposalChanged: true,
+    })
     const detail = buildCaseDetail()
 
-    expect(failed).toStrictEqual({ type: 'failed', message: 'nope', proposalChanged: true })
-    expect(caseChangeReducer(failed, { type: 'succeeded', detail })).toEqual({ type: 'decided', detail })
+    expect(failed).toStrictEqual({ type: 'failed', subject: A, message: 'nope', proposalChanged: true })
+    expect(caseChangeReducer(failed, { type: 'succeeded', subject: null, detail })).toStrictEqual({
+      type: 'decided',
+      subject: null,
+      detail,
+    })
   })
 })
