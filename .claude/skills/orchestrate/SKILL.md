@@ -26,7 +26,7 @@ The eval agent and the reviewer are never the agent that wrote the code under re
 ## A task, step by step
 
 1. **Definition.** Each task in `tasks.md` names its owned paths, what it needs merged first, and its done criteria.
-2. **Isolated workspace.** One worktree and branch per task (`task/<id>-<name>`). A worktree has only tracked files, so before starting an implementer, copy the gitignored env files into it (`cp .env .env.local <worktree>/`, whichever exist) and run `npm ci --ignore-scripts` there, or the pre-commit hook and the integration tests fail. Integration tests create their own throwaway databases on the server `DATABASE_URL` points to, so parallel tasks don't collide.
+2. **Isolated workspace.** One worktree and branch per task (`task/<id>-<name>`). A worktree has only tracked files, so before starting an implementer, copy the gitignored env files into it (`cp .env .env.local <worktree>/`, whichever exist) and run `npm ci --ignore-scripts` there, or the pre-commit hook and the integration tests fail. Integration tests create their own throwaway databases on the server `DATABASE_URL` points to, so their data never collides, but two suites running at once exhaust the server's connection limit ("too many clients"). Run integration tests one at a time: implementers skip `npm run test:integ` while another task may be running it, and you run it for each branch before merging.
 3. **Build with tests**, following `CLAUDE.md` and `TESTING.md`.
 4. **Self-check.** `npm run type-check && npm run lint && npm run format:check && npm run test:coverage`, plus the integration tests if the task has any.
 5. **Handoff.** The implementer reports what it built, which shared types it relies on or changed, and anything left open.

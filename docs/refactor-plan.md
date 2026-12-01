@@ -66,6 +66,10 @@ Target: gateway unit coverage at the project's 80% without counting repositories
 
 Convert the 51 per-variant constants to one `as const` tag object per concept file (`ProposalOutcomeType.ApprovalRecorded`), as `docs/coding-style.md` describes. A codemod over the TypeScript checker does it safely (the earlier tag refactor used one; reuse the approach). Stored and transmitted values don't change.
 
+### 4b. UI: named components only
+
+Pages and feature components in `app/` render about 236 raw HTML elements across 49 files. The rule in `app/CLAUDE.md` is that raw elements live only in `app/components/primitives/` (Button, Text, Heading, Stack, Row, DataTable, Field and the like, each choosing the right semantic element), and everything else is composed from named components. Move the existing layout pieces (`Stack`, `Panel` where it is only a box) into the primitives, add the missing ones, replace the raw markup, then turn on `react/forbid-elements` for `app/**` outside the primitives and the root layout. No visual or behavior change: same DOM semantics, same CSS, same text, and the Playwright path still passes.
+
 ### 5. Open correctness and design points
 
 These are decisions, not mechanical changes. Raise each with the human before changing it.
@@ -85,6 +89,7 @@ Mostly sequential, following the rule in `CLAUDE.md` (How work is run): this ref
 | R1 | `contract/` merges, plus the tag codemod (phase 4) over the whole repo | Sequential, one pass |
 | R2 | `ledger`, `rails`, `screening`, `pseudonym` | Parallel, 2 to 3 agents in worktrees (`orchestrate` skill) |
 | R3 | `payments`, `cases`, `rules`, `agent` | Sequential |
+| R3b | `app/` named components (phase 4b) | In parallel with R3: it owns only `app/` and the lint config |
 | R4 | `gateway` (largest, phase 3 included), then `evals` | Sequential |
 | R5 | `case-processor`, `server`, `auth`, `app/` | Sequential |
 | R6 | Phase 5 decisions with the human; remeasure; update `docs/decisions.md` section 15 and the module READMEs; archive this plan | Sequential |
@@ -117,6 +122,8 @@ npm run test:coverage 2>&1 | grep -E 'src/gateway '
 ## Progress
 
 - **R0** done: baseline recorded below.
+- **R1, `contract/` merges** done: 55 files to 34.
+- **R2** done: `rails` and `ledger` 19 files to 10, `screening` 9 to 5, `pseudonym` 17 to 12; no interfaces needed removing in these leaf modules.
 - **R1, phase 4 (union tags)** done: 51 per-variant constants became 19 tag objects (one per file of variants); type imports in `src/`, `contract/` and `scripts/` are now enforced as separate `import type` lines by lint.
 
 ## Baseline (R0, 2026-12-01, commit 35b9735)
