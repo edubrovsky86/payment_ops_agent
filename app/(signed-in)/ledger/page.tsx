@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { FUNDING_NOTE } from './accountLabels'
 import { AccountsSection } from './components/AccountsSection'
 import { ReconciliationSection, SuspenseAgingSection } from './components/LedgerChecksSections'
+import { ReversalRequestsSection } from './components/ReversalRequestsSection'
 import { TransactionsSection } from './components/TransactionsSection'
 
 export const metadata: Metadata = { title: 'Ledger' }
@@ -25,8 +26,11 @@ export default function LedgerPage() {
         <Suspense fallback={<LoadingState label="Loading accounts" />}>
           <AccountsSection />
         </Suspense>
+        <Suspense fallback={<LoadingState label="Loading reversal requests" />}>
+          <ReversalRequestsSection />
+        </Suspense>
         <Suspense fallback={<LoadingState label="Loading transactions" />}>
-          <TransactionsSection title="Transactions" />
+          <TransactionsSection title="Transactions" offerReversal />
         </Suspense>
       </div>
     </>

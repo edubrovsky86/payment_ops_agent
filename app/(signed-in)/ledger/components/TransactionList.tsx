@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 
 import type { TransactionView } from '../../../../contract/api'
 import { formatTimestamp } from '../../../components/formatTime'
@@ -9,8 +10,16 @@ import { SURFACE_CLASS } from '../../../components/ui/Panel'
 /**
  * Ledger transactions, newest first, each with its entries (negative leaves the account, positive enters it). When an
  * account name and its amount don't fit on one line (a phone), the amount wraps below, still right-aligned.
+ * `renderAction` adds a control under a transaction's entries.
  */
-export function TransactionList({ transactions }: { transactions: readonly TransactionView[] }) {
+export function TransactionList({
+  transactions,
+  renderAction,
+}: {
+  transactions: readonly TransactionView[]
+  /** What a reviewer can do with a transaction (request its reversal), shown under its entries. */
+  renderAction?: (transaction: TransactionView) => ReactNode
+}) {
   return (
     <ol aria-label="Transactions" className="flex flex-col gap-3">
       {transactions.map((transaction) => (
@@ -34,6 +43,7 @@ export function TransactionList({ transactions }: { transactions: readonly Trans
               </li>
             ))}
           </ul>
+          {renderAction?.(transaction)}
         </li>
       ))}
     </ol>
