@@ -6,6 +6,5 @@ package-lock.json
 src/db/schema.ts
 *.md
 .vscode
-*.css.d.ts
 .claude
 storybook-static

@@ -10,7 +10,7 @@ You need the Heroku CLI (`heroku login` done), git, and a clean checkout of `mai
   - `release: npm run db:migrate && npm run db:seed` runs before each new release. Migrations are applied once (a migration table records them) and the seed is safe to repeat (accounts use `ON CONFLICT DO NOTHING`, opening balances use fixed idempotency keys).
   - `web: npm start` runs the Express server, which serves the API and the built Next.js UI.
   - `case-processor: npm run case-processor` runs the case processor.
-- `package.json`: `"engines": { "node": "24.x" }` selects Node 24. The Heroku Node.js buildpack runs `npm run build` (`css:types` then `next build`) during the build, with dev dependencies installed. `tsx` is a production dependency because `start`, `case-processor` and the release scripts run TypeScript through it.
+- `package.json`: `"engines": { "node": "24.x" }` selects Node 24. The Heroku Node.js buildpack runs `npm run build` (`next build`) during the build, with dev dependencies installed. `tsx` is a production dependency because `start`, `case-processor` and the release scripts run TypeScript through it.
 - `app.json` describes the add-on (`heroku-postgresql:essential-0`), the two dynos and the config vars. It is used by review apps and the Deploy button. A manual `heroku create` does not read it, so the steps below set everything by hand.
 
 ## 1. Create the app and the database

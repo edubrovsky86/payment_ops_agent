@@ -1,8 +1,7 @@
 /*
  * The one global stylesheet: Tailwind CSS v4 and the design tokens as theme variables (app/CLAUDE.md, Styling).
  *
- * Preflight (Tailwind's reset) is left out while screens still use CSS Modules, so they don't shift; it is
- * switched on when the last CSS Module goes. Until then tokens.css keeps the base styles (body, focus ring, links).
+ * Preflight (Tailwind's reset) is left out for now; it is switched on in a later step.
  *
  * Tokens only: each namespace is cleared first, so Tailwind's default palette, sizes and radii don't exist and an
  * unknown class fails lint. Spacing keeps Tailwind's default scale.
@@ -91,4 +90,25 @@
 
 :root[data-color-scheme='dark'] {
   color-scheme: dark;
+}
+
+/* Element defaults. They sit in the base layer, so any utility on an element overrides them. */
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  a {
+    color: var(--color-accent);
+  }
 }

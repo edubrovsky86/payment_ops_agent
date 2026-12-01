@@ -3,7 +3,6 @@ import { z } from 'zod'
 
 import { ApiClientContext } from '../app/api-client/ApiClientProvider'
 import '../app/styles/globals.css'
-import '../app/styles/tokens.css'
 import { createMockApiClient, readMockApiClientCalls } from './mockApiClient'
 
 /** The toolbar's colour schemes. Each sets `data-color-scheme` on the root, which the tokens follow. */
