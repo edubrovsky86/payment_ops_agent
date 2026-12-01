@@ -28,19 +28,13 @@ export interface CaseQueue {
   escalate(claimed: ClaimedCase, reason: string): Promise<boolean>
 }
 
-/** One unit of polling work. `CaseProcessor` implements it; the loop's unit tests pass a mock. */
-export interface CaseWork {
-  /** Claims and handles at most one case. @returns whether a case was claimed */
-  processNext(): Promise<boolean>
-}
-
 /**
  * Claims one case at a time and routes it. A case whose router throws is released, so the next claim takes it
  * again at once (and `attempts` limits how often); the processor never marks it failed.
  * `CASE_LEASE_MS` (180 s) is longer than `AGENT_TIMEOUT_MS` (60 s), so a single routing never outlives its lease
  * and the lease needs no renewal.
  */
-export class CaseProcessor implements CaseWork {
+export class CaseProcessor {
   constructor(
     private readonly _queue: CaseQueue,
     private readonly _router: CaseRouter,
@@ -123,6 +117,9 @@ export class CaseProcessor implements CaseWork {
 
   private _inFlight: ClaimedCase | undefined
 }
+
+/** What the loop polls: the processor's `processNext`, so the loop's unit tests can pass a plain mock. */
+type CaseWork = Pick<CaseProcessor, 'processNext'>
 
 /**
  * Polls for cases until `stop` aborts. After a claimed case it polls again at once; when the queue is empty it

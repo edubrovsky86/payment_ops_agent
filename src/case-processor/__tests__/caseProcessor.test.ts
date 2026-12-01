@@ -13,7 +13,7 @@ import {
 } from '../caseProcessor'
 
 import type { CaseRouter, ClaimedCase } from '../../cases/caseRouter'
-import type { CaseQueue, CaseWork } from '../caseProcessor'
+import type { CaseQueue } from '../caseProcessor'
 
 const logger = createLogger('silent')
 
@@ -145,7 +145,7 @@ describe('CaseProcessor', () => {
   })
 })
 
-function processorOf(results: readonly (boolean | Error)[], onEmpty: () => void): CaseWork {
+function processorOf(results: readonly (boolean | Error)[], onEmpty: () => void): Pick<CaseProcessor, 'processNext'> {
   let next = 0
 
   const processNext = (): Promise<boolean> => {
@@ -168,7 +168,7 @@ describe('runCaseProcessorLoop', () => {
       const stop = new AbortController()
       let polls = 0
 
-      const processor: CaseWork = {
+      const processor: Pick<CaseProcessor, 'processNext'> = {
         processNext: (): Promise<boolean> => {
           polls++
 
