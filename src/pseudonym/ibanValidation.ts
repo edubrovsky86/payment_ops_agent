@@ -1,5 +1,9 @@
-import { foldText } from './textFolding'
-import { DIGIT, NON_ALPHANUMERIC_ALL } from './characterPatterns'
+import { DIGIT, foldText, NON_ALPHANUMERIC_ALL } from './textFolding'
+
+/** An IBAN starts with a two-letter country code. */
+export const COUNTRY_CODE_LENGTH = 2
+const COUNTRY_CODE = /^[A-Za-z]{2}/
+const NOT_ALPHANUMERIC = /[^A-Za-z0-9]/g
 
 /** Country code, two check digits, then the account part. */
 const IBAN_SHAPE = /^[a-z]{2}\d{2}[a-z0-9]+$/
@@ -46,4 +50,32 @@ export function isValidIban(account: string): boolean {
     .join('')
 
   return BigInt(digits) % IBAN_MODULUS === 1n
+}
+
+/** What can be said about an IBAN without naming it: its country, its length and whether its check digits hold. */
+export interface IbanStructure {
+  readonly countryCode: string | null
+  readonly expectedLength: number | null
+  readonly actualLength: number
+  readonly lengthMatchesCountry: boolean
+  readonly checksumValid: boolean
+}
+
+/**
+ * Describes the structure of an IBAN: country code, length against the ISO 13616 registry and the mod-97 check.
+ * @param value - an IBAN or an account string that should be one, with or without separators
+ * @returns the structure, safe to show to a model
+ */
+export function describeIban(value: string): IbanStructure {
+  const compact = value.replace(NOT_ALPHANUMERIC, '')
+  const country = COUNTRY_CODE.test(compact) ? compact.slice(0, COUNTRY_CODE_LENGTH).toUpperCase() : undefined
+  const expectedLength = country === undefined ? undefined : IBAN_LENGTH_BY_COUNTRY.get(country.toLowerCase())
+
+  return {
+    countryCode: country ?? null,
+    expectedLength: expectedLength ?? null,
+    actualLength: compact.length,
+    lengthMatchesCountry: expectedLength === compact.length,
+    checksumValid: isValidIban(value),
+  }
 }

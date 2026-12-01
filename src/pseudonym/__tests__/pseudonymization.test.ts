@@ -4,8 +4,8 @@ import { Confidence } from '../../../contract/gateway/proposal'
 import { FixAction } from '../../../contract/cases/caseEnums'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import { detokenizeProposal } from '../../gateway/detokenizeProposal'
-import { TokenNotAllowedError, UnknownTokenError } from '../pseudonymErrors'
-import { buildTokenMap } from '../tokenMap'
+import { TokenKind } from '../tokenFormat'
+import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../tokenMap'
 import { tokenizeEvidence } from '../tokenizeEvidence'
 import { CREDITOR_IBAN, DEBTOR_IBAN, makeBundle } from './evidenceBundleFixture'
 
@@ -105,6 +105,13 @@ describe('TokenMap', () => {
 
     it('throws on an unknown token', () => {
       expect(() => tokens.resolve('[IBAN:nobody]')).toThrow(UnknownTokenError)
+    })
+  })
+
+  describe('kindOf', () => {
+    it('returns the kind of a token and throws for an unknown one', () => {
+      expect(tokens.kindOf('[NAME:debtor]')).toBe(TokenKind.Name)
+      expect(() => tokens.kindOf('[NAME:nobody]')).toThrow(UnknownTokenError)
     })
   })
 

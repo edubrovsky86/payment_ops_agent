@@ -2,7 +2,7 @@ import { ValidationError } from '../errors/index'
 import { proposalSchema } from '../../contract/gateway/proposal'
 import type { Proposal } from '../../contract/gateway/proposal'
 
-import { TokenKind } from '../pseudonym/tokenKind'
+import { TokenKind } from '../pseudonym/tokenFormat'
 import type { TokenMap } from '../pseudonym/tokenMap'
 
 const NAME_TOKENS: readonly TokenKind[] = [TokenKind.Name]

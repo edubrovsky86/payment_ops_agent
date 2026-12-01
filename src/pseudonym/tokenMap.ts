@@ -1,13 +1,12 @@
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Party } from '../../contract/rails/railTypes'
 
+import { ValidationError } from '../errors'
 import { detectSpans } from './detectSpans'
 import { isValidIban } from './ibanValidation'
-import { TokenNotAllowedError, UnknownTokenError } from './pseudonymErrors'
-import { canonicalValue, entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN } from './tokenFormat'
-import { TokenKind } from './tokenKind'
+import { canonicalValue, entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN, TokenKind } from './tokenFormat'
 import { isWalletAddress } from './walletAddress'
-import type { KnownLiteral } from './detectedSpan'
+import type { KnownLiteral } from './knownLiteralDetector'
 
 /** Label of tokens found in free text: `[IBAN:message#1]`. */
 const FREE_TEXT_LABEL = 'message'
@@ -27,6 +26,28 @@ const FieldLabel = {
   Creditor: 'creditor',
   Holder: 'holder',
 } as const
+
+/** A token in text or a proposal that the token map of the case does not contain. */
+export class UnknownTokenError extends ValidationError {
+  constructor(token: string) {
+    super(`Unknown token ${token}`)
+    this.name = 'UnknownTokenError'
+    this.token = token
+  }
+
+  public readonly token: string
+}
+
+/** A token that exists, but of a kind the parameter it was written in does not accept. */
+export class TokenNotAllowedError extends ValidationError {
+  constructor(token: string) {
+    super(`Token ${token} is not allowed here`)
+    this.name = 'TokenNotAllowedError'
+    this.token = token
+  }
+
+  public readonly token: string
+}
 
 /** One token and the real value it stands for. */
 export interface TokenEntry {
