@@ -1,6 +1,6 @@
 import { CaseStatus } from '../../contract/cases/caseEnums'
 import { CASE_STATUS_LABEL } from './caseLabels'
-import { Text } from './primitives/Text'
+import { Text } from './ui/Text'
 import styles from './StatusBadge.module.css'
 
 const STATUS_TONE_CLASS: Record<CaseStatus, string> = {

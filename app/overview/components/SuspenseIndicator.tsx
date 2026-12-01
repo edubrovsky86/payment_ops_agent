@@ -1,5 +1,5 @@
 import { assertNever } from '../../../contract/errors/appErrors'
-import { Text } from '../../components/primitives/Text'
+import { Text } from '../../components/ui/Text'
 import styles from './SuspenseIndicator.module.css'
 import { SuspenseSummaryType } from '../overviewSummary'
 

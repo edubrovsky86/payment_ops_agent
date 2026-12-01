@@ -5,8 +5,8 @@ import { usePathname } from 'next/navigation'
 
 import type { Role } from '../../contract/auth/session'
 import styles from './NavBar.module.css'
-import { Nav } from './primitives/Landmarks'
-import { List, ListItem } from './primitives/List'
+import { Nav } from './ui/Landmarks'
+import { List, ListItem } from './ui/List'
 import { isCurrentSection, navLinksFor } from './navLinks'
 
 /** Main navigation for the signed-in role. The link of the current section is marked with `aria-current`. */

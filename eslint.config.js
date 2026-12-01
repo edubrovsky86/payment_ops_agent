@@ -58,8 +58,8 @@ const rawElementRule = {
   message:
     'Use the UI kit component (Button, TextInput, Select, TextArea, DataTable, Heading) from app/components/ui/.',
 }
-// The kit, and the primitives until they move into it, are the only files that render those elements.
-const uiKitFiles = ['app/components/ui/**', 'app/components/primitives/**']
+// The kit is the only place that renders those elements.
+const uiKitFiles = ['app/components/ui/**']
 
 // eslint-config-next already registers jsx-a11y but turns on only a few of its rules. Its peer range stops at
 // ESLint 9, so it can't be a direct dependency: take the registered copy and turn on its recommended rules.

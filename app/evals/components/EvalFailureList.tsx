@@ -1,6 +1,6 @@
-import { Disclosure } from '../../components/primitives/Disclosure'
-import { List, ListItem } from '../../components/primitives/List'
-import { Code, Text } from '../../components/primitives/Text'
+import { Disclosure } from '../../components/ui/Disclosure'
+import { List, ListItem } from '../../components/ui/List'
+import { Code, Text } from '../../components/ui/Text'
 import { EVAL_CATEGORY_LABEL, EVAL_GATEWAY_LABEL } from '../evalResultLabels'
 import styles from './EvalFailureList.module.css'
 

@@ -1,8 +1,8 @@
 import type { ProposalView } from '../../../contract/api'
 import { FIX_ACTION_LABEL } from '../../components/caseLabels'
 import { humanizeKey } from '../../components/humanizeKey'
-import { Description, DescriptionGroup, DescriptionList, Term } from '../../components/primitives/DescriptionList'
-import { Panel } from '../../components/primitives/Panel'
+import { Description, DescriptionGroup, DescriptionList, Term } from '../../components/ui/DescriptionList'
+import { Panel } from '../../components/ui/Panel'
 import { ConfidenceBadge } from './ConfidenceBadge'
 import styles from './ProposalPanel.module.css'
 

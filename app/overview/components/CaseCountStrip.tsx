@@ -1,7 +1,7 @@
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { type OverviewResponse } from '../../../contract/api'
 import { CASE_STATUS_LABEL } from '../../components/caseLabels'
-import { Description, DescriptionGroup, DescriptionList, Term } from '../../components/primitives/DescriptionList'
+import { Description, DescriptionGroup, DescriptionList, Term } from '../../components/ui/DescriptionList'
 import styles from './CaseCountStrip.module.css'
 
 /** Number of cases in each status. */

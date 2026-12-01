@@ -1,6 +1,6 @@
-import { List, ListItem } from '../../components/primitives/List'
-import { Panel } from '../../components/primitives/Panel'
-import { Code, Text } from '../../components/primitives/Text'
+import { List, ListItem } from '../../components/ui/List'
+import { Panel } from '../../components/ui/Panel'
+import { Code, Text } from '../../components/ui/Text'
 import { describeStress } from '../evalStress'
 import styles from './StressSummaryPanel.module.css'
 

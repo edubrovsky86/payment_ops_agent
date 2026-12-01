@@ -1,6 +1,6 @@
 import { formatTimestamp } from '../../components/formatTime'
-import { Box } from '../../components/primitives/Box'
-import { Strong, Text } from '../../components/primitives/Text'
+import { Box } from '../../components/ui/Box'
+import { Strong, Text } from '../../components/ui/Text'
 import { EVAL_SCENARIO_LABEL, EVAL_SCENARIO_NOTE } from '../evalScenarioLabels'
 import { EvalScenario } from '../../../contract/api'
 import styles from './EvalRunSummary.module.css'

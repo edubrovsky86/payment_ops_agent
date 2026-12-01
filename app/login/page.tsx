@@ -1,5 +1,5 @@
-import { Heading } from '../components/primitives/Heading'
-import { Main } from '../components/primitives/Landmarks'
+import { Heading } from '../components/ui/Heading'
+import { Main } from '../components/ui/Landmarks'
 import { LoginForm } from './LoginForm'
 import styles from './page.module.css'
 import { MockLoginNotice } from './MockLoginNotice'

@@ -1,4 +1,4 @@
-import { Text } from './primitives/Text'
+import { Text } from './ui/Text'
 import styles from './StateMessage.module.css'
 
 /** Shown when a list has no rows. */

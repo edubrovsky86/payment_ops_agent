@@ -1,15 +1,7 @@
 import type { AccountView } from '../../../contract/api'
 import { ACCOUNT_KIND_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
-import {
-  Cell,
-  ColumnHeader,
-  DataTable,
-  RowHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-} from '../../components/primitives/DataTable'
+import { Cell, ColumnHeader, DataTable, RowHeader, TableBody, TableHead, TableRow } from '../../components/ui/DataTable'
 import { accountDisplayName } from '../accountLabels'
 
 /** Every account with its balance, summed from the ledger entries. */

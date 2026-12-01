@@ -7,8 +7,8 @@ import { CASE_STATUS_LABEL, ROUTE_LABEL } from '../../components/caseLabels'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 import styles from './CaseFilters.module.css'
 import { FilterSelect } from '../../components/FilterSelect'
-import { Button } from '../../components/primitives/Button'
-import { Form } from '../../components/primitives/Form'
+import { Button } from '../../components/ui/Button'
+import { Form } from '../../components/ui/Form'
 
 const CASE_STATUS_OPTIONS = Object.values(CaseStatus).map((value) => ({ value, label: CASE_STATUS_LABEL[value] }))
 const RAIL_OPTIONS = Object.values(RailName).map((value) => ({ value, label: RAIL_LABEL[value] }))

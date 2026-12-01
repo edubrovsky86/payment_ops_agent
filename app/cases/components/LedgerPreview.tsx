@@ -1,15 +1,7 @@
 import { MoneyText } from '../../components/MoneyText'
-import {
-  Cell,
-  ColumnHeader,
-  DataTable,
-  RowHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-} from '../../components/primitives/DataTable'
-import { Panel } from '../../components/primitives/Panel'
-import { Text } from '../../components/primitives/Text'
+import { Cell, ColumnHeader, DataTable, RowHeader, TableBody, TableHead, TableRow } from '../../components/ui/DataTable'
+import { Panel } from '../../components/ui/Panel'
+import { Text } from '../../components/ui/Text'
 import styles from './LedgerPreview.module.css'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 

@@ -5,8 +5,8 @@ import { useState } from 'react'
 
 import { describeError } from '../api-client/ApiError'
 import { useApiClient } from '../api-client/useApiClient'
-import { Button } from './primitives/Button'
-import { Text } from './primitives/Text'
+import { Button } from './ui/Button'
+import { Text } from './ui/Text'
 
 /** Ends the mock session and returns to the login page. */
 export function LogoutButton() {

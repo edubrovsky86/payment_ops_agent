@@ -1,9 +1,9 @@
 'use client'
 
 import { assertNever } from '../../../contract/errors/appErrors'
-import { Box } from '../../components/primitives/Box'
-import { Button } from '../../components/primitives/Button'
-import { Text } from '../../components/primitives/Text'
+import { Box } from '../../components/ui/Box'
+import { Button } from '../../components/ui/Button'
+import { Text } from '../../components/ui/Text'
 import { useLoadDemoBatch } from '../useLoadDemoBatch'
 import styles from './DemoBatchControl.module.css'
 import { DemoBatchStateType } from '../demoBatchState'

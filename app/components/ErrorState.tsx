@@ -1,6 +1,6 @@
-import { Box } from './primitives/Box'
-import { Button } from './primitives/Button'
-import { Text } from './primitives/Text'
+import { Box } from './ui/Box'
+import { Button } from './ui/Button'
+import { Text } from './ui/Text'
 import styles from './StateMessage.module.css'
 
 /** Shown when a section failed to load. Announced to assistive technology. `onRetry` adds a retry button. */

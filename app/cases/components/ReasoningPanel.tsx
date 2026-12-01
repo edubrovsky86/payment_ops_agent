@@ -1,6 +1,6 @@
 import type { Proposal } from '../../../contract/gateway/proposal'
-import { Panel } from '../../components/primitives/Panel'
-import { Text } from '../../components/primitives/Text'
+import { Panel } from '../../components/ui/Panel'
+import { Text } from '../../components/ui/Text'
 import styles from './ReasoningPanel.module.css'
 
 /** Why the proposal was made and which evidence it cites. */

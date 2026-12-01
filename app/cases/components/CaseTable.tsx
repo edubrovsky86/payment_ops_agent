@@ -5,15 +5,7 @@ import { formatAge } from '../../components/formatTime'
 import { ROUTE_LABEL } from '../../components/caseLabels'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
-import {
-  Cell,
-  ColumnHeader,
-  DataTable,
-  RowHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-} from '../../components/primitives/DataTable'
+import { Cell, ColumnHeader, DataTable, RowHeader, TableBody, TableHead, TableRow } from '../../components/ui/DataTable'
 import { StatusBadge } from '../../components/StatusBadge'
 
 /** Props of `CaseTable`. `now` is passed in so the table renders the same for the same input. */

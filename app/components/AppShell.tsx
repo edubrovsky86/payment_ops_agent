@@ -4,9 +4,9 @@ import { getServerApiClient } from '../api-client/serverApiClient'
 import styles from './AppShell.module.css'
 import { LogoutButton } from './LogoutButton'
 import { NavBar } from './NavBar'
-import { Box } from './primitives/Box'
-import { Header, Main } from './primitives/Landmarks'
-import { Strong } from './primitives/Text'
+import { Box } from './ui/Box'
+import { Header, Main } from './ui/Landmarks'
+import { Strong } from './ui/Text'
 import { RoleBadge } from './RoleBadge'
 
 /** The frame of every signed-in screen: top bar with navigation, the signed-in role and sign out, then the content. */

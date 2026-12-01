@@ -3,7 +3,7 @@ import Link from 'next/link'
 import type { AuditRow } from '../../../contract/api'
 import { formatTimestamp } from '../../components/formatTime'
 import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'
-import { Cell, ColumnHeader, DataTable, TableBody, TableHead, TableRow } from '../../components/primitives/DataTable'
+import { Cell, ColumnHeader, DataTable, TableBody, TableHead, TableRow } from '../../components/ui/DataTable'
 
 /** Gateway decisions and case events, newest first. A row links back to its case. */
 export function AuditTable({ rows }: { rows: readonly AuditRow[] }) {

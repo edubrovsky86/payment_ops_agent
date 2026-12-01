@@ -4,8 +4,8 @@ import type { TransactionView } from '../../../contract/api'
 import { formatTimestamp } from '../../components/formatTime'
 import { LEDGER_REASON_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
-import { List, ListItem } from '../../components/primitives/List'
-import { Strong, Text } from '../../components/primitives/Text'
+import { List, ListItem } from '../../components/ui/List'
+import { Strong, Text } from '../../components/ui/Text'
 import styles from './TransactionList.module.css'
 
 /** Ledger transactions, newest first, each with its entries (negative leaves the account, positive enters it). */

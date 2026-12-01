@@ -1,4 +1,4 @@
-import { Text } from '../../components/primitives/Text'
+import { Text } from '../../components/ui/Text'
 import styles from './KnownGapNote.module.css'
 
 /** Says how many fixtures are left out of the resolved rate because they measure a documented gap. */

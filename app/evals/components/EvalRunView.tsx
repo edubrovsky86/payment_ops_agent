@@ -1,5 +1,5 @@
-import { Box } from '../../components/primitives/Box'
-import { Panel } from '../../components/primitives/Panel'
+import { Box } from '../../components/ui/Box'
+import { Panel } from '../../components/ui/Panel'
 import { listFailures } from '../evalFailures'
 import { EvalFailureList } from './EvalFailureList'
 import { EvalRunSummary } from './EvalRunSummary'

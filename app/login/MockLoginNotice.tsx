@@ -1,5 +1,5 @@
-import { Aside } from '../components/primitives/Landmarks'
-import { Strong, Text } from '../components/primitives/Text'
+import { Aside } from '../components/ui/Landmarks'
+import { Strong, Text } from '../components/ui/Text'
 import styles from './MockLoginNotice.module.css'
 
 /** Id of the notice's title, which names the notice for assistive technology. */

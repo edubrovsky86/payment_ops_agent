@@ -1,6 +1,6 @@
 import { EmptyState } from '../../components/EmptyState'
 import { getServerApiClient } from '../../api-client/serverApiClient'
-import { Box } from '../../components/primitives/Box'
+import { Box } from '../../components/ui/Box'
 import { EvalRunView } from './EvalRunView'
 import { StressSummaryPanel } from './StressSummaryPanel'
 import { RunMockEvalsButton } from './RunMockEvalsButton'

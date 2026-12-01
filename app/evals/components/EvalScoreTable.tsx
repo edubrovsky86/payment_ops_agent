@@ -1,12 +1,4 @@
-import {
-  Cell,
-  ColumnHeader,
-  DataTable,
-  RowHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-} from '../../components/primitives/DataTable'
+import { Cell, ColumnHeader, DataTable, RowHeader, TableBody, TableHead, TableRow } from '../../components/ui/DataTable'
 import { EVAL_COLUMN_HEADING } from '../evalResultLabels'
 import { buildScoreRows } from '../evalScoreRows'
 import { HardGateBadge } from './HardGateBadge'

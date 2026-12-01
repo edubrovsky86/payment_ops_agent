@@ -1,5 +1,5 @@
 import type { ProposalView } from '../../../contract/api'
-import { Text } from '../../components/primitives/Text'
+import { Text } from '../../components/ui/Text'
 import { countApprovals } from '../reviewAvailability'
 import styles from './ApprovalProgress.module.css'
 

@@ -1,5 +1,5 @@
 import type { Role } from '../../contract/auth/session'
-import { Text } from './primitives/Text'
+import { Text } from './ui/Text'
 import { ROLE_LABEL } from './roleLabels'
 import styles from './RoleBadge.module.css'
 
