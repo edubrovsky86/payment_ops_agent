@@ -42,7 +42,7 @@ Notes:
 - The `essential-0` Postgres plan allows 20 connections. Each process (web and case processor) opens a pool of up to 10 (`POOL_MAX` in `src/db/createPool.ts`, not configurable), and a release or reset command opens another, so the limit is tight while a release runs next to the two dynos. Run `demo:reset` while traffic is idle, and do not scale the dynos beyond one each on this plan.
 - `PGSSLMODE=no-verify` is needed because Heroku Postgres requires TLS with a certificate that Node does not verify by default, and `createPool` sets no `ssl` option. The `pg` driver reads `PGSSLMODE` (checked in `node_modules/pg/lib/connection-parameters.js`). `app.json` lists it too.
 - `PORT` is set by Heroku. The server reads it from `src/config/env.ts`.
-- Without `ANTHROPIC_API_KEY` the agent is off. Rules still work, and agent-route cases are escalated with the reason "agent not configured". With a key, every case on the agent route calls the model, so spend is capped by `MAX_OPEN_CASES` (50 open cases, counting payments that may still become a case), which refuses new payments from both `POST /api/payments` and the demo batch button. `POST /api/evals/run` never calls the real model and allows one run a minute per process.
+- Without `ANTHROPIC_API_KEY` the agent is off: rules still work and agent-route cases are escalated with the reason "agent not configured". With a key, every agent-route case calls the model, and `MAX_OPEN_CASES` (see [domain.md](domain.md)) caps the spend. `POST /api/evals/run` never calls the real model and allows one run a minute per process.
 - `DEMO_RESET_ALLOWED` stays `false`. `npm run demo:reset` refuses to run unless it is `true`, so set it only for the reset (see Reset below).
 
 ## 3. Deploy
@@ -111,9 +111,8 @@ Alternative without the script: `heroku pg:reset DATABASE_URL --confirm <your-ap
 
 ## Cost notes
 
-Prices change, so check the Heroku pricing page before you start. At the time of writing, one Basic dyno is about 7 USD per month and Heroku Postgres Essential-0 is about 5 USD per month, billed by the second and capped at the monthly price. This setup uses two Basic dynos (`web` and `case-processor`) and the database, so about 19 USD per month if left running. Scale both dynos to 0 when you are not demoing (`heroku ps:scale web=0 case-processor=0`). The database keeps costing. Model spend is separate: with an API key set, each agent-route case calls the model, tokens per case are logged in the `llm_calls` table, and one demo batch sends about 19 cases to the case processor, of which only the ones rules cannot resolve call the model.
+Prices change, so check the Heroku pricing page before you start. At the time of writing, one Basic dyno is about 7 USD per month and Heroku Postgres Essential-0 is about 5 USD per month, billed by the second and capped at the monthly price. This setup uses two Basic dynos (`web` and `case-processor`) and the database, so about 19 USD per month if left running. Scale both dynos to 0 when you are not demoing (`heroku ps:scale web=0 case-processor=0`). The database keeps costing. Model spend is separate: with an API key set, each agent-route case calls the model (tokens per case are in the `llm_calls` table). One demo batch sends about 19 cases to the case processor, and only those the rules cannot resolve call the model.
 
 ## Known gaps
 
-- Not deployed by the author, so none of this has been run end to end.
 - No general rate limiting and a mock login: do not leave a public deployment with a real `ANTHROPIC_API_KEY` unattended. `MAX_OPEN_CASES` bounds spend but anyone with a mock session can keep refilling the budget as cases close.

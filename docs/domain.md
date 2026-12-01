@@ -36,12 +36,11 @@ Terms are in the order a payment meets them.
 | `EUR` | 2 | 0.01 EUR (1 cent) | ISO 4217 |
 | `USDC` | 6 | 0.000001 USDC | Not an ISO code. The scale is the token contract's decimals |
 
-- The table matches `CURRENCY_SCALE` in `contract/money/currency.ts` (EUR 2, USDC 6). That constant is the one place that holds the scales, and `formatMoney` and the amount parsers read it. Change a scale here and there together, and never in one place only.
-- Amounts are `bigint` minor units of their currency (`MinorUnits`). 1 cent of USDC is 10,000 units.
-- Every account has one currency. Every ledger transaction has one currency, equal to its accounts' currency. There is no foreign exchange, so no posting and no fix can change the currency.
-- One formatting function turns minor units into display text using the scale.
-- The scale belongs to the currency in our ledger, not to the chain. The same token can have different decimals on different chains (USDC has 6 on Ethereum, Solana and Base, but the Binance-Peg version on BNB Chain has 18). The stablecoin rail converts on-chain raw amounts to ledger minor units, and rejects any amount with digits finer than the ledger scale instead of rounding it.
-- `bigint` columns hold up to about 9.2 × 10¹⁸ units: 92 billion EUR, or 9.2 trillion USDC at scale 6. That is enough for both currencies in scope. An 18-decimal asset (ETH and most ERC-20 tokens) would overflow at about 9.2 whole tokens; supporting one would mean `numeric(78,0)` columns, which fit any 256-bit on-chain amount. The application code stays the same, because JS `bigint` has no size limit and `pg` already parses `numeric` as `BigInt`.
+- The table matches `CURRENCY_SCALE` in `contract/money/currency.ts`, the one place that holds the scales; `formatMoney` and the amount parsers read it. Change a scale there and here together.
+- 1 cent of USDC is 10,000 units.
+- Every account and every ledger transaction has one currency, so there is no foreign exchange and no posting or fix can change the currency.
+- The scale belongs to the currency in our ledger, not to the chain: USDC has 6 decimals on Ethereum, Solana and Base but 18 in the Binance-Peg version on BNB Chain. The stablecoin rail converts on-chain raw amounts to ledger minor units and rejects any amount finer than the ledger scale instead of rounding it.
+- `bigint` columns hold about 9.2 × 10¹⁸ units: 92 billion EUR or 9.2 trillion USDC. An 18-decimal asset (ETH, most ERC-20 tokens) would overflow at about 9.2 whole tokens and would need `numeric(78,0)` columns. The application code would not change: JS `bigint` has no size limit and `pg` parses `numeric` as `BigInt`.
 
 ## Accounts
 
@@ -72,7 +71,7 @@ A balance check runs before the hold is posted, so a customer without enough fun
 
 ## Data model
 
-All money columns are `bigint` minor units of the row's currency (the scale of each currency is defined once, in `contract/money`). Ledger tables are append-only.
+Money columns are `bigint` minor units of the row's currency. Ledger tables are append-only.
 
 | Table | Purpose |
 |---|---|
@@ -141,10 +140,10 @@ The codes come from two ISO 20022 external code sets: `ExternalStatusReason1Code
 | `NARR` | Narrative | Reason is given as free text in the additional reason information | yes | yes | The reason is only in the text, so the agent reads it | agent |
 | `RR04` | RegulatoryReason | Regulatory reason | yes | yes | A regulatory block | `compliance` |
 
-- **AM04 is about the paying side.** The official name and definition say funds available to cover the amount are insufficient, which in a real flow usually points to the debtor's account or the debtor's bank. Our customer-side balance check already runs before the hold, so the simulator uses AM04 for a rail-side liquidity rejection instead. The code and the fix are the same either way: the money goes back and the customer can pay again.
-- **AB05 is rejection only.** It is not in the return set, so the simulator emits it only on the `submitted` → `failed` path, never on `settled` → `returned`. All other SEPA codes in the table can appear on both paths.
+- **AM04 is about the paying side.** In a real flow it usually points to the debtor's account or bank. Our balance check already runs before the hold, so the simulator uses AM04 for a rail-side liquidity rejection. The fix is the same either way: the money goes back and the customer can pay again.
+- **AB05 is rejection only.** It is not in the return set, so the simulator emits it only on `submitted` → `failed`, never on `settled` → `returned`. The other SEPA codes can appear on both paths.
 - **AC04 in real SEPA flows.** EPC guidance says some countries do not allow AC04 for data-protection reasons and use MS03 instead. The simulator ignores that restriction.
-- **Demo batch coverage.** The demo batch produces every SEPA code except the rules path of `DUPL`, plus `SC_WRONG_NETWORK` and `SC_ADDRESS_FLAGGED`. The rules-path `DUPL` (an identical earlier payment settled) and `SC_UNCONFIRMED` are covered by unit tests and the evals only.
+- **Demo batch coverage.** The batch produces every SEPA code except the rules path of `DUPL`, plus `SC_WRONG_NETWORK` and `SC_ADDRESS_FLAGGED`. The rules-path `DUPL` and `SC_UNCONFIRMED` are covered by unit tests and the evals only.
 - **`DUPL` and `AM05`.** The return set also has `AM05` (Duplication). We use `DUPL` for both paths.
 - **`RR04` is generic.** The sanctions screen runs before any reason code, so a sanctions case never depends on RR04.
 - The codes above are a subset. The simulator does not emit the many other codes in these sets.
@@ -195,4 +194,4 @@ Business thresholds are constants with a comment saying why (project coding rule
 | `CASE_LEASE_MS` | 180_000 | Longer than the agent timeout plus margin, so a healthy case processor never loses its lease |
 | `MAX_ATTEMPTS` | 3 | Two crashes on the same case means something is wrong with the case, not the process |
 | `CASE_POLL_INTERVAL_MS` | 2_000, plus up to 500 ms of jitter | Fast enough for the demo, light on the database |
-| `MAX_OPEN_CASES` | 50 | Creating a payment (`POST /api/payments` and "Load demo batch") is refused with 409 while this many cases are `new` or `processing`, counting payments that are not final and have no case yet (in flight at the rails). The check runs under a lock in the transaction that stores the payment, so the cap is exact. "Load demo batch" also needs room for all its new payments up front (open work plus 30 at most 50), so a batch is refused before it starts when there is no room. A concurrent creation can still use the room up, and then the batch stops at the cap with 409. A replay of an existing idempotency key is never refused. Compliance cases that start `escalated` are not counted. A batch is 30 payments and about 25 cases (19 for the case processor, 6 compliance cases that start `escalated`), so this caps LLM spend for all creation paths without rate limiting |
+| `MAX_OPEN_CASES` | 50 | Creating a payment (`POST /api/payments` or "Load demo batch") is refused with 409 while this many cases are `new` or `processing`, plus payments that are not final and have no case yet. It caps LLM spend on every creation path without rate limiting. The check runs under a lock in the creation transaction, so the cap is exact. A batch (30 payments, about 25 cases: 19 for the case processor, plus 6 compliance cases that start `escalated` and are not counted) also needs room for all its new payments up front; a concurrent creation can still use that room up and stop the batch at the cap. A replay of an existing idempotency key is never refused |

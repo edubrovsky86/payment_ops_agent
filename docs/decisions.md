@@ -8,7 +8,7 @@ The key decisions behind the project, each with why it was made and what it cost
 
 **Why.** Floats lose cents (`0.1 + 0.2 !== 0.3`), and assuming two decimals silently breaks a six-decimal stablecoin. The branded type and the currency pairing make mixing currencies fail to compile or fail at runtime.
 
-**Trade-off.** Every layer needs a formatting function and string encoding at the edges. A 64-bit column holds 92 billion EUR or 9.2 trillion USDC, enough here. An 18-decimal token would need `numeric(78,0)`. The code would not change, because `bigint` has no size limit.
+**Trade-off.** Every layer needs a formatting function and string encoding at the edges. A 64-bit column is enough here; an 18-decimal token would need `numeric(78,0)` (see [domain.md](domain.md), Currencies).
 
 ## 2. Balances are derived, never stored
 
