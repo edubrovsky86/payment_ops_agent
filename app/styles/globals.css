@@ -23,6 +23,8 @@
   --color-*: initial;
   --text-*: initial;
   --radius-*: initial;
+  --font-*: initial;
+  --shadow-*: initial;
 
   /* Page background, raised surfaces, body text and secondary text. */
   --color-canvas: light-dark(#f5f6f8, #11141a);

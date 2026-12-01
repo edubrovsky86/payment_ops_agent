@@ -45,20 +45,26 @@
   --content-max-width: 72rem;
 }
 
-body {
-  margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-family);
-  font-size: var(--font-size-md);
-  line-height: 1.5;
-}
+/*
+ * Base styles sit in the base layer (the order is declared in globals.css), so Tailwind utilities override them.
+ * CSS Modules are unlayered and still win.
+ */
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-family);
+    font-size: var(--font-size-md);
+    line-height: 1.5;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
 
-a {
-  color: var(--color-accent);
+  a {
+    color: var(--color-accent);
+  }
 }

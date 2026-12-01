@@ -111,7 +111,14 @@ export default defineConfig([
 
   // Project rules. Each one backs one of the project coding rules.
   {
-    files: ['src/**/*.{ts,tsx}', 'contract/**/*.ts', 'app/**/*.{ts,tsx}', 'db/**/*.ts', 'scripts/**/*.ts'],
+    files: [
+      'src/**/*.{ts,tsx}',
+      'contract/**/*.ts',
+      'app/**/*.{ts,tsx}',
+      'db/**/*.ts',
+      'scripts/**/*.ts',
+      '.storybook/**/*.{ts,tsx}',
+    ],
     plugins: { tsdoc },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
@@ -189,6 +196,8 @@ export default defineConfig([
       'better-tailwindcss/no-unknown-classes': 'error',
       'better-tailwindcss/no-conflicting-classes': 'error',
       'better-tailwindcss/no-duplicate-classes': 'error',
+      // Prettier sorts class attributes and cn() calls; this sorts the rest (variant maps) in the same order.
+      'better-tailwindcss/enforce-consistent-class-order': 'error',
       'better-tailwindcss/no-restricted-classes': [
         'error',
         {

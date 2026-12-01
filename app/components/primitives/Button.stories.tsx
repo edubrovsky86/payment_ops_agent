@@ -29,3 +29,19 @@ export const Disabled: Story = {
     await expect(canvas.getByRole('button', { name: 'Approve' })).toBeDisabled()
   },
 }
+
+/** Every variant in the dark scheme, so the axe scan checks their contrast there too. */
+export const DarkScheme: Story = {
+  globals: { colorScheme: 'dark' },
+  render: (args) => (
+    <>
+      <Button {...args}>Retry payment</Button>{' '}
+      <Button {...args} variant="primary">
+        Approve
+      </Button>{' '}
+      <Button {...args} variant="danger">
+        Reject
+      </Button>
+    </>
+  ),
+}
