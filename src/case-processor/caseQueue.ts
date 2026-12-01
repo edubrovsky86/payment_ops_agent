@@ -7,23 +7,7 @@ import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
 import type { Database } from '../db'
 import type { CaseClaim } from '../cases/caseStore'
 import type { ClaimedCase } from '../cases/caseRouter'
-
-/** Escalates a claimed case. */
-export interface CaseEscalator {
-  /**
-   * Moves a claimed case to `escalated` and records why, in one transaction.
-   * @returns `false` when the lease was lost: nothing was written
-   */
-  escalate(claimed: ClaimedCase, reason: string): Promise<boolean>
-}
-
-/** What a case processor needs from the case queue. */
-export interface CaseQueue extends CaseEscalator {
-  /** Claims the next case that can be claimed, or `undefined` when there is none. */
-  claimNext(): Promise<ClaimedCase | undefined>
-  /** Ends the lease of a claimed case so it can be claimed again at once. `false` when the lease was lost. */
-  release(claimed: ClaimedCase): Promise<boolean>
-}
+import type { CaseQueue } from './caseProcessor'
 
 /** The case queue in Postgres, claimed as one case processor (`claim.workerId`) with a lease of `claim.leaseMs`. */
 export class PostgresCaseQueue implements CaseQueue {

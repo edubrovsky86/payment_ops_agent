@@ -4,9 +4,13 @@ import { createCaseRouter } from '../caseProcessorWiring'
 import { createDatabase, createPool } from '../../db'
 import { createLogger } from '../../logger'
 
-import type { CaseEscalator } from '../caseQueue'
+import type { CaseQueue } from '../caseProcessor'
 
-const escalator: CaseEscalator = { escalate: () => Promise.resolve(true) }
+const queue: CaseQueue = {
+  claimNext: () => Promise.resolve(undefined),
+  release: () => Promise.resolve(true),
+  escalate: () => Promise.resolve(true),
+}
 
 describe('createCaseRouter', () => {
   describe('when ANTHROPIC_API_KEY is absent', () => {
@@ -17,7 +21,7 @@ describe('createCaseRouter', () => {
 
       const router = createCaseRouter({
         db,
-        escalator,
+        queue,
         logger,
         llm: { ANTHROPIC_API_KEY: undefined, LLM_AGENT_MODEL: 'model' },
       })
@@ -37,7 +41,7 @@ describe('createCaseRouter', () => {
       const warn = vi.spyOn(logger, 'warn')
       const db = createDatabase(createPool('postgres://unused:unused@localhost:1/unused'))
 
-      createCaseRouter({ db, escalator, logger, llm: { ANTHROPIC_API_KEY: 'sk-test', LLM_AGENT_MODEL: 'model' } })
+      createCaseRouter({ db, queue, logger, llm: { ANTHROPIC_API_KEY: 'sk-test', LLM_AGENT_MODEL: 'model' } })
 
       expect(warn).not.toHaveBeenCalled()
       await db.destroy()

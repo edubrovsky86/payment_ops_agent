@@ -1,13 +1,38 @@
+import { setTimeout as sleep } from 'node:timers/promises'
+
 import { MAX_ATTEMPTS } from '../cases/caseStore'
 import { UnreachableError } from '../errors'
 import { CaseRouteOutcomeType } from '../cases/caseRouter'
 
 import type { Logger } from '../logger'
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../cases/caseRouter'
-import type { CaseWork } from './caseProcessorLoop'
-import type { CaseQueue } from './caseQueue'
+
+/** Fast enough for the demo, light on the database (docs/domain.md). */
+export const CASE_POLL_INTERVAL_MS = 2_000
+
+/** Random extra wait so several case processors do not poll in step (docs/domain.md). */
+export const CASE_POLL_JITTER_MS = 500
 
 const ATTEMPTS_EXCEEDED_REASON = 'Attempts exceeded MAX_ATTEMPTS: the case was claimed again after every lease expired'
+
+/** The case queue a case processor claims from. `PostgresCaseQueue` implements it; unit tests pass a mock. */
+export interface CaseQueue {
+  /** Claims the next case that can be claimed, or `undefined` when there is none. */
+  claimNext(): Promise<ClaimedCase | undefined>
+  /** Ends the lease of a claimed case so it can be claimed again at once. `false` when the lease was lost. */
+  release(claimed: ClaimedCase): Promise<boolean>
+  /**
+   * Moves a claimed case to `escalated` and records why, in one transaction.
+   * @returns `false` when the lease was lost: nothing was written
+   */
+  escalate(claimed: ClaimedCase, reason: string): Promise<boolean>
+}
+
+/** One unit of polling work. `CaseProcessor` implements it; the loop's unit tests pass a mock. */
+export interface CaseWork {
+  /** Claims and handles at most one case. @returns whether a case was claimed */
+  processNext(): Promise<boolean>
+}
 
 /**
  * Claims one case at a time and routes it. A case whose router throws is released, so the next claim takes it
@@ -97,4 +122,41 @@ export class CaseProcessor implements CaseWork {
   }
 
   private _inFlight: ClaimedCase | undefined
+}
+
+/**
+ * Polls for cases until `stop` aborts. After a claimed case it polls again at once; when the queue is empty it
+ * waits the interval plus jitter. A failing poll is logged and retried after the same wait. Returns once the
+ * case in flight (if any) is done.
+ */
+export async function runCaseProcessorLoop(processor: CaseWork, stop: AbortSignal, logger: Logger): Promise<void> {
+  while (!stop.aborted) {
+    if (await pollOnce(processor, logger)) continue
+    await waitOrStop(stop)
+  }
+}
+
+/**
+ * The wait before the next poll: the interval plus up to the jitter.
+ * @param random - a number in [0, 1), `Math.random` in production
+ */
+export function nextPollDelayMs(random: number): number {
+  return CASE_POLL_INTERVAL_MS + Math.floor(random * CASE_POLL_JITTER_MS)
+}
+
+async function pollOnce(processor: CaseWork, logger: Logger): Promise<boolean> {
+  try {
+    return await processor.processNext()
+  } catch (err) {
+    logger.error({ err }, 'Case poll failed')
+    return false
+  }
+}
+
+async function waitOrStop(stop: AbortSignal): Promise<void> {
+  try {
+    await sleep(nextPollDelayMs(Math.random()), undefined, { signal: stop })
+  } catch {
+    // aborted by the stop signal: the loop ends
+  }
 }

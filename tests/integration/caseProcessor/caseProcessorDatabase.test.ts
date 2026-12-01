@@ -10,11 +10,9 @@ import { CaseOpenerRepository } from '../../../src/cases/caseOpenerRepository'
 import { decideRoute } from '../../../src/rules/evaluateRules'
 import { MAX_ATTEMPTS, CASE_LEASE_MS } from '../../../src/cases/caseStore'
 import { CaseRepository } from '../../../src/cases/caseRepository'
-import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
-import { runCaseProcessorLoop } from '../../../src/case-processor/caseProcessorLoop'
+import { CaseProcessor, runCaseProcessorLoop } from '../../../src/case-processor/caseProcessor'
 import { installShutdown } from '../../../src/case-processor/caseProcessorShutdown'
 import { GatewayEvent } from '../../../src/gateway/proposalOutcomes'
-import { EscalatingCaseRouter, NO_ROUTER_REASON } from '../../../src/case-processor/escalatingCaseRouter'
 import { PostgresCaseQueue } from '../../../src/case-processor/caseQueue'
 import { createDatabase, createPool } from '../../../src/db'
 import { createLogger } from '../../../src/logger'
@@ -25,6 +23,7 @@ import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment'
 import { TestDatabases } from '../ledger/testDatabase'
+import { EscalatingCaseRouter, NO_ROUTER_REASON } from './escalatingCaseRouter'
 
 import type { Database } from '../../../src/db'
 import type { CaseRouter } from '../../../src/cases/caseRouter'
@@ -294,7 +293,7 @@ describe('case processor against Postgres', () => {
       const { db, cases, openCase } = await setup()
       const caseId = await openCase()
       const queue = new PostgresCaseQueue(db, { workerId: 'worker', leaseMs: CASE_LEASE_MS })
-      const processor = new CaseProcessor(queue, new EscalatingCaseRouter(queue, logger, false), logger)
+      const processor = new CaseProcessor(queue, new EscalatingCaseRouter(queue), logger)
 
       expect(await processor.processNext()).toBe(true)
 

@@ -8,35 +8,21 @@ import type { Logger } from '../logger/index'
 import type { Gateway, SubmitProposalRequest } from '../gateway/gatewayService'
 import type { SubmittedProposal } from '../gateway/proposalOutcomes'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
-import type { CaseId } from '../../contract/ids/entityIds'
-import type { CaseRecord } from '../cases/caseStore'
+import type { CaseStore } from '../cases/caseStore'
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../cases/caseRouter'
+import type { CaseAgent } from '../agent'
+import type { CaseQueue } from './caseProcessor'
 
 /** Reason recorded when an agent case is escalated because no model is configured. */
 export const AGENT_NOT_CONFIGURED_REASON = 'agent not configured'
 
-/** Reads the case with its evidence. */
-export interface CaseLookup {
-  findCase(caseId: CaseId): Promise<CaseRecord | undefined>
-}
-
-/** The agent: investigates evidence and returns a proposal for the gateway. It never throws. */
-export interface CaseProposer {
-  propose(evidence: EvidenceBundle): Promise<SubmitProposalRequest>
-}
-
-/** Escalates a claimed case without a proposal, with its audit entry. `false` means the lease was lost. */
-export interface CaseEscalation {
-  escalate(claimed: ClaimedCase, reason: string): Promise<boolean>
-}
-
-/** What the routing service is built from. Without a `proposer`, cases for the agent are escalated. */
+/** What the routing service is built from. Without an `agent`, cases for the agent are escalated. */
 export interface CaseRoutingDependencies {
-  readonly cases: CaseLookup
+  readonly cases: CaseStore
   readonly gateway: Gateway
-  readonly escalation: CaseEscalation
+  readonly queue: CaseQueue
   readonly logger: Logger
-  readonly proposer?: CaseProposer
+  readonly agent?: CaseAgent
 }
 
 /**
@@ -71,14 +57,14 @@ export class CaseRoutingService implements CaseRouter {
   }
 
   private async _routeToAgent(claimed: ClaimedCase, evidence: EvidenceBundle): Promise<CaseRouteOutcome> {
-    const { proposer } = this._deps
+    const { agent } = this._deps
 
-    if (proposer === undefined) {
+    if (agent === undefined) {
       this._deps.logger.warn({ caseId: claimed.caseId }, 'No agent is configured: escalating the case')
       return this._escalate(claimed, AGENT_NOT_CONFIGURED_REASON)
     }
 
-    const request = await proposer.propose(evidence)
+    const request = await agent.propose(evidence)
 
     return this._submit({ ...request, lockedBy: claimed.lockedBy })
   }
@@ -94,7 +80,7 @@ export class CaseRoutingService implements CaseRouter {
   }
 
   private async _escalate(claimed: ClaimedCase, reason: string): Promise<CaseRouteOutcome> {
-    const applied = await this._deps.escalation.escalate(claimed, reason)
+    const applied = await this._deps.queue.escalate(claimed, reason)
     return applied ? { type: CaseRouteOutcomeType.CaseEscalated, reason } : { type: CaseRouteOutcomeType.CaseLeaseLost }
   }
 }

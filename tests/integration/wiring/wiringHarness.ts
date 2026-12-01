@@ -135,9 +135,9 @@ export async function createHarness(
     new CaseRoutingService({
       cases: new CaseRepository(db),
       gateway,
-      escalation: queueFor(worker),
+      queue: queueFor(worker),
       logger,
-      proposer: agent,
+      agent,
     })
 
   return {

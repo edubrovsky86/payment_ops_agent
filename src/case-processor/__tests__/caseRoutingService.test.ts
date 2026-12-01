@@ -4,6 +4,7 @@ import { AGENT_NOT_CONFIGURED_REASON, CaseRoutingService } from '../caseRoutingS
 import { ConflictError, NotFoundError } from '../../errors/index'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
 import { createLogger } from '../../logger/index'
+import { MockCaseStore } from '../../testing/mocks/mockCaseStore'
 import { MockGateway } from '../../testing/mocks/mockGateway'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
@@ -14,6 +15,7 @@ import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { CaseRecord } from '../../cases/caseStore'
 import type { CaseRoutingDependencies } from '../caseRoutingService'
 import type { ClaimedCase } from '../../cases/caseRouter'
+import type { CaseAgent } from '../../agent'
 
 const CLAIMED: ClaimedCase = {
   caseId: caseIdSchema.parse('case-1'),
@@ -81,12 +83,18 @@ function setup(
 
   const propose = vi.fn<() => Promise<SubmitProposalRequest>>(() => Promise.resolve(AGENT_REQUEST))
 
+  const cases = new MockCaseStore()
+  cases.findCase.mockResolvedValue(evidence === undefined ? undefined : record(evidence))
+
+  // CaseAgent has private members; the router calls only `propose`.
+  const agent: Pick<CaseAgent, 'propose'> = { propose }
+
   const deps: CaseRoutingDependencies = {
-    cases: { findCase: () => Promise.resolve(evidence === undefined ? undefined : record(evidence)) },
+    cases,
     gateway,
-    escalation: { escalate },
+    queue: { escalate, claimNext: vi.fn(), release: vi.fn() },
     logger: createLogger('silent'),
-    ...(options.withAgent === false ? {} : { proposer: { propose } }),
+    ...(options.withAgent === false ? {} : { agent: agent as CaseAgent }),
   }
 
   return { router: new CaseRoutingService(deps), submit, escalate, propose }
