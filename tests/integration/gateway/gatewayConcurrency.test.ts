@@ -32,8 +32,8 @@ describe('GatewayService under concurrent decisions', () => {
       const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
 
       const results = await Promise.allSettled([
-        h.gateway.approve({ proposalId, approver: ANA }),
-        h.gateway.approve({ proposalId, approver: BEN }),
+        h.gateway.approve({ caseId, proposalId, approver: ANA }),
+        h.gateway.approve({ caseId, proposalId, approver: BEN }),
       ])
 
       const executed = results.filter((r) => r.status === 'fulfilled' && r.value.type === 'proposalExecuted')
@@ -57,7 +57,9 @@ describe('GatewayService under concurrent decisions', () => {
       const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
       const approvers = Array.from({ length: REVIEWERS }, (_, i) => reviewer(`Reviewer ${i}`))
 
-      const results = await Promise.allSettled(approvers.map((approver) => h.gateway.approve({ proposalId, approver })))
+      const results = await Promise.allSettled(
+        approvers.map((approver) => h.gateway.approve({ caseId, proposalId, approver })),
+      )
 
       const types = results.map((r) => (r.status === 'fulfilled' ? r.value.type : 'conflict'))
 
@@ -77,8 +79,8 @@ describe('GatewayService under concurrent decisions', () => {
       const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
 
       const results = await Promise.allSettled([
-        h.gateway.approve({ proposalId, approver: ANA }),
-        h.gateway.reject({ proposalId, reviewer: BEN, note: 'No' }),
+        h.gateway.approve({ caseId, proposalId, approver: ANA }),
+        h.gateway.reject({ caseId, proposalId, reviewer: BEN, note: 'No' }),
       ])
 
       expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)

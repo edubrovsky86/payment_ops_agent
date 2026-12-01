@@ -16,7 +16,15 @@ export const CaseChangeStateType = {
 export type CaseChangeState =
   | { readonly type: typeof CaseChangeStateType.Idle }
   | { readonly type: typeof CaseChangeStateType.Decided; readonly detail: CaseDetail }
-  | { readonly type: typeof CaseChangeStateType.Failed; readonly message: string }
+  | CaseChangeFailure
+
+/** A change the server refused or that did not arrive. */
+export interface CaseChangeFailure {
+  readonly type: typeof CaseChangeStateType.Failed
+  readonly message: string
+  /** The proposal on screen changed meanwhile: the reviewer needs to see the current one. */
+  readonly proposalChanged: boolean
+}
 
 /** Tags of `CaseChangeEvent`. */
 export const CaseChangeEventType = {
@@ -27,7 +35,7 @@ export const CaseChangeEventType = {
 /** How a sent change ended. */
 export type CaseChangeEvent =
   | { readonly type: typeof CaseChangeEventType.Succeeded; readonly detail: CaseDetail }
-  | { readonly type: typeof CaseChangeEventType.Failed; readonly message: string }
+  | { readonly type: typeof CaseChangeEventType.Failed; readonly message: string; readonly proposalChanged: boolean }
 
 export const IDLE_CASE_CHANGE: CaseChangeState = { type: CaseChangeStateType.Idle }
 
@@ -44,7 +52,7 @@ export function caseChangeReducer(state: CaseChangeState, event: CaseChangeEvent
     case CaseChangeEventType.Succeeded:
       return { type: CaseChangeStateType.Decided, detail: event.detail }
     case CaseChangeEventType.Failed:
-      return { type: CaseChangeStateType.Failed, message: event.message }
+      return { type: CaseChangeStateType.Failed, message: event.message, proposalChanged: event.proposalChanged }
     default:
       return assertNever(event)
   }

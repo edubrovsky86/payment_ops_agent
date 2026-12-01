@@ -16,6 +16,7 @@ import type { ProposalAuthor, StoredAuthor } from './proposalAuthors'
 
 const proposalSourceSchema = z.enum(ProposalSource)
 const proposalStatusSchema = z.enum(ProposalStatus)
+const approvalDecisionSchema = z.enum(ApprovalDecision)
 
 /** A proposal as stored. Parameters of an agent proposal hold tokens, not real values. */
 export interface StoredProposal {
@@ -132,6 +133,18 @@ export class ProposalRepository {
       .executeTakeFirst()
 
     return row !== undefined
+  }
+
+  /** The decision this reviewer already recorded on the proposal, if any. */
+  public async findDecision(proposalId: ProposalId, reviewer: string): Promise<ApprovalDecision | undefined> {
+    const row = await this._db
+      .selectFrom('approvals')
+      .select('decision')
+      .where('proposal_id', '=', proposalId)
+      .where('reviewer', '=', reviewer)
+      .executeTakeFirst()
+
+    return row === undefined ? undefined : approvalDecisionSchema.parse(row.decision)
   }
 
   /** How many reviewers approved the proposal. */

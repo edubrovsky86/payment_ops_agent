@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
 import { expect, fn, waitFor } from 'storybook/test'
 
 import { mockApiClient } from '../../../../.storybook/mockApiClient'
+import { PROPOSAL_CHANGED_ERROR_CODE } from '../../../../contract/api/caseActionApi'
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { ApprovalDecision } from '../../../../contract/gateway/proposal'
 import { ApiError } from '../../../api-client/ApiError'
@@ -144,18 +146,25 @@ export const ApprovingWithNote: Story = {
 
 /** What the API says when another reviewer's edit superseded the proposal on screen. */
 const PROPOSAL_CHANGED_MESSAGE =
-  'The proposal changed since you opened it (it is now superseded). Reload the case and review it again.'
+  'The proposal changed since you opened it (it is now superseded). Review the current proposal.'
 
-/** Another reviewer edited the proposal meanwhile: nothing is approved and the alert says to review it again. */
+/**
+ * Another reviewer edited the proposal meanwhile: nothing is approved, the alert says so, and a button reloads the
+ * case to show the current proposal.
+ */
 export const ProposalChanged: Story = {
   parameters: mockApiClient({
-    approveCase: () => Promise.reject(new ApiError(CONFLICT, 'conflict', PROPOSAL_CHANGED_MESSAGE)),
+    approveCase: () => Promise.reject(new ApiError(CONFLICT, PROPOSAL_CHANGED_ERROR_CODE, PROPOSAL_CHANGED_MESSAGE)),
   }),
   play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByRole('button', { name: 'Show the current proposal' })).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
 
     await expect(await canvas.findByText(PROPOSAL_CHANGED_MESSAGE)).toBe(canvas.getByRole('alert'))
     await expect(canvas.getByRole('status')).toBeEmptyDOMElement()
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Show the current proposal' }))
+    await expect(getRouter().refresh).toHaveBeenCalled()
   },
 }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 
 import { CASE_STATUS_LABEL } from '../../../components/caseLabels'
@@ -35,6 +36,7 @@ interface ApprovalControlsProps {
  */
 export function ApprovalControls({ caseId, proposal, approveBlockedReason }: ApprovalControlsProps) {
   const { state, pending, approve, reject } = useReviewDecision({ caseId, proposalId: proposal.id })
+  const router = useRouter()
   const [note, setNote] = useState('')
   const blockedId = useId()
   const noteHintId = useId()
@@ -78,6 +80,11 @@ export function ApprovalControls({ caseId, proposal, approveBlockedReason }: App
       </div>
       <StatusRegion>{decisionStatus(state, pending)}</StatusRegion>
       <AlertRegion>{state.type === CaseChangeStateType.Failed ? state.message : ''}</AlertRegion>
+      {state.type === CaseChangeStateType.Failed && state.proposalChanged ? (
+        <Button type="button" className="self-start" onClick={() => router.refresh()}>
+          Show the current proposal
+        </Button>
+      ) : null}
     </form>
   )
 }

@@ -6,7 +6,6 @@ import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../errors'
 import { createLogger } from '../../../logger'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
-import { MockCaseViewReader } from './mockCaseViewReader'
 import { MockGateway } from '../../../testing/mocks/mockGateway'
 import { ProposalChangedError } from '../../../gateway/gatewayDecisions'
 import { CaseRoute, CaseStatus } from '../../../../contract/cases/caseEnums'
@@ -17,12 +16,10 @@ import type { CaseRecord } from '../../../cases/caseStore'
 import type { CustomerReplyRepository } from '../../../cases/customerReplyRepository'
 import type { StoredPaymentSender } from '../caseActionService'
 import type { CaseQueryService } from '../caseQueryService'
-import type { ProposalSnapshot } from '../caseViewRepository'
 import type { ApprovalOutcome, RejectionOutcome, SubmittedProposal } from '../../../gateway/proposalOutcomes'
 
 const CASE_ID = caseIdSchema.parse('case-1')
 const PROPOSAL_ID = proposalIdSchema.parse('proposal-1')
-const OTHER_PROPOSAL_ID = proposalIdSchema.parse('proposal-2')
 const OPS = { role: 'ops', displayName: 'Ada' } as const
 const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const
 const PROPOSAL = proposalSchema.parse({
@@ -46,24 +43,8 @@ function caseRecord(route: CaseRoute): CaseRecord {
   }
 }
 
-function snapshot(status: ProposalStatus): ProposalSnapshot {
-  return {
-    id: PROPOSAL_ID,
-    caseId: CASE_ID,
-    source: 'rules',
-    status,
-    author: 'rules',
-    model: null,
-    promptVersion: null,
-    createdAt: new Date(),
-    proposal: PROPOSAL,
-    approvals: [],
-  }
-}
-
 interface Options {
   readonly route?: CaseRoute
-  readonly proposal?: ProposalSnapshot | undefined
   readonly approval?: ApprovalOutcome
   readonly rejection?: RejectionOutcome
   readonly submission?: SubmittedProposal
@@ -72,9 +53,6 @@ interface Options {
 function setup(options: Options = {}) {
   const cases = new MockCaseStore()
   cases.findCase.mockResolvedValue(caseRecord(options.route ?? CaseRoute.Agent))
-
-  const views = new MockCaseViewReader()
-  views.findLatestProposal.mockResolvedValue('proposal' in options ? options.proposal : snapshot(ProposalStatus.Open))
 
   const gateway = new MockGateway()
   const approve = gateway.approve.mockResolvedValue(
@@ -92,7 +70,6 @@ function setup(options: Options = {}) {
 
   const service = new CaseActionService({
     cases,
-    views,
     gateway,
     replies: mockService<CustomerReplyRepository>({ recordReply }),
     details: mockService<CaseQueryService>({ detail }),
@@ -106,19 +83,15 @@ function setup(options: Options = {}) {
 describe('CaseActionService', () => {
   describe('approve', () => {
     const SHOWN = { proposalId: PROPOSAL_ID }
+    const ADA = { type: 'userActor', name: 'Ada', role: 'ops' } as const
 
-    it('approves the shown proposal as the session user and returns the case detail', async () => {
+    it('approves the shown proposal of this case as the session user and returns the case detail', async () => {
       const { service, approve, detail } = setup()
 
       const result = await service.approve(CASE_ID, OPS, SHOWN)
 
       expect(result).toStrictEqual(caseDetail())
-
-      expect(approve).toHaveBeenCalledWith({
-        proposalId: PROPOSAL_ID,
-        approver: { type: 'userActor', name: 'Ada', role: 'ops' },
-      })
-
+      expect(approve).toHaveBeenCalledWith({ caseId: CASE_ID, proposalId: PROPOSAL_ID, approver: ADA })
       expect(detail).toHaveBeenCalledWith(CASE_ID, OPS)
     })
 
@@ -128,10 +101,18 @@ describe('CaseActionService', () => {
       await service.approve(CASE_ID, OPS, { proposalId: PROPOSAL_ID, note: 'Checked with the customer' })
 
       expect(approve).toHaveBeenCalledWith({
+        caseId: CASE_ID,
         proposalId: PROPOSAL_ID,
-        approver: { type: 'userActor', name: 'Ada', role: 'ops' },
+        approver: ADA,
         note: 'Checked with the customer',
       })
+    })
+
+    it('answers a replayed approval with the case as it stands, sending nothing', async () => {
+      const { service, sendCreated } = setup({ approval: { type: 'decisionReplayed' } })
+
+      await expect(service.approve(CASE_ID, OPS, SHOWN)).resolves.toStrictEqual(caseDetail())
+      expect(sendCreated).not.toHaveBeenCalled()
     })
 
     it('sends the resent payment to its rail after the last approval', async () => {
@@ -170,26 +151,15 @@ describe('CaseActionService', () => {
       await expect(service.approve(CASE_ID, OPS, SHOWN)).rejects.toThrow(error)
     })
 
-    it('refuses as changed when a newer proposal superseded the shown one, and approves nothing', async () => {
-      const { service, approve } = setup({ proposal: { ...snapshot(ProposalStatus.Open), id: OTHER_PROPOSAL_ID } })
+    it.each([
+      ['a superseded proposal', new ProposalChangedError(ProposalStatus.Superseded)],
+      ['an unknown proposal, or one of another case', new NotFoundError('Proposal not found: proposal-1')],
+    ])('passes on the gateway refusal of %s', async (_label, refusal) => {
+      const { service, approve } = setup()
 
-      await expect(service.approve(CASE_ID, OPS, SHOWN)).rejects.toThrow(ProposalChangedError)
-      expect(approve).not.toHaveBeenCalled()
-    })
+      approve.mockRejectedValue(refusal)
 
-    it('leaves a decided proposal to the gateway, which refuses it under the case lock', async () => {
-      const { service, approve } = setup({ proposal: snapshot(ProposalStatus.Approved) })
-
-      approve.mockRejectedValue(new ProposalChangedError(ProposalStatus.Approved))
-
-      await expect(service.approve(CASE_ID, OPS, SHOWN)).rejects.toThrow(ProposalChangedError)
-    })
-
-    it('is a conflict when the case has no proposal', async () => {
-      const { service, approve } = setup({ proposal: undefined })
-
-      await expect(service.approve(CASE_ID, OPS, SHOWN)).rejects.toThrow(ConflictError)
-      expect(approve).not.toHaveBeenCalled()
+      await expect(service.approve(CASE_ID, OPS, SHOWN)).rejects.toBe(refusal)
     })
 
     it('hides a compliance case from ops', async () => {
@@ -209,24 +179,31 @@ describe('CaseActionService', () => {
   })
 
   describe('reject', () => {
-    it('rejects the shown proposal with the note as the session user', async () => {
+    const SHOWN_WITH_NOTE = { proposalId: PROPOSAL_ID, note: 'wrong beneficiary' }
+
+    it('rejects the shown proposal of this case with the note as the session user', async () => {
       const { service, reject } = setup()
 
-      await service.reject(CASE_ID, OPS, { proposalId: PROPOSAL_ID, note: 'wrong beneficiary' })
+      await service.reject(CASE_ID, OPS, SHOWN_WITH_NOTE)
 
       expect(reject).toHaveBeenCalledWith({
+        caseId: CASE_ID,
         proposalId: PROPOSAL_ID,
         reviewer: { type: 'userActor', name: 'Ada', role: 'ops' },
         note: 'wrong beneficiary',
       })
     })
 
-    it('refuses as changed when a newer proposal superseded the shown one, and rejects nothing', async () => {
-      const { service, reject } = setup({ proposal: { ...snapshot(ProposalStatus.Open), id: OTHER_PROPOSAL_ID } })
+    it('answers a replayed rejection with the case as it stands', async () => {
+      const { service } = setup({ rejection: { type: 'decisionReplayed' } })
 
-      await expect(service.reject(CASE_ID, OPS, { proposalId: PROPOSAL_ID, note: 'no' })).rejects.toThrow(
-        ProposalChangedError,
-      )
+      await expect(service.reject(CASE_ID, OPS, SHOWN_WITH_NOTE)).resolves.toStrictEqual(caseDetail())
+    })
+
+    it('hides a compliance case from ops', async () => {
+      const { service, reject } = setup({ route: CaseRoute.Compliance })
+
+      await expect(service.reject(CASE_ID, OPS, SHOWN_WITH_NOTE)).rejects.toThrow(NotFoundError)
       expect(reject).not.toHaveBeenCalled()
     })
 
@@ -236,7 +213,7 @@ describe('CaseActionService', () => {
     ])('maps %j to an error', async (rejection, error) => {
       const { service } = setup({ rejection })
 
-      await expect(service.reject(CASE_ID, OPS, { proposalId: PROPOSAL_ID, note: 'no' })).rejects.toThrow(error)
+      await expect(service.reject(CASE_ID, OPS, SHOWN_WITH_NOTE)).rejects.toThrow(error)
     })
   })
 

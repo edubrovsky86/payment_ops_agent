@@ -1,20 +1,17 @@
 import { ConflictError, ForbiddenError, NotFoundError, UnreachableError, ValidationError } from '../../errors'
-import { ProposalStatus } from '../../../contract/gateway/proposal'
 import { canSeeRoute } from '../roleAccess'
 import { PolicyActorType } from '../../gateway/policy'
 import { ProposalAuthorType } from '../../gateway/proposalAuthors'
-import { ProposalChangedError } from '../../gateway/gatewayDecisions'
 import { ProposalOutcomeType, SubmittedProposalType } from '../../gateway/proposalOutcomes'
 
 import type { UserActor } from '../../gateway/policy'
 import type { CaseStore } from '../../cases/caseStore'
-import type { CaseViewReader } from './caseViewRepository'
 import type { CustomerReplyRepository } from '../../cases/customerReplyRepository'
 import type { Gateway } from '../../gateway/gatewayService'
 import type { Logger } from '../../logger'
 import type { CaseDetail } from '../../../contract/api/caseDetailApi'
 import type { ApproveRequest, RejectRequest } from '../../../contract/api/caseActionApi'
-import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entityIds'
+import type { CaseId, PaymentId } from '../../../contract/ids/entityIds'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { Session } from '../../../contract/auth/session'
 import type { PaymentService } from '../../payments/paymentService'
@@ -24,7 +21,6 @@ import type { CaseQueryService } from './caseQueryService'
 /** What the case action service is built from. */
 export interface CaseActionDependencies {
   readonly cases: CaseStore
-  readonly views: CaseViewReader
   readonly gateway: Gateway
   readonly replies: CustomerReplyRepository
   readonly details: CaseQueryService
@@ -47,22 +43,25 @@ export class CaseActionService {
 
   /**
    * Records the reviewer's approval of the proposal they saw. The last required approval carries the fix out.
-   * @throws NotFoundError when the case does not exist or the role may not see it
+   * A retry of an approval this reviewer already recorded answers with the case as it stands.
+   * @throws NotFoundError when the case does not exist, the role may not see it, or the proposal is not this case's
    * @throws ForbiddenError when policy does not let this reviewer approve
-   * @throws ProposalChangedError when that proposal is no longer the case's open one (an edit superseded it, or it was decided)
-   * @throws ConflictError when the case moved on, or the reviewer already decided
+   * @throws ProposalChangedError when the proposal is no longer open (an edit superseded it, or it was decided)
+   * @throws ConflictError when the case moved on, or the reviewer already decided otherwise
    */
   public async approve(caseId: CaseId, session: Session, decision: ApprovalInput): Promise<CaseDetail> {
-    const proposalId = await this._shownProposal(caseId, session, decision.proposalId)
+    await this._visibleCase(caseId, session)
 
     const outcome = await this._deps.gateway.approve({
-      proposalId,
+      caseId,
+      proposalId: decision.proposalId,
       approver: toActor(session),
       ...(decision.note === undefined ? {} : { note: decision.note }),
     })
 
     switch (outcome.type) {
       case ProposalOutcomeType.ApprovalRecorded:
+      case ProposalOutcomeType.DecisionReplayed:
         break
       case ProposalOutcomeType.ProposalExecuted:
         if (outcome.resentPaymentId !== undefined) await this._sendResent(outcome.resentPaymentId)
@@ -80,11 +79,18 @@ export class CaseActionService {
 
   /** Rejects the proposal the reviewer saw, with a note: the case is escalated. Errors as `approve`. */
   public async reject(caseId: CaseId, session: Session, decision: RejectionInput): Promise<CaseDetail> {
-    const proposalId = await this._shownProposal(caseId, session, decision.proposalId)
-    const outcome = await this._deps.gateway.reject({ proposalId, reviewer: toActor(session), note: decision.note })
+    await this._visibleCase(caseId, session)
+
+    const outcome = await this._deps.gateway.reject({
+      caseId,
+      proposalId: decision.proposalId,
+      reviewer: toActor(session),
+      note: decision.note,
+    })
 
     switch (outcome.type) {
       case ProposalOutcomeType.ProposalRejected:
+      case ProposalOutcomeType.DecisionReplayed:
         break
       case ProposalOutcomeType.ApprovalRefused:
         throw new ForbiddenError(outcome.reason)
@@ -141,20 +147,6 @@ export class CaseActionService {
     if (record === undefined || !canSeeRoute(session.role, record.route)) {
       throw new NotFoundError(`Case not found: ${caseId}`)
     }
-  }
-
-  /**
-   * Checks that the proposal the reviewer saw is this case's latest. A newer one means an edit superseded it; one
-   * from another case is refused the same way. Whether it is still open is the gateway's check, under the case lock.
-   */
-  private async _shownProposal(caseId: CaseId, session: Session, proposalId: ProposalId): Promise<ProposalId> {
-    await this._visibleCase(caseId, session)
-    const latest = await this._deps.views.findLatestProposal(caseId)
-
-    if (latest === undefined) throw new ConflictError('The case has no proposal waiting for a decision')
-    if (latest.id !== proposalId) throw new ProposalChangedError(ProposalStatus.Superseded)
-
-    return latest.id
   }
 
   /** The fix is already posted: a rail that cannot be reached now is retried by the payment recovery. */

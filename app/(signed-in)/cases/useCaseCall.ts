@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useActionState, useRef } from 'react'
 
-import { describeError } from '../../api-client/ApiError'
+import { describeError, isProposalChanged } from '../../api-client/ApiError'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../../api-client/idempotencyKeys'
 import { IDLE_CASE_CHANGE, caseChangeReducer, type CaseChangeState, CaseChangeEventType } from './caseChangeState'
 
@@ -52,7 +52,11 @@ export function useCaseCall(): CaseCall {
       } catch (error) {
         attempt.current = afterFailure(current, error)
 
-        return caseChangeReducer(previous, { type: CaseChangeEventType.Failed, message: describeError(error) })
+        return caseChangeReducer(previous, {
+          type: CaseChangeEventType.Failed,
+          message: describeError(error),
+          proposalChanged: isProposalChanged(error),
+        })
       }
     },
     IDLE_CASE_CHANGE,

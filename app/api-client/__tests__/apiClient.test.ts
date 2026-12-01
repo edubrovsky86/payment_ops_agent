@@ -4,7 +4,7 @@ import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { proposalSchema } from '../../../contract/gateway/proposal'
 import { buildCaseDetail } from '../../(signed-in)/cases/components/caseDetailData'
-import { ApiError, describeError } from '../ApiError'
+import { ApiError, describeError, isProposalChanged } from '../ApiError'
 import { createApiClient, type FetchLike } from '../apiClient'
 import { settleCall } from '../settleCall'
 
@@ -179,6 +179,16 @@ describe('describeError', () => {
   it('shows the API message and hides anything else', () => {
     expect(describeError(new ApiError(409, 'conflict', 'Already decided'))).toBe('Already decided')
     expect(describeError(new TypeError('secret detail'))).toBe('The request failed. Please try again.')
+  })
+})
+
+describe('isProposalChanged', () => {
+  it('recognises only the API refusal of a proposal that changed', () => {
+    expect([
+      isProposalChanged(new ApiError(409, 'proposal_changed', 'The proposal changed')),
+      isProposalChanged(new ApiError(409, 'conflict', 'Already decided')),
+      isProposalChanged(new TypeError('fetch failed')),
+    ]).toStrictEqual([true, false, false])
   })
 })
 

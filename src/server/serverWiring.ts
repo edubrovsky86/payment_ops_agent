@@ -119,7 +119,6 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
       cases: details,
       caseActions: new CaseActionService({
         cases,
-        views,
         gateway,
         replies: new CustomerReplyRepository(db, clock),
         details,

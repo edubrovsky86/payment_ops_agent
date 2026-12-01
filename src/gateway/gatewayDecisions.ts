@@ -6,6 +6,7 @@ import { ApprovalCheckType, evaluateApproval, evaluateProposal } from './policy'
 import { authorNameOf, policyActorOf, sourceOf, storedPolicyActor, ProposalAuthorType } from './proposalAuthors'
 import { withRealValues, RealValuesType } from './proposalDetokenization'
 import { ProposalOutcomeType } from './proposalOutcomes'
+import { PROPOSAL_CHANGED_ERROR_CODE } from '../../contract/api/caseActionApi'
 
 import type { CaseRecord } from '../cases/caseStore'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
@@ -113,10 +114,10 @@ export function decideSubmission(
  */
 export class ProposalChangedError extends ConflictError {
   constructor(public readonly proposalStatus: ProposalStatus) {
-    super(
-      `The proposal changed since you opened it (it is now ${proposalStatus}). Reload the case and review it again.`,
-    )
+    super(`The proposal changed since you opened it (it is now ${proposalStatus}). Review the current proposal.`)
   }
+
+  public override readonly code: string = PROPOSAL_CHANGED_ERROR_CODE
 }
 
 /**

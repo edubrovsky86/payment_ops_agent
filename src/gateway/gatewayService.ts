@@ -49,8 +49,8 @@ export interface Gateway {
    * Records an approval. The last approval a proposal needs carries the fix out in the same database
    * transaction: the posting, the proposal and case status, and the audit entry.
    * @param request - the proposal and the reviewer
-   * @returns the progress, the executed fix, or why the reviewer may not approve
-   * @throws NotFoundError when the proposal does not exist
+   * @returns the progress, the executed fix, why the reviewer may not approve, or a replay of their earlier approval
+   * @throws NotFoundError when the proposal does not exist or belongs to another case
    * @throws ProposalChangedError when the proposal is no longer open (superseded by an edit, or decided)
    * @throws ConflictError when the case has moved on, or the reviewer already decided
    */
@@ -59,8 +59,8 @@ export interface Gateway {
   /**
    * Rejects a proposal: the case moves to `escalated`, so a reviewer can pick another action.
    * @param request - the proposal, the reviewer and the note
-   * @returns the rejection, or why the reviewer may not reject
-   * @throws NotFoundError when the proposal does not exist
+   * @returns the rejection, why the reviewer may not reject, or a replay of their earlier rejection
+   * @throws NotFoundError when the proposal does not exist or belongs to another case
    * @throws ValidationError when the note is empty
    * @throws ProposalChangedError when the proposal is no longer open (superseded by an edit, or decided)
    * @throws ConflictError when the case has moved on, or the reviewer already decided
@@ -102,7 +102,12 @@ export interface SubmitProposalRequest {
 
 /** An approval to record. The reviewer comes from the session. */
 export interface ApproveProposalRequest {
-  /** The proposal the reviewer saw. Only that one is approved: once superseded or decided, the call is refused. */
+  /** The case the reviewer is on. A proposal of another case is not found. */
+  readonly caseId: CaseId
+  /**
+   * The proposal the reviewer saw. Only that one is approved: once superseded or decided, the call is refused,
+   * unless this reviewer made this same decision already (a retry, answered as a replay).
+   */
   readonly proposalId: ProposalId
   readonly approver: UserActor
   /** The reviewer's optional remark, stored with the approval and shown in the audit trail. */
@@ -111,6 +116,8 @@ export interface ApproveProposalRequest {
 
 /** A rejection to record. */
 export interface RejectProposalRequest {
+  /** The case the reviewer is on, as for an approval. */
+  readonly caseId: CaseId
   /** The proposal the reviewer saw, as for an approval. */
   readonly proposalId: ProposalId
   readonly reviewer: UserActor

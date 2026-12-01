@@ -9,6 +9,12 @@ import type { CaseDetail } from './caseDetailApi'
 /** Longest customer reply accepted. The reply reaches the agent prompt, so the cap limits what an injection can carry. */
 export const MAX_CUSTOMER_REPLY_LENGTH = 1_000
 
+/**
+ * Error code of a 409 on approve or reject when the proposal the reviewer saw is no longer open: an edit superseded
+ * it or it was decided. The UI offers to show the current proposal.
+ */
+export const PROPOSAL_CHANGED_ERROR_CODE = 'proposal_changed'
+
 /** Longest reviewer note accepted. It is stored with the decision and shown in the audit trail. */
 export const MAX_REVIEW_NOTE_LENGTH = 1_000
 

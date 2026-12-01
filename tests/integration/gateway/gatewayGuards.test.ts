@@ -107,7 +107,7 @@ describe('a stored agent proposal whose tokens no longer resolve', () => {
       if (stored.type !== 'proposalStored') throw new Error('not stored')
       await addCustomerMessage(h, caseId, 'The message was replaced')
 
-      const result = await h.gateway.approve({ proposalId: stored.proposalId, approver: ANA })
+      const result = await h.gateway.approve({ caseId, proposalId: stored.proposalId, approver: ANA })
 
       expect(result).toMatchObject({ type: 'proposalInvalidated' })
       expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.Escalated)
@@ -206,7 +206,7 @@ describe('a failure after the ledger posted', () => {
 
       await h.db.updateTable('payments').set({ status: 'resolved' }).where('id', '=', paymentId).execute()
 
-      await expect(h.gateway.approve({ proposalId, approver: ANA })).rejects.toBeInstanceOf(ConflictError)
+      await expect(h.gateway.approve({ caseId, proposalId, approver: ANA })).rejects.toBeInstanceOf(ConflictError)
 
       expect(await transactionsOf(h, LedgerReason.FixReturnToSender)).toStrictEqual([])
       expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.NeedsReview)
@@ -229,7 +229,7 @@ describe('a failure after the ledger posted', () => {
         debtorAccount: { ...evidence.debtorAccount, accountId: accountIdSchema.parse('acme_gmbh_usdc') },
       }))
 
-      await expect(h.gateway.approve({ proposalId, approver: BEN })).rejects.toBeInstanceOf(ValidationError)
+      await expect(h.gateway.approve({ caseId, proposalId, approver: BEN })).rejects.toBeInstanceOf(ValidationError)
 
       expect(await transactionsOf(h, LedgerReason.FixReturnToSender)).toStrictEqual([])
       expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.NeedsReview)

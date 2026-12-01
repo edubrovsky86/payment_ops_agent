@@ -23,7 +23,7 @@ import type { CaseRepository } from '../cases/caseRepository'
 import type { DB } from '../db/schema'
 import type { LedgerWriter } from '../ledger/ledger'
 import type { ResendPaymentRepository } from '../payments'
-import type { PaymentId, ProposalId, TransactionId } from '../../contract/ids/entityIds'
+import type { CaseId, PaymentId, ProposalId, TransactionId } from '../../contract/ids/entityIds'
 import type { OpenProposal } from './gatewayDecisions'
 import type { FixPosting } from './fixPlan'
 import type { UserActor } from './policy'
@@ -51,6 +51,9 @@ export interface ProposalDecisionDependencies {
 /** Who the audit log names when the gateway acts on its own. */
 const INVALIDATION_ACTOR = 'gateway'
 
+/** A proposal and its case, read under the case lock. */
+type LockedProposal = Pick<OpenProposal, 'stored' | 'record'>
+
 /** A recorded approval: who, and their note if they wrote one. */
 interface Approval {
   readonly approver: UserActor
@@ -72,7 +75,12 @@ export class ProposalDecisions {
 
   /** See `Gateway.approve`. */
   public async approve(request: ApproveProposalRequest): Promise<ApprovalOutcome> {
-    const open = await this._loadOpen(request.proposalId)
+    const locked = await this._lock(request.proposalId, request.caseId)
+
+    if (await this._isReplay(locked, request.approver, ApprovalDecision.Approve))
+      return { type: ProposalOutcomeType.DecisionReplayed }
+
+    const open = await this._open(locked)
 
     if (open.type === ProposalOutcomeType.ProposalInvalidated) return open
 
@@ -102,7 +110,7 @@ export class ProposalDecisions {
 
   /** See `Gateway.preview`. */
   public async preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
-    const open = await this._loadOpen(proposalId)
+    const open = await this._open(await this._lock(proposalId))
 
     if (open.type === ProposalOutcomeType.ProposalInvalidated) return open
 
@@ -113,7 +121,12 @@ export class ProposalDecisions {
   public async reject(request: RejectProposalRequest): Promise<RejectionOutcome> {
     if (request.note.trim() === '') throw new ValidationError('A rejection needs a note')
 
-    const open = await this._loadOpen(request.proposalId)
+    const locked = await this._lock(request.proposalId, request.caseId)
+
+    if (await this._isReplay(locked, request.reviewer, ApprovalDecision.Reject))
+      return { type: ProposalOutcomeType.DecisionReplayed }
+
+    const open = await this._open(locked)
 
     if (open.type === ProposalOutcomeType.ProposalInvalidated) return open
 
@@ -144,11 +157,16 @@ export class ProposalDecisions {
     return { type: ProposalOutcomeType.ProposalRejected }
   }
 
-  private async _loadOpen(proposalId: ProposalId): Promise<OpenProposal | ProposalInvalidated> {
+  /**
+   * Locks the proposal's case and reads both under the lock. With `caseId`, a proposal of another case is not found,
+   * so a reviewer cannot decide on a case they were not shown.
+   */
+  private async _lock(proposalId: ProposalId, caseId?: CaseId): Promise<LockedProposal> {
     // The first read finds the case id to lock. The second, under the lock, sees what a concurrent decision wrote. Do not merge them.
     const first = await this._deps.proposals.find(proposalId)
 
-    if (first === undefined) throw new NotFoundError(`Proposal not found: ${proposalId}`)
+    if (first === undefined || (caseId !== undefined && first.caseId !== caseId))
+      throw new NotFoundError(`Proposal not found: ${proposalId}`)
     await this._deps.proposals.lockCase(first.caseId)
 
     const stored = await this._deps.proposals.find(proposalId)
@@ -156,9 +174,18 @@ export class ProposalDecisions {
 
     if (stored === undefined || record === undefined) throw new NotFoundError(`Proposal not found: ${proposalId}`)
 
-    const open = openProposal(stored, record)
+    return { stored, record }
+  }
 
-    if (open.type === RealValuesType.DetokenizeFailure) return this._invalidate({ stored, record }, open.reason)
+  /** Whether this reviewer already made this decision: a retry after a lost response, answered without writing. */
+  private async _isReplay(locked: LockedProposal, reviewer: UserActor, decision: ApprovalDecision): Promise<boolean> {
+    return (await this._deps.proposals.findDecision(locked.stored.id, reviewer.name)) === decision
+  }
+
+  private async _open(locked: LockedProposal): Promise<OpenProposal | ProposalInvalidated> {
+    const open = openProposal(locked.stored, locked.record)
+
+    if (open.type === RealValuesType.DetokenizeFailure) return this._invalidate(locked, open.reason)
 
     return open
   }

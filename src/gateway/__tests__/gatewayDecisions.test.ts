@@ -175,8 +175,9 @@ describe('openProposal', () => {
         expect.objectContaining({
           name: 'ProposalChangedError',
           status: 409,
+          code: 'proposal_changed',
           proposalStatus,
-          message: `The proposal changed since you opened it (it is now ${proposalStatus}). Reload the case and review it again.`,
+          message: `The proposal changed since you opened it (it is now ${proposalStatus}). Review the current proposal.`,
         }),
       )
     },

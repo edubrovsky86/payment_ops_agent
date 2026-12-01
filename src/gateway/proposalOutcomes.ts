@@ -44,7 +44,8 @@ export interface CaseEscalatedByProposal {
 }
 
 /** What the gateway did with an approval. */
-export type ApprovalOutcome = ApprovalRecorded | ProposalExecuted | ApprovalRefused | ProposalInvalidated
+export type ApprovalOutcome =
+  ApprovalRecorded | ProposalExecuted | ApprovalRefused | ProposalInvalidated | DecisionReplayed
 
 /** Tags of `ApprovalOutcome`, `RejectionOutcome` and `FixPreview`. */
 export const ProposalOutcomeType = {
@@ -53,6 +54,7 @@ export const ProposalOutcomeType = {
   ApprovalRefused: 'approvalRefused',
   ProposalInvalidated: 'proposalInvalidated',
   ProposalRejected: 'proposalRejected',
+  DecisionReplayed: 'decisionReplayed',
   FixPreview: 'fixPreview',
 } as const
 
@@ -83,7 +85,7 @@ export interface ApprovalRefused {
 }
 
 /** What the gateway did with a rejection. */
-export type RejectionOutcome = ProposalRejected | ApprovalRefused | ProposalInvalidated
+export type RejectionOutcome = ProposalRejected | ApprovalRefused | ProposalInvalidated | DecisionReplayed
 
 /**
  * The stored proposal could no longer be given real values (for example an unknown token). The gateway rejected
@@ -97,6 +99,14 @@ export interface ProposalInvalidated {
 /** The proposal is rejected and the case is `escalated`. */
 export interface ProposalRejected {
   readonly type: typeof ProposalOutcomeType.ProposalRejected
+}
+
+/**
+ * This reviewer already made this same decision on the proposal: a retry after a lost response. Nothing was written;
+ * the caller answers with the case as it stands.
+ */
+export interface DecisionReplayed {
+  readonly type: typeof ProposalOutcomeType.DecisionReplayed
 }
 
 /** The dry run of a proposal. */
