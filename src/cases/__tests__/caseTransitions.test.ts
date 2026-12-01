@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { InvalidCaseTransitionError } from '../invalidCaseTransitionError'
-import { assertTransition, isAllowedTransition } from '../caseTransitions'
+import { ValidationError } from '../../errors'
+import {
+  assertLease,
+  assertTransition,
+  InvalidCaseTransitionError,
+  isAllowedTransition,
+  restartsAttempts,
+} from '../caseTransitions'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
+import { caseIdSchema } from '../../../contract/ids/entityIds'
 
 const N = CaseStatus.New
 const P = CaseStatus.Processing
@@ -59,5 +66,46 @@ describe('assertTransition', () => {
       expect(attempt).toThrow(InvalidCaseTransitionError)
       expect(attempt).toThrow('A closed case cannot become new')
     })
+  })
+})
+
+const CASE_ID = caseIdSchema.parse('case-1')
+const WORKER = 'worker-a'
+
+describe('assertLease', () => {
+  describe('when only a change out of processing names the lease holder', () => {
+    it('returns', () => {
+      expect(() => assertLease({ caseId: CASE_ID, from: P, to: R, lockedBy: WORKER })).not.toThrow()
+      expect(() => assertLease({ caseId: CASE_ID, from: R, to: C })).not.toThrow()
+    })
+  })
+
+  describe('when a change out of processing has no lease holder', () => {
+    it('throws a validation error', () => {
+      expect(() => assertLease({ caseId: CASE_ID, from: P, to: E })).toThrow(
+        new ValidationError('Leaving processing needs the case processor that holds the lease'),
+      )
+    })
+  })
+
+  describe('when another change names a lease holder', () => {
+    it('throws a validation error', () => {
+      expect(() => assertLease({ caseId: CASE_ID, from: R, to: E, lockedBy: WORKER })).toThrow(
+        new ValidationError('Only a processing case has a lease'),
+      )
+    })
+  })
+})
+
+describe('restartsAttempts', () => {
+  it.each([
+    [A, N, true],
+    [E, R, true],
+    [P, R, false],
+    [P, E, false],
+    [R, R, false],
+    [R, E, false],
+  ] as const)('%s to %s restarts the attempts: %s', (from, to, expected) => {
+    expect(restartsAttempts({ caseId: CASE_ID, from, to })).toBe(expected)
   })
 })

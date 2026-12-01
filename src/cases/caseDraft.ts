@@ -1,4 +1,4 @@
-import { FAILURE_EVENT_TYPES } from '../payments/failureEventTypes'
+import { FAILURE_EVENT_TYPES } from '../payments/paymentLifecycle'
 import { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums'
 
 import type { CaseId } from '../../contract/ids/entityIds'
@@ -66,4 +66,24 @@ function findFailureReasonCode(events: readonly PaymentEvent[]): EvidenceBundle[
 /** The first line of a case history, and the reason of the audit entry written with it. */
 export function describeOpening(route: CaseRoute): string {
   return `Case opened on route ${route}`
+}
+
+/** The case history line of a customer reply, and the reason of the audit entry written with it. */
+export const CUSTOMER_REPLY_DESCRIPTION = 'Customer replied'
+
+/**
+ * Adds a customer's reply to the evidence of a case, as a message and a line of its history.
+ * @param evidence - the case evidence
+ * @param text - what the customer wrote
+ * @param receivedAt - when the reply was entered
+ * @returns the evidence with the reply
+ */
+export function withCustomerReply(evidence: EvidenceBundle, text: string, receivedAt: Date): EvidenceBundle {
+  const at = receivedAt.toISOString()
+
+  return {
+    ...evidence,
+    customerMessages: [...evidence.customerMessages, { receivedAt: at, text }],
+    caseHistory: [...evidence.caseHistory, { at, description: CUSTOMER_REPLY_DESCRIPTION }],
+  }
 }

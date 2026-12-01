@@ -12,7 +12,8 @@ import { CaseRoute, CaseStatus } from '../../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
 import { ProposalStatus, proposalSchema } from '../../../../contract/gateway/proposal'
 
-import type { CaseRecord } from '../../../cases/caseRecord'
+import type { CaseRecord } from '../../../cases/caseStore'
+import type { CustomerReplyRepository } from '../../../cases/customerReplyRepository'
 import type { ProposalSnapshot } from '../../../gateway/caseViewSnapshots'
 import type { ApprovalOutcome, RejectionOutcome } from '../../../gateway/proposalOutcomes'
 import type { SubmittedProposal } from '../../../gateway/proposalSubmitter'
@@ -82,7 +83,8 @@ function setup(options: Options = {}) {
     Promise.resolve(options.submission ?? ({ type: 'proposalStored', proposalId: PROPOSAL_ID } as const)),
   )
 
-  const recordReply = vi.fn(() => Promise.resolve())
+  const recordReply = vi.fn<CustomerReplyRepository['recordReply']>(() => Promise.resolve())
+  const replies: Pick<CustomerReplyRepository, 'recordReply'> = { recordReply }
   const sendCreated = vi.fn(() => Promise.resolve())
   const detail = vi.fn(() => Promise.resolve(caseDetail()))
 
@@ -91,7 +93,7 @@ function setup(options: Options = {}) {
     views,
     reviewer,
     submitter: { submit },
-    replies: { recordReply },
+    replies: replies as CustomerReplyRepository,
     details: { list: vi.fn(), detail },
     sender: { sendCreated },
     logger: createLogger('silent'),

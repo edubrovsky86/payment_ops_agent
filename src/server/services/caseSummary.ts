@@ -1,4 +1,4 @@
-import type { CaseRecord } from '../../cases/caseRecord'
+import type { CaseRecord } from '../../cases/caseStore'
 import type { CaseSummary } from '../../../contract/api/caseListApi'
 import type { PaymentId } from '../../../contract/ids/entityIds'
 

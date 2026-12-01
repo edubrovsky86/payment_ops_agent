@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { describeOpening, draftCase } from '../caseDraft'
-import { decideRoute } from '../../rules'
+import { CUSTOMER_REPLY_DESCRIPTION, describeOpening, draftCase, withCustomerReply } from '../caseDraft'
+import { decideRoute } from '../../rules/evaluateRules'
 import { SAMPLE_SANCTIONS_LIST } from '../../screening'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
@@ -102,6 +102,20 @@ describe('draftCase', () => {
 
       expect(draft.evidence).not.toHaveProperty('failureReasonCode')
       expect(draft.evidence.route).toBe(CaseRoute.Agent)
+    })
+  })
+})
+
+describe('withCustomerReply', () => {
+  it('adds the reply as a customer message and a line of the case history', () => {
+    const events = [event('e1', PaymentEventType.Failed, SepaReasonCode.IncorrectAccountNumber)]
+    const { evidence } = draftCase(source('Hans Becker', events), OPENED_AT, decideRoute)
+    const repliedAt = new Date('2026-03-11T09:00:00.000Z')
+
+    expect(withCustomerReply(evidence, 'The IBAN is DE89', repliedAt)).toStrictEqual({
+      ...evidence,
+      customerMessages: [{ receivedAt: repliedAt.toISOString(), text: 'The IBAN is DE89' }],
+      caseHistory: [...evidence.caseHistory, { at: repliedAt.toISOString(), description: CUSTOMER_REPLY_DESCRIPTION }],
     })
   })
 })

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { PaymentTimeoutError } from '../paymentErrors'
-import { retryWithBackoff } from '../retryWithBackoff'
-import { withTimeout } from '../withTimeout'
+import { retryWithBackoff, runWithConcurrency, withTimeout } from '../boundedAsync'
 
 describe('retryWithBackoff', () => {
   describe('when the operation succeeds after failures', () => {
@@ -51,5 +50,23 @@ describe('withTimeout', () => {
     await expect(withTimeout(new Promise(() => undefined), { timeoutMs: 5, name: 'op' })).rejects.toThrow(
       PaymentTimeoutError,
     )
+  })
+})
+
+describe('runWithConcurrency', () => {
+  it('never runs more than the limit at once and works on every item', async () => {
+    let running = 0
+    let peak = 0
+    const done: number[] = []
+
+    await runWithConcurrency([1, 2, 3, 4, 5, 6, 7], 3, async (item) => {
+      running += 1
+      peak = Math.max(peak, running)
+      await new Promise((resolve) => setImmediate(resolve))
+      running -= 1
+      done.push(item)
+    })
+
+    expect([peak, done.sort()]).toStrictEqual([3, [1, 2, 3, 4, 5, 6, 7]])
   })
 })

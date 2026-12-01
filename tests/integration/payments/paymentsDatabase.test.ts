@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { createLogger } from '../../../src/logger'
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
-import { PaymentPoster } from '../../../src/payments/paymentPoster'
+import { PaymentPoster } from '../../../src/payments/paymentPostings'
 import { PaymentRecovery, STUCK_CREATED_AFTER_MS } from '../../../src/payments/paymentRecovery'
 import { PaymentRepository } from '../../../src/payments/paymentRepository'
 import { PaymentService } from '../../../src/payments/paymentService'
@@ -15,6 +15,7 @@ import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { RefusalReason } from '../../../src/rails/rail'
 import { parseScenario } from '../../../src/rails/sepa-sim/sepaScenario'
 import { SepaSimRail } from '../../../src/rails/sepa-sim/sepaSimRail'
+import { describePaymentStoreContract } from '../../../src/testing/mocks/contracts/paymentStoreContract'
 import { MockCaseOpener } from '../../../src/testing/mocks/mockCaseOpener'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { MockRail } from '../../../src/testing/mocks/mockRail'
@@ -63,6 +64,15 @@ const scenario = parseScenario({
 
 const databases = new TestDatabases(databaseUrl)
 afterAll(() => databases.dropAll())
+
+describePaymentStoreContract('PaymentRepository', async () => {
+  const { db } = await databases.create()
+  const ledger = new LedgerRepository(db)
+
+  await fund(ledger, FUNDING, CUSTOMER, Currency.Eur)
+
+  return { store: new PaymentRepository(db, ledger), accountId: CUSTOMER, balance: toMinorUnits(FUNDED) }
+})
 
 async function setup(): Promise<Setup> {
   const { db } = await databases.create()

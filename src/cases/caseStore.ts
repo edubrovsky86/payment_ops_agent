@@ -1,10 +1,15 @@
 import type { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums'
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
+import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { RailName } from '../../contract/rails/railTypes'
 import type { CaseDraft } from './caseDraft'
-import type { CaseRecord } from './caseRecord'
 import type { ClaimedCase } from './caseRouter'
-import type { CaseClaim, CaseLease, CaseStatusChange } from './caseStatusChange'
+
+/** Longer than the agent timeout plus margin, so a healthy case processor never loses its lease (docs/domain.md). */
+export const CASE_LEASE_MS = 180_000
+
+/** Two crashes on the same case means something is wrong with the case, not the process (docs/domain.md). */
+export const MAX_ATTEMPTS = 3
 
 /** The case queue. `CaseRepository` implements it on Postgres. */
 export interface CaseStore {
@@ -46,4 +51,42 @@ export interface CaseListFilter {
   readonly route?: CaseRoute
   /** Leaves out the cases on this route, for readers who may not see them. */
   readonly excludeRoute?: CaseRoute
+}
+
+/** A row of the case queue. */
+export interface CaseRecord {
+  readonly id: CaseId
+  readonly paymentId: PaymentId
+  readonly status: CaseStatus
+  readonly route: CaseRoute
+  readonly evidence: EvidenceBundle
+  /** Claims since the last human or customer step, counting each reclaim after an expired lease. */
+  readonly attempts: number
+  /** The case processor that holds the lease. Absent unless the case is `processing`. */
+  readonly lockedBy?: string
+  readonly leaseExpiresAt?: Date
+  readonly createdAt: Date
+  readonly updatedAt: Date
+}
+
+/** Who claims a case and for how long. */
+export interface CaseClaim {
+  readonly workerId: string
+  readonly leaseMs: number
+}
+
+/** The case a case processor holds the lease of. */
+export interface CaseLease {
+  readonly caseId: CaseId
+  readonly lockedBy: string
+}
+
+/** A conditional status change: it applies only while the case is still in `from` (and held by `lockedBy`). */
+export interface CaseStatusChange {
+  readonly caseId: CaseId
+  readonly from: CaseStatus
+  /** Never `processing`: a claim goes through `claimNext`. */
+  readonly to: Exclude<CaseStatus, typeof CaseStatus.Processing>
+  /** Required to leave `processing`: the case processor that holds the lease. */
+  readonly lockedBy?: string
 }

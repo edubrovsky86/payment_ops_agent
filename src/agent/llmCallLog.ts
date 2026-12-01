@@ -1,4 +1,5 @@
-import { FallbackCause } from './llm'
+import { FallbackCause } from './llm/proposalParser'
+import type { Logger } from '../logger'
 import type { CaseId } from '../../contract/ids/entityIds'
 import type { LlmContentBlock, LlmMessage, LlmStopReason } from './llmClient'
 
@@ -37,4 +38,20 @@ export interface LlmCallEntry {
   readonly scrubbedInput: readonly LlmMessage[]
   /** The model's reply. Absent when the call got no response. */
   readonly scrubbedOutput?: readonly LlmContentBlock[]
+}
+
+/** Wraps a call log so a failing write is logged and swallowed: an audit outage must not stop case processing. */
+export class FailSafeLlmCallLog implements LlmCallLog {
+  constructor(
+    private readonly _inner: LlmCallLog,
+    private readonly _logger: Logger,
+  ) {}
+
+  public async record(entry: LlmCallEntry): Promise<void> {
+    try {
+      await this._inner.record(entry)
+    } catch (error) {
+      this._logger.warn({ err: error, caseId: entry.caseId, outcome: entry.outcome }, 'Could not record the model call')
+    }
+  }
 }

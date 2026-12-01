@@ -5,14 +5,15 @@ import { sql } from 'kysely'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { AuditLogRepository } from '../../../src/cases/auditLogRepository'
-import { CaseNotOpenableError } from '../../../src/cases/caseNotOpenableError'
+import { CaseNotOpenableError } from '../../../src/cases/caseEvidenceRepository'
 import { CaseOpenerRepository } from '../../../src/cases/caseOpenerRepository'
-import { decideRoute } from '../../../src/rules'
+import { decideRoute } from '../../../src/rules/evaluateRules'
 import { CaseRepository } from '../../../src/cases/caseRepository'
-import { InvalidCaseTransitionError } from '../../../src/cases/invalidCaseTransitionError'
+import { InvalidCaseTransitionError } from '../../../src/cases/caseTransitions'
 import { NotFoundError, ValidationError } from '../../../src/errors'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
+import { describeCaseOpenerContract } from '../../../src/testing/mocks/contracts/caseOpenerContract'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { AuditDecision, CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
@@ -110,6 +111,12 @@ async function openCase(setupResult: Setup, options: NewPayment = {}): Promise<C
 
   return (await setupResult.opener.openCase(paymentId)).caseId
 }
+
+describeCaseOpenerContract('CaseOpenerRepository', async () => {
+  const { db, opener } = await setup()
+
+  return { opener, failedPayments: [await insertPayment(db), await insertPayment(db)] as const }
+})
 
 describe('CaseOpenerRepository', () => {
   describe('openCase', () => {

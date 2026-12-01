@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import pino from 'pino'
 
 import { createLogger } from '../../logger'
-import { PaymentPoster } from '../paymentPoster'
+import { PaymentPoster } from '../paymentPostings'
 import { RailEventHandler } from '../railEventHandler'
 import { InvalidPaymentTransitionError } from '../paymentErrors'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'

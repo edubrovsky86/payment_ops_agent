@@ -1,8 +1,7 @@
 import { sql } from 'kysely'
 import { z } from 'zod'
 
-import { assertTransition } from './caseTransitions'
-import { ValidationError } from '../errors'
+import { assertLease, assertTransition, restartsAttempts } from './caseTransitions'
 import { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema } from '../../contract/ids/entityIds'
 import { evidenceBundleSchema } from '../../contract/cases/evidenceBundle'
@@ -12,10 +11,8 @@ import type { Database } from '../db'
 import type { Cases } from '../db/schema'
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
 import type { CaseDraft } from './caseDraft'
-import type { CaseRecord } from './caseRecord'
 import type { ClaimedCase } from './caseRouter'
-import type { CaseListFilter, CaseStore } from './caseStore'
-import type { CaseClaim, CaseLease, CaseStatusChange } from './caseStatusChange'
+import type { CaseClaim, CaseLease, CaseListFilter, CaseRecord, CaseStatusChange, CaseStore } from './caseStore'
 
 const caseStatusSchema = z.enum(CaseStatus)
 const caseRouteSchema = z.enum(CaseRoute)
@@ -176,7 +173,7 @@ export class CaseRepository implements CaseStore {
    */
   public async transition(change: CaseStatusChange): Promise<boolean> {
     assertTransition(change.from, change.to)
-    checkLease(change)
+    assertLease(change)
 
     let query = this._db
       .updateTable('cases')
@@ -196,23 +193,6 @@ export class CaseRepository implements CaseStore {
 
     return result.numUpdatedRows > 0n
   }
-}
-
-function checkLease(change: CaseStatusChange): void {
-  if (change.from === CaseStatus.Processing && change.lockedBy === undefined) {
-    throw new ValidationError('Leaving processing needs the case processor that holds the lease')
-  }
-  if (change.from !== CaseStatus.Processing && change.lockedBy !== undefined) {
-    throw new ValidationError('Only a processing case has a lease')
-  }
-}
-
-/** `attempts` counts claims since the last human or customer step, so these two changes start it again. */
-function restartsAttempts(change: CaseStatusChange): boolean {
-  return (
-    (change.from === CaseStatus.AwaitingInfo && change.to === CaseStatus.New) ||
-    (change.from === CaseStatus.Escalated && change.to === CaseStatus.NeedsReview)
-  )
 }
 
 function toRecord(row: Selectable<Cases>): CaseRecord {

@@ -1,7 +1,7 @@
 import path from 'node:path'
 
 import { CaseOpenerRepository } from '../cases/caseOpenerRepository'
-import { decideRoute } from '../rules'
+import { decideRoute } from '../rules/evaluateRules'
 import { CaseRepository } from '../cases/caseRepository'
 import { CaseViewRepository } from '../gateway/caseViewRepository'
 import { CustomerReplyRepository } from '../cases/customerReplyRepository'

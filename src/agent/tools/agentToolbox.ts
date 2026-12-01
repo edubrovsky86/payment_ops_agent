@@ -1,5 +1,5 @@
 import { UnknownTokenError } from '../../pseudonym'
-import { ToolInputError } from './toolInputError'
+import { ToolInputError } from './agentTool'
 import { LlmContentBlockType } from '../llmClient'
 
 import type { LlmToolResult, LlmToolDefinition, LlmToolUse } from '../llmClient'

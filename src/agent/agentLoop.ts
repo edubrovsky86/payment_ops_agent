@@ -1,12 +1,11 @@
-import { escalateProposal, FallbackCause, parseProposal } from './llm'
 import { LlmCallOutcome } from './llmCallLog'
 import { LlmRole, LlmStopReason, LlmContentBlockType } from './llmClient'
-import { ProposalResultType } from './llm/proposalParser'
+import { escalateProposal, FallbackCause, parseProposal, ProposalResultType } from './llm/proposalParser'
 
 import type { LlmToolUse, LlmClient, LlmContentBlock, LlmMessage, LlmRequest, LlmResponse } from './llmClient'
 import type { CaseId } from '../../contract/ids/entityIds'
 import type { Proposal } from '../../contract/gateway/proposal'
-import type { ProposalResult } from './llm'
+import type { ProposalResult } from './llm/proposalParser'
 import type { LlmCallLog } from './llmCallLog'
 import type { AgentToolbox } from './tools/agentToolbox'
 

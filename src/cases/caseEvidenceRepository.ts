@@ -1,8 +1,7 @@
 import { sql } from 'kysely'
 import { z } from 'zod'
 
-import { NotFoundError } from '../errors'
-import { CaseNotOpenableError } from './caseNotOpenableError'
+import { ConflictError, NotFoundError } from '../errors'
 import { partySchema, RailName } from '../../contract/rails/railTypes'
 import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import { reasonCodeSchema } from '../../contract/rails/reasonCodes'
@@ -23,6 +22,13 @@ const PRIOR_PAYMENTS_LIMIT = 20
 const paymentStatusSchema = z.enum(PaymentStatus)
 const railNameSchema = z.enum(RailName)
 const paymentEventTypeSchema = z.enum(PaymentEventType)
+
+/** A case was requested for a payment that has not failed and was not returned. */
+export class CaseNotOpenableError extends ConflictError {
+  constructor(paymentId: PaymentId, status: string) {
+    super(`Payment ${paymentId} is ${status}: only a failed or returned payment gets a case`)
+  }
+}
 
 /** Reads what the payments tables know about a payment, for its evidence bundle. */
 export class CaseEvidenceRepository {

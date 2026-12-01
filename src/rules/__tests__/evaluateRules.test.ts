@@ -6,11 +6,10 @@ import { REASON_CODES_BY_RAIL, reasonCodeSchema } from '../../../contract/rails/
 import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'
 import { proposalSchema } from '../../../contract/gateway/proposal'
-import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY, decideRoute, evaluateRules } from '../evaluateRules'
-import { RouteReason } from '../rulesOutcome'
+import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY, RouteReason, decideRoute, evaluateRules } from '../evaluateRules'
 import type { ReasonCode } from '../../../contract/rails/reasonCodes'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
-import type { RulesOutcome } from '../rulesOutcome'
+import type { RulesOutcome } from '../evaluateRules'
 
 const NOW = Date.parse('2026-03-10T12:00:00.000Z')
 const DAY_MS = MS_PER_DAY

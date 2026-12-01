@@ -1,7 +1,6 @@
 import { AgentLoop, CaseAgent, FailSafeLlmCallLog, LlmCallRepository } from '../agent'
-import { createAnthropicLlmClient } from '../agent/llm'
+import { createAnthropicLlmClient } from '../agent/llm/anthropicLlmClient'
 import { ChainTransferRepository } from '../agent/tools/chainTransferRepository'
-import { DbChainReader } from '../agent/tools/dbChainReader'
 import { CaseRepository } from '../cases/caseRepository'
 import { CaseRoutingService } from './caseRoutingService'
 import { GatewayService } from '../gateway'
@@ -60,5 +59,5 @@ function createProposer(wiring: CaseRouterWiring): CaseProposer | undefined {
   const callLog = new FailSafeLlmCallLog(new LlmCallRepository(wiring.db), wiring.logger)
   const loop = new AgentLoop(client, callLog, model)
 
-  return new CaseAgent(loop, new DbChainReader(new ChainTransferRepository(wiring.db)), wiring.logger)
+  return new CaseAgent(loop, new ChainTransferRepository(wiring.db), wiring.logger)
 }

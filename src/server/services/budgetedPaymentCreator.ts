@@ -1,4 +1,4 @@
-import type { CreatedPayment, PaymentCreator } from '../../payments/paymentCreator'
+import type { CreatedPayment, PaymentCreator } from '../../payments/paymentService'
 import type { CreatePaymentRequest } from '../../payments/paymentRecord'
 import type { CaseBudget } from './caseBudget'
 

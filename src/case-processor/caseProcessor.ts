@@ -1,4 +1,4 @@
-import { MAX_ATTEMPTS } from '../cases/caseLimits'
+import { MAX_ATTEMPTS } from '../cases/caseStore'
 import { UnreachableError } from '../errors'
 import { CaseRouteOutcomeType } from '../cases/caseRouter'
 

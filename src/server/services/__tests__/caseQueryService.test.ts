@@ -12,7 +12,7 @@ import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 import { proposalSchema, ProposalStatus } from '../../../../contract/gateway/proposal'
 
-import type { CaseRecord } from '../../../cases/caseRecord'
+import type { CaseRecord } from '../../../cases/caseStore'
 import type { ProposalSnapshot } from '../../../gateway/caseViewSnapshots'
 import type { FixPreview, ProposalInvalidated } from '../../../gateway/proposalOutcomes'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle'

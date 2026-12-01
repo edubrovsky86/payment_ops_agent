@@ -1,4 +1,4 @@
-import { PaymentStatus } from '../../contract/payments/payment'
+import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import { RailName } from '../../contract/rails/railTypes'
 import { InvalidPaymentTransitionError } from './paymentErrors'
 
@@ -12,6 +12,13 @@ export const PaymentTrigger = {
   Resolve: 'resolve',
 } as const
 export type PaymentTrigger = (typeof PaymentTrigger)[keyof typeof PaymentTrigger]
+
+/** The payment events that record a failure and carry its reason code. */
+export const FAILURE_EVENT_TYPES: readonly PaymentEventType[] = [
+  PaymentEventType.Failed,
+  PaymentEventType.Rejected,
+  PaymentEventType.Returned,
+]
 
 /**
  * The payment lifecycle of docs/domain.md as a pure function. `created` becomes `submitted` or `rejected`,

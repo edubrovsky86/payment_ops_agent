@@ -1,8 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 
-import { assertNever } from '../../errors'
+import { AppError, assertNever } from '../../errors'
 import { LlmStopReason, LlmContentBlockType } from '../llmClient'
-import { LlmResponseError } from './llmErrors'
 
 import type {
   ContentBlock,
@@ -23,15 +22,25 @@ import type {
   LlmToolDefinition,
 } from '../llmClient'
 
-/** Longest reply the model may produce. A proposal or a tool call is a few hundred tokens. */
 /** Content block types of the Anthropic Messages API. */
 const AnthropicBlockType = { Text: 'text', ToolUse: 'tool_use', ToolResult: 'tool_result' } as const
 /** The JSON Schema type of a tool's input, which the API requires to be an object. */
 const TOOL_INPUT_SCHEMA_TYPE = 'object'
+/** Longest reply the model may produce. A proposal or a tool call is a few hundred tokens. */
 const MAX_OUTPUT_TOKENS = 2_000
 
 /** The client never retries on its own: the caller's deadline covers the whole call and a failure escalates. */
 const SDK_MAX_RETRIES = 0
+
+/** HTTP status when the provider answers with something unusable. */
+const BAD_GATEWAY_STATUS = 502
+
+/** The provider answered with something the agent cannot use (for example a refusal). */
+export class LlmResponseError extends AppError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, { status: BAD_GATEWAY_STATUS, code: 'llm_response_error' }, options)
+  }
+}
 
 /** The one SDK call this client makes, so tests can pass a mock. */
 export interface MessagesApi {

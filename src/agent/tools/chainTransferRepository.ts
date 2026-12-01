@@ -1,16 +1,22 @@
+import { chainTransferOf } from './chainReader'
 import { partySchema, RailName } from '../../../contract/rails/railTypes'
+import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { PaymentEventType } from '../../../contract/payments/payment'
 
 import type { Database } from '../../db'
 import type { PaymentId } from '../../../contract/ids/entityIds'
-import type { ChainTransferReader, RecordedTransfer } from './chainTransferReader'
+import type { ChainTransfer, ChainReader, RecordedTransfer } from './chainReader'
 
-/** Reads the rail events of stablecoin payments from `payments` and `payment_events`. */
-export class ChainTransferRepository implements ChainTransferReader {
+/** `ChainReader` over the rail events of stablecoin payments in `payments` and `payment_events`. */
+export class ChainTransferRepository implements ChainReader {
   constructor(private readonly _db: Database) {}
 
+  public async readTransfer(paymentId: string): Promise<ChainTransfer | undefined> {
+    return chainTransferOf(await this._findTransfer(paymentIdSchema.parse(paymentId)))
+  }
+
   /** The recorded transfer of a stablecoin payment, or `undefined` when it is unknown or not on that rail. */
-  public async findTransfer(paymentId: PaymentId): Promise<RecordedTransfer | undefined> {
+  private async _findTransfer(paymentId: PaymentId): Promise<RecordedTransfer | undefined> {
     const payment = await this._db
       .selectFrom('payments')
       .select(['creditor'])

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { MockLlmClient, mockTextResponse } from '../../../testing/mocks'
+import { mockTextResponse } from '../../../testing/mocks'
 import { LlmStopReason } from '../../llmClient'
 import { Confidence } from '../../../../contract/gateway/proposal'
 import { FixAction } from '../../../../contract/cases/caseEnums'
-import { FallbackCause } from '../fallbackCause'
-import { escalateProposal, parseProposal, requestProposal } from '../proposalParser'
+import { escalateProposal, FallbackCause, parseProposal } from '../proposalParser'
 
 const VALID = {
   action: FixAction.RequestInfo,
@@ -14,8 +13,6 @@ const VALID = {
   reasoning: 'Creditor IBAN is missing a digit',
   evidenceRefs: ['payment'],
 }
-const REQUEST = { promptVersion: 'v1', system: 'sys', messages: [], tools: [] }
-const TIMEOUT_MS = 1_000
 
 describe('parseProposal', () => {
   describe('when the text is a valid proposal', () => {
@@ -61,45 +58,4 @@ describe('parseProposal stop reasons', () => {
       })
     },
   )
-})
-
-describe('requestProposal', () => {
-  describe('when the model answers', () => {
-    it('returns the proposal and passes a signal', async () => {
-      const client = new MockLlmClient([mockTextResponse(JSON.stringify(VALID))])
-      const result = await requestProposal(client, REQUEST, TIMEOUT_MS)
-
-      expect(result.proposal).toStrictEqual(VALID)
-      expect(client.requests[0]?.signal).toBeInstanceOf(AbortSignal)
-    })
-  })
-
-  describe('when the call fails', () => {
-    it('escalates', async () => {
-      const result = await requestProposal(new MockLlmClient([]), REQUEST, TIMEOUT_MS)
-
-      expect(result).toMatchObject({
-        type: 'proposalFallback',
-        proposal: escalateProposal(FallbackCause.CallFailed),
-        reason: FallbackCause.CallFailed,
-      })
-
-      expect(result.type === 'proposalFallback' && result.cause).toBeInstanceOf(Error)
-    })
-  })
-
-  describe('when the deadline passes', () => {
-    it('escalates with the timeout cause', async () => {
-      const slow = {
-        complete: (request: { readonly signal: AbortSignal }): Promise<never> =>
-          new Promise((_resolve, reject) => {
-            request.signal.addEventListener('abort', () => reject(new Error('aborted')))
-          }),
-      }
-
-      const result = await requestProposal(slow, REQUEST, 10)
-
-      expect(result.type === 'proposalFallback' && result.reason).toBe(FallbackCause.Timeout)
-    })
-  })
 })

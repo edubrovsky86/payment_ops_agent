@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { AuditLogRepository } from '../../../src/cases/auditLogRepository'
 import { CaseOpenerRepository } from '../../../src/cases/caseOpenerRepository'
-import { decideRoute } from '../../../src/rules'
+import { decideRoute } from '../../../src/rules/evaluateRules'
 import { CaseRepository } from '../../../src/cases/caseRepository'
 import { GatewayService } from '../../../src/gateway'
 import { LedgerKey } from '../../../src/ledger/ledger'

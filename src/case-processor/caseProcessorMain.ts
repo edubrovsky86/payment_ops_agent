@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { CASE_LEASE_MS } from '../cases/caseLimits'
+import { CASE_LEASE_MS } from '../cases/caseStore'
 import { loadEnv } from '../config/env'
 import { createDatabase, createPool } from '../db'
 import { createLogger } from '../logger'

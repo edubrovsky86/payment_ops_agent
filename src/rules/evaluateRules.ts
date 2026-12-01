@@ -1,17 +1,56 @@
 import { assertNever } from '../errors'
-import { FAILURE_EVENT_TYPES } from '../payments/failureEventTypes'
+import { FAILURE_EVENT_TYPES } from '../payments/paymentLifecycle'
 import { screenPayment } from '../screening'
 import { SepaReasonCode, StablecoinReasonCode } from '../../contract/rails/reasonCodes'
 import { CaseRoute, FixAction } from '../../contract/cases/caseEnums'
 import { Confidence, ProposalSource } from '../../contract/gateway/proposal'
 import { PaymentStatus } from '../../contract/payments/payment'
-import { RouteReason, RulesOutcomeType } from './rulesOutcome'
 import { ScreeningResultType } from '../screening/screenPayment'
 
 import type { ReasonCode } from '../../contract/rails/reasonCodes'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Payment, PaymentEvent } from '../../contract/payments/payment'
-import type { RulesOutcome } from './rulesOutcome'
+import type { Proposal } from '../../contract/gateway/proposal'
+
+/** Why the rules engine handed a case on. Shown in the case history. */
+export const RouteReason = {
+  NoReasonCode: 'The payment has no failure reason code',
+  ScreeningMatch: 'Sanctions screening matched a party of the payment',
+  ComplianceReasonCode: 'The reason code needs a compliance decision',
+  AlreadyCompliance: 'The case is already on the compliance route',
+  NoRuleForReasonCode: 'No rule covers this reason code',
+  DuplicateNotConfirmed: 'No settled payment with the same details within the duplicate window',
+} as const
+export type RouteReason = (typeof RouteReason)[keyof typeof RouteReason]
+
+/** Tags of `RulesOutcome`. */
+export const RulesOutcomeType = {
+  RuleProposal: 'ruleProposal',
+  RouteToAgent: 'routeToAgent',
+  RouteToCompliance: 'routeToCompliance',
+} as const
+
+/** A rule produced a fix. The proposal still needs approval before the gateway acts. */
+export interface RuleProposal {
+  readonly type: typeof RulesOutcomeType.RuleProposal
+  readonly source: typeof ProposalSource.Rules
+  readonly proposal: Proposal
+}
+
+/** No rule decides this case: the agent handles it. */
+export interface RouteToAgent {
+  readonly type: typeof RulesOutcomeType.RouteToAgent
+  readonly reason: RouteReason
+}
+
+/** The case needs a compliance decision. Rules never propose for it. */
+export interface RouteToCompliance {
+  readonly type: typeof RulesOutcomeType.RouteToCompliance
+  readonly reason: RouteReason
+}
+
+/** Outcome of the rules engine for one case. */
+export type RulesOutcome = RuleProposal | RouteToAgent | RouteToCompliance
 
 /** A retry by the customer usually comes the same day or the next, so two days covers it without hiding real repeat payments. */
 export const DUPLICATE_WINDOW_DAYS = 2

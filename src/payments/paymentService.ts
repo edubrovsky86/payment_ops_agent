@@ -3,9 +3,8 @@ import { PaymentStatus, PaymentEventType } from '../../contract/payments/payment
 import { InsufficientFundsError } from './paymentErrors'
 import { PaymentTrigger, nextStatus } from './paymentLifecycle'
 import { PostingStep } from './paymentPostings'
-import { assertPayableRequest } from './paymentRequestValidation'
-import { isSameRequest } from './paymentRequest'
-import { withTimeout } from './withTimeout'
+import { assertPayableRequest, isSameRequest } from './paymentRequest'
+import { withTimeout } from './boundedAsync'
 import { RailSubmitResultType } from '../rails/rail'
 
 import type { LedgerReader } from '../ledger/ledger'
@@ -13,10 +12,8 @@ import type { Rail, RailInstruction, RailSubmitResult } from '../rails/rail'
 import type { Logger } from '../logger'
 import type { Clock } from '../types/clock'
 import type { RailName } from '../../contract/rails/railTypes'
-import type { PaymentPoster } from './paymentPoster'
+import type { PaymentPoster } from './paymentPostings'
 import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
-import type { CreatedPayment, PaymentCreator } from './paymentCreator'
-import type { CreatedPaymentSubmitter } from './paymentRecovery'
 import type { PaymentStore, PaymentTransaction } from './paymentStore'
 
 /** Kinds of the payment events the service records itself. The rail's own events keep the rail's ids. */
@@ -28,6 +25,22 @@ export const InternalEventKind = {
 
 /** A rail that has not answered by now is treated as down: the payment stays `created` until recovery sends it again. SEPA Instant allows 10 s end to end. */
 const RAIL_SUBMIT_TIMEOUT_MS = 10_000
+
+/** A payment and whether the call stored it (false: the idempotency key had created it before). */
+export interface CreatedPayment {
+  readonly payment: PaymentRecord
+  readonly created: boolean
+}
+
+/** Creates payments. Implemented by `PaymentService` and by the server's open-case budget in front of it. */
+export interface PaymentCreator {
+  /**
+   * Creates a payment, or returns the one the same `idempotencyKey` created before.
+   * @param request - the payment instruction
+   * @returns the payment as it stands, and `created` (false on an idempotent replay)
+   */
+  createPaymentOutcome(request: CreatePaymentRequest): Promise<CreatedPayment>
+}
 
 /** What the payment service is built from. */
 export interface PaymentServiceDependencies {
@@ -48,7 +61,7 @@ interface InternalEvent {
 }
 
 /** Creates payments: checks the balance, holds the money, and sends the payment to its rail. */
-export class PaymentService implements PaymentCreator, CreatedPaymentSubmitter {
+export class PaymentService implements PaymentCreator {
   constructor(deps: PaymentServiceDependencies) {
     this._store = deps.store
     this._poster = deps.poster
