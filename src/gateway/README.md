@@ -1,5 +1,5 @@
 # gateway
-The only code that turns a proposal into ledger entries (docs/plan.md, Phase 4). Rules, the agent and reviewers all submit proposals through it; policy decides, humans approve, and only then money moves.
+The only code that turns a proposal into ledger entries. Rules, the agent and reviewers all submit proposals through it; policy decides, humans approve, and only then money moves.
 
 Concepts and entry points:
 - `ProposalSubmitter.submit`: the door for rules, the agent and reviewers. `ProposalReviewer`: `approve`, `reject`, `preview`. `GatewayService` implements both, one database transaction per call; `peek` is the read-only dry run for the case detail.

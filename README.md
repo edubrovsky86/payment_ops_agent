@@ -166,14 +166,15 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 | `.github/` | CI workflows |
 | `Procfile`, `app.json` | Heroku processes and app definition |
 | `docker-compose.yml` | Local Postgres |
-| `docs/` | Product, domain, plan, process, tasks, coding style, decisions, deploy; `docs/media/` holds the screenshots |
+| `docs/` | Product, domain, decisions, coding style, deploy, tasks; `docs/archive/` holds the original build plan, `docs/media/` the screenshots |
+| `.claude/skills/` | Agent skills: `orchestrate` (parallel multi-agent build) and `review-invariants` (review checklist) |
 
 ## Docs
 
 - [docs/product.md](docs/product.md): what the product is and who uses it
 - [docs/decisions.md](docs/decisions.md): the key decisions, why, and the trade-offs
 - [docs/domain.md](docs/domain.md): payment lifecycle, reason codes, postings, policy values
-- [docs/plan.md](docs/plan.md): stack and phased plan
+- [docs/archive/plan.md](docs/archive/plan.md): the original phased build plan (history)
 - [docs/deploy.md](docs/deploy.md): manual Heroku deploy
-- [docs/process.md](docs/process.md) and [docs/tasks.md](docs/tasks.md): how the work was split among agents and reviewed
+- [docs/tasks.md](docs/tasks.md) and the `orchestrate` and `review-invariants` skills in [.claude/skills/](.claude/skills/): how the work was split among agents and reviewed
 - [docs/coding-style.md](docs/coding-style.md): code conventions

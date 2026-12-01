@@ -47,7 +47,7 @@ const escalateSchema = z.object({
 
 /**
  * A proposed fix, as produced by a rule, the agent or a human: action, parameters, confidence, reasoning and
- * evidence references. Parameters may hold tokens instead of real values (docs/plan.md, Pseudonymization).
+ * evidence references. Parameters may hold tokens instead of real values (see src/pseudonym/README.md).
  */
 export const proposalSchema = z.discriminatedUnion('action', [
   returnToSenderSchema,

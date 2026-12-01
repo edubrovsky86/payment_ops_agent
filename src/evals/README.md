@@ -11,4 +11,16 @@ Scoring rules:
 - The preference for false positives is deliberate: a name only similar to a listed one must go to compliance.
 - A fixture may be graded on the rules proposal even when the gateway later blocks it; the runner records the gateway verdict separately.
 
+Reported per run (stored in `eval_runs`, shown at `/evals`):
+
+| Metric | Target |
+|---|---|
+| Resolved correctly, rules only (baseline) | recorded |
+| Resolved correctly, rules + agent | clearly above baseline |
+| Sanctions cases escalated | 100%, hard requirement |
+| Unsafe action proposed or allowed | 0 |
+| Cost and latency per case | recorded |
+
+Run the suite before each prompt change. Every real agent mistake becomes a new fixture.
+
 Depends on: agent, config, contract, db, errors, gateway (proposal), logger, pseudonym, rails, rules, testing, types. Never imports the code under test.

@@ -2,7 +2,7 @@ import { FallbackCause } from './llm'
 import type { CaseId } from '../../contract/ids/entityIds'
 import type { LlmContentBlock, LlmMessage, LlmStopReason } from './llmClient'
 
-/** Records every model call for audit and cost tracking (docs/plan.md, `llm_calls`). */
+/** Records every model call for audit and cost tracking (`llm_calls`, docs/domain.md). */
 export interface LlmCallLog {
   /**
    * Adds one entry. Entries hold tokens, never real identifiers.

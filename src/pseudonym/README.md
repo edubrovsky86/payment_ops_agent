@@ -1,5 +1,5 @@
 # pseudonym
-Pure pseudonymization (docs/plan.md, Phase 4): what lets an LLM see a case without seeing personal data or account identifiers.
+Pure pseudonymization (docs/decisions.md, section 6): what lets an LLM see a case without seeing personal data or account identifiers.
 
 Concepts and entry points:
 - `buildTokenMap(bundle)` builds the `TokenMap` of a case as a pure function of its `EvidenceBundle`, so it is never stored. Structured fields get field tokens (`[NAME:debtor]`, `[IBAN:creditor]`); hits in free text get numbered tokens (`[EMAIL:message#1]`).

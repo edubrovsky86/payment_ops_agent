@@ -1,6 +1,6 @@
 # Decisions
 
-The key decisions behind the project, each with why it was made and what it costs. Where a decision has accepted limits, they are listed. The plan is in [plan.md](plan.md) and the domain rules in [domain.md](domain.md).
+The key decisions behind the project, each with why it was made and what it costs. Where a decision has accepted limits, they are listed. The domain rules are in [domain.md](domain.md). The original build plan is archived in [archive/plan.md](archive/plan.md).
 
 ## 1. Money is `bigint` minor units with a per-currency scale
 
@@ -118,11 +118,11 @@ The key decisions behind the project, each with why it was made and what it cost
 
 ## 15. File organization rules
 
-**Decision.** Small modules with one owner and a README where it has something non-obvious to say. No `utils` or `helpers`. Business logic is pure functions of their inputs, and database, network and model calls wrap around it. Dependencies are injected (no module-level singletons), test doubles are called mocks and share a contract test with the real implementation, constants live in the module that owns them, and `process.env` is read only in `src/config/env.ts`. Types are strict, outside data is parsed with Zod, and state is modelled as discriminated unions.
+**Decision.** Small modules with one owner and a README where it has something non-obvious to say. Files group by concept, and an interface exists only for a real seam (two implementations, an external system, or a mock store for a service with real logic). No `utils` or `helpers`. Business logic is pure functions of their inputs, and database, network and model calls wrap around it. Dependencies are injected (no module-level singletons), test doubles are called mocks and share a contract test with the real implementation, constants live in the module that owns them, and `process.env` is read only in `src/config/env.ts`. Types are strict, outside data is parsed with Zod, and state is modelled as discriminated unions.
 
-**Why.** The work was split among parallel agents with a separate reviewer ([process.md](process.md)). Clear ownership and checkable rules let several agents work without colliding and let a reviewer check a diff against a short list.
+**Why.** The work was split among parallel agents with a separate reviewer (the `orchestrate` and `review-invariants` skills in `.claude/skills/`). Clear ownership and checkable rules let several agents work without colliding and let a reviewer check a diff against a short list.
 
-**Trade-off.** More files and more ceremony than a demo strictly needs.
+**Trade-off.** More files and more ceremony than a demo strictly needs. Early rules (one function per file, a small interface for every dependency) produced too many tiny files and single-implementation interfaces; the rules now group by concept, and the older code is being consolidated.
 
 ## 16. Simulated rails behind an interface
 

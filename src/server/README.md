@@ -10,6 +10,7 @@ The web process: an Express 5 app that serves `/api` and hands every other reque
 - `middleware/` holds the cross-cutting concerns: request context, security headers and error mapping.
 
 Rules enforced here:
+- **`/api` is the only API.** No Next route handlers (`app/**/route.ts`) and no Server Actions, so every read and write passes the same middleware.
 - **Deny by default.** Only `/api/health` and the session routes are public. Every other route needs a session and a role from `routes/routeRoles.ts`.
 - **Roles.** `ops` and `compliance` both pass the route guard. What `ops` may not see (compliance cases, their audit rows and ledger postings) is hidden in the services, as a 404 or by leaving it out of lists and counts. Balances are aggregates and include compliance money.
 - **Case actions** (approve, reject, human proposal, customer reply) require an `idempotencyKey` but are guarded by case and proposal status and by unique constraints, so a replay answers 409. `POST /api/payments` is truly idempotent: 201 for the first call, 200 with the same payment on a replay.

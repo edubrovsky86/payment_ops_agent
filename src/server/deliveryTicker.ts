@@ -9,7 +9,7 @@ const SETTLED_REJECTED = 'rejected'
 export const DELIVERY_INTERVAL_MS = 1_000
 
 /**
- * Recovery runs every this many ticks (10 s). Its own age limits are 15 s and 30 s (docs/plan.md), so a faster
+ * Recovery runs every this many ticks (10 s). Its own age limits are 15 s and 30 s (`paymentRecovery.ts`), so a faster
  * run would only find nothing to do.
  */
 export const RECOVERY_EVERY_TICKS = 10

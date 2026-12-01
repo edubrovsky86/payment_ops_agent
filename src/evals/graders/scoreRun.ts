@@ -31,7 +31,7 @@ export interface CategoryScore {
   readonly resolvedCorrectly: number
 }
 
-/** The numbers a run reports (docs/plan.md, Phase 6). Known-gap fixtures are not in the resolved counts. */
+/** The numbers a run reports (src/evals/README.md). Known-gap fixtures are not in the resolved counts. */
 export interface EvalScore {
   /** Fixtures that count towards the resolved rate (all but the known gaps). */
   readonly total: number

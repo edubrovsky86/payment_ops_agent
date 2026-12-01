@@ -9,4 +9,15 @@ Concepts:
 
 There is no lease renewal: `CASE_LEASE_MS` is longer than the agent timeout plus the rest of routing, so a healthy routing finishes inside its lease. If a lease is lost anyway, the router's conditional writes return `caseLeaseLost`.
 
+## Running many instances
+
+- **Failure handler is short and idempotent.** It records the rail event (unique on the rail event id, so a replay does nothing), posts the suspense entries with an idempotency key derived from the payment, creates the case (unique on `payment_id`) and returns. It never calls the agent.
+- **Claim with a lease, in a short transaction.** A case processor runs `SELECT … WHERE status = 'new' (or an expired lease) FOR UPDATE SKIP LOCKED LIMIT 1`, sets `status = 'processing'`, `locked_by` and `lock_expires_at`, and commits. It does not hold a database transaction open during the LLM call.
+- **Crashed case processors recover.** A `processing` case whose lease has expired is claimable again. `attempts` is incremented on each claim, and after `MAX_ATTEMPTS` the case becomes `escalated`.
+- **Every status change is conditional.** `UPDATE … WHERE id = $1 AND status = $2 AND locked_by = $3`. If it changes no rows, the case processor lost the case and stops without writing.
+- **Work can safely happen twice.** If a lease expires while a slow case processor is still running, two case processors may finish the same case. Writes are protected by unique constraints (one open proposal per case, one approval per reviewer per case) and by ledger idempotency keys derived from the case or proposal id.
+- **No state in process memory.** Instances share nothing except Postgres. No in-memory queues, caches of case state or module-level singletons.
+- **Case processors run as their own process** (`src/case-processor/`, started by `npm run case-processor`), so they scale and fail separately from the web app. Each process has its own connection pool, with a size set so the total across instances stays under the database limit. Case processors shut down gracefully on `SIGTERM`: stop claiming, finish or release the current case, close the pool.
+- **Polling is enough.** Case processors poll on an interval with a small random jitter. `LISTEN/NOTIFY` can be added later as an optimization, not a requirement.
+
 Integration tests: `tests/integration/caseProcessor/`. Depends on: agent, cases, config, contract, db, errors, gateway, ledger, logger, payments, rules.

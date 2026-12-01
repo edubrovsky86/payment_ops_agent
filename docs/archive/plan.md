@@ -1,10 +1,12 @@
-# Implementation plan
+# Implementation plan (archived)
 
-How [product.md](product.md) gets built. Each phase ends with checks that must pass before the next one starts.
+This was the build plan. It is kept as history and is not kept current. The parts that still describe the system live in [domain.md](../domain.md), [decisions.md](../decisions.md) and the module READMEs.
+
+How [product.md](../product.md) gets built. Each phase ends with checks that must pass before the next one starts.
 
 Phases are ordered by dependency, not by calendar. Elapsed time is not estimated; it is measured as the work proceeds.
 
-How the work is run, by parallel agents and a reviewer, is in [process.md](process.md). The task breakdown is in [tasks.md](tasks.md).
+The task breakdown is in [tasks.md](../tasks.md).
 
 # Principles
 
@@ -123,7 +125,7 @@ All money columns are `bigint` minor units of the row's currency (the scale of e
 
 ## Money movement by payment state
 
-Holds and suspense are ordinary accounts, so every step is a balanced transaction. Names drop the rail suffix (`holds` is `holds_sepa` or `holds_stable`). The payment lifecycle, idempotency keys and reason codes are in [domain.md](domain.md).
+Holds and suspense are ordinary accounts, so every step is a balanced transaction. Names drop the rail suffix (`holds` is `holds_sepa` or `holds_stable`). The payment lifecycle, idempotency keys and reason codes are in [domain.md](../domain.md).
 
 | Event | Entries |
 |---|---|

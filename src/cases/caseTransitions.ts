@@ -2,7 +2,7 @@ import { InvalidCaseTransitionError } from './invalidCaseTransitionError'
 import { CaseStatus } from '../../contract/cases/caseStatus'
 
 /**
- * Every allowed status change (docs/plan.md, Case statuses and processing). `processing` to `processing` is a
+ * Every allowed status change (src/cases/README.md, Statuses and transitions). `processing` to `processing` is a
  * claim after the lease expired, `needs_review` to `needs_review` is a recorded approval or an edited proposal.
  */
 const ALLOWED_TRANSITIONS: Readonly<Record<CaseStatus, readonly CaseStatus[]>> = {

@@ -7,7 +7,52 @@ import prettier from 'eslint-config-prettier'
 
 const testFiles = ['**/__tests__/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}']
 
+// No magic strings, numbers or regexes: each is a named constant (CLAUDE.md, Design). A literal inside the
+// initializer of a constant (UPPER_SNAKE_CASE or PascalCase) or a static readonly field is already named.
+const magicLiteralRules = [
+  {
+    selector:
+      'Literal[raw=/^(?:[2-9]|[1-9]\\d)/]:not(TSLiteralType > Literal):not(VariableDeclarator[id.name=/^[A-Z]/] Literal):not(PropertyDefinition[static=true][readonly=true] Literal)',
+    message: 'Name the number: declare it as a constant whose name says what it is (0, 1 and -1 are allowed).',
+  },
+  {
+    selector: 'Literal[regex]:not(VariableDeclarator[id.name=/^[A-Z]/] Literal)',
+    message: 'Name the regular expression: declare it as a constant and say what it matches.',
+  },
+  {
+    selector: 'SwitchCase > Literal.test[raw=/^[\'"][^\'"]/]',
+    message: 'Switch on a named constant, not a string literal.',
+  },
+  {
+    selector:
+      "BinaryExpression[operator=/^[!=]==$/]:not([left.operator='typeof']):not([right.operator='typeof']) > Literal[raw=/^['\"][^'\"]/]",
+    message: 'Compare with a named constant, not a string literal.',
+  },
+  {
+    selector: "Property[key.name='type'] > Literal[raw=/^['\"][^'\"]/]",
+    message: 'Use the named constant for the union tag, not a string literal.',
+  },
+  {
+    selector: "TSPropertySignature[key.name='type'] TSLiteralType > Literal[raw=/^['\"][^'\"]/]",
+    message: 'Use the named constant for the union tag, not a string literal.',
+  },
+]
+
+// Business logic takes time from the injected Clock (CLAUDE.md, Design).
+const clockRules = [
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+    message: 'Take the time from the injected Clock, not new Date().',
+  },
+  {
+    selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+    message: 'Take the time from the injected Clock, not Date.now().',
+  },
+]
+
 export default defineConfig([
+  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
+
   globalIgnores(['node_modules/**', 'dist/**', '.next/**', 'coverage/**', 'next-env.d.ts', 'src/db/schema.ts']),
 
   eslint.configs.recommended,
@@ -74,43 +119,20 @@ export default defineConfig([
     },
   },
 
-  // No magic strings, numbers or regexes: each is a named constant (AGENTS.md, section 7). A literal inside the
-  // initializer of a constant (UPPER_SNAKE_CASE or PascalCase) or a static readonly field is already named.
+  // Magic literals (see magicLiteralRules) in all app code; the Clock rule too, except in the UI and in the
+  // two infrastructure files that own time: the system clock and request latency logging.
   {
-    files: ['src/**/*.{ts,tsx}', 'contract/**/*.ts', 'app/**/*.{ts,tsx}'],
+    files: ['app/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules] },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}', 'contract/**/*.ts'],
     ignores: ['src/testing/**'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            'Literal[raw=/^(?:[2-9]|[1-9]\\d)/]:not(TSLiteralType > Literal):not(VariableDeclarator[id.name=/^[A-Z]/] Literal):not(PropertyDefinition[static=true][readonly=true] Literal)',
-          message:
-            'Name the number: declare it as a constant whose name says what it is (section 7 allows 0, 1 and -1).',
-        },
-        {
-          selector: 'Literal[regex]:not(VariableDeclarator[id.name=/^[A-Z]/] Literal)',
-          message: 'Name the regular expression: declare it as a constant and say what it matches.',
-        },
-        {
-          selector: 'SwitchCase > Literal.test[raw=/^[\'"][^\'"]/]',
-          message: 'Switch on a named constant, not a string literal.',
-        },
-        {
-          selector:
-            "BinaryExpression[operator=/^[!=]==$/]:not([left.operator='typeof']):not([right.operator='typeof']) > Literal[raw=/^['\"][^'\"]/]",
-          message: 'Compare with a named constant, not a string literal.',
-        },
-        {
-          selector: "Property[key.name='type'] > Literal[raw=/^['\"][^'\"]/]",
-          message: 'Use the named constant for the union tag, not a string literal.',
-        },
-        {
-          selector: "TSPropertySignature[key.name='type'] TSLiteralType > Literal[raw=/^['\"][^'\"]/]",
-          message: 'Use the named constant for the union tag, not a string literal.',
-        },
-      ],
-    },
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, ...clockRules] },
+  },
+  {
+    files: ['src/types/clock.ts', 'src/server/middleware/requestContext.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules] },
   },
 
   // Explicit return types for plain TypeScript modules and scripts. React components are left to inference.

@@ -1,6 +1,6 @@
 # Domain
 
-The finance rules the code follows: accounts, the payment lifecycle, what each rail failure means, which entries each step posts, and the policy values. [plan.md](plan.md) says how it is built. To change a value, change it here first, then in code.
+The finance rules the code follows: accounts, the payment lifecycle, what each rail failure means, which entries each step posts, and the policy values. To change a value, change it here first, then in code.
 
 ## Glossary
 
@@ -69,6 +69,31 @@ SEPA payments use EUR accounts and stablecoin payments use USDC accounts.
 Transitions: `created` → `submitted` or `rejected`. `submitted` → `settled` or `failed`. `settled` → `returned` (SEPA only). `failed` or `returned` → `resolved`.
 
 A balance check runs before the hold is posted, so a customer without enough funds never gets a payment in `created`.
+
+## Data model
+
+All money columns are `bigint` minor units of the row's currency (the scale of each currency is defined once, in `contract/money`). Ledger tables are append-only.
+
+| Table | Purpose |
+|---|---|
+| `accounts` | Customer accounts (EUR and USDC) plus system accounts, one set per rail because every account has one currency: `holds_sepa`, `holds_stable`, `suspense_sepa`, `suspense_stable`, `rail_settlement_sepa`, `rail_settlement_stable`. Has `currency` and `kind` |
+| `ledger_transactions` | One row per posting: id, `idempotency_key` (unique), `reason`, `reverses_id`, `created_at` |
+| `ledger_entries` | Signed `amount` per account per transaction. Never updated or deleted |
+| `payments` | Instruction, rail, status, amounts, counterparty, `idempotency_key` (unique), `resends_payment_id` (set when the payment is a `resend_corrected` fix) |
+| `payment_events` | Every state change and every rail message (accept, settle, reject with reason code, return) |
+| `cases` | One per failed payment (unique `payment_id`): status, route (`rules`, `agent` or `compliance`), evidence, `attempts`, `locked_by`, `lock_expires_at` (the lease used by case processors) |
+| `proposals` | Fix proposed by rules, the agent or a human: `source` (`rules`, `agent`, `human`), `status` (`open`, `approved`, `rejected`, `superseded`), action, params (with tokens, not real values), reasoning, author, model and prompt version. At most one `open` proposal per case |
+| `approvals` | Proposal, reviewer, decision (`approve` or `reject`), timestamp, note. One per reviewer per proposal |
+| `audit_log` | Every gateway decision, allowed or blocked, with the reason |
+| `llm_calls` | Prompt version, model, latency, tokens, scrubbed input and output |
+| `eval_runs`, `eval_results` | Scores per run and per case |
+
+### Ledger rules enforced in SQL
+
+- A **deferred constraint trigger** checks that a transaction's entries sum to zero and all have one currency, equal to their accounts' currency. An unbalanced or mixed-currency transaction fails at commit, so no posting can convert currencies.
+- **Triggers** reject `UPDATE`, `DELETE` and `TRUNCATE` on `ledger_transactions` and `ledger_entries`.
+- A unique index on `idempotency_key` makes a repeated request return the original result instead of posting twice.
+- Balances are derived (`SUM(amount)` per account), never stored and edited.
 
 ## Postings
 

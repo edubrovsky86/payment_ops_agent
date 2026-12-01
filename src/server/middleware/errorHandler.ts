@@ -17,8 +17,7 @@ function isClientError(err: unknown): err is Error & { status: number } {
 }
 
 /** Maps errors to HTTP responses and logs each one once, with the request id. */
-// Express recognizes an error handler by its four parameters.
-// eslint-disable-next-line max-params
+// eslint-disable-next-line max-params -- Express recognizes an error handler by its four parameters
 export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) => {
   if (res.headersSent) {
     next(err)

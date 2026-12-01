@@ -11,7 +11,7 @@ const A = CaseStatus.AwaitingInfo
 const E = CaseStatus.Escalated
 const C = CaseStatus.Closed
 
-/** The transition table of docs/plan.md, one row per allowed change. */
+/** The transition table of src/cases/README.md, one row per allowed change. */
 const ALLOWED: readonly (readonly [CaseStatus, CaseStatus])[] = [
   [N, P],
   [P, P],
