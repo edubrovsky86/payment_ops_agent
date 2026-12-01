@@ -8,7 +8,7 @@ import { ProposalAuthorType } from '../gateway/proposalAuthors'
 
 import type { AgentLoop } from './agentLoop'
 import type { Logger } from '../logger'
-import type { SubmitProposalRequest } from '../gateway/proposalSubmitter'
+import type { SubmitProposalRequest } from '../gateway/gatewayService'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { ChainReader } from './tools/chainReader'
 
@@ -27,7 +27,7 @@ export class CaseAgent {
   /**
    * Proposes a fix for a case. Never throws.
    * @param evidence - the case evidence with real values
-   * @returns the request to hand to the `ProposalSubmitter`: a tokenized proposal and its agent author
+   * @returns the request to hand to `Gateway.submit`: a tokenized proposal and its agent author
    */
   public async propose(evidence: EvidenceBundle): Promise<SubmitProposalRequest> {
     try {

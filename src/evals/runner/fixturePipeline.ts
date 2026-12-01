@@ -5,7 +5,7 @@ import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { EvalGatewayDecision } from '../../../contract/api/evalApi'
 import { ProposalSource } from '../../../contract/gateway/proposal'
 import { UnreachableError } from '../../errors'
-import { PolicyActorType } from '../../gateway/policy/policyActor'
+import { PolicyActorType } from '../../gateway/policy'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 
 import type { PolicyActor } from '../../gateway/policy'

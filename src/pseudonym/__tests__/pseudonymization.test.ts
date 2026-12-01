@@ -1,26 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { Confidence } from '../../../contract/gateway/proposal'
-import { FixAction } from '../../../contract/cases/caseEnums'
-import type { Proposal } from '../../../contract/gateway/proposal'
-import { detokenizeProposal } from '../../gateway/detokenizeProposal'
 import { TokenKind } from '../tokenFormat'
-import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../tokenMap'
+import { buildTokenMap, UnknownTokenError } from '../tokenMap'
 import { tokenizeEvidence } from '../tokenizeEvidence'
 import { CREDITOR_IBAN, DEBTOR_IBAN, makeBundle } from './evidenceBundleFixture'
 
 const WALLET = '0x1111111111111111111111111111111111111111'
 const CARD = '4111111111111111'
-
-function resend(params: Record<string, string>): Proposal {
-  return {
-    action: FixAction.ResendCorrected,
-    params,
-    confidence: Confidence.High,
-    reasoning: 'Typo in creditor IBAN',
-    evidenceRefs: ['payment'],
-  }
-}
 
 describe('tokenizeEvidence', () => {
   describe('when the bundle has structured fields and free text', () => {
@@ -124,36 +110,6 @@ describe('TokenMap', () => {
   })
 })
 
-describe('detokenizeProposal', () => {
-  const tokens = buildTokenMap(makeBundle({ messages: ['new IBAN GB82 WEST 1234 5698 7654 32'] }))
-
-  describe('when parameters hold known tokens', () => {
-    it('restores the real values', () => {
-      const result = detokenizeProposal(
-        resend({ creditorName: '[NAME:creditor]', creditorAccount: '[IBAN:message#1]' }),
-        tokens,
-      )
-
-      expect(result.params).toStrictEqual({ creditorName: 'Jean Dupont', creditorAccount: 'GB82WEST12345698765432' })
-    })
-  })
-
-  describe('when a parameter holds an unknown token', () => {
-    it('throws', () => {
-      expect(() => detokenizeProposal(resend({ creditorAccount: '[IBAN:message#9]' }), tokens)).toThrow(
-        UnknownTokenError,
-      )
-    })
-  })
-
-  describe('when the restored proposal is invalid', () => {
-    it('throws a validation error', () => {
-      const proposal = resend({ network: '' })
-      expect(() => detokenizeProposal(proposal, tokens)).toThrow('Detokenized proposal is invalid')
-    })
-  })
-})
-
 describe('debtor iban constant', () => {
   it('is tokenized as the debtor account', () => {
     const bundle = makeBundle()
@@ -211,31 +167,5 @@ describe('token injection', () => {
 
     expect(text).toBe('send it to \u27E6IBAN:creditor\u27E7 and \u27E6IBAN:message#1\u27E7, mail [EMAIL:message#1]')
     expect(tokens.tokenizeText('[NAME:debtor]')).toBe('\u27E6NAME:debtor\u27E7')
-  })
-})
-
-describe('detokenizeProposal token kinds', () => {
-  const tokens = buildTokenMap(makeBundle())
-
-  it('rejects a token of the wrong kind in a parameter', () => {
-    expect(() => detokenizeProposal(resend({ creditorName: '[IBAN:creditor]' }), tokens)).toThrow(TokenNotAllowedError)
-
-    expect(() => detokenizeProposal(resend({ creditorAccount: '[NAME:creditor]' }), tokens)).toThrow(
-      TokenNotAllowedError,
-    )
-  })
-
-  it('rejects tokens in free-text parameters', () => {
-    const info = {
-      ...resend({}),
-      action: FixAction.RequestInfo,
-      params: { message: 'Dear [NAME:creditor]' },
-    } as Proposal
-
-    expect(() => detokenizeProposal(info, tokens)).toThrow(TokenNotAllowedError)
-
-    const escalate = { ...resend({}), action: FixAction.Escalate, params: { reason: '[IBAN:debtor]' } } as Proposal
-
-    expect(() => detokenizeProposal(escalate, tokens)).toThrow(TokenNotAllowedError)
   })
 })

@@ -6,14 +6,14 @@ import { NotFoundError } from '../../../errors'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
 import { MockCaseViewReader } from '../../../testing/mocks/mockCaseViewReader'
 import { MockLedgerReader } from '../../../testing/mocks/mockLedgerReader'
-import { MockProposalReviewer } from '../../../testing/mocks/mockProposalReviewer'
+import { MockGateway } from '../../../testing/mocks/mockGateway'
 import { CaseRoute, CaseStatus } from '../../../../contract/cases/caseEnums'
 import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 import { proposalSchema, ProposalStatus } from '../../../../contract/gateway/proposal'
 
 import type { CaseRecord } from '../../../cases/caseStore'
-import type { ProposalSnapshot } from '../../../gateway/caseViewSnapshots'
+import type { ProposalSnapshot } from '../../../gateway/caseViewReader'
 import type { FixPreview, ProposalInvalidated } from '../../../gateway/proposalOutcomes'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle'
 
@@ -89,8 +89,8 @@ function setup(
     },
   ])
 
-  const reviewer = new MockProposalReviewer()
-  const preview = reviewer.peek.mockResolvedValue(
+  const gateway = new MockGateway()
+  const preview = gateway.peek.mockResolvedValue(
     options.preview ?? {
       type: 'fixPreview',
       entries: [{ accountId: SUSPENSE, amount: toMinorUnits(-10_000n), currency: 'EUR' }],
@@ -100,7 +100,7 @@ function setup(
   const accounts = new MockLedgerReader()
   accounts.listAccounts.mockResolvedValue([{ id: SUSPENSE, name: 'suspense_sepa', kind: 'system', currency: 'EUR' }])
 
-  const service = new CaseQueryService({ cases, views, reviewer, accounts })
+  const service = new CaseQueryService({ cases, views, gateway, accounts })
 
   return { service, preview, listCases }
 }

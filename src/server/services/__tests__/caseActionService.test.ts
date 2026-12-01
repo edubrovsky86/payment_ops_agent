@@ -7,16 +7,15 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { createLogger } from '../../../logger'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
 import { MockCaseViewReader } from '../../../testing/mocks/mockCaseViewReader'
-import { MockProposalReviewer } from '../../../testing/mocks/mockProposalReviewer'
+import { MockGateway } from '../../../testing/mocks/mockGateway'
 import { CaseRoute, CaseStatus } from '../../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
 import { ProposalStatus, proposalSchema } from '../../../../contract/gateway/proposal'
 
 import type { CaseRecord } from '../../../cases/caseStore'
 import type { CustomerReplyRepository } from '../../../cases/customerReplyRepository'
-import type { ProposalSnapshot } from '../../../gateway/caseViewSnapshots'
-import type { ApprovalOutcome, RejectionOutcome } from '../../../gateway/proposalOutcomes'
-import type { SubmittedProposal } from '../../../gateway/proposalSubmitter'
+import type { ProposalSnapshot } from '../../../gateway/caseViewReader'
+import type { ApprovalOutcome, RejectionOutcome, SubmittedProposal } from '../../../gateway/proposalOutcomes'
 
 const CASE_ID = caseIdSchema.parse('case-1')
 const PROPOSAL_ID = proposalIdSchema.parse('proposal-1')
@@ -73,14 +72,14 @@ function setup(options: Options = {}) {
   const views = new MockCaseViewReader()
   views.findLatestProposal.mockResolvedValue('proposal' in options ? options.proposal : snapshot(ProposalStatus.Open))
 
-  const reviewer = new MockProposalReviewer()
-  const approve = reviewer.approve.mockResolvedValue(
+  const gateway = new MockGateway()
+  const approve = gateway.approve.mockResolvedValue(
     options.approval ?? { type: 'approvalRecorded', approvals: 1, approvalsRequired: 2 },
   )
-  const reject = reviewer.reject.mockResolvedValue(options.rejection ?? { type: 'proposalRejected' })
+  const reject = gateway.reject.mockResolvedValue(options.rejection ?? { type: 'proposalRejected' })
 
-  const submit = vi.fn(() =>
-    Promise.resolve(options.submission ?? ({ type: 'proposalStored', proposalId: PROPOSAL_ID } as const)),
+  const submit = gateway.submit.mockResolvedValue(
+    options.submission ?? ({ type: 'proposalStored', proposalId: PROPOSAL_ID } as const),
   )
 
   const recordReply = vi.fn<CustomerReplyRepository['recordReply']>(() => Promise.resolve())
@@ -91,8 +90,7 @@ function setup(options: Options = {}) {
   const service = new CaseActionService({
     cases,
     views,
-    reviewer,
-    submitter: { submit },
+    gateway,
     replies: replies as CustomerReplyRepository,
     details: { list: vi.fn(), detail },
     sender: { sendCreated },

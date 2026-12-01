@@ -6,8 +6,7 @@ import { caseIdSchema, proposalIdSchema } from '../../contract/ids/entityIds'
 
 import type { Database } from '../db/index'
 import type { CaseId } from '../../contract/ids/entityIds'
-import type { AuditFilter, CaseViewReader } from './caseViewReader'
-import type { AuditSnapshot, ProposalSnapshot } from './caseViewSnapshots'
+import type { AuditFilter, AuditSnapshot, CaseViewReader, ProposalSnapshot } from './caseViewReader'
 
 /** The most audit rows one list returns, newest first. */
 export const AUDIT_LIST_LIMIT = 200

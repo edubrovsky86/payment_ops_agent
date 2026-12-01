@@ -6,7 +6,7 @@ import { AuditLogRepository } from '../../../src/cases/auditLogRepository'
 import { CaseOpenerRepository } from '../../../src/cases/caseOpenerRepository'
 import { decideRoute } from '../../../src/rules/evaluateRules'
 import { CaseRepository } from '../../../src/cases/caseRepository'
-import { GatewayService } from '../../../src/gateway'
+import { GatewayService } from '../../../src/gateway/gatewayService'
 import { LedgerKey } from '../../../src/ledger/ledger'
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
 import { transferEntries } from '../../../src/payments'
@@ -21,14 +21,16 @@ import { PaymentEventType, PaymentStatus } from '../../../contract/payments/paym
 import { proposalSchema } from '../../../contract/gateway/proposal'
 import { Role } from '../../../contract/auth/session'
 import { TestDatabases } from '../ledger/testDatabase'
-import { MockResendPaymentCreator } from './mockResendPaymentCreator'
+import { MockResendPaymentRepository } from './mockResendPaymentRepository'
 
 import type { Database } from '../../../src/db'
 import type { LedgerEntry, LedgerTransaction } from '../../../src/ledger/ledger'
 import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entityIds'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../../contract/gateway/proposal'
-import type { ProposalAuthor, SubmitProposalRequest, SubmittedProposal } from '../../../src/gateway'
+import type { ProposalAuthor } from '../../../src/gateway/proposalAuthors'
+import type { SubmitProposalRequest } from '../../../src/gateway/gatewayService'
+import type { SubmittedProposal } from '../../../src/gateway/proposalOutcomes'
 import type { UserActor } from '../../../src/gateway/policy'
 
 export const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
@@ -60,7 +62,7 @@ export interface Harness {
   readonly gateway: GatewayService
   readonly cases: CaseRepository
   readonly audit: AuditLogRepository
-  readonly resendPayments: MockResendPaymentCreator
+  readonly resendPayments: MockResendPaymentRepository
   readonly opener: CaseOpenerRepository
 }
 
@@ -86,7 +88,7 @@ export const databases = new TestDatabases(databaseUrl)
 export async function createHarness(): Promise<Harness> {
   const { db } = await databases.create()
   const ledger = new LedgerRepository(db)
-  const resendPayments = new MockResendPaymentCreator()
+  const resendPayments = new MockResendPaymentRepository()
 
   return {
     db,

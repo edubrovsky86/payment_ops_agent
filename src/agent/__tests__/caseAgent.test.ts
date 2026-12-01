@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { evaluateProposal, ApprovalsRequired } from '../../gateway/policy'
-import { detokenizeProposal } from '../../gateway/detokenizeProposal'
-import { buildTokenMap } from '../../pseudonym'
+import { evaluateProposal } from '../../gateway/policy'
+import { RealValuesType, withRealValues } from '../../gateway/proposalDetokenization'
+import { ApprovalsRequired } from '../../../contract/gateway/policyDecision'
 import { nameSimilarity } from '../../screening'
 import { ProposalSource } from '../../../contract/gateway/proposal'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
@@ -10,7 +10,8 @@ import { mockTextResponse } from '../../testing/mocks/mockLlmClient'
 import { PROMPT_VERSION, SYSTEM_PROMPT } from '../agentPrompts'
 import { buildHarness, fixtureEvidence, proposalText, TEST_MODEL, toolUseResponse } from './agentTestSupport'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
-import type { PolicyDecision } from '../../gateway/policy'
+import type { PolicyDecision } from '../../../contract/gateway/policyDecision'
+import type { Proposal } from '../../../contract/gateway/proposal'
 import type { LlmToolResult } from '../llmClient'
 
 const AUTHOR = { type: 'agentAuthor', model: TEST_MODEL, promptVersion: PROMPT_VERSION }
@@ -29,9 +30,17 @@ function withMessage(evidence: EvidenceBundle, text: string): EvidenceBundle {
   return { ...evidence, customerMessages: [{ receivedAt: '2026-03-10T09:00:00.000Z', text }] }
 }
 
+/** The proposal as the gateway sees it once it has restored the real values of the agent's tokens. */
+function realProposal(proposal: Proposal, evidence: EvidenceBundle): Proposal {
+  const real = withRealValues(proposal, ProposalSource.Agent, evidence)
+
+  if (real.type === RealValuesType.DetokenizeFailure) throw new Error(real.reason)
+
+  return real.proposal
+}
+
 function policyFor(evidence: EvidenceBundle, proposalText: string): PolicyDecision {
-  const tokens = buildTokenMap(evidence)
-  const proposal = detokenizeProposal(JSON.parse(proposalText), tokens)
+  const proposal = realProposal(JSON.parse(proposalText), evidence)
 
   return evaluateProposal({ proposal, evidence, proposer: AGENT_ACTOR })
 }
@@ -70,7 +79,7 @@ describe('CaseAgent', () => {
 
       expect(log.entries).toHaveLength(2)
 
-      expect(detokenizeProposal(request.proposal, buildTokenMap(evidence)).params).toStrictEqual({
+      expect(realProposal(request.proposal, evidence).params).toStrictEqual({
         creditorAccount: 'DE02120300000000202051',
       })
     })

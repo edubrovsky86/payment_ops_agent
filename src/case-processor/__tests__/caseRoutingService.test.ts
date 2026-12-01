@@ -4,10 +4,12 @@ import { AGENT_NOT_CONFIGURED_REASON, CaseRoutingService } from '../caseRoutingS
 import { ConflictError, NotFoundError } from '../../errors/index'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
 import { createLogger } from '../../logger/index'
+import { MockGateway } from '../../testing/mocks/mockGateway'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 
-import type { SubmitProposalRequest, SubmittedProposal } from '../../gateway/proposalSubmitter'
+import type { SubmitProposalRequest } from '../../gateway/gatewayService'
+import type { SubmittedProposal } from '../../gateway/proposalOutcomes'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { CaseRecord } from '../../cases/caseStore'
 import type { CaseRoutingDependencies } from '../caseRoutingService'
@@ -59,7 +61,7 @@ function sanctioned(): EvidenceBundle {
 
 interface Setup {
   readonly router: CaseRoutingService
-  readonly submit: ReturnType<typeof vi.fn<(request: SubmitProposalRequest) => Promise<SubmittedProposal>>>
+  readonly submit: MockGateway['submit']
   readonly escalate: ReturnType<typeof vi.fn<(claimed: ClaimedCase, reason: string) => Promise<boolean>>>
   readonly propose: ReturnType<typeof vi.fn<() => Promise<SubmitProposalRequest>>>
 }
@@ -68,7 +70,8 @@ function setup(
   evidence: EvidenceBundle | undefined,
   options: { submitted?: SubmittedProposal; withAgent?: boolean; leaseHeld?: boolean } = {},
 ): Setup {
-  const submit = vi.fn<(request: SubmitProposalRequest) => Promise<SubmittedProposal>>(() =>
+  const gateway = new MockGateway()
+  const submit = gateway.submit.mockImplementation(() =>
     Promise.resolve(options.submitted ?? { type: 'proposalStored', proposalId: PROPOSAL_ID }),
   )
 
@@ -80,7 +83,7 @@ function setup(
 
   const deps: CaseRoutingDependencies = {
     cases: { findCase: () => Promise.resolve(evidence === undefined ? undefined : record(evidence)) },
-    submitter: { submit },
+    gateway,
     escalation: { escalate },
     logger: createLogger('silent'),
     ...(options.withAgent === false ? {} : { proposer: { propose } }),

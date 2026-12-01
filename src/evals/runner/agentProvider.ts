@@ -7,7 +7,7 @@ import type { LlmCallEntry, LlmCallLog } from '../../agent'
 import type { LlmClient } from '../../agent/llmClient'
 import type { Logger } from '../../logger'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
-import type { SubmitProposalRequest } from '../../gateway/proposalSubmitter'
+import type { SubmitProposalRequest } from '../../gateway/gatewayService'
 import type { EvalFixture } from '../fixtures'
 import type { ScriptedScenario } from './scriptedModel'
 

@@ -2,10 +2,11 @@ import { ConflictError, NotFoundError, UnreachableError } from '../errors/index'
 import { evaluateRules, RulesOutcomeType } from '../rules/evaluateRules'
 import { ProposalAuthorType } from '../gateway/proposalAuthors'
 import { CaseRouteOutcomeType } from '../cases/caseRouter'
-import { SubmittedProposalType } from '../gateway/proposalSubmitter'
+import { SubmittedProposalType } from '../gateway/proposalOutcomes'
 
 import type { Logger } from '../logger/index'
-import type { ProposalSubmitter, SubmitProposalRequest, SubmittedProposal } from '../gateway/proposalSubmitter'
+import type { Gateway, SubmitProposalRequest } from '../gateway/gatewayService'
+import type { SubmittedProposal } from '../gateway/proposalOutcomes'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { CaseId } from '../../contract/ids/entityIds'
 import type { CaseRecord } from '../cases/caseStore'
@@ -32,7 +33,7 @@ export interface CaseEscalation {
 /** What the routing service is built from. Without a `proposer`, cases for the agent are escalated. */
 export interface CaseRoutingDependencies {
   readonly cases: CaseLookup
-  readonly submitter: ProposalSubmitter
+  readonly gateway: Gateway
   readonly escalation: CaseEscalation
   readonly logger: Logger
   readonly proposer?: CaseProposer
@@ -85,7 +86,7 @@ export class CaseRoutingService implements CaseRouter {
   /** A lost lease surfaces from the gateway as a `ConflictError`; the other errors are infrastructure and propagate. */
   private async _submit(request: SubmitProposalRequest): Promise<CaseRouteOutcome> {
     try {
-      return toRouteOutcome(await this._deps.submitter.submit(request))
+      return toRouteOutcome(await this._deps.gateway.submit(request))
     } catch (err) {
       if (err instanceof ConflictError) return { type: CaseRouteOutcomeType.CaseLeaseLost }
       throw err

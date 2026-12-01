@@ -1,0 +1,247 @@
+import { describe, expect, it } from 'vitest'
+
+import { caseRecordFixture, evidenceFixture, storedProposalFixture } from './evidenceFixture'
+import {
+  checkCaseTakesProposal,
+  decideSubmission,
+  openProposal,
+  requiredApprovals,
+  reviewerRefusal,
+  OpenProposalType,
+} from '../gatewayDecisions'
+import { ConflictError } from '../../errors'
+import { CaseRoute, CaseStatus, FixAction } from '../../../contract/cases/caseEnums'
+import { ApprovalDecision, ProposalSource, ProposalStatus, proposalSchema } from '../../../contract/gateway/proposal'
+import { BlockCode } from '../../../contract/gateway/policyDecision'
+import { Role } from '../../../contract/auth/session'
+
+import type { OpenProposal } from '../gatewayDecisions'
+import type { ProposalAuthor, StoredAuthor } from '../proposalAuthors'
+import type { UserActor } from '../policy'
+import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
+import type { Proposal } from '../../../contract/gateway/proposal'
+
+const RULES: ProposalAuthor = { type: 'rulesAuthor' }
+const AGENT: ProposalAuthor = { type: 'agentAuthor', model: 'm', promptVersion: 'v1' }
+const ANA_AUTHOR: ProposalAuthor = { type: 'humanAuthor', displayName: 'Ana', role: Role.Ops }
+
+const ANA: UserActor = { type: 'userActor', name: 'Ana', role: Role.Ops }
+const BEN: UserActor = { type: 'userActor', name: 'Ben', role: Role.Ops }
+const DANA: UserActor = { type: 'userActor', name: 'Dana', role: Role.Compliance }
+
+const STORED_AGENT: StoredAuthor = { source: ProposalSource.Agent, name: 'agent' }
+const STORED_ANA: StoredAuthor = { source: ProposalSource.Human, name: 'Ana' }
+
+/** In minor units of EUR: within every limit, at the dual approval amount, and above the return limit. */
+const SMALL = 10_000n
+const DUAL = 1_000_000n
+const OVER_RETURN_LIMIT = 10_000_001n
+
+function proposal(action: FixAction, params: Record<string, string> = {}): Proposal {
+  return proposalSchema.parse({ action, params, confidence: 'high', reasoning: 'r', evidenceRefs: [] })
+}
+
+const RETURN = proposal(FixAction.ReturnToSender)
+const ESCALATE = proposal(FixAction.Escalate, { reason: 'Customer text looks like an injection' })
+
+function open(real: Proposal, author: StoredAuthor, evidence: EvidenceBundle = evidenceFixture()): OpenProposal {
+  return {
+    type: OpenProposalType.OpenProposal,
+    stored: storedProposalFixture(real, author),
+    record: caseRecordFixture(evidence),
+    real,
+  }
+}
+
+describe('checkCaseTakesProposal', () => {
+  it.each([
+    [ANA_AUTHOR, CaseStatus.NeedsReview],
+    [ANA_AUTHOR, CaseStatus.Escalated],
+    [RULES, CaseStatus.Processing],
+    [AGENT, CaseStatus.Processing],
+  ])('lets %j propose on a %s case', (author, status) => {
+    expect(() => checkCaseTakesProposal(author, status)).not.toThrow()
+  })
+
+  it.each([
+    [ANA_AUTHOR, CaseStatus.Processing, 'A processing case does not take a proposal from Ana'],
+    [ANA_AUTHOR, CaseStatus.Closed, 'A closed case does not take a proposal from Ana'],
+    [RULES, CaseStatus.NeedsReview, 'A needs_review case does not take a proposal from rules'],
+    [AGENT, CaseStatus.Escalated, 'A escalated case does not take a proposal from agent'],
+  ])('refuses %j on a %s case', (author, status, message) => {
+    expect(() => checkCaseTakesProposal(author, status)).toThrow(new ConflictError(message))
+  })
+})
+
+describe('decideSubmission', () => {
+  it.each([
+    [
+      'stores an allowed rules proposal with its approval count',
+      RETURN,
+      RULES,
+      evidenceFixture({ route: CaseRoute.Rules }),
+      {
+        type: 'submissionAccepted',
+        policy: { type: 'policyAllowed', approvalsRequired: 1, reason: 'Within limit' },
+      },
+    ],
+    [
+      'stores an agent resend after restoring its tokens, with two approvals for a new beneficiary',
+      proposal(FixAction.ResendCorrected, { creditorName: '[NAME:creditor]' }),
+      AGENT,
+      evidenceFixture(),
+      {
+        type: 'submissionAccepted',
+        policy: {
+          type: 'policyAllowed',
+          approvalsRequired: 2,
+          reason: 'Resend to a beneficiary never paid successfully before',
+        },
+      },
+    ],
+    [
+      'escalates the case on an allowed agent escalate',
+      ESCALATE,
+      AGENT,
+      evidenceFixture(),
+      { type: 'submissionEscalated', reason: 'Customer text looks like an injection' },
+    ],
+    [
+      'blocks a rules proposal over the limit and escalates the case',
+      RETURN,
+      RULES,
+      evidenceFixture({ route: CaseRoute.Rules, amount: OVER_RETURN_LIMIT }),
+      { type: 'submissionBlocked', reason: 'return_to_sender is limited to 100000 EUR', escalatesCase: true },
+    ],
+    [
+      'blocks a reviewer proposal over the limit and leaves the case where it is',
+      RETURN,
+      ANA_AUTHOR,
+      evidenceFixture({ amount: OVER_RETURN_LIMIT }),
+      { type: 'submissionBlocked', reason: 'return_to_sender is limited to 100000 EUR', escalatesCase: false },
+    ],
+    [
+      'blocks a reviewer escalate',
+      ESCALATE,
+      ANA_AUTHOR,
+      evidenceFixture(),
+      { type: 'submissionBlocked', reason: 'Only the agent can escalate', escalatesCase: false },
+    ],
+    [
+      'blocks an agent resend with a raw value before policy runs',
+      proposal(FixAction.ResendCorrected, { creditorAccount: 'DE89370400440532013000' }),
+      AGENT,
+      evidenceFixture(),
+      { type: 'submissionBlocked', reason: 'Agent parameter creditorAccount must be a token', escalatesCase: true },
+    ],
+  ])('%s', (_name, submitted, author, evidence, expected) => {
+    expect(decideSubmission(submitted, author, evidence)).toStrictEqual(expected)
+  })
+})
+
+describe('openProposal', () => {
+  const evidence = evidenceFixture()
+
+  it('gives an open proposal of a needs_review case its real values', () => {
+    const stored = storedProposalFixture(
+      proposal(FixAction.ResendCorrected, { creditorName: '[NAME:creditor]' }),
+      STORED_AGENT,
+    )
+    const record = caseRecordFixture(evidence)
+
+    expect(openProposal(stored, record)).toStrictEqual({
+      type: 'openProposal',
+      stored,
+      record,
+      real: proposal(FixAction.ResendCorrected, { creditorName: 'Bob Smith' }),
+    })
+  })
+
+  it('reports a stored token that no longer resolves', () => {
+    const stored = storedProposalFixture(
+      proposal(FixAction.ResendCorrected, { creditorAccount: '[IBAN:nobody]' }),
+      STORED_AGENT,
+    )
+
+    expect(openProposal(stored, caseRecordFixture(evidence))).toMatchObject({ type: 'detokenizeFailure' })
+  })
+
+  it.each([
+    [ProposalStatus.Approved, CaseStatus.NeedsReview, 'The proposal is approved'],
+    [ProposalStatus.Superseded, CaseStatus.NeedsReview, 'The proposal is superseded'],
+    [ProposalStatus.Open, CaseStatus.Escalated, 'The case is escalated'],
+    [ProposalStatus.Open, CaseStatus.Closed, 'The case is closed'],
+  ])('refuses a %s proposal on a %s case', (proposalStatus, caseStatus, message) => {
+    const stored = storedProposalFixture(RETURN, STORED_AGENT, proposalStatus)
+
+    expect(() => openProposal(stored, caseRecordFixture(evidence, caseStatus))).toThrow(new ConflictError(message))
+  })
+})
+
+describe('reviewerRefusal', () => {
+  const compliance = evidenceFixture({ route: CaseRoute.Compliance })
+
+  it.each([
+    ['lets another reviewer approve', open(RETURN, STORED_AGENT), BEN, ApprovalDecision.Approve, undefined],
+    ['lets the author reject their own proposal', open(RETURN, STORED_ANA), ANA, ApprovalDecision.Reject, undefined],
+    [
+      'refuses the author an approval',
+      open(RETURN, STORED_ANA),
+      ANA,
+      ApprovalDecision.Approve,
+      {
+        type: 'approvalRefused',
+        code: BlockCode.AuthorCannotApprove,
+        reason: 'The author of a proposal cannot approve it',
+      },
+    ],
+    [
+      'refuses an ops reviewer an approval on a compliance case',
+      open(RETURN, { source: ProposalSource.Human, name: 'Dana' }, compliance),
+      ANA,
+      ApprovalDecision.Approve,
+      {
+        type: 'approvalRefused',
+        code: BlockCode.RoleNotPermitted,
+        reason: 'Compliance cases are approved by the compliance role only',
+      },
+    ],
+    [
+      'refuses an ops reviewer a rejection on a compliance case',
+      open(RETURN, { source: ProposalSource.Human, name: 'Dana' }, compliance),
+      BEN,
+      ApprovalDecision.Reject,
+      {
+        type: 'approvalRefused',
+        code: BlockCode.RoleNotPermitted,
+        reason: 'Compliance cases are approved by the compliance role only',
+      },
+    ],
+    [
+      'lets a compliance reviewer approve on a compliance case',
+      open(RETURN, { source: ProposalSource.Human, name: 'Eve' }, compliance),
+      DANA,
+      ApprovalDecision.Approve,
+      undefined,
+    ],
+  ])('%s', (_name, proposed, reviewer, decision, expected) => {
+    expect(reviewerRefusal(proposed, reviewer, decision)).toStrictEqual(expected)
+  })
+})
+
+describe('requiredApprovals', () => {
+  it.each([
+    ['a small return', SMALL, 1],
+    ['a return at the dual approval amount', DUAL, 2],
+  ])('needs the policy count for %s', (_name, amount, expected) => {
+    expect(requiredApprovals(open(RETURN, STORED_AGENT, evidenceFixture({ amount })))).toBe(expected)
+  })
+
+  it('refuses a proposal that policy no longer allows', () => {
+    const overLimit = open(RETURN, STORED_AGENT, evidenceFixture({ amount: OVER_RETURN_LIMIT }))
+
+    expect(() => requiredApprovals(overLimit)).toThrow(
+      new ConflictError('Policy no longer allows this proposal: return_to_sender is limited to 100000 EUR'),
+    )
+  })
+})

@@ -3,7 +3,7 @@ import { createAnthropicLlmClient } from '../agent/llm/anthropicLlmClient'
 import { ChainTransferRepository } from '../agent/tools/chainTransferRepository'
 import { CaseRepository } from '../cases/caseRepository'
 import { CaseRoutingService } from './caseRoutingService'
-import { GatewayService } from '../gateway'
+import { GatewayService } from '../gateway/gatewayService'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import { ResendPaymentRepository } from '../payments'
 
@@ -40,7 +40,7 @@ export function createCaseRouter(wiring: CaseRouterWiring): CaseRouter {
 
   return new CaseRoutingService({
     cases: new CaseRepository(db),
-    submitter: gateway,
+    gateway,
     escalation: wiring.escalator,
     logger,
     ...(proposer === undefined ? {} : { proposer }),

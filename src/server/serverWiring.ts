@@ -7,7 +7,7 @@ import { CaseViewRepository } from '../gateway/caseViewRepository'
 import { CustomerReplyRepository } from '../cases/customerReplyRepository'
 import { loadEvalFixtures } from '../evals/fixtures'
 import { createScriptedAgentProvider, EvalRunRepository, runEvals } from '../evals/runner'
-import { GatewayService } from '../gateway'
+import { GatewayService } from '../gateway/gatewayService'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import {
   PaymentPoster,
@@ -109,7 +109,7 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
   const cases = new CaseRepository(db)
   const views = new CaseViewRepository(db)
   const budget = new OpenCaseBudget(cases, new InFlightPaymentRepository(db))
-  const details = new CaseQueryService({ cases, views, reviewer: gateway, accounts: ledger })
+  const details = new CaseQueryService({ cases, views, gateway, accounts: ledger })
   const ticker = new DeliveryTicker({ rails, recovery, logger })
   let stopListening: (() => void) | undefined
 
@@ -124,8 +124,7 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
       caseActions: new CaseActionService({
         cases,
         views,
-        reviewer: gateway,
-        submitter: gateway,
+        gateway,
         replies: new CustomerReplyRepository(db, clock),
         details,
         sender: new StoredPaymentSender(store, payments),
