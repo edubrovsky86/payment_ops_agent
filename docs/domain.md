@@ -127,6 +127,13 @@ Money columns are `bigint` minor units of the row's currency. The ledger, `payme
 | Demo opening balance | `funding_sepa` or `funding_stable` → customer (reason `funding`, written by the seed only) | `seed:funding:<account>` |
 | Reversal of a `funding` posting (see Reversals) | the opposite entries, `reverses_id` set | `reversal:<transaction id>` |
 
+## Reconciliation and suspense ageing
+
+The ledger page shows two read-only checks per rail, computed from the ledger and the payments tables in one snapshot (`src/ledger/reconciliation.ts`):
+
+- **Reconciliation.** Each system account's balance against the payments it should hold: `holds` against `created` and `submitted` payments, `rail_settlement` against `settled`, and `suspense` against `failed` and `returned` (the open cases). The difference is balance minus payments, and zero means reconciled. Each rail is checked in its own currency.
+- **Suspense by age.** The money of each open case in suspense, bucketed by how long it has sat there (under 1 hour, 1 hour to 1 day, 1 to 7 days, over 7 days), measured against the injected clock. A compliance hold stays in suspense by design and shows up here as it ages.
+
 ## Reversals
 
 A reversal undoes a manual posting that was a mistake: an opening balance (`funding`) on the wrong account or of the wrong amount. It is an operator flow on the ledger page, decided by the gateway (`ReversalDesk`, `src/gateway`):
