@@ -1,36 +1,39 @@
 import type { AccountView } from '../../../contract/api'
 import { ACCOUNT_KIND_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
-import styles from '../../components/DataTable.module.css'
+import {
+  Cell,
+  ColumnHeader,
+  DataTable,
+  RowHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+} from '../../components/primitives/DataTable'
 import { accountDisplayName } from '../accountLabels'
 
 /** Every account with its balance, summed from the ledger entries. */
 export function AccountsTable({ accounts }: { accounts: readonly AccountView[] }) {
   return (
-    <table className={styles.table}>
-      <caption className={styles.caption}>Accounts</caption>
-      <thead>
-        <tr>
-          <th scope="col">Account</th>
-          <th scope="col">Kind</th>
-          <th scope="col">Currency</th>
-          <th scope="col" className={styles.amount}>
-            Balance
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+    <DataTable caption="Accounts">
+      <TableHead>
+        <ColumnHeader>Account</ColumnHeader>
+        <ColumnHeader>Kind</ColumnHeader>
+        <ColumnHeader>Currency</ColumnHeader>
+        <ColumnHeader align="end">Balance</ColumnHeader>
+      </TableHead>
+      <TableBody>
         {accounts.map((account) => (
-          <tr key={account.id}>
-            <th scope="row">{accountDisplayName(account.name)}</th>
-            <td>{ACCOUNT_KIND_LABEL[account.kind]}</td>
-            <td>{account.currency}</td>
-            <td className={styles.amount}>
+          <TableRow key={account.id}>
+            <RowHeader>{accountDisplayName(account.name)}</RowHeader>
+            <Cell>{ACCOUNT_KIND_LABEL[account.kind]}</Cell>
+            <Cell>{account.currency}</Cell>
+            <Cell align="end">
               <MoneyText money={{ amount: account.balance, currency: account.currency }} />
-            </td>
-          </tr>
+            </Cell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </DataTable>
   )
 }

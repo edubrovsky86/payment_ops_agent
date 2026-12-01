@@ -2,7 +2,12 @@ import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import { formatTimestamp } from '../../components/formatTime'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 import { MoneyText } from '../../components/MoneyText'
-import { Panel } from '../../components/Panel'
+import { Description, DescriptionList, Term } from '../../components/primitives/DescriptionList'
+import { Heading } from '../../components/primitives/Heading'
+import { List, ListItem } from '../../components/primitives/List'
+import { Panel } from '../../components/primitives/Panel'
+import { Quote } from '../../components/primitives/Quote'
+import { Text } from '../../components/primitives/Text'
 import styles from './EvidencePanel.module.css'
 
 /** Everything known about the failed payment. Customer text is shown as quoted data, never as instructions. */
@@ -11,57 +16,65 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceBundle }) {
 
   return (
     <Panel title="Evidence">
-      <h3 className={styles.heading}>Payment</h3>
-      <dl className={styles.facts}>
-        <dt>Rail</dt>
-        <dd>{RAIL_LABEL[payment.rail]}</dd>
-        <dt>Amount</dt>
-        <dd>
+      <Heading level="subsection" className={styles.heading}>
+        Payment
+      </Heading>
+      <DescriptionList className={styles.facts}>
+        <Term>Rail</Term>
+        <Description>{RAIL_LABEL[payment.rail]}</Description>
+        <Term>Amount</Term>
+        <Description>
           <MoneyText money={{ amount: payment.amount, currency: payment.currency }} />
-        </dd>
-        <dt>Debtor</dt>
-        <dd>
+        </Description>
+        <Term>Debtor</Term>
+        <Description>
           {payment.debtor.name} ({payment.debtor.account})
-        </dd>
-        <dt>Creditor</dt>
-        <dd>
+        </Description>
+        <Term>Creditor</Term>
+        <Description>
           {payment.creditor.name} ({payment.creditor.account})
-        </dd>
-        <dt>Remittance</dt>
-        <dd>{payment.remittanceText}</dd>
-        <dt>Debited account</dt>
-        <dd>{evidence.debtorAccount.holderName}</dd>
-      </dl>
+        </Description>
+        <Term>Remittance</Term>
+        <Description>{payment.remittanceText}</Description>
+        <Term>Debited account</Term>
+        <Description>{evidence.debtorAccount.holderName}</Description>
+      </DescriptionList>
 
-      <h3 className={styles.heading}>Rail events</h3>
-      <ul className={styles.list}>
+      <Heading level="subsection" className={styles.heading}>
+        Rail events
+      </Heading>
+      <List className={styles.list}>
         {evidence.events.map((event) => (
-          <li key={event.id}>
+          <ListItem key={event.id}>
             {formatTimestamp(event.occurredAt)}: {event.type}
             {event.reasonCode ? ` (${event.reasonCode})` : ''}
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
 
-      <h3 className={styles.heading}>Customer messages</h3>
-      {evidence.customerMessages.length === 0 ? <p className={styles.muted}>None.</p> : null}
+      <Heading level="subsection" className={styles.heading}>
+        Customer messages
+      </Heading>
+      {evidence.customerMessages.length === 0 ? <Text className={styles.muted}>None.</Text> : null}
       {evidence.customerMessages.map((message) => (
-        <figure key={message.receivedAt} className={styles.message}>
-          <blockquote className={styles.quote}>{message.text}</blockquote>
-          <figcaption className={styles.muted}>
-            Customer text, shown as data. Received {formatTimestamp(message.receivedAt)}.
-          </figcaption>
-        </figure>
+        <Quote
+          key={message.receivedAt}
+          caption={<>Customer text, shown as data. Received {formatTimestamp(message.receivedAt)}.</>}
+        >
+          {message.text}
+        </Quote>
       ))}
 
-      <h3 className={styles.heading}>Case history</h3>
-      <ul className={styles.list}>
+      <Heading level="subsection" className={styles.heading}>
+        Case history
+      </Heading>
+      <List className={styles.list}>
         {evidence.caseHistory.map((entry) => (
-          <li key={`${entry.at}-${entry.description}`}>
+          <ListItem key={`${entry.at}-${entry.description}`}>
             {formatTimestamp(entry.at)}: {entry.description}
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </Panel>
   )
 }

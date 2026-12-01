@@ -1,5 +1,15 @@
 import { MoneyText } from '../../components/MoneyText'
-import { Panel } from '../../components/Panel'
+import {
+  Cell,
+  ColumnHeader,
+  DataTable,
+  RowHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+} from '../../components/primitives/DataTable'
+import { Panel } from '../../components/primitives/Panel'
+import { Text } from '../../components/primitives/Text'
 import styles from './LedgerPreview.module.css'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 
@@ -9,32 +19,27 @@ import type { LedgerPreview as LedgerPreviewData } from '../../../contract/api'
 export function LedgerPreview({ preview }: { preview: LedgerPreviewData }) {
   return (
     <Panel title="Ledger preview (dry run)">
-      <table className={styles.table}>
-        <caption className={styles.caption}>Entries the fix would post</caption>
-        <thead>
-          <tr>
-            <th scope="col">Account</th>
-            <th scope="col" className={styles.amount}>
-              Amount
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+      <DataTable caption="Entries the fix would post">
+        <TableHead>
+          <ColumnHeader>Account</ColumnHeader>
+          <ColumnHeader align="end">Amount</ColumnHeader>
+        </TableHead>
+        <TableBody>
           {preview.entries.map((entry) => (
-            <tr key={`${entry.accountName}-${entry.amount}`}>
-              <th scope="row">{entry.accountName}</th>
-              <td className={styles.amount}>
+            <TableRow key={`${entry.accountName}-${entry.amount}`}>
+              <RowHeader>{entry.accountName}</RowHeader>
+              <Cell align="end">
                 <MoneyText money={{ amount: entry.amount, currency: entry.currency }} />
-              </td>
-            </tr>
+              </Cell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-      <p className={preview.policy.type === PolicyDecisionType.PolicyBlocked ? styles.blocked : styles.allowed}>
+        </TableBody>
+      </DataTable>
+      <Text className={preview.policy.type === PolicyDecisionType.PolicyBlocked ? styles.blocked : styles.allowed}>
         {preview.policy.type === PolicyDecisionType.PolicyBlocked
           ? `Policy blocks this fix: ${preview.policy.reason}`
           : `Policy: allowed, ${preview.policy.approvalsRequired} approval(s) required`}
-      </p>
+      </Text>
     </Panel>
   )
 }

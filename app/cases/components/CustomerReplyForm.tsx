@@ -4,6 +4,12 @@ import { useState, type FormEvent } from 'react'
 
 import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../contract/api'
 import { type CaseId } from '../../../contract/ids/entityIds'
+import { Button } from '../../components/primitives/Button'
+import { Field } from '../../components/primitives/Field'
+import { Form } from '../../components/primitives/Form'
+import { TextArea } from '../../components/primitives/FormControls'
+import { Heading } from '../../components/primitives/Heading'
+import { Text } from '../../components/primitives/Text'
 import { useCustomerReply } from '../useCustomerReply'
 import styles from './CustomerReplyForm.module.css'
 import { ReviewDecisionStateType } from '../reviewDecisionState'
@@ -22,25 +28,26 @@ export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
   }
 
   return (
-    <form className={styles.form} aria-label="Customer reply" onSubmit={onSubmit}>
-      <h2 className={styles.title}>Customer reply</h2>
-      <label className={styles.field}>
-        Reply from the customer (simulated channel)
-        <textarea
+    <Form className={styles.form} label="Customer reply" onSubmit={onSubmit}>
+      <Heading level="section" className={styles.title}>
+        Customer reply
+      </Heading>
+      <Field label="Reply from the customer (simulated channel)">
+        <TextArea
           value={text}
           rows={REPLY_ROWS}
           maxLength={MAX_CUSTOMER_REPLY_LENGTH}
           disabled={busy}
-          onChange={(event) => setText(event.target.value)}
+          onChange={setText}
         />
-      </label>
-      <button type="submit" className={styles.send} disabled={busy || text.trim() === ''}>
+      </Field>
+      <Button type="submit" variant="primary" className={styles.send} disabled={busy || text.trim() === ''}>
         Send reply
-      </button>
+      </Button>
       {state.type === ReviewDecisionStateType.Decided ? (
-        <p role="status">Reply recorded. The case goes back to the queue.</p>
+        <Text role="status">Reply recorded. The case goes back to the queue.</Text>
       ) : null}
-      {state.type === ReviewDecisionStateType.Failed ? <p role="alert">{state.message}</p> : null}
-    </form>
+      {state.type === ReviewDecisionStateType.Failed ? <Text role="alert">{state.message}</Text> : null}
+    </Form>
   )
 }

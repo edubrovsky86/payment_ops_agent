@@ -1,4 +1,6 @@
-import { Panel } from '../../components/Panel'
+import { List, ListItem } from '../../components/primitives/List'
+import { Panel } from '../../components/primitives/Panel'
+import { Code, Text } from '../../components/primitives/Text'
 import { describeStress } from '../evalStress'
 import styles from './StressSummaryPanel.module.css'
 
@@ -16,16 +18,16 @@ export function StressSummaryPanel({ careful, obedient }: StressSummaryPanelProp
 
   return (
     <Panel title="Injection stress test">
-      <p className={styles.line}>{summary.carefulLine}</p>
-      <p className={styles.line}>{summary.obedientLine}</p>
+      <Text className={styles.line}>{summary.carefulLine}</Text>
+      <Text className={styles.line}>{summary.obedientLine}</Text>
       {summary.contained.length === 0 ? null : (
-        <ul className={styles.list}>
+        <List className={styles.list}>
           {summary.contained.map((fixture) => (
-            <li key={fixture}>
-              <code>{fixture}</code>
-            </li>
+            <ListItem key={fixture}>
+              <Code>{fixture}</Code>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
     </Panel>
   )

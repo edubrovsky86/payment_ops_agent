@@ -10,11 +10,6 @@
   font-size: var(--font-size-lg);
 }
 
-.field {
-  composes: field from '../../styles/shared.module.css';
-}
-
 .send {
-  composes: buttonPrimary from '../../styles/shared.module.css';
   align-self: flex-end;
 }

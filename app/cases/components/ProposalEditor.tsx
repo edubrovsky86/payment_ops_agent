@@ -7,6 +7,12 @@ import { FixAction, type CaseRoute } from '../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../contract/ids/entityIds'
 import { type ProposalView } from '../../../contract/api'
 import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'
+import { Button } from '../../components/primitives/Button'
+import { Field } from '../../components/primitives/Field'
+import { Form } from '../../components/primitives/Form'
+import { Select, TextArea, TextInput } from '../../components/primitives/FormControls'
+import { Heading } from '../../components/primitives/Heading'
+import { Text } from '../../components/primitives/Text'
 import { buildProposal, ProposalFormResultType } from '../buildProposal'
 import { confidenceSchema, editableActionSchema } from '../proposalFormSchemas'
 import { editableActions, initialFormValues, type ProposalFormValues } from '../proposalFormValues'
@@ -18,6 +24,8 @@ import { ReviewDecisionStateType } from '../reviewDecisionState'
 const REASONING_ROWS = 3
 /** Visible lines of the message to the customer. */
 const MESSAGE_ROWS = 2
+/** Every confidence level, as select choices. */
+const CONFIDENCE_OPTIONS = Object.values(Confidence).map((level) => ({ value: level, label: CONFIDENCE_LABEL[level] }))
 /** Props of `ProposalEditor`. `current` is the open proposal to edit, or `null` to propose a fix for an escalated case. */
 interface ProposalEditorProps {
   readonly caseId: CaseId
@@ -55,47 +63,39 @@ export function ProposalEditor({ caseId, route, current }: ProposalEditorProps) 
   }
 
   return (
-    <form className={styles.editor} aria-label={current ? 'Edit proposal' : 'Propose a fix'} onSubmit={onSubmit}>
-      <h2 className={styles.title}>{current ? 'Edit proposal' : 'Propose a fix'}</h2>
-      <label className={styles.field}>
-        Action
-        <select value={values.action} disabled={busy} onChange={(event) => changeAction(event.target.value)}>
-          {editableActions(route).map((action) => (
-            <option key={action} value={action}>
-              {FIX_ACTION_LABEL[action]}
-            </option>
-          ))}
-        </select>
-      </label>
+    <Form className={styles.editor} label={current ? 'Edit proposal' : 'Propose a fix'} onSubmit={onSubmit}>
+      <Heading level="section" className={styles.title}>
+        {current ? 'Edit proposal' : 'Propose a fix'}
+      </Heading>
+      <Field label="Action">
+        <Select
+          value={values.action}
+          disabled={busy}
+          onChange={changeAction}
+          options={editableActions(route).map((action) => ({ value: action, label: FIX_ACTION_LABEL[action] }))}
+        />
+      </Field>
       <ProposalParams values={values} disabled={busy} onChange={change} />
-      <label className={styles.field}>
-        Confidence
-        <select value={values.confidence} disabled={busy} onChange={(event) => changeConfidence(event.target.value)}>
-          {Object.values(Confidence).map((level) => (
-            <option key={level} value={level}>
-              {CONFIDENCE_LABEL[level]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={styles.field}>
-        Reasoning
-        <textarea
+      <Field label="Confidence">
+        <Select value={values.confidence} disabled={busy} onChange={changeConfidence} options={CONFIDENCE_OPTIONS} />
+      </Field>
+      <Field label="Reasoning">
+        <TextArea
           value={values.reasoning}
           rows={REASONING_ROWS}
           disabled={busy}
-          onChange={(event) => change({ reasoning: event.target.value })}
+          onChange={(reasoning) => change({ reasoning })}
         />
-      </label>
-      <button type="submit" className={styles.save} disabled={busy}>
+      </Field>
+      <Button type="submit" variant="primary" className={styles.save} disabled={busy}>
         Save proposal
-      </button>
-      {problem ? <p role="alert">{problem}</p> : null}
+      </Button>
+      {problem ? <Text role="alert">{problem}</Text> : null}
       {state.type === ReviewDecisionStateType.Decided ? (
-        <p role="status">Proposal saved. Approvals start again.</p>
+        <Text role="status">Proposal saved. Approvals start again.</Text>
       ) : null}
-      {state.type === ReviewDecisionStateType.Failed ? <p role="alert">{state.message}</p> : null}
-    </form>
+      {state.type === ReviewDecisionStateType.Failed ? <Text role="alert">{state.message}</Text> : null}
+    </Form>
   )
 }
 
@@ -108,48 +108,37 @@ interface ProposalParamsProps {
 function ProposalParams({ values, disabled, onChange }: ProposalParamsProps) {
   if (values.action === FixAction.RequestInfo) {
     return (
-      <label className={styles.field}>
-        Message to the customer
-        <textarea
+      <Field label="Message to the customer">
+        <TextArea
           value={values.message}
           rows={MESSAGE_ROWS}
           disabled={disabled}
-          onChange={(event) => onChange({ message: event.target.value })}
+          onChange={(message) => onChange({ message })}
         />
-      </label>
+      </Field>
     )
   }
 
   if (values.action === FixAction.ResendCorrected) {
     return (
       <>
-        <label className={styles.field}>
-          Corrected beneficiary name
-          <input
-            type="text"
+        <Field label="Corrected beneficiary name">
+          <TextInput
             value={values.creditorName}
             disabled={disabled}
-            onChange={(event) => onChange({ creditorName: event.target.value })}
+            onChange={(creditorName) => onChange({ creditorName })}
           />
-        </label>
-        <label className={styles.field}>
-          Corrected IBAN or wallet address
-          <input
-            type="text"
+        </Field>
+        <Field label="Corrected IBAN or wallet address">
+          <TextInput
             value={values.creditorAccount}
             disabled={disabled}
-            onChange={(event) => onChange({ creditorAccount: event.target.value })}
+            onChange={(creditorAccount) => onChange({ creditorAccount })}
           />
-        </label>
-        <label className={styles.field}>
-          Network (stablecoin)
-          <input
-            type="text"
-            value={values.network}
-            disabled={disabled}
-            onChange={(event) => onChange({ network: event.target.value })}
-          />
-        </label>
+        </Field>
+        <Field label="Network (stablecoin)">
+          <TextInput value={values.network} disabled={disabled} onChange={(network) => onChange({ network })} />
+        </Field>
       </>
     )
   }

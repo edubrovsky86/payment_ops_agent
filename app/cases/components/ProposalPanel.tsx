@@ -1,7 +1,8 @@
 import type { ProposalView } from '../../../contract/api'
 import { FIX_ACTION_LABEL } from '../../components/caseLabels'
 import { humanizeKey } from '../../components/humanizeKey'
-import { Panel } from '../../components/Panel'
+import { Description, DescriptionGroup, DescriptionList, Term } from '../../components/primitives/DescriptionList'
+import { Panel } from '../../components/primitives/Panel'
 import { ConfidenceBadge } from './ConfidenceBadge'
 import styles from './ProposalPanel.module.css'
 
@@ -11,25 +12,25 @@ export function ProposalPanel({ view }: { view: ProposalView }) {
 
   return (
     <Panel title="Proposal">
-      <dl className={styles.facts}>
-        <dt>Action</dt>
-        <dd>{FIX_ACTION_LABEL[proposal.action]}</dd>
+      <DescriptionList className={styles.facts}>
+        <Term>Action</Term>
+        <Description>{FIX_ACTION_LABEL[proposal.action]}</Description>
         {Object.entries(proposal.params).map(([key, value]) => (
-          <div key={key} className={styles.param}>
-            <dt>{humanizeKey(key)}</dt>
-            <dd>{String(value)}</dd>
-          </div>
+          <DescriptionGroup key={key} className={styles.param}>
+            <Term>{humanizeKey(key)}</Term>
+            <Description>{String(value)}</Description>
+          </DescriptionGroup>
         ))}
-        <dt>Confidence</dt>
-        <dd>
+        <Term>Confidence</Term>
+        <Description>
           <ConfidenceBadge confidence={proposal.confidence} />
-        </dd>
-        <dt>Source</dt>
-        <dd>
+        </Description>
+        <Term>Source</Term>
+        <Description>
           {view.author} ({view.source}){view.model ? `, model ${view.model}` : ''}
           {view.promptVersion ? `, prompt ${view.promptVersion}` : ''}
-        </dd>
-      </dl>
+        </Description>
+      </DescriptionList>
     </Panel>
   )
 }

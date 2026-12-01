@@ -3,6 +3,11 @@
 import { useState, type FormEvent } from 'react'
 
 import { Role } from '../../contract/auth/session'
+import { Button } from '../components/primitives/Button'
+import { Field, Fieldset } from '../components/primitives/Field'
+import { Form } from '../components/primitives/Form'
+import { Radio, TextInput } from '../components/primitives/FormControls'
+import { Text } from '../components/primitives/Text'
 import { ROLE_LABEL } from '../components/roleLabels'
 import { DEFAULT_LOGIN_ROLE, LoginStateType } from './loginState'
 import styles from './LoginForm.module.css'
@@ -23,32 +28,33 @@ export function LoginForm() {
   }
 
   return (
-    <form className={styles.form} onSubmit={onSubmit}>
-      <fieldset className={styles.roles}>
-        <legend>Role</legend>
+    <Form className={styles.form} onSubmit={onSubmit}>
+      <Fieldset legend="Role" className={styles.roles}>
         {Object.values(Role).map((value) => (
-          <label key={value} className={styles.radio}>
-            <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} />
-            {ROLE_LABEL[value]}
-          </label>
+          <Radio
+            key={value}
+            name="role"
+            value={value}
+            label={ROLE_LABEL[value]}
+            checked={role === value}
+            onChange={() => setRole(value)}
+          />
         ))}
-      </fieldset>
-      <label className={styles.field}>
-        Display name
-        <input
-          type="text"
+      </Fieldset>
+      <Field label="Display name">
+        <TextInput
           name="displayName"
           value={displayName}
           maxLength={MAX_DISPLAY_NAME_LENGTH}
           required
           autoComplete="name"
-          onChange={(event) => setDisplayName(event.target.value)}
+          onChange={setDisplayName}
         />
-      </label>
-      <button type="submit" className={styles.submit} disabled={busy || displayName.trim() === ''}>
+      </Field>
+      <Button type="submit" variant="primary" disabled={busy || displayName.trim() === ''}>
         Sign in
-      </button>
-      {state.type === LoginStateType.Failed ? <p role="alert">{state.message}</p> : null}
-    </form>
+      </Button>
+      {state.type === LoginStateType.Failed ? <Text role="alert">{state.message}</Text> : null}
+    </Form>
   )
 }

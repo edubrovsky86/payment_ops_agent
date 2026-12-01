@@ -50,6 +50,16 @@ const clockRules = [
   },
 ]
 
+// Pages and feature components are built from named components: any lowercase JSX tag is a raw DOM element, and
+// only the UI primitives may render those (app/CLAUDE.md, Components). The root layout may render <html> and <body>.
+const RAW_ELEMENT = "JSXOpeningElement[name.type='JSXIdentifier'][name.name=/^[a-z]/]"
+const RAW_ELEMENT_MESSAGE = 'Use a named component; raw HTML elements belong only in app/components/primitives/.'
+const rawElementRule = { selector: RAW_ELEMENT, message: RAW_ELEMENT_MESSAGE }
+const rawElementRuleInLayout = {
+  selector: `${RAW_ELEMENT}:not([name.name=/^(html|body)$/])`,
+  message: RAW_ELEMENT_MESSAGE,
+}
+
 export default defineConfig([
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
 
@@ -131,7 +141,15 @@ export default defineConfig([
   // two infrastructure files that own time: the system clock and request latency logging.
   {
     files: ['app/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, rawElementRule] },
+  },
+  {
+    files: ['app/components/primitives/**'],
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules] },
+  },
+  {
+    files: ['app/layout.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, rawElementRuleInLayout] },
   },
   {
     files: ['src/**/*.{ts,tsx}', 'contract/**/*.ts'],

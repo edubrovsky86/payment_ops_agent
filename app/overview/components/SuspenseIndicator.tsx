@@ -1,4 +1,5 @@
 import { assertNever } from '../../../contract/errors/appErrors'
+import { Text } from '../../components/primitives/Text'
 import styles from './SuspenseIndicator.module.css'
 import { SuspenseSummaryType } from '../overviewSummary'
 
@@ -9,9 +10,9 @@ export function SuspenseIndicator({ summary }: { summary: SuspenseSummary }) {
   const { text, className } = describe(summary)
 
   return (
-    <p role="status" className={className} data-testid="suspense-indicator">
+    <Text role="status" className={className} data-testid="suspense-indicator">
       {text}
-    </p>
+    </Text>
   )
 }
 

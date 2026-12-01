@@ -3,7 +3,8 @@ import { Suspense } from 'react'
 import { AppShell } from '../components/AppShell'
 import { LoadingState } from '../components/LoadingState'
 import { PageHeader } from '../components/PageHeader'
-import { Stack } from '../components/Stack'
+import { Text } from '../components/primitives/Text'
+import { Stack } from '../components/primitives/Stack'
 import { FUNDING_NOTE } from './accountLabels'
 import { AccountsSection } from './components/AccountsSection'
 import { TransactionsSection } from './components/TransactionsSection'
@@ -13,7 +14,7 @@ export default function LedgerPage() {
   return (
     <AppShell>
       <PageHeader title="Ledger" />
-      <p className={styles.note}>{FUNDING_NOTE}</p>
+      <Text className={styles.note}>{FUNDING_NOTE}</Text>
       <Stack>
         <Suspense fallback={<LoadingState label="Loading accounts" />}>
           <AccountsSection />

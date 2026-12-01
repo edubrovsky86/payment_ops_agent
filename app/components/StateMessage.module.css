@@ -7,7 +7,3 @@
   border-color: var(--color-danger);
   color: var(--color-danger-text);
 }
-
-.retry {
-  composes: buttonPrimary from '../styles/shared.module.css';
-}

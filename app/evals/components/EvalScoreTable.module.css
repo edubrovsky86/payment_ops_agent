@@ -1,7 +1,3 @@
 .table {
-  composes: dataTable panel from '../../styles/shared.module.css';
-}
-
-.caption {
-  composes: visuallyHidden from '../../styles/shared.module.css';
+  composes: panel from '../../styles/shared.module.css';
 }

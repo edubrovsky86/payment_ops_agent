@@ -1,5 +1,5 @@
 .panel {
-  composes: panel from '../styles/shared.module.css';
+  composes: panel from '../../styles/shared.module.css';
 }
 
 .title {

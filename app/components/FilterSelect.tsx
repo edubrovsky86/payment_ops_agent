@@ -1,26 +1,22 @@
-import styles from './FilterSelect.module.css'
+import { Field } from './primitives/Field'
+import { Select, type SelectOption } from './primitives/FormControls'
+
+/** The first choice of every filter: no filtering. */
+const ALL_OPTION: SelectOption = { value: '', label: 'All' }
 
 /** Props of `FilterSelect`. */
 interface FilterSelectProps {
   readonly name: string
   readonly label: string
-  readonly options: readonly { readonly value: string; readonly label: string }[]
+  readonly options: readonly SelectOption[]
   readonly selected: string | undefined
 }
 
 /** A labelled select with an "All" choice. */
 export function FilterSelect({ name, label, options, selected }: FilterSelectProps) {
   return (
-    <label className={styles.field}>
-      {label}
-      <select name={name} defaultValue={selected ?? ''}>
-        <option value="">All</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Field label={label}>
+      <Select name={name} defaultValue={selected ?? ''} options={[ALL_OPTION, ...options]} />
+    </Field>
   )
 }

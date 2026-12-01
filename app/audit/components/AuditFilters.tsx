@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { AuditDecision, FixAction } from '../../../contract/cases/caseEnums'
 import { type AuditQuery } from '../../../contract/api'
 import { FilterSelect } from '../../components/FilterSelect'
+import { Button } from '../../components/primitives/Button'
+import { Form } from '../../components/primitives/Form'
 import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../components/caseLabels'
 import styles from './AuditFilters.module.css'
 
@@ -12,13 +14,13 @@ const ACTION_OPTIONS = Object.values(FixAction).map((value) => ({ value, label: 
 /** Audit log filters. A plain GET form, so it works without client JavaScript. */
 export function AuditFilters({ current }: { current: AuditQuery }) {
   return (
-    <form method="get" action="/audit" className={styles.filters} aria-label="Filter audit log">
+    <Form method="get" action="/audit" className={styles.filters} label="Filter audit log">
       <FilterSelect name="decision" label="Decision" options={DECISION_OPTIONS} selected={current.decision} />
       <FilterSelect name="action" label="Action" options={ACTION_OPTIONS} selected={current.action} />
-      <button type="submit" className={styles.apply}>
+      <Button type="submit" variant="primary">
         Apply filters
-      </button>
+      </Button>
       <Link href="/audit">Clear</Link>
-    </form>
+    </Form>
   )
 }

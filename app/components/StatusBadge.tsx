@@ -1,5 +1,6 @@
 import { CaseStatus } from '../../contract/cases/caseEnums'
 import { CASE_STATUS_LABEL } from './caseLabels'
+import { Text } from './primitives/Text'
 import styles from './StatusBadge.module.css'
 
 const STATUS_TONE_CLASS: Record<CaseStatus, string> = {
@@ -13,5 +14,9 @@ const STATUS_TONE_CLASS: Record<CaseStatus, string> = {
 
 /** A case status as a colored label. The text carries the meaning, the color only reinforces it. */
 export function StatusBadge({ status }: { status: CaseStatus }) {
-  return <span className={`${styles.badge} ${STATUS_TONE_CLASS[status]}`}>{CASE_STATUS_LABEL[status]}</span>
+  return (
+    <Text inline className={`${styles.badge} ${STATUS_TONE_CLASS[status]}`}>
+      {CASE_STATUS_LABEL[status]}
+    </Text>
+  )
 }
