@@ -1,11 +1,8 @@
-import { foldText } from './textFolding'
+import { foldText, NON_ALPHANUMERIC_ALL } from './textFolding'
 import { findAll, GAP } from './spanSearch'
-import { entryKey } from './tokenFormat'
-import { TokenKind } from './tokenKind'
-import { NON_ALPHANUMERIC_ALL } from './characterPatterns'
+import { entryKey, TokenKind } from './tokenFormat'
 
 import type { FoldedSpan } from './spanSearch'
-import type { KnownLiteral } from './detectedSpan'
 
 /** A run is two or more consecutive words of a name. */
 const MIN_RUN_WORDS = 2
@@ -32,6 +29,12 @@ const ALNUM_AFTER = '(?![a-z0-9])'
 const NAME_WORD_SEPARATOR = "[\\s.,'\\-]*"
 /** A name followed by `s` is a genitive (`Annas`, `Anna's`). */
 const NAME_GENITIVE = 's?'
+
+/** A value known from the evidence bundle that is searched for in free text. */
+export interface KnownLiteral {
+  readonly kind: TokenKind
+  readonly value: string
+}
 
 /** Finds a known name or account in the folded text, in any spelling the patterns allow. */
 export function findKnown(folded: string, literal: KnownLiteral): readonly FoldedSpan[] {

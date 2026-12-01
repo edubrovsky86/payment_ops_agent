@@ -1,5 +1,6 @@
 import { entryKey } from './tokenFormat'
-import type { TokenKind } from './tokenKind'
+
+import type { TokenKind } from './tokenFormat'
 
 /** Up to three characters that are not letters or digits between the characters of an account or card number. */
 export const GAP = '[^\\p{L}\\p{N}]{0,3}'

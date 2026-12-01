@@ -1,4 +1,5 @@
 import {
+  COUNTRY_CODE_LENGTH,
   IBAN_LENGTH_BY_COUNTRY,
   IBAN_MAX_LENGTH,
   IBAN_MIN_LENGTH,
@@ -6,14 +7,11 @@ import {
   isValidIban,
 } from './ibanValidation'
 import { GAP } from './spanSearch'
-import { entryKey } from './tokenFormat'
-import { TokenKind } from './tokenKind'
-import { ALPHANUMERIC, NON_ALPHANUMERIC } from './characterPatterns'
+import { ALPHANUMERIC, NON_ALPHANUMERIC } from './textFolding'
+import { entryKey, TokenKind } from './tokenFormat'
 
 import type { FoldedSpan } from './spanSearch'
 
-/** An IBAN starts with a two-letter country code. */
-const COUNTRY_CODE_LENGTH = 2
 const IBAN_TAIL_MIN = IBAN_MIN_LENGTH - IBAN_PREFIX_LENGTH
 const IBAN_TAIL_MAX = IBAN_MAX_LENGTH - IBAN_PREFIX_LENGTH
 /** Check digits may be written with the letters `l`, `i` or `o` for 1, 1 and 0, but at least one must be a digit. */

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildTokenMap, describeIban, UnknownTokenError } from '..'
-import { TokenKind } from '../tokenKind'
-import { makeBundle } from './evidenceBundleFixture'
+import { describeIban } from '../ibanValidation'
 
 describe('describeIban', () => {
   it('describes a valid IBAN', () => {
@@ -23,14 +21,5 @@ describe('describeIban', () => {
       expectedLength: null,
       lengthMatchesCountry: false,
     })
-  })
-})
-
-describe('TokenMap.kindOf', () => {
-  it('returns the kind of a token and throws for an unknown one', () => {
-    const tokens = buildTokenMap(makeBundle())
-
-    expect(tokens.kindOf('[NAME:debtor]')).toBe(TokenKind.Name)
-    expect(() => tokens.kindOf('[NAME:nobody]')).toThrow(UnknownTokenError)
   })
 })

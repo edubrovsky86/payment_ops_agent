@@ -3,12 +3,11 @@ import { findIbans } from './ibanDetector'
 import { findGroupedIdentifiers, findLongIdentifiers } from './identifierRunDetector'
 import { findKnown } from './knownLiteralDetector'
 import { findAll, GAP } from './spanSearch'
-import { foldText } from './textFolding'
-import { TokenKind } from './tokenKind'
+import { DIGIT, foldText, LOWERCASE_LETTER } from './textFolding'
+import { TokenKind } from './tokenFormat'
 import { BASE58_WALLET, BECH32_WALLET, EVM_WALLET } from './walletAddress'
-import { DIGIT, LOWERCASE_LETTER } from './characterPatterns'
 
-import type { DetectedSpan, KnownLiteral } from './detectedSpan'
+import type { KnownLiteral } from './knownLiteralDetector'
 import type { FoldedSpan } from './spanSearch'
 import type { FoldedText } from './textFolding'
 
@@ -32,6 +31,15 @@ const EMAIL = new RegExp(
     `(?:\\.[a-z0-9-]{1,${EMAIL_LABEL_MAX}}){0,${EMAIL_LABELS_MAX}}\\.[a-z]{2,${EMAIL_TLD_MAX}}`,
   'g',
 )
+
+/** A piece of text that is personal data, in offsets of the original text. `end` is exclusive. */
+export interface DetectedSpan {
+  readonly start: number
+  readonly end: number
+  readonly kind: TokenKind
+  /** `entryKey` of the value: the lookup key in the token map. */
+  readonly key: string
+}
 
 /**
  * Finds personal data in free text, whatever its spelling: case, accents, lookalike letters, Unicode dashes and

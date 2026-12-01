@@ -2,10 +2,15 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
 import { LEGAL_SUFFIXES } from '../normalizeName'
-import { SAMPLE_SANCTIONS_LIST } from '../sampleSanctionsList'
-import { SANCTIONS_MATCH_THRESHOLD } from '../sanctionsMatchThreshold'
-import { MAX_COMPARED_NAME_LENGTH, nameSimilarity, screenPayment } from '../screenPayment'
-import { MatchBasis, PartyRole } from '../screeningResult'
+import { SAMPLE_SANCTIONS_LIST } from '../sanctionsList'
+import {
+  MatchBasis,
+  MAX_COMPARED_NAME_LENGTH,
+  nameSimilarity,
+  PartyRole,
+  SANCTIONS_MATCH_THRESHOLD,
+  screenPayment,
+} from '../screenPayment'
 import type { Party } from '../../../contract/rails/railTypes'
 
 const COMBINING_ACUTE = '\u0301'

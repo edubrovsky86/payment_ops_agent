@@ -1,8 +1,7 @@
 import { BECH32_PREFIX_LIST } from './walletAddress'
 import { findAll, GAP } from './spanSearch'
-import { entryKey } from './tokenFormat'
-import { TokenKind } from './tokenKind'
-import { DIGIT } from './characterPatterns'
+import { DIGIT } from './textFolding'
+import { entryKey, TokenKind } from './tokenFormat'
 
 import type { FoldedSpan } from './spanSearch'
 

@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { detokenizeProposal } from '../../gateway/detokenizeProposal'
-import { TokenNotAllowedError } from '../pseudonymErrors'
 import { TOKEN_PATTERN } from '../tokenFormat'
-import { buildTokenMap, FREE_TEXT_SCAN_MARGIN, MAX_FREE_TEXT_LENGTH, TRUNCATED_MARKER } from '../tokenMap'
+import {
+  buildTokenMap,
+  FREE_TEXT_SCAN_MARGIN,
+  MAX_FREE_TEXT_LENGTH,
+  TokenNotAllowedError,
+  TRUNCATED_MARKER,
+} from '../tokenMap'
 import { tokenizeEvidence } from '../tokenizeEvidence'
 import { makeBundle } from './evidenceBundleFixture'
 import { compactFolded } from './identifierGenerators'
