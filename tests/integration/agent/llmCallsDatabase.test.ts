@@ -33,8 +33,10 @@ async function insertCase(db: Database): Promise<CaseId> {
       amount: AMOUNT,
       currency: 'EUR',
       debit_account_id: 'acme_gmbh_eur',
-      debtor: { name: 'Acme GmbH', account: 'DE00000000000000000099' },
-      creditor: { name: 'Hans Becker', account: 'FR1420041010050500013M02606' },
+      debtor_name: 'Acme GmbH',
+      debtor_account: 'DE00000000000000000099',
+      creditor_name: 'Hans Becker',
+      creditor_account: 'FR1420041010050500013M02606',
       remittance_text: 'Invoice 42',
     })
     .execute()

@@ -99,8 +99,10 @@ async function insertPayment(
       amount: payment.amount,
       currency: names.currency,
       debit_account_id: names.customer,
-      debtor: { name: 'Acme GmbH', account: 'DE00000000000000000099' },
-      creditor: { name: 'Hans Becker', account: 'FR1420041010050500013M02606' },
+      debtor_name: 'Acme GmbH',
+      debtor_account: 'DE00000000000000000099',
+      creditor_name: 'Hans Becker',
+      creditor_account: 'FR1420041010050500013M02606',
       remittance_text: 'Invoice 42',
     })
     .execute()

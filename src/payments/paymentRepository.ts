@@ -5,7 +5,8 @@ import { z } from 'zod'
 
 import { PaymentStatus } from '../../contract/payments/payment'
 import { CaseStatus } from '../../contract/cases/caseEnums'
-import { RailName, partySchema } from '../../contract/rails/railTypes'
+import { RailName } from '../../contract/rails/railTypes'
+import { partiesOf, toPartyColumns } from './paymentPartyColumns'
 import { accountIdSchema, paymentIdSchema } from '../../contract/ids/entityIds'
 import { currencySchema } from '../../contract/money/currency'
 import { toMinorUnits } from '../../contract/money/minorUnits'
@@ -162,8 +163,7 @@ class PostgresPaymentTransaction implements PaymentTransaction {
         amount: request.amount,
         currency: request.currency,
         debit_account_id: request.debitAccountId,
-        debtor: request.debtor,
-        creditor: request.creditor,
+        ...toPartyColumns(request.debtor, request.creditor),
         remittance_text: request.remittanceText,
         resends_payment_id: request.resendsPaymentId ?? null,
       })
@@ -287,8 +287,7 @@ function toRecord(row: Selectable<Payments>): PaymentRecord {
     amount: toMinorUnits(BigInt(row.amount)),
     currency: currencySchema.parse(row.currency),
     debitAccountId: accountIdSchema.parse(row.debit_account_id),
-    debtor: partySchema.parse(row.debtor),
-    creditor: partySchema.parse(row.creditor),
+    ...partiesOf(row),
     remittanceText: row.remittance_text,
     ...(row.resends_payment_id === null ? {} : { resendsPaymentId: paymentIdSchema.parse(row.resends_payment_id) }),
     createdAt: row.created_at.toISOString(),

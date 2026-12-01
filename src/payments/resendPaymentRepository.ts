@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { paymentIdSchema } from '../../contract/ids/entityIds'
 import { PaymentStatus } from '../../contract/payments/payment'
+import { toPartyColumns } from './paymentPartyColumns'
 
 import type { Transaction } from 'kysely'
 import type { DB } from '../db/schema'
@@ -30,8 +31,7 @@ export class ResendPaymentRepository {
         amount: request.amount,
         currency: request.currency,
         debit_account_id: request.debitAccountId,
-        debtor: request.debtor,
-        creditor: request.creditor,
+        ...toPartyColumns(request.debtor, request.creditor),
         remittance_text: request.remittanceText,
         resends_payment_id: request.resendsPaymentId ?? null,
       })

@@ -1,6 +1,6 @@
 # Schema refactor plan
 
-Started 2026-12-01. Goal: the database enforces what the app already assumes, and every query has the index it needs. No behaviour changes. Migrations 001–008 stay as they are (they're immutable); every change is a new migration, with `src/db/schema.ts` regenerated in the same commit.
+Started 2026-12-01. Goal: the database enforces what the app already assumes, and every query has the index it needs. No behaviour changes. Migrations 001–008 stay as they are (they're immutable); every change is a new migration, numbered from 013 because the review follow-up build (`docs/tasks.md`) has reserved 009–012, with `src/db/schema.ts` regenerated in the same commit.
 
 ## Findings
 
@@ -35,14 +35,14 @@ Ordered by risk to money and data.
 
 ## Migrations
 
-### `009_payment_parties.sql` (finding 1), with code changes
+### `013_payment_parties.sql` (finding 1), with code changes
 
-- Add `debtor_name`, `debtor_account`, `creditor_name` and `creditor_account` (`text`, non-empty), and `creditor_network` (nullable, same pattern as `NETWORK_PATTERN`).
+- Add `debtor_name`, `debtor_account`, `creditor_name` and `creditor_account` (`text`, non-empty), and `debtor_network` and `creditor_network` (nullable, same pattern as `NETWORK_PATTERN`; `partySchema` allows a network on either party).
 - Copy the data in from the `jsonb` columns, then set the columns `NOT NULL` and drop `debtor` and `creditor`.
-- Add an index on `creditor_account`.
+- Add an index on `(debit_account_id, creditor_account)`, which the new-beneficiary query filters on.
 - Code: the payment, resend and case-evidence repositories map the columns to and from `Party`. `Party` and the API don't change. Rewrite the new-beneficiary query on the new column.
 
-### `010_payment_integrity.sql` (findings 2 and 9)
+### `014_payment_integrity.sql` (findings 2 and 9)
 
 - `CHECK ((rail = 'sepa') = (currency = 'EUR'))`: there are two rails and two currencies, so this pins each rail to its currency.
 - A trigger requiring `debit_account_id` to be a `customer` account in the payment's currency.
@@ -50,14 +50,14 @@ Ordered by risk to money and data.
   - `(created_at) WHERE status = 'created'`
   - `(created_at) WHERE status IN ('failed', 'returned') AND case_opened_at IS NULL`
 
-### `011_ledger_integrity.sql` (findings 3, 4, 7 and 10)
+### `015_ledger_integrity.sql` (findings 3, 4, 7 and 10)
 
 - A foreign key from `ledger_transactions.case_id` to `cases`.
 - Indexes on `ledger_transactions (case_id)` and `(payment_id)`.
 - `CHECK (amount <> 0)` on `ledger_entries`.
 - Extend the deferred balance trigger: a `reversal` must have exactly the entries of the transaction it reverses, negated, account by account.
 
-### `012_append_only_history.sql` (findings 5, 6 and 8)
+### `016_append_only_history.sql` (findings 5, 6 and 8)
 
 - Append-only triggers on `payment_events` and `approvals`, built the same way as the `audit_log` triggers.
 - `CHECK (decision = 'approve' OR note IS NOT NULL)` on `approvals`.
@@ -71,11 +71,11 @@ Ordered by risk to money and data.
 ## Rules for every migration
 
 - **Existing databases** (local, Heroku): before adding a constraint, run its check as a `SELECT` against the seeded demo database. Where old rows could fail, add the constraint `NOT VALID`, then validate it.
-- **Tests:** each new constraint or trigger gets an integration test showing it rejects the bad write, next to the existing ones in `tests/integration/{payments,ledger,cases}`. Unit tests don't change, apart from the repository mappings in step 009.
+- **Tests:** each new constraint or trigger gets an integration test showing it rejects the bad write, next to the existing ones in `tests/integration/{payments,ledger,cases}`. Unit tests don't change, apart from the repository mappings in step 013.
 - **Docs:** update `docs/domain.md` (the payment data) and the module READMEs where they describe a table.
 
 ## How it runs
 
-Sequential: each migration regenerates the shared `src/db/schema.ts`, and 009–011 touch core payment and ledger code. One commit per migration, in the order above. Each commit passes all the gates, including integration and Playwright, and gets an independent `review-invariants` review before it's committed.
+Sequential: each migration regenerates the shared `src/db/schema.ts`, and 013–015 touch core payment and ledger code. One commit per migration, in the order above. Each commit passes all the gates, including integration and Playwright, and gets an independent `review-invariants` review before it's committed.
 
-Size: 009 is about half a day; 010–012 are about two hours each. Archive this plan to `docs/archive/<start date>-schema-refactor/` when it's done.
+Size: 013 is about half a day; 014–016 are about two hours each. Archive this plan to `docs/archive/<start date>-schema-refactor/` when it's done.

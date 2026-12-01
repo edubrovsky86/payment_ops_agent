@@ -1,8 +1,8 @@
-import { sql } from 'kysely'
 import { z } from 'zod'
 
 import { ConflictError, NotFoundError } from '../errors'
-import { partySchema, RailName } from '../../contract/rails/railTypes'
+import { RailName } from '../../contract/rails/railTypes'
+import { partiesOf } from '../payments/paymentPartyColumns'
 import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import { reasonCodeSchema } from '../../contract/rails/reasonCodes'
 import { accountIdSchema, paymentIdSchema, railEventIdSchema } from '../../contract/ids/entityIds'
@@ -89,7 +89,7 @@ export class CaseEvidenceRepository {
       sameAccount()
         .selectAll()
         .where('status', '=', PaymentStatus.Settled)
-        .where(sql<boolean>`creditor ->> 'account' = ${partySchema.parse(row.creditor).account}`)
+        .where('creditor_account', '=', row.creditor_account)
         .orderBy('created_at', 'desc')
         .orderBy('id')
         .execute(),
@@ -112,8 +112,7 @@ function toPayment(row: Selectable<Payments>): Payment {
     status: paymentStatusSchema.parse(row.status),
     amount: toMinorUnits(BigInt(row.amount)),
     currency: currencySchema.parse(row.currency),
-    debtor: partySchema.parse(row.debtor),
-    creditor: partySchema.parse(row.creditor),
+    ...partiesOf(row),
     remittanceText: row.remittance_text,
     ...(row.resends_payment_id === null ? {} : { resendsPaymentId: paymentIdSchema.parse(row.resends_payment_id) }),
     createdAt: row.created_at.toISOString(),

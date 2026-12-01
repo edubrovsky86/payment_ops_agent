@@ -253,19 +253,19 @@ describe('the system wired end to end', () => {
 
       const resent = await h.db
         .selectFrom('payments')
-        .select(['id', 'status', 'creditor', 'resends_payment_id'])
+        .select(['id', 'status', 'creditor_name', 'creditor_account', 'resends_payment_id'])
         .where('resends_payment_id', '=', paymentId)
         .executeTakeFirstOrThrow()
 
       expect({
         original: await paymentStatusOf(h, paymentId),
-        resent: [resent.status, resent.creditor],
+        resent: [resent.status, resent.creditor_name, resent.creditor_account],
         suspense: await suspenseBalances(h),
         railSettlement: await balanceOf(h, 'rail_settlement_sepa'),
         customer: await balanceOf(h, 'acme_gmbh_eur'),
       }).toStrictEqual({
         original: 'resolved',
-        resent: ['settled', { name: 'Hans Becker', account: CORRECTED_IBAN }],
+        resent: ['settled', 'Hans Becker', CORRECTED_IBAN],
         suspense: [0n, 0n],
         railSettlement: SMALL_AMOUNT,
         customer: FUNDED - SMALL_AMOUNT,

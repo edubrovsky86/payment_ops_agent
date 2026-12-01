@@ -236,7 +236,7 @@ describe('GatewayService.approve', () => {
 
       const created = await h.db
         .selectFrom('payments')
-        .select(['id', 'status', 'resends_payment_id', 'creditor', 'amount'])
+        .select(['id', 'status', 'resends_payment_id', 'creditor_name', 'creditor_account', 'amount'])
         .where('id', '=', posted?.reference.paymentId ?? '')
         .executeTakeFirst()
 
@@ -244,7 +244,8 @@ describe('GatewayService.approve', () => {
         id: posted?.reference.paymentId,
         status: PaymentStatus.Created,
         resends_payment_id: paymentId,
-        creditor: { name: 'Hans Becker', account: CORRECTED_IBAN },
+        creditor_name: 'Hans Becker',
+        creditor_account: CORRECTED_IBAN,
         amount: AMOUNT,
       })
 

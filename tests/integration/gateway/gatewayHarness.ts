@@ -149,8 +149,10 @@ async function insertFailedPayment(harness: Harness, options: FailedPayment): Pr
       amount: options.amount,
       currency: options.stablecoin ? 'USDC' : 'EUR',
       debit_account_id: customer,
-      debtor: { name: 'Acme GmbH', account: DEBTOR_IBAN },
-      creditor: { name: options.creditorName, account: CREDITOR_IBAN },
+      debtor_name: 'Acme GmbH',
+      debtor_account: DEBTOR_IBAN,
+      creditor_name: options.creditorName,
+      creditor_account: CREDITOR_IBAN,
       remittance_text: 'Invoice 42',
       created_at: OPENED_AT,
     })

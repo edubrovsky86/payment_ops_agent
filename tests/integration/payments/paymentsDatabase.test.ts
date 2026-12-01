@@ -566,6 +566,30 @@ describe('payments under load and failure', () => {
     await expect(store.transaction((tx) => tx.insertPayment(zero))).rejects.toThrow(/payments_amount_check/)
   })
 
+  it('stores the debtor and creditor in their own columns and reads them back unchanged', async () => {
+    const env = await setup()
+    const store = new PaymentRepository(env.db, env.ledger)
+    const debtor = { name: 'Acme GmbH', account: '0xdef', network: 'ethereum' }
+    const creditor = { name: 'Hans Becker', account: '0xabc', network: 'base' }
+    const stored = await store.transaction((tx) => tx.insertPayment({ ...request('k1'), debtor, creditor }))
+
+    expect(stored?.debtor).toStrictEqual(debtor)
+    expect(stored?.creditor).toStrictEqual(creditor)
+  })
+
+  it('rejects an empty party name or a malformed network in the database', async () => {
+    const env = await setup()
+    const store = new PaymentRepository(env.db, env.ledger)
+    const base = request('k1')
+
+    await expect(
+      store.transaction((tx) => tx.insertPayment({ ...base, creditor: { ...base.creditor, name: '' } })),
+    ).rejects.toThrow(/payments_parties_not_empty/)
+    await expect(
+      store.transaction((tx) => tx.insertPayment({ ...base, creditor: { ...base.creditor, network: 'Base Main' } })),
+    ).rejects.toThrow(/payments_creditor_network_format/)
+  })
+
   it('rejects a ledger transaction that names a payment that does not exist', async () => {
     const env = await setup()
 

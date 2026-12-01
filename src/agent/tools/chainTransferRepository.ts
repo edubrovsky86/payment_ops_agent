@@ -1,5 +1,5 @@
 import { chainTransferOf } from './chainReader'
-import { networksOfAddress, partySchema, RailName } from '../../../contract/rails/railTypes'
+import { networksOfAddress, RailName } from '../../../contract/rails/railTypes'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { PaymentEventType } from '../../../contract/payments/payment'
 
@@ -31,7 +31,7 @@ export class ChainTransferRepository implements ChainReader {
   private async _findTransfer(paymentId: PaymentId): Promise<RecordedTransfer | undefined> {
     const payment = await this._db
       .selectFrom('payments')
-      .select(['creditor'])
+      .select(['creditor_network'])
       .where('id', '=', paymentId)
       .where('rail', '=', RailName.Stablecoin)
       .executeTakeFirst()
@@ -46,7 +46,7 @@ export class ChainTransferRepository implements ChainReader {
       .execute()
 
     return {
-      network: partySchema.parse(payment.creditor).network ?? '',
+      network: payment.creditor_network ?? '',
       settled: events.some((event) => event.type === PaymentEventType.Settled),
       broadcast: events.length > 0,
     }

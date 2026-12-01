@@ -156,10 +156,14 @@ export interface Payments {
   amount: Int8;
   case_opened_at: Timestamp | null;
   created_at: Generated<Timestamp>;
-  creditor: Json;
+  creditor_account: string;
+  creditor_name: string;
+  creditor_network: string | null;
   currency: string;
   debit_account_id: string;
-  debtor: Json;
+  debtor_account: string;
+  debtor_name: string;
+  debtor_network: string | null;
   id: string;
   idempotency_key: string;
   rail: string;
