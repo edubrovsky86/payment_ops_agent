@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createLogger } from '../../logger'
 import { signSession } from '../../auth'
-import { NotFoundError } from '../../errors'
+import { NotFoundError, ServiceUnavailableError } from '../../errors'
 import { createApp } from '../createApp'
 import { mockAppServices } from './mockAppServices'
 
@@ -23,6 +23,25 @@ describe('createApp', () => {
       const res = await request(createApp(services, nextHandler)).get('/api/health')
 
       expect({ status: res.status, body: res.body }).toStrictEqual({ status: 200, body: { status: 'ok' } })
+    })
+
+    it('serves /api/ready without a session while the database answers', async () => {
+      const res = await request(createApp(services, nextHandler)).get('/api/ready')
+
+      expect({ status: res.status, body: res.body }).toStrictEqual({ status: 200, body: { status: 'ok' } })
+    })
+
+    it('answers 503 on /api/ready when the database is down', async () => {
+      const down = mockAppServices({
+        logger,
+        checkReady: () => Promise.reject(new ServiceUnavailableError('Database unavailable')),
+      })
+      const res = await request(createApp(down, nextHandler)).get('/api/ready')
+
+      expect({ status: res.status, code: res.body.error.code }).toStrictEqual({
+        status: 503,
+        code: 'service_unavailable',
+      })
     })
 
     it('hands every other path to Next', async () => {

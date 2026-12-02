@@ -8,13 +8,18 @@ import { CaseProcessor, runCaseProcessorLoop } from './caseProcessor'
 import { installShutdown } from './caseProcessorShutdown'
 import { createCaseRouter } from './caseProcessorWiring'
 import { PostgresCaseQueue } from './caseQueue'
+import { Heartbeat, startHealthServer } from './processorHealth'
+import { createSystemClock } from '../clock/clock'
 
 function main(): void {
   const env = loadEnv()
   const logger = createLogger(env.LOG_LEVEL)
 
   const db = createDatabase(
-    createPool(env.DATABASE_URL, (err) => logger.warn({ err }, 'Idle database connection failed')),
+    createPool(env.DATABASE_URL, {
+      max: env.DB_POOL_MAX,
+      onError: (err) => logger.warn({ err }, 'Idle database connection failed'),
+    }),
   )
 
   const workerId = `case-processor-${randomUUID()}`
@@ -27,8 +32,11 @@ function main(): void {
     workerLogger,
   )
 
+  const heartbeat = new Heartbeat(createSystemClock())
+  if (env.PROCESSOR_HEALTH_PORT !== undefined) startHealthServer(env.PROCESSOR_HEALTH_PORT, heartbeat, logger)
+
   const stop = new AbortController()
-  const loopDone = runCaseProcessorLoop(processor, stop.signal, logger)
+  const loopDone = runCaseProcessorLoop(heartbeat.around(processor), stop.signal, logger)
 
   installShutdown(
     {

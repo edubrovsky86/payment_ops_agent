@@ -55,6 +55,13 @@ export class LeaseLostError extends ConflictError {
   }
 }
 
+/** A dependency the request needs (the database) cannot be reached right now; retrying later may succeed. */
+export class ServiceUnavailableError extends AppError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, { status: HttpStatus.ServiceUnavailable, code: 'service_unavailable' }, options)
+  }
+}
+
 /** A code path that the type system says cannot be reached was reached: a bug, never a user error. */
 export class UnreachableError extends AppError {
   constructor(message: string, options?: ErrorOptions) {

@@ -1,0 +1,19 @@
+# Only what `next build` and the runtime need goes into the build context.
+.git
+.github
+.claude
+.husky
+.next
+.storybook
+node_modules
+coverage
+test-results
+playwright-report
+storybook-static
+deploy
+docs
+tests
+**/__tests__
+**/*.stories.tsx
+.env*
+!.env.example

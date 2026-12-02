@@ -35,12 +35,18 @@ export async function reloadUntilVisible(page: Page, locator: ReturnType<Page['l
   }).toPass({ timeout: CASES_APPEAR_TIMEOUT_MS, intervals: [1_000] })
 }
 
+/** A title with at least one visible character. */
+const NON_EMPTY_TITLE = /\S/
+
 /**
  * Runs axe on the page as it is now and fails on any violation, naming each rule and the elements it flagged. It runs
  * axe's default rules, the same as the Storybook a11y addon, on whole pages rather than single components.
+ * It first waits for the page to have a title: a page whose title comes from async metadata can lose it for a moment
+ * while it refreshes after an action (seen in CI), and axe scanning in that gap would flag a page that settles with one.
  * @param page - the browser page
  */
 export async function expectNoAxeViolations(page: Page): Promise<void> {
+  await expect(page, 'page has no document title (axe document-title)').toHaveTitle(NON_EMPTY_TITLE)
   const { violations } = await new AxeBuilder({ page }).analyze()
 
   expect(

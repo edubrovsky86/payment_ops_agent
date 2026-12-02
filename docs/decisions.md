@@ -159,3 +159,11 @@ The key decisions behind the project, each with why it was made and what it cost
 **Why.** System postings mirror payment and case statuses. Reversing one leaves the ledger disagreeing with a status: a rejected payment's hold reversed after its release credits the customer twice, and a reversed fix leaves money in suspense with no open case, breaking the rule that suspense is zero once every case is closed. A non-negative check on `holds`, `suspense` or `rail_settlement` can't catch it, because those accounts pool every payment. A forward fix corrects a wrong system posting and keeps statuses and balances together. A funding posting has no payment or case, so reversing it touches no status and no reconciled account, and the customer balance check is the one risk left.
 
 **Trade-off.** A mistaken system posting cannot be undone from this tool; it needs a fix, or a code change if a rule posted it. Approval replay is keyed by reviewer, not by the request's idempotency key (as for proposals, decision 4); the request itself is idempotent on its key. A customer balance that dropped between request and last approval closes the request instead of waiting.
+
+## 20. Kubernetes: proven in CI, not deployed
+
+**Decision.** The app ships Kubernetes manifests (Kustomize base, a kind overlay and a production overlay) and one Docker image, and CI deploys them to a kind cluster on every push and runs an end-to-end smoke test over HTTPS. The live demo stays on a single host. To make the manifests honest, the app gained what a cluster needs: `db:migrate --check` for a wait-for-schema init container, `DB_POOL_MAX`, a readiness endpoint that checks the database, and a liveness endpoint for the case processor's loop. See [deploy-kubernetes.md](deploy-kubernetes.md).
+
+**Why.** A managed cluster costs several times the single host for one small app. Manifests that are deployed and exercised on every push show the setup works, which files alone would not.
+
+**Trade-off.** Nothing runs on a real cluster, so cloud-specific parts (the managed database's TLS, cert-manager, the registry) are rendered but untested. The web process stays at one replica while the simulated rails live in it.

@@ -39,7 +39,7 @@ heroku config:set ANTHROPIC_API_KEY=<your key>
 Notes:
 
 - `SESSION_SECRET` must be at least 32 characters. `openssl rand -hex 32` gives 64. It signs the mock-login cookie. Changing it signs everyone out.
-- The `essential-0` Postgres plan allows 20 connections. Each process (web and case processor) opens a pool of up to 10 (`POOL_MAX` in `src/db/createPool.ts`, not configurable), and a release or reset command opens another, so the limit is tight while a release runs next to the two dynos. Run `demo:reset` while traffic is idle, and do not scale the dynos beyond one each on this plan.
+- The `essential-0` Postgres plan allows 20 connections. Each process (web and case processor) opens a pool of up to 10 (`DB_POOL_MAX`, default 10), and a release or reset command opens another, so the limit is tight while a release runs next to the two dynos. Setting `DB_POOL_MAX=5` leaves room. Run `demo:reset` while traffic is idle, and do not scale the dynos beyond one each on this plan.
 - `PGSSLMODE=no-verify` is needed because Heroku Postgres requires TLS with a certificate that Node does not verify by default, and `createPool` sets no `ssl` option. The `pg` driver reads `PGSSLMODE` (checked in `node_modules/pg/lib/connection-parameters.js`). `app.json` lists it too.
 - `PORT` is set by Heroku. The server reads it from `src/config/env.ts`.
 - Without `ANTHROPIC_API_KEY` the agent is off: rules still work and agent-route cases are escalated with the reason "agent not configured". With a key, every agent-route case calls the model, and `MAX_OPEN_CASES` (see [domain.md](domain.md)) caps the spend. `POST /api/evals/run` never calls the real model and allows one run a minute per process.

@@ -79,3 +79,24 @@ jobs:
           path: |
             playwright-report/
             test-results/
+
+  k8s:
+    # Deploys the image to a throwaway kind cluster and runs the smoke test (docs/deploy-kubernetes.md).
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    concurrency:
+      group: k8s-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1.15.2
+        with:
+          version: v0.33.0
+          install_only: true
+      - uses: azure/setup-helm@v4
+      - name: Render the production overlay
+        run: kubectl kustomize deploy/k8s/overlays/production > /dev/null
+      - name: Deploy to kind and smoke test
+        run: deploy/k8s/overlays/kind/smoke.sh

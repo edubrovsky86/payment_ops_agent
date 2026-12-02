@@ -119,7 +119,7 @@ export class CaseProcessor {
 }
 
 /** What the loop polls: the processor's `processNext`, so the loop's unit tests can pass a plain mock. */
-type CaseWork = Pick<CaseProcessor, 'processNext'>
+export type CaseWork = Pick<CaseProcessor, 'processNext'>
 
 /**
  * Polls for cases until `stop` aborts. After a claimed case it polls again at once; when the queue is empty it

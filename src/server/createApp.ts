@@ -41,6 +41,8 @@ export interface AppServices {
   readonly audit: AuditViewService
   readonly demo: DemoBatchService
   readonly evals: EvalService
+  /** Resolves when the process can serve requests (the database answers), else throws `ServiceUnavailableError`. */
+  readonly checkReady: () => Promise<void>
 }
 
 /**
@@ -70,6 +72,11 @@ function createApiRouter(services: AppServices): Router {
   router.use(express.json())
 
   router.get('/health', (_req, res) => {
+    res.json({ status: 'ok' })
+  })
+
+  router.get('/ready', async (_req, res) => {
+    await services.checkReady()
     res.json({ status: 'ok' })
   })
 

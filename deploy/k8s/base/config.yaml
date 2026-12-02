@@ -1,0 +1,12 @@
+# Non-secret configuration shared by every process. Secrets (DATABASE_URL, SESSION_SECRET, ANTHROPIC_API_KEY) are
+# in the `payment-ops-secrets` Secret, which each overlay provides.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payment-ops-config
+data:
+  NODE_ENV: production
+  LOG_LEVEL: info
+  LLM_AGENT_MODEL: claude-haiku-5-5
+  LLM_EVAL_MODEL: claude-haiku-5-5
+  DEMO_RESET_ALLOWED: 'false'

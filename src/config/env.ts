@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { DEFAULT_POOL_MAX } from '../db/createPool'
+
 /** The values of `NODE_ENV`. */
 export const NodeEnv = { Development: 'development', Test: 'test', Production: 'production' } as const
 export type NodeEnv = (typeof NodeEnv)[keyof typeof NodeEnv]
@@ -15,6 +17,10 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(DEFAULT_PORT),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.string().min(1),
+  /** Connections per process; replicas × this must stay under the database's limit (docs/deploy-kubernetes.md). */
+  DB_POOL_MAX: z.coerce.number().int().positive().default(DEFAULT_POOL_MAX),
+  /** When set, the case processor serves `GET /health` on this port for a liveness probe. */
+  PROCESSOR_HEALTH_PORT: z.coerce.number().int().positive().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   LLM_AGENT_MODEL: z.string().min(1).default('claude-haiku-5-5'),
   LLM_EVAL_MODEL: z.string().min(1).default('claude-haiku-5-5'),

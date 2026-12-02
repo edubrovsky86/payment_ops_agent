@@ -77,6 +77,7 @@ Notes:
 - Without `ANTHROPIC_API_KEY`, agent-route cases are escalated with the reason "agent not configured".
 - To start again, use a new database, or drop and recreate the schema (the ledger tables reject `UPDATE`, `DELETE` and `TRUNCATE`). `DEMO_RESET_ALLOWED=true npm run demo:reset` drops the schema, migrates and seeds again.
 - Deploying to Heroku: [docs/deploy.md](docs/deploy.md). It has not been deployed yet, so there is no live link.
+- Kubernetes: [docs/deploy-kubernetes.md](docs/deploy-kubernetes.md). CI deploys the manifests to a kind cluster on every push and runs a smoke test over HTTPS.
 
 ## Tests and evals
 
@@ -194,6 +195,7 @@ Built over three days (2026-11-30 to 2026-12-02, about 265 commits) with Claude 
 | `app/api-client/` | Typed API client for the browser and Server Components |
 | `.storybook/` | Storybook setup: global styles, colour scheme toggle and the mock API client for stories |
 | `scripts/` | Repo tooling, such as the local env loader |
+| `deploy/k8s/` | Kubernetes manifests: a Kustomize base, a kind overlay with its smoke test, a production overlay |
 | `db/migrations/`, `db/seed/` | SQL migrations and demo seed data |
 | `scenarios/` | Rail simulator scenario files (JSON) |
 | `tests/integration/` | Integration tests against a real Postgres |
@@ -202,7 +204,7 @@ Built over three days (2026-11-30 to 2026-12-02, about 265 commits) with Claude 
 | `.github/` | CI workflows |
 | `Procfile`, `app.json` | Heroku processes and app definition |
 | `docker-compose.yml` | Local Postgres |
-| `docs/` | Product, domain, decisions, coding style, deploy; `docs/archive/` holds finished plans in one dated folder each, `docs/media/` the screenshots |
+| `docs/` | Product, domain, decisions, coding style, deploy; `docs/work/` holds the plan (and task board) of each piece of work in progress, one folder each, `docs/archive/` the finished ones in dated folders, `docs/media/` the screenshots |
 | `.claude/skills/` | Agent skills: `orchestrate` (parallel multi-agent build), `review-invariants` (review checklist), and the `architecture-review` and `frontend-review` reviews |
 
 ## Docs
@@ -210,7 +212,9 @@ Built over three days (2026-11-30 to 2026-12-02, about 265 commits) with Claude 
 - [docs/product.md](docs/product.md): what the product is and who uses it
 - [docs/decisions.md](docs/decisions.md): the key decisions, why, and the trade-offs
 - [docs/domain.md](docs/domain.md): payment lifecycle, reason codes, postings, policy values
+- [docs/work/](docs/work/): plans for work in progress, one folder per piece of work, moved to the archive when done
 - [docs/archive/](docs/archive/): finished plans, one folder per piece of work named `<start date>-<name>` (the initial build's plan and task list, the refactor plan)
 - [docs/deploy.md](docs/deploy.md): manual Heroku deploy
+- [docs/deploy-kubernetes.md](docs/deploy-kubernetes.md): the Docker image, Kubernetes manifests and the kind smoke test
 - The archived task list and the `orchestrate` and `review-invariants` skills in [.claude/skills/](.claude/skills/): how the work was split among agents and reviewed
 - [docs/coding-style.md](docs/coding-style.md): code conventions
