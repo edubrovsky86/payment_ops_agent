@@ -7,7 +7,7 @@ The three test layers (pure logic, services with a mock store, repositories agai
 - **Unit tests:** `__tests__/` next to the code (`npm test`).
 - **Integration tests:** `tests/integration/<module>/`, against real Postgres (`npm run test:integ`, needs `DATABASE_URL` and migrated tables).
 - **Component stories:** next to each component (`CaseTable.stories.tsx`), run in Chromium (`npm run test:stories`).
-- **Playwright demo path:** `tests/e2e/`, with an axe scan on every page (`npm run test:e2e`).
+- **Playwright demo path:** `tests/e2e/`, with an axe scan on every page (`npm run test:e2e`). It runs on its own database, `payment_ops_e2e` on the `DATABASE_URL` server, dropped and recreated every run, so it never fills the development database. Run one at a time: a second run drops the first one's database.
 - **Test behavior through a module's public functions:** one test file per behavior area, not per tiny file.
 
 ## Structure

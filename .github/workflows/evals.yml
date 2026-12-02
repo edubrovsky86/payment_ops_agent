@@ -40,8 +40,9 @@ jobs:
       - name: Evals with the scripted model that obeys injections
         run: npm run evals -- --scenario mock-injected-obeys
 
-  # Decides whether the model's behavior can have changed: a prompt file, a tool, the model client, the agent loop,
-  # the token check, or a model variable in src/config/env.ts. It only leaves a notice; it never starts a real run.
+  # Decides whether the model's behavior can have changed: the prompts, a tool (the final-answer tool is in the
+  # proposal parser), the model client, the agent loop, the token check, or a model variable in src/config/env.ts.
+  # It only leaves a notice; it never starts a real run.
   detect-model-change:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -57,7 +58,7 @@ jobs:
         run: |
           changed=false
           if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -Eq '^(src/agent/prompts/|src/agent/tools/|src/agent/llm/anthropicLlmClient\.ts$|src/agent/agentLoop\.ts$|src/agent/proposalTokenCheck\.ts$)'; then changed=true; fi
+            if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -Eq '^(src/agent/agentPrompts\.ts$|src/agent/tools/|src/agent/llm/anthropicLlmClient\.ts$|src/agent/llm/proposalParser\.ts$|src/agent/agentLoop\.ts$|src/agent/proposalTokenCheck\.ts$)'; then changed=true; fi
             if git diff -U0 "$BASE" "$GITHUB_SHA" -- src/config/env.ts | grep -Eq '^[+-].*LLM_(AGENT|EVAL)_MODEL'; then changed=true; fi
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
