@@ -60,6 +60,11 @@ function diagramsIn(file: string, text: string): Diagram[] {
     const name = link.slice(LINK_PREFIX.length, -LINK_SUFFIX.length)
     if (!PAGE_NAME.test(name)) throw new Error(`${file}:${i + 1}: page name "${name}" must be kebab-case`)
 
+    // Mermaid ends a statement at `;`, so one inside a label splits it into stray nodes.
+    const semicolon = lines.findIndex((l, j) => j > i && j < end && l.includes(';'))
+    if (semicolon !== -1)
+      throw new Error(`${file}:${semicolon + 1}: no ";" in a diagram, Mermaid reads it as a line end`)
+
     diagrams.push({
       name,
       file,

@@ -77,7 +77,7 @@ erDiagram
   reversal_requests {
     text id PK
     text idempotency_key UK
-    text transaction_id FK "the funding posting to reverse; one open request each"
+    text transaction_id FK "the funding posting to reverse, one open request each"
     text requested_by
     text status "open, posted or rejected"
     text reversal_id FK,UK "the reversal, once posted"
