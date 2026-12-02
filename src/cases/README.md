@@ -40,8 +40,9 @@ Drawn from `ALLOWED_TRANSITIONS` in `caseTransitions.ts`; the table below says w
 
 ```mermaid
 stateDiagram-v2
-  [*] --> new: failed or returned payment
-  [*] --> escalated: compliance route
+  state "Payment failed or returned" as payment
+  payment --> new: rules or agent route
+  payment --> escalated: compliance route
   new --> processing: claimed by a case processor
   processing --> processing: lease expired, claimed again
   processing --> needs_review: valid proposal
@@ -52,7 +53,6 @@ stateDiagram-v2
   needs_review --> escalated: reviewer rejects, or the tokens no longer resolve
   escalated --> needs_review: reviewer proposes a fix
   awaiting_info --> new: customer replies
-  closed --> [*]
 ```
 
 | From | To | When |

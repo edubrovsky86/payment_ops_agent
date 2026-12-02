@@ -20,8 +20,9 @@ A payment's statuses and the triggers that move it, drawn from `paymentLifecycle
 
 ```mermaid
 stateDiagram-v2
-  [*] --> created: hold posted
-  [*] --> rejected: screening hit, stored before any hold, no case
+  state "Payment request" as request
+  request --> created: screened clear, hold posted
+  request --> rejected: screening hit, stored before any hold, no case
   created --> submitted: submit
   created --> rejected: refuse, the rail refused it (hold released, no case)
   submitted --> settled: settle
@@ -29,7 +30,4 @@ stateDiagram-v2
   settled --> returned: return, SEPA only (to suspense, case opened)
   failed --> resolved: resolve (fix approved)
   returned --> resolved: resolve (fix approved)
-  rejected --> [*]
-  settled --> [*]
-  resolved --> [*]
 ```

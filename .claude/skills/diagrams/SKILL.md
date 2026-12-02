@@ -47,6 +47,7 @@ A new diagram goes in the README of the folder it describes. A diagram that span
 3. Show what the question needs, not everything. Aim for 15 boxes at most in a hand-written diagram, and split a bigger one in two.
    - ER diagram: primary keys, foreign keys and the columns that explain the table (status, amount, currency). Leave out timestamps and bookkeeping columns.
    - Sequence diagram: the main path, and only the branches a reader must know about.
+   - State diagram: no `[*]` start or end markers, which Mermaid draws as unlabelled dots. Start from a box named in plain words for the event that creates the record (`state "Payment request" as request`), so it can't be mistaken for a status, which uses the code's name. A terminal state is the one with no arrow out.
 4. Put one sentence above each diagram: what it shows and what it was drawn from. Then the `[Open full size ↗](…)` link (see Tool), then the block. Add text below only for what the picture can't say, such as a rule enforced in SQL. Renaming a diagram's link breaks old links to its page, so keep the name unless what it shows has changed.
 5. No colours, themes or `style` lines: the default theme reads in light and dark mode.
 6. Check that it renders: run `npm run diagrams:site` and open `_site/<name>.html` in a browser (it loads Mermaid from a CDN), or open the Markdown preview. Keep labels free of `<`, `>`, `;` and `#`, which Mermaid reads as syntax: a `;` ends the statement and turns the rest of the label into stray states. `npm run diagrams:site` (part of `npm run lint`) fails on a `;`.

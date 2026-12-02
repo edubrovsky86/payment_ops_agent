@@ -27,13 +27,11 @@ What happens to a stored proposal, drawn from `ProposalStatus` (`contract/gatewa
 
 ```mermaid
 stateDiagram-v2
-  [*] --> open: submit allowed by policy
+  state "Proposal submitted" as submitted
+  submitted --> open: allowed by policy
   open --> superseded: a newer proposal for the same case (an edit)
   open --> approved: last required approval, fix carried out
   open --> rejected: reviewer rejects, or its tokens no longer resolve
-  superseded --> [*]
-  approved --> [*]
-  rejected --> [*]
 ```
 
 ## Reversals
@@ -44,13 +42,12 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-  [*] --> open: requested, rules allow it
+  state "Reversal requested" as requested
+  requested --> open: rules allow it
   open --> open: first approval
   open --> posted: second approval, reversal posted
   open --> rejected: an approver or the requester rejects with a note
   open --> rejected: rules no longer allow it on the last approval
-  posted --> [*]
-  rejected --> [*]
 ```
 
 ## Policy (`policy.ts`, on real values)
