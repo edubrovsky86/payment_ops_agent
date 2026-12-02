@@ -77,13 +77,13 @@ server/
 
 The `server/` folders mirror the UI's routes, so one feature lives in one folder per side. Small folders (`overview/`, `audit/`) are allowed here because the parallel structure is the point.
 
-### 7. `app/` and `src/testing/`
+### 7. `app/` and `src/testing/` (done)
 
-- `app/components/` (16 components, 7 helpers): `shell/` (AppShell, SignedInShell, NavBar, navLinks, LogoutButton, RoleBadge, roleLabels), `states/` (Empty, Error, Loading), `lists/` (FilterSelect, Pager, searchFilters), `labels/` (caseLabels, ledgerLabels, formatTime, accountNumber). MoneyText, StatusBadge and PageHeader stay top level. `ui/` stays as is.
-- `app/(signed-in)/cases/components/` (13 components): `queue/` (CaseQueueSection, CaseQueueList, CaseQueueSidebar, CaseTable, CaseFilters, QueueTabs), `detail/` (CaseDetailSection, CaseFacts, FactList, AuditTrail, caseDetailData), `review/` (ActionPanel, DecisionPanel, ProposalEditor, CustomerReplyForm). The route folder's 14 hooks and form files move next to the components that use them (`useProposalEdit`, `proposalForm*`, `buildProposal` → `review/`).
-- `app/(signed-in)/ledger/components/`: `accounts/`, `transactions/`, `reversals/`, `checks/`, by its `*Section` files. `evals/components/`: `runs/` (list, run button) and `run/` (one run's detail).
-- `*Section.tsx` files are the route's entry points: they stay at the `components/` top level.
-- `src/testing/mocks/` stays flat (one mock per port, names say it all), minus the barrels.
+- `app/components/`: `shell/`, `states/`, `lists/`, `labels/`; MoneyText, StatusBadge, PageHeader and `ui/` stay. It is a shared library, so routes import from its sub-folders.
+- `cases/components/`: `queue/`, `detail/`, `review/`, `proposal-form/`, with the route's logic and hooks moved beside their components. `caseChangeState` and `useCaseCall` sit at the `components/` top, since `review/` and `proposal-form/` both use them (otherwise a folder cycle). `caseFilters` stays at the route top (page, sections, queue and overview use it).
+- `ledger/components/`: `reversals/`, `checks/`. `evals/components/run/` holds the run-detail components and their logic. Accounts, Transactions and the run list stay at the top (one component each).
+- `*Section.tsx` files stay at the `components/` top as the route's entry points. Tests that cover one folder moved into it; tests spanning folders stay at the route level.
+- `src/testing/mocks/` stays flat.
 
 ### 8. Close
 
