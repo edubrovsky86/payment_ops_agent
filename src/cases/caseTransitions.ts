@@ -1,4 +1,4 @@
-import { ConflictError, ValidationError } from '../errors'
+import { ConflictError, ValidationError } from '../../contract/errors/appErrors'
 import { CaseStatus } from '../../contract/cases/caseEnums'
 
 import type { CaseStatusChange } from './caseStore'

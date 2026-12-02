@@ -6,7 +6,7 @@ import { formatMoney } from '../../../contract/money/money'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { accountDisplayName } from '../../components/ledgerLabels'
 
-import type { CaseDetail, LedgerPreview, ProposalView } from '../../../contract/api'
+import type { CaseDetail, LedgerPreview, ProposalView } from '../../../contract/api/caseDetailApi'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { Currency } from '../../../contract/money/currency'
 import type { MinorUnits } from '../../../contract/money/minorUnits'

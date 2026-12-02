@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { EvalCategory, EvalGatewayDecision } from '../../../../contract/api'
+import { EvalCategory, EvalGatewayDecision } from '../../../../contract/api/evalApi'
 import {
   evalCaseResultFixture,
   evalRunFixture,

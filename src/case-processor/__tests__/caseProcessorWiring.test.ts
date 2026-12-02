@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createCaseRouter } from '../caseProcessorWiring'
-import { createDatabase, createPool } from '../../db'
-import { createLogger } from '../../logger'
+import { createDatabase } from '../../db/database'
+import { createPool } from '../../db/createPool'
+import { createLogger } from '../../logger/logger'
 
 import type { CaseQueue } from '../caseProcessor'
 

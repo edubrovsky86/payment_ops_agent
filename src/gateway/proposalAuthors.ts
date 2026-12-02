@@ -1,4 +1,4 @@
-import { assertNever } from '../errors'
+import { assertNever } from '../../contract/errors/appErrors'
 import { CaseRoute } from '../../contract/cases/caseEnums'
 import { ProposalSource } from '../../contract/gateway/proposal'
 import { Role } from '../../contract/auth/session'

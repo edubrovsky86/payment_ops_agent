@@ -1,8 +1,8 @@
 import { formatTimestamp } from '../../../components/formatTime'
 import { EVAL_SCENARIO_LABEL, EVAL_SCENARIO_NOTE, HARD_SET_NOTE } from '../evalScenarioLabels'
-import { EvalFixtureSet, EvalScenario } from '../../../../contract/api'
+import { EvalFixtureSet, EvalScenario } from '../../../../contract/api/evalApi'
 
-import type { EvalRun } from '../../../../contract/api'
+import type { EvalRun } from '../../../../contract/api/evalApi'
 
 /**
  * Who answered, when, and what the run proves. A real-model run names the model and the date, a scripted run says

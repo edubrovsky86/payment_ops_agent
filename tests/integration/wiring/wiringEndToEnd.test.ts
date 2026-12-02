@@ -4,7 +4,7 @@ import { createCaseRouter } from '../../../src/case-processor/caseProcessorWirin
 import { AGENT_NOT_CONFIGURED_REASON } from '../../../src/case-processor/caseRoutingService'
 import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../contract/api/caseActionApi'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
-import { createLogger } from '../../../src/logger'
+import { createLogger } from '../../../src/logger/logger'
 import { proposalResponse } from '../../../src/agent/__tests__/agentTestSupport'
 import {
   BAD_IBAN_ACCOUNT,

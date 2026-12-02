@@ -2,7 +2,7 @@ import { EmptyState } from '../../../components/EmptyState'
 import { EvalRunView } from './EvalRunView'
 import { StressSummaryPanel } from './StressSummaryPanel'
 
-import type { EvalsResponse } from '../../../../contract/api'
+import type { EvalsResponse } from '../../../../contract/api/evalApi'
 
 /**
  * The main set's runs first: scripted, then the obedient-model and real-model runs when they exist. Then the hard

@@ -1,25 +1,25 @@
 import path from 'node:path'
 
 import { CaseOpenerRepository } from '../cases/caseOpenerRepository'
-import { pingDatabase } from '../db'
-import { ServiceUnavailableError } from '../errors'
+import { pingDatabase } from '../db/database'
+import { ServiceUnavailableError } from '../../contract/errors/appErrors'
 import { decideRoute } from '../rules/evaluateRules'
 import { CaseRepository } from '../cases/caseRepository'
 import { CustomerReplyRepository } from '../cases/customerReplyRepository'
-import { createScriptedAgentProvider, EvalRunRepository, runEvalSets } from '../evals/runner'
+import { createScriptedAgentProvider } from '../evals/runner/agentProvider'
+import { EvalRunRepository } from '../evals/runner/evalRunRepository'
+import { runEvalSets } from '../evals/runner/evalRunner'
 import { GatewayService } from '../gateway/gatewayService'
 import { ReversalDesk } from '../gateway/reversalDesk'
 import { ReversalRequestRepository } from '../gateway/reversalRequestRepository'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import { ReconciliationRepository } from '../ledger/reconciliationRepository'
-import {
-  PaymentPoster,
-  PaymentRecovery,
-  PaymentRepository,
-  PaymentService,
-  RailEventHandler,
-  ResendPaymentRepository,
-} from '../payments'
+import { PaymentPoster } from '../payments/paymentPostings'
+import { PaymentRecovery } from '../payments/paymentRecovery'
+import { PaymentRepository } from '../payments/paymentRepository'
+import { PaymentService } from '../payments/paymentService'
+import { RailEventHandler } from '../payments/railEventHandler'
+import { ResendPaymentRepository } from '../payments/resendPaymentRepository'
 import { loadScenarioFile } from '../rails/sepa-sim/sepaScenario'
 import { SepaSimRail } from '../rails/sepa-sim/sepaSimRail'
 import { loadStablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
@@ -37,9 +37,9 @@ import { LedgerViewService } from './services/ledgerViewService'
 import { OverviewService } from './services/overviewService'
 import { ReversalService } from './services/reversalService'
 
-import type { AuthConfig } from '../auth'
-import type { Database } from '../db'
-import type { Logger } from '../logger'
+import type { AuthConfig } from '../auth/sessionCookie'
+import type { Database } from '../db/database'
+import type { Logger } from '../logger/logger'
 import type { SepaScenario } from '../rails/sepa-sim/sepaScenario'
 import type { StablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
 import type { Clock } from '../clock/clock'

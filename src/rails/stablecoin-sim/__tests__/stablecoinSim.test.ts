@@ -2,8 +2,8 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { MockClock } from '../../../testing/mocks'
-import { describeRailContract } from '../../../testing/mocks/contracts'
+import { MockClock } from '../../../testing/mocks/mockClock'
+import { describeRailContract } from '../../../testing/mocks/contracts/railContract'
 import { RailName, STABLECOIN_CONFIRMATIONS, StablecoinNetwork } from '../../../../contract/rails/railTypes'
 import { paymentIdSchema } from '../../../../contract/ids/entityIds'
 import { Currency } from '../../../../contract/money/currency'
@@ -18,7 +18,7 @@ import {
 } from '../stablecoinScenario'
 import { StablecoinSim } from '../stablecoinSim'
 
-import type { RailContractFixture } from '../../../testing/mocks/contracts'
+import type { RailContractFixture } from '../../../testing/mocks/contracts/railContract'
 import type { RailInstruction } from '../../rail'
 import type { RailEvent } from '../../railEvent'
 

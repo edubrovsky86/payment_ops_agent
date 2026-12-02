@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { MAX_ATTEMPTS } from '../../cases/caseStore'
-import { createLogger } from '../../logger'
+import { createLogger } from '../../logger/logger'
 import { MockCaseRouter } from '../../testing/mocks/mockCaseRouter'
 import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 import {

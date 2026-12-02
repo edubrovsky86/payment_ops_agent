@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ValidationError } from '../../errors'
+import { ValidationError } from '../../../contract/errors/appErrors'
 import {
   assertLease,
   assertTransition,

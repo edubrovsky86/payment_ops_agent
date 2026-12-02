@@ -8,7 +8,7 @@ import { caseTimeline, screeningText, whyHeading } from '../caseNarrative'
 import { Fact, FactList } from './FactList'
 
 import type { Party } from '../../../../contract/rails/railTypes'
-import type { CaseDetail } from '../../../../contract/api'
+import type { CaseDetail } from '../../../../contract/api/caseDetailApi'
 
 /** The heading of each part of the facts. */
 const PART_HEADING_CLASS = 'text-lg font-bold'

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DELIVERY_INTERVAL_MS, DeliveryTicker, RECOVERY_EVERY_TICKS } from '../deliveryTicker'
-import { createLogger } from '../../logger'
+import { createLogger } from '../../logger/logger'
 
 import type { PaymentRecovery, PaymentRecoveryResult } from '../../payments/paymentRecovery'
 

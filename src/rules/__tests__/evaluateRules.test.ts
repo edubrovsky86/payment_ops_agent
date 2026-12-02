@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { SAMPLE_SANCTIONS_LIST } from '../../screening'
+import { SAMPLE_SANCTIONS_LIST } from '../../screening/sanctionsList'
 import { REASON_CODES_BY_RAIL, reasonCodeSchema } from '../../../contract/rails/reasonCodes'
 import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'

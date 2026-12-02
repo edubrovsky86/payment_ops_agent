@@ -8,7 +8,7 @@ import { caseIdSchema, proposalIdSchema } from '../../contract/ids/entityIds'
 import { authorNameOf, sourceOf, ProposalAuthorType } from './proposalAuthors'
 
 import type { Selectable } from 'kysely'
-import type { Database } from '../db'
+import type { Database } from '../db/database'
 import type { Proposals } from '../db/schema'
 import type { CaseId, ProposalId } from '../../contract/ids/entityIds'
 import type { Proposal } from '../../contract/gateway/proposal'

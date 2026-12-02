@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createLogger } from '../../logger'
+import { createLogger } from '../../logger/logger'
 import { RefusalReason } from '../../rails/rail'
 import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { PaymentPoster } from '../paymentPostings'

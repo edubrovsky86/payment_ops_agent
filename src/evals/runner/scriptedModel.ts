@@ -1,4 +1,6 @@
-import { buildTokenMap, tokenizeEvidence, TokenKind } from '../../pseudonym'
+import { buildTokenMap } from '../../pseudonym/tokenMap'
+import { tokenizeEvidence } from '../../pseudonym/tokenizeEvidence'
+import { TokenKind } from '../../pseudonym/tokenFormat'
 import { TOKEN_PATTERN } from '../../pseudonym/tokenFormat'
 import { MAX_RESEND_AMOUNT } from '../../gateway/policy'
 import { StablecoinNetwork } from '../../../contract/rails/railTypes'

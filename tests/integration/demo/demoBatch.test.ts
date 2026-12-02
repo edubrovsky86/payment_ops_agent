@@ -2,8 +2,8 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import request from 'supertest'
 
 import { seedFunding } from '../../../db/seed/seedFunding'
-import { SESSION_COOKIE_NAME, signSession } from '../../../src/auth'
-import { createLogger } from '../../../src/logger'
+import { SESSION_COOKIE_NAME, signSession } from '../../../src/auth/sessionCookie'
+import { createLogger } from '../../../src/logger/logger'
 import { createApp } from '../../../src/server/createApp'
 import { createServerWiring } from '../../../src/server/serverWiring'
 import { MAX_OPEN_CASES } from '../../../src/payments/openCaseBudget'
@@ -13,7 +13,7 @@ import { TestDatabases } from '../ledger/testDatabase'
 
 import type { RequestHandler } from 'express'
 import type { ServerWiring } from '../../../src/server/serverWiring'
-import type { Database } from '../../../src/db'
+import type { Database } from '../../../src/db/database'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const databases = new TestDatabases(databaseUrl)

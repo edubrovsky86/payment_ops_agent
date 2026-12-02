@@ -1,6 +1,6 @@
 import express from 'express'
 
-import { ValidationError } from '../errors'
+import { ValidationError } from '../../contract/errors/appErrors'
 import { loginRequestSchema } from '../../contract/auth/session'
 import { requireSession } from './authMiddleware'
 import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS, signSession } from './sessionCookie'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { childLogger, createLogger } from '..'
+import { childLogger, createLogger } from '../logger'
 
 describe('logger', () => {
   it('uses the given level', () => {

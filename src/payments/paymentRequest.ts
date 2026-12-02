@@ -1,4 +1,4 @@
-import { ValidationError } from '../errors'
+import { ValidationError } from '../../contract/errors/appErrors'
 import { AccountKind } from '../../contract/ledger/ledgerEnums'
 import { RailName } from '../../contract/rails/railTypes'
 import { Currency } from '../../contract/money/currency'

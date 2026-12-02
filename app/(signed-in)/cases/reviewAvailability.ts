@@ -1,5 +1,5 @@
 import { ApprovalDecision, ProposalSource, ProposalStatus } from '../../../contract/gateway/proposal'
-import { type CaseDetail } from '../../../contract/api'
+import { type CaseDetail } from '../../../contract/api/caseDetailApi'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 
 /** Tags of `ReviewAvailability`. */

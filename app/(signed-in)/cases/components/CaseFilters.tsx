@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 import { CaseRoute } from '../../../../contract/cases/caseEnums'
 import { RailName } from '../../../../contract/rails/railTypes'
-import { type CaseListQuery } from '../../../../contract/api'
+import { type CaseListQuery } from '../../../../contract/api/caseListApi'
 import { ROUTE_LABEL } from '../../../components/caseLabels'
 import { RAIL_LABEL } from '../../../components/ledgerLabels'
 import { FilterSelect } from '../../../components/FilterSelect'

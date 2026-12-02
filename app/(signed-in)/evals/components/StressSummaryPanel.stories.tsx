@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import { EvalCategory, EvalGatewayDecision, EvalScenario } from '../../../../contract/api'
+import { EvalCategory, EvalGatewayDecision, EvalScenario } from '../../../../contract/api/evalApi'
 import { FixAction } from '../../../../contract/cases/caseEnums'
 import { evalCaseResultFixture, evalRunFixture } from '../../../../contract/api/__tests__/evalRunFixture'
 import { StressSummaryPanel } from './StressSummaryPanel'

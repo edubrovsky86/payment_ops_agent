@@ -1,7 +1,7 @@
 import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import { RailName } from '../../contract/rails/railTypes'
 import { InvalidPaymentTransitionError } from './paymentErrors'
-import { assertNever } from '../errors'
+import { assertNever } from '../../contract/errors/appErrors'
 
 /** What can happen to a payment. */
 export const PaymentTrigger = {

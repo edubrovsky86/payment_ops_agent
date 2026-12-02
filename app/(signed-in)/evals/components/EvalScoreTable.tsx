@@ -12,9 +12,9 @@ import { EVAL_COLUMN_HEADING } from '../evalResultLabels'
 import { buildScoreRows } from '../evalScoreRows'
 import { HardGateBadge } from './HardGateBadge'
 
-import { EvalFixtureSet, EvalScenario } from '../../../../contract/api'
+import { EvalFixtureSet, EvalScenario } from '../../../../contract/api/evalApi'
 
-import type { EvalRun } from '../../../../contract/api'
+import type { EvalRun } from '../../../../contract/api/evalApi'
 
 /**
  * The two configurations side by side: the scores, the per-category results, cost and, on the gated main set, the

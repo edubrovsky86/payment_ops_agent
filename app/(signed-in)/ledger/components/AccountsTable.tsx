@@ -1,4 +1,4 @@
-import type { AccountView } from '../../../../contract/api'
+import type { AccountView } from '../../../../contract/api/ledgerApi'
 import { ACCOUNT_KIND_LABEL, ledgerAccountName } from '../../../components/ledgerLabels'
 import { MoneyText } from '../../../components/MoneyText'
 import {

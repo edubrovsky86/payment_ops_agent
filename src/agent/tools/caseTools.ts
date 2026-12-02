@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
-import { describeIban, TokenKind } from '../../pseudonym'
-import { nameSimilarity } from '../../screening'
+import { describeIban } from '../../pseudonym/ibanValidation'
+import { TokenKind } from '../../pseudonym/tokenFormat'
+import { nameSimilarity } from '../../screening/screenPayment'
 import { paymentSchema } from '../../../contract/payments/payment'
 import { STABLECOIN_CONFIRMATIONS } from '../../../contract/rails/railTypes'
 import { defineTool, resolveToken, ToolInputError } from './agentTool'

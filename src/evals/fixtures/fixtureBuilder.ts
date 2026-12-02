@@ -1,4 +1,4 @@
-import { ValidationError } from '../../errors'
+import { ValidationError } from '../../../contract/errors/appErrors'
 import { isReasonCodeOfRail } from '../../../contract/rails/reasonCodes'
 import { PaymentStatus, PaymentEventType } from '../../../contract/payments/payment'
 import { RailName } from '../../../contract/rails/railTypes'

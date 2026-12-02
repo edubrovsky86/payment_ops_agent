@@ -10,7 +10,7 @@ import { queueHref, queueTabs } from '../caseFilters'
 import { CaseTable } from './CaseTable'
 import { QueueTabs } from './QueueTabs'
 
-import type { CaseListQuery } from '../../../../contract/api'
+import type { CaseListQuery } from '../../../../contract/api/caseListApi'
 import type { CaseStatus } from '../../../../contract/cases/caseEnums'
 
 /**

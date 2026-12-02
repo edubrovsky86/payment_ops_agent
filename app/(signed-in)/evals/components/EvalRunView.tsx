@@ -5,7 +5,7 @@ import { EvalRunSummary } from './EvalRunSummary'
 import { EvalScoreTable } from './EvalScoreTable'
 import { KnownGapNote } from './KnownGapNote'
 
-import type { EvalRun } from '../../../../contract/api'
+import type { EvalRun } from '../../../../contract/api/evalApi'
 
 /** Props of `EvalRunView`. */
 interface EvalRunViewProps {

@@ -20,7 +20,7 @@ import {
   ReviewOutcome,
 } from '../decisionSummary'
 
-import type { ProposalView } from '../../../../contract/api'
+import type { ProposalView } from '../../../../contract/api/caseDetailApi'
 
 const detail = buildCaseDetail()
 const view = detail.proposal!

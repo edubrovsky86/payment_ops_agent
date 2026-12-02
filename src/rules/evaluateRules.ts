@@ -1,6 +1,6 @@
-import { assertNever } from '../errors'
+import { assertNever } from '../../contract/errors/appErrors'
 import { FAILURE_EVENT_TYPES } from '../payments/paymentLifecycle'
-import { screenPayment } from '../screening'
+import { screenPayment } from '../screening/screenPayment'
 import { SepaReasonCode, StablecoinReasonCode } from '../../contract/rails/reasonCodes'
 import { CaseRoute, FixAction } from '../../contract/cases/caseEnums'
 import { Confidence, ProposalSource } from '../../contract/gateway/proposal'

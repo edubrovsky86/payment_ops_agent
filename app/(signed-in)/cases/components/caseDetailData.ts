@@ -14,7 +14,8 @@ import { PaymentEventType, PaymentStatus } from '../../../../contract/payments/p
 import { RailName } from '../../../../contract/rails/railTypes'
 import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
 
-import type { CaseDetail, CaseSummary, LedgerPreview, ProposalView } from '../../../../contract/api'
+import type { CaseDetail, LedgerPreview, ProposalView } from '../../../../contract/api/caseDetailApi'
+import type { CaseSummary } from '../../../../contract/api/caseListApi'
 import type { CustomerMessage } from '../../../../contract/cases/evidenceBundle'
 import type { ScreeningMatchView } from '../../../../contract/cases/screeningMatch'
 

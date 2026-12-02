@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { AGENT_NOT_CONFIGURED_REASON, CaseRoutingService } from '../caseRoutingService'
-import { ConflictError, LeaseLostError, NotFoundError } from '../../errors/index'
+import { ConflictError, LeaseLostError, NotFoundError } from '../../../contract/errors/appErrors'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
-import { createLogger } from '../../logger/index'
+import { createLogger } from '../../logger/logger'
 import { MockCaseStore } from '../../testing/mocks/mockCaseStore'
 import { MockGateway } from '../../testing/mocks/mockGateway'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
@@ -15,7 +15,7 @@ import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { CaseRecord } from '../../cases/caseStore'
 import type { CaseRoutingDependencies } from '../caseRoutingService'
 import type { ClaimedCase } from '../../cases/caseRouter'
-import type { CaseAgent } from '../../agent'
+import type { CaseAgent } from '../../agent/caseAgent'
 
 const CLAIMED: ClaimedCase = {
   caseId: caseIdSchema.parse('case-1'),

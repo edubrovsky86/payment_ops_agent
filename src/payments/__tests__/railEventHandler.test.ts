@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import pino from 'pino'
 
-import { createLogger } from '../../logger'
+import { createLogger } from '../../logger/logger'
 import { PaymentPoster } from '../paymentPostings'
 import { RailEventHandler } from '../railEventHandler'
 import { InvalidPaymentTransitionError } from '../paymentErrors'

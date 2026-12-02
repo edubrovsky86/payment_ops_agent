@@ -1,16 +1,16 @@
-import { assertNever, LeaseLostError, NotFoundError } from '../errors/index'
+import { assertNever, LeaseLostError, NotFoundError } from '../../contract/errors/appErrors'
 import { evaluateRules, RulesOutcomeType } from '../rules/evaluateRules'
 import { ProposalAuthorType } from '../gateway/proposalAuthors'
 import { CaseRouteOutcomeType } from '../cases/caseRouter'
 import { SubmittedProposalType } from '../gateway/proposalOutcomes'
 
-import type { Logger } from '../logger/index'
+import type { Logger } from '../logger/logger'
 import type { Gateway, SubmitProposalRequest } from '../gateway/gatewayService'
 import type { SubmittedProposal } from '../gateway/proposalOutcomes'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { CaseStore } from '../cases/caseStore'
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../cases/caseRouter'
-import type { CaseAgent } from '../agent'
+import type { CaseAgent } from '../agent/caseAgent'
 import type { CaseQueue } from './caseProcessor'
 
 /** Reason recorded when an agent case is escalated because no model is configured. */

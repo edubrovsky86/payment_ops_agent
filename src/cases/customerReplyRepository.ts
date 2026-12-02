@@ -3,11 +3,11 @@ import { z } from 'zod'
 import { AuditLogRepository } from './auditLogRepository'
 import { CUSTOMER_REPLY_DESCRIPTION, withCustomerReply } from './caseDraft'
 import { CaseRepository } from './caseRepository'
-import { ConflictError, NotFoundError } from '../errors'
+import { ConflictError, NotFoundError } from '../../contract/errors/appErrors'
 import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
 import { evidenceBundleSchema } from '../../contract/cases/evidenceBundle'
 
-import type { Database } from '../db'
+import type { Database } from '../db/database'
 import type { Clock } from '../clock/clock'
 import type { CaseId } from '../../contract/ids/entityIds'
 

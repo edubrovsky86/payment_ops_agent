@@ -10,7 +10,7 @@ import {
   reviewerRefusal,
   GatewayDecisionType,
 } from '../gatewayDecisions'
-import { ConflictError } from '../../errors'
+import { ConflictError } from '../../../contract/errors/appErrors'
 import { CaseRoute, CaseStatus, FixAction } from '../../../contract/cases/caseEnums'
 import { ApprovalDecision, ProposalSource, ProposalStatus, proposalSchema } from '../../../contract/gateway/proposal'
 import { BlockCode } from '../../../contract/gateway/policyDecision'

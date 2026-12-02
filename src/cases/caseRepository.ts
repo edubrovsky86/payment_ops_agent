@@ -8,7 +8,7 @@ import { evidenceBundleSchema } from '../../contract/cases/evidenceBundle'
 import { CaseListSort } from '../../contract/api/caseListApi'
 
 import type { Expression, ExpressionBuilder, Selectable, SqlBool } from 'kysely'
-import type { Database } from '../db'
+import type { Database } from '../db/database'
 import type { Cases, DB } from '../db/schema'
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
 import type { CaseDraft } from './caseDraft'

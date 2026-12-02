@@ -2,8 +2,9 @@ import http from 'node:http'
 import next from 'next'
 
 import { loadEnv, NodeEnv } from '../config/env'
-import { createDatabase, createPool } from '../db'
-import { createLogger } from '../logger'
+import { createDatabase } from '../db/database'
+import { createPool } from '../db/createPool'
+import { createLogger } from '../logger/logger'
 import { createApp } from './createApp'
 import { createServerWiring } from './serverWiring'
 

@@ -1,9 +1,9 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 
-import { createLogger } from '../../logger'
-import { signSession } from '../../auth'
-import { NotFoundError, ServiceUnavailableError } from '../../errors'
+import { createLogger } from '../../logger/logger'
+import { signSession } from '../../auth/sessionCookie'
+import { NotFoundError, ServiceUnavailableError } from '../../../contract/errors/appErrors'
 import { createApp } from '../createApp'
 import { mockAppServices } from './mockAppServices'
 

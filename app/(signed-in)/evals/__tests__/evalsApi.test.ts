@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { evalRunSchema } from '../../../../contract/api'
+import { evalRunSchema } from '../../../../contract/api/evalApi'
 import { ApiError } from '../../../api-client/ApiError'
 import { evalRunFixture } from '../../../../contract/api/__tests__/evalRunFixture'
 import { createApiClient } from '../../../api-client/apiClient'

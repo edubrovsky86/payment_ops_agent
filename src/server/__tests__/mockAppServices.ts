@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
-import { SESSION_COOKIE_NAME, signSession } from '../../auth'
-import { createLogger } from '../../logger'
+import { SESSION_COOKIE_NAME, signSession } from '../../auth/sessionCookie'
+import { createLogger } from '../../logger/logger'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
 import { evalRunFixture } from '../../../contract/api/__tests__/evalRunFixture'
 import { reversalRequestFixture } from '../../../contract/api/__tests__/reversalRequestFixture'

@@ -1,8 +1,10 @@
 import path from 'node:path'
 
 import { loadEnv } from '../src/config/env'
-import { createDatabase, createPool, runMigrations } from '../src/db'
-import { createLogger } from '../src/logger'
+import { createDatabase } from '../src/db/database'
+import { createPool } from '../src/db/createPool'
+import { runMigrations } from '../src/db/runMigrations'
+import { createLogger } from '../src/logger/logger'
 import { seedAccounts } from './seed/seedAccounts'
 import { seedFunding } from './seed/seedFunding'
 

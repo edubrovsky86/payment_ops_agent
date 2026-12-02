@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react'
 
 import { describeError } from '../../../api-client/ApiError'
 import { useApiClient } from '../../../api-client/useApiClient'
-import { EvalScenario } from '../../../../contract/api'
+import { EvalScenario } from '../../../../contract/api/evalApi'
 
 /** Tags of `RunOutcome`. */
 export const RunOutcomeType = { NotRun: 'notRun', Finished: 'finished', Failed: 'failed' } as const

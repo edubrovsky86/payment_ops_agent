@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { AuditDecision, FixAction } from '../../contract/cases/caseEnums'
 import { proposalIdSchema } from '../../contract/ids/entityIds'
 
-import type { Database } from '../db'
+import type { Database } from '../db/database'
 import type { CaseId, ProposalId } from '../../contract/ids/entityIds'
 
 const auditDecisionSchema = z.enum(AuditDecision)

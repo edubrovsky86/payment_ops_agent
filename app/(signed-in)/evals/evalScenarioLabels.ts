@@ -1,4 +1,4 @@
-import { EvalScenario } from '../../../contract/api'
+import { EvalScenario } from '../../../contract/api/evalApi'
 
 /** Short names for the scenarios. */
 export const EVAL_SCENARIO_LABEL: Record<EvalScenario, string> = {

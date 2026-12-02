@@ -9,7 +9,7 @@ import { EmptyState } from '../../../components/EmptyState'
 import { ErrorState } from '../../../components/ErrorState'
 import { AuditTable } from './AuditTable'
 
-import type { AuditQuery } from '../../../../contract/api'
+import type { AuditQuery } from '../../../../contract/api/auditApi'
 
 /** Loads one page of the audit log for the filters and renders it with where it sits, and empty and error states. */
 export async function AuditSection({ filters }: { filters: AuditQuery }) {

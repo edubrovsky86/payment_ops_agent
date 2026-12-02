@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { NotFoundError } from '../../errors'
+import { NotFoundError } from '../../../contract/errors/appErrors'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment'
 import { paymentIdSchema, railEventIdSchema } from '../../../contract/ids/entityIds'

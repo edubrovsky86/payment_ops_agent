@@ -23,7 +23,7 @@ import { CustomerReplyForm } from './CustomerReplyForm'
 import { DecisionPanel } from './DecisionPanel'
 import { ProposalEditor } from './ProposalEditor'
 
-import type { CaseDetail } from '../../../../contract/api'
+import type { CaseDetail } from '../../../../contract/api/caseDetailApi'
 
 const NOT_FOUND_STATUS = 404
 

@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
-import { UnknownTokenError } from '../../pseudonym'
-import { ValidationError } from '../../errors'
+import { UnknownTokenError } from '../../pseudonym/tokenMap'
+import { ValidationError } from '../../../contract/errors/appErrors'
 
-import type { TokenKind, TokenMap } from '../../pseudonym'
+import type { TokenKind } from '../../pseudonym/tokenFormat'
+import type { TokenMap } from '../../pseudonym/tokenMap'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 
 /** A read-only tool the model may call. Every tool takes tokens, never raw identifiers. */

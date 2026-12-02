@@ -2,14 +2,14 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { NotFoundError } from '../../errors'
+import { NotFoundError } from '../../../contract/errors/appErrors'
 import { EvalConfig, EvalFixtureSet, EvalScenario } from '../../../contract/api/evalApi'
 import { FixtureCategory } from '../fixtures/evalFixture'
 import { NO_MODEL } from './evalRunner'
 import { byCategorySchema, storedGradesSchema, storedOutcomeSchema } from './storedEvalRun'
 
 import type { Insertable, Selectable, Transaction } from 'kysely'
-import type { Database } from '../../db'
+import type { Database } from '../../db/database'
 import type { DB, EvalResults, EvalRuns } from '../../db/schema'
 import type { ConfigRun, EvalBatch, FixtureResult } from './evalRunner'
 import type { EvalRunStore, RunSelector } from './storedEvalRun'

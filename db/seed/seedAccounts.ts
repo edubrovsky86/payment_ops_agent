@@ -1,7 +1,7 @@
 import { AccountKind } from '../../contract/ledger/ledgerEnums'
 import { Currency } from '../../contract/money/currency'
 
-import type { Database } from '../../src/db'
+import type { Database } from '../../src/db/database'
 import type { AccountKind as AccountKindType } from '../../contract/ledger/ledgerEnums'
 import type { Currency as CurrencyType } from '../../contract/money/currency'
 

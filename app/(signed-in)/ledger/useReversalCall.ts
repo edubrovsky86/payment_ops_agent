@@ -7,7 +7,7 @@ import { describeError } from '../../api-client/ApiError'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../../api-client/idempotencyKeys'
 import { IDLE_REVERSAL_CALL, ReversalCallStateType, type ReversalCallState } from './reversalCall'
 
-import type { ReversalRequestView } from '../../../contract/api'
+import type { ReversalRequestView } from '../../../contract/api/reversalApi'
 
 /** One change to send: what identifies its content, and the call that sends it with an idempotency key. */
 export interface ReversalChange {

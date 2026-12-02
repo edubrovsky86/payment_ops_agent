@@ -1,4 +1,4 @@
-import { ValidationError } from '../../errors'
+import { ValidationError } from '../../../contract/errors/appErrors'
 import { CURRENCY_SCALE, Currency, DECIMAL_BASE } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'

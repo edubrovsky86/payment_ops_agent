@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { createServerWiring } from '../serverWiring'
-import { createDatabase, createPool } from '../../db'
-import { createLogger } from '../../logger'
+import { createDatabase } from '../../db/database'
+import { createPool } from '../../db/createPool'
+import { createLogger } from '../../logger/logger'
 
 describe('createServerWiring', () => {
   describe('with the scenarios of the repository', () => {

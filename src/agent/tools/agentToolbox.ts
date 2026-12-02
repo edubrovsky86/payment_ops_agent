@@ -1,4 +1,4 @@
-import { UnknownTokenError } from '../../pseudonym'
+import { UnknownTokenError } from '../../pseudonym/tokenMap'
 import { ToolInputError } from './agentTool'
 import { LlmContentBlockType } from '../llmClient'
 

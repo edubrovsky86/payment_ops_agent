@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react'
 
-import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../../contract/api'
+import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../../contract/api/caseActionApi'
 import { type CaseId } from '../../../../contract/ids/entityIds'
 import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { StatusRegion } from '../../../components/ui/StatusRegion'

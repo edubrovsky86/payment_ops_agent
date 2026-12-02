@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createLogger } from '../../logger'
+import { createLogger } from '../../logger/logger'
 import { installShutdown, SHUTDOWN_TIMEOUT_MS } from '../caseProcessorShutdown'
 
 import type { ShutdownProcess } from '../caseProcessorShutdown'

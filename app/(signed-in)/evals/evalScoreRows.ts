@@ -1,8 +1,8 @@
-import { formatMicroUsd } from '../../../contract/api'
+import { formatMicroUsd } from '../../../contract/api/evalApi'
 import { EVAL_CATEGORY_LABEL } from './evalResultLabels'
 import { EVAL_SCENARIO_ANSWERER } from './evalScenarioLabels'
 
-import type { EvalRun, EvalScores } from '../../../contract/api'
+import type { EvalRun, EvalScores } from '../../../contract/api/evalApi'
 
 /** One line of the score table: a metric and its value in each configuration. */
 export interface EvalScoreRow {

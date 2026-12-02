@@ -8,7 +8,7 @@ import { isPermanentEventFailure, opensCase, railEventEffect } from './railEvent
 import { retryWithBackoff } from './boundedAsync'
 
 import type { CaseOpener } from './caseOpener'
-import type { Logger } from '../logger'
+import type { Logger } from '../logger/logger'
 import type { Rail } from '../rails/rail'
 import type { RailEvent } from '../rails/railEvent'
 import type { PaymentId } from '../../contract/ids/entityIds'

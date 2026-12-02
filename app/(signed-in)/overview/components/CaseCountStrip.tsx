@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
-import { type OverviewResponse } from '../../../../contract/api'
+import { type OverviewResponse } from '../../../../contract/api/overviewApi'
 import { QUEUE_TABS } from '../../cases/caseFilters'
 import { listHref } from '../../../components/searchFilters'
 import { CASE_STATUS_LABEL } from '../../../components/caseLabels'

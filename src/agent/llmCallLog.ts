@@ -1,5 +1,5 @@
 import { FallbackCause } from './llm/proposalParser'
-import type { Logger } from '../logger'
+import type { Logger } from '../logger/logger'
 import type { CaseId } from '../../contract/ids/entityIds'
 import type { LlmContentBlock, LlmMessage, LlmStopReason } from './llmClient'
 

@@ -3,7 +3,7 @@ import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { outcomeFor, SepaOutcomeType } from './sepaScenario'
 import { RailSubmitResultType } from '../rail'
 import { RailEventType } from '../railEvent'
-import { assertNever } from '../../errors'
+import { assertNever } from '../../../contract/errors/appErrors'
 
 import type { Clock } from '../../clock/clock'
 import type { PaymentId } from '../../../contract/ids/entityIds'

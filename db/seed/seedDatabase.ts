@@ -1,6 +1,7 @@
 import { loadEnv } from '../../src/config/env'
-import { createDatabase, createPool } from '../../src/db'
-import { createLogger } from '../../src/logger'
+import { createDatabase } from '../../src/db/database'
+import { createPool } from '../../src/db/createPool'
+import { createLogger } from '../../src/logger/logger'
 import { seedAccounts } from './seedAccounts'
 import { seedFunding } from './seedFunding'
 

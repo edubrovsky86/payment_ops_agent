@@ -3,7 +3,7 @@ import { ESCALATED_EVENT } from '../cases/caseOpenerRepository'
 import { CaseRepository } from '../cases/caseRepository'
 import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
 
-import type { Database } from '../db'
+import type { Database } from '../db/database'
 import type { CaseClaim } from '../cases/caseStore'
 import type { ClaimedCase } from '../cases/caseRouter'
 import type { CaseQueue } from './caseProcessor'

@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { proposalResponse, toolUseResponse } from '../../../src/agent/__tests__/agentTestSupport'
 import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
 import { createCaseRouter } from '../../../src/case-processor/caseProcessorWiring'
-import { createLogger } from '../../../src/logger'
+import { createLogger } from '../../../src/logger/logger'
 import { parseStablecoinScenario } from '../../../src/rails/stablecoin-sim/stablecoinScenario'
 import { MockLlmClient } from '../../../src/testing/mocks/mockLlmClient'
 import {

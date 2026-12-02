@@ -1,4 +1,4 @@
-import { ForbiddenError, UnauthorizedError } from '../errors'
+import { ForbiddenError, UnauthorizedError } from '../../contract/errors/appErrors'
 import { SESSION_COOKIE_NAME, verifySession } from './sessionCookie'
 
 import type { RequestHandler } from 'express'

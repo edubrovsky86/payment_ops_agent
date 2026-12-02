@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createApp } from '../../createApp'
 import { CASE_ID, caseDetail, mockAppServices, sessionCookie } from '../../__tests__/mockAppServices'
-import { ConflictError, ForbiddenError, NotFoundError } from '../../../errors'
+import { ConflictError, ForbiddenError, NotFoundError } from '../../../../contract/errors/appErrors'
 import { Role } from '../../../../contract/auth/session'
 import { MAX_REVIEW_NOTE_LENGTH } from '../../../../contract/api/caseActionApi'
 import { ProposalStatus } from '../../../../contract/gateway/proposal'

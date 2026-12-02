@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createClientAgentProvider } from '../agentProvider'
 import { FixturePipeline } from '../fixturePipeline'
-import { createLogger } from '../../../logger'
+import { createLogger } from '../../../logger/logger'
 import { LlmStopReason } from '../../../agent/llmClient'
 import { SUBMIT_PROPOSAL_TOOL_NAME } from '../../../agent/llm/proposalParser'
 import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'

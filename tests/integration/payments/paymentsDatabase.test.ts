@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-import { createLogger } from '../../../src/logger'
+import { createLogger } from '../../../src/logger/logger'
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import { PaymentPoster } from '../../../src/payments/paymentPostings'
@@ -26,7 +26,7 @@ import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { TestDatabases } from '../ledger/testDatabase'
 
-import type { Database } from '../../../src/db'
+import type { Database } from '../../../src/db/database'
 import type { CreatePaymentRequest } from '../../../src/payments/paymentRecord'
 import type { RailEvent } from '../../../src/rails/railEvent'
 

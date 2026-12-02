@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import { EvalFixtureSet, EvalScenario } from '../../../../contract/api'
+import { EvalFixtureSet, EvalScenario } from '../../../../contract/api/evalApi'
 import { evalRunFixture, evalScoresFixture } from '../../../../contract/api/__tests__/evalRunFixture'
 import { EvalScoreTable } from './EvalScoreTable'
 

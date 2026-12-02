@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { evidenceFixture, CREDITOR_IBAN } from './evidenceFixture'
 import { detokenizeProposal, withRealValues } from '../proposalDetokenization'
-import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../../pseudonym'
+import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../../pseudonym/tokenMap'
 import { makeBundle } from '../../pseudonym/__tests__/evidenceBundleFixture'
 import { iban, personName } from '../../pseudonym/__tests__/identifierGenerators'
 import { FixAction } from '../../../contract/cases/caseEnums'

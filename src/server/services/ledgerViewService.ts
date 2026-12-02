@@ -1,4 +1,4 @@
-import { NotFoundError } from '../../errors'
+import { NotFoundError } from '../../../contract/errors/appErrors'
 import { canSeeRoute, hiddenRouteFor } from '../roleAccess'
 
 import type { CaseStore } from '../../cases/caseStore'

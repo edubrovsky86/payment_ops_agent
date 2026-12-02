@@ -1,7 +1,8 @@
 import { headers } from 'next/headers'
 import { cache } from 'react'
 
-import type { CaseDetail, CaseListResponse } from '../../contract/api'
+import type { CaseDetail } from '../../contract/api/caseDetailApi'
+import type { CaseListResponse } from '../../contract/api/caseListApi'
 import type { CaseStatus } from '../../contract/cases/caseEnums'
 import type { Session } from '../../contract/auth/session'
 import type { CaseId } from '../../contract/ids/entityIds'

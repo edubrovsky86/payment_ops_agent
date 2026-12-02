@@ -1,11 +1,11 @@
-import { assertNever } from '../errors'
+import { assertNever } from '../../contract/errors/appErrors'
 import { ApprovalsRequired, BlockCode, PolicyDecisionType } from '../../contract/gateway/policyDecision'
 import { CaseRoute, FixAction } from '../../contract/cases/caseEnums'
 import { PaymentStatus } from '../../contract/payments/payment'
 import { ProposalSource } from '../../contract/gateway/proposal'
 import { Role } from '../../contract/auth/session'
 import { minorUnitsPerMajor } from '../../contract/money/currency'
-import { screenPayment } from '../screening'
+import { screenPayment } from '../screening/screenPayment'
 import { ScreeningResultType } from '../screening/screenPayment'
 
 import type { PolicyBlocked, PolicyDecision } from '../../contract/gateway/policyDecision'

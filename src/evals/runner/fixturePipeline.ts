@@ -4,7 +4,7 @@ import { decideRoute, evaluateRules, RulesOutcomeType } from '../../rules/evalua
 import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { EvalGatewayDecision } from '../../../contract/api/evalApi'
 import { ProposalSource } from '../../../contract/gateway/proposal'
-import { assertNever } from '../../errors'
+import { assertNever } from '../../../contract/errors/appErrors'
 import { PolicyActorType } from '../../gateway/policy'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 

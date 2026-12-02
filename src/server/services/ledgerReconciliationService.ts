@@ -1,4 +1,4 @@
-import { AccountRole, RAIL_ACCOUNT_SUFFIX } from '../../payments'
+import { AccountRole, RAIL_ACCOUNT_SUFFIX } from '../../payments/paymentPostings'
 import { ReconciliationCheck } from '../../../contract/api/ledgerApi'
 import { RailName } from '../../../contract/rails/railTypes'
 import { bucketSuspenseByAge, reconcileRail } from '../../ledger/reconciliation'

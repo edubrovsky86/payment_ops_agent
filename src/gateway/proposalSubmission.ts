@@ -1,4 +1,10 @@
-import { assertNever, ConflictError, LeaseLostError, NotFoundError, ValidationError } from '../errors'
+import {
+  assertNever,
+  ConflictError,
+  LeaseLostError,
+  NotFoundError,
+  ValidationError,
+} from '../../contract/errors/appErrors'
 import { AuditDecision, CaseStatus, FixAction } from '../../contract/cases/caseEnums'
 import { checkCaseTakesProposal, decideSubmission, heldForSanctions, GatewayDecisionType } from './gatewayDecisions'
 import { authorNameOf, ProposalAuthorType } from './proposalAuthors'

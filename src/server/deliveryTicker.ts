@@ -1,4 +1,4 @@
-import type { Logger } from '../logger'
+import type { Logger } from '../logger/logger'
 import type { PaymentRecovery } from '../payments/paymentRecovery'
 import type { DeliversDue } from '../rails/rail'
 

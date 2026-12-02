@@ -7,7 +7,7 @@ import {
   EvalScenario,
 } from '../../../../contract/api/evalApi'
 
-import type { StoredEvalRun } from '../../../evals/runner'
+import type { StoredEvalRun } from '../../../evals/runner/storedEvalRun'
 import type { StoredEvalResult } from '../../../evals/runner/storedEvalRun'
 
 export function storedResult(overrides: Partial<StoredEvalResult> = {}): StoredEvalResult {

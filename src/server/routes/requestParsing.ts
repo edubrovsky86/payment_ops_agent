@@ -1,4 +1,4 @@
-import { UnauthorizedError, ValidationError } from '../../errors'
+import { UnauthorizedError, ValidationError } from '../../../contract/errors/appErrors'
 import { caseIdSchema } from '../../../contract/ids/entityIds'
 
 import type { Request } from 'express'

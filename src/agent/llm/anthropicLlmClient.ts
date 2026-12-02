@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 
-import { AppError, assertNever } from '../../errors'
+import { AppError, assertNever } from '../../../contract/errors/appErrors'
 import { LlmStopReason, LlmContentBlockType } from '../llmClient'
 
 import type {

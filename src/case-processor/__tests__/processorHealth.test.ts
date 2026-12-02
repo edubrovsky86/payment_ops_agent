@@ -1,8 +1,8 @@
 import request from 'supertest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createLogger } from '../../logger'
-import { MockClock } from '../../testing/mocks'
+import { createLogger } from '../../logger/logger'
+import { MockClock } from '../../testing/mocks/mockClock'
 import { Heartbeat, isStalled, STALL_AFTER_MS, startHealthServer } from '../processorHealth'
 
 import type http from 'node:http'

@@ -1,4 +1,4 @@
-import type { CaseDetail } from '../../../../contract/api'
+import type { CaseDetail } from '../../../../contract/api/caseDetailApi'
 import { AuditDecision } from '../../../../contract/cases/caseEnums'
 import { auditActorText, auditEventText, FIX_ACTION_LABEL } from '../../../components/caseLabels'
 import { formatTimestamp } from '../../../components/formatTime'

@@ -4,7 +4,9 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { createDatabase, createPool, pendingMigrations, pingDatabase, runMigrations } from '../../../src/db'
+import { createDatabase, pingDatabase } from '../../../src/db/database'
+import { createPool } from '../../../src/db/createPool'
+import { pendingMigrations, runMigrations } from '../../../src/db/runMigrations'
 
 import type pg from 'pg'
 

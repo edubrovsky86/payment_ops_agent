@@ -1,4 +1,9 @@
-import { caseListQuerySchema, type CaseListQuery, type CaseListResponse, type CaseSummary } from '../../../contract/api'
+import {
+  caseListQuerySchema,
+  type CaseListQuery,
+  type CaseListResponse,
+  type CaseSummary,
+} from '../../../contract/api/caseListApi'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { formatMoney } from '../../../contract/money/money'
 import { CASE_STATUS_LABEL, REASON_LABEL } from '../../components/caseLabels'

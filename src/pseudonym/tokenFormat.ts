@@ -1,4 +1,4 @@
-import { assertNever } from '../errors'
+import { assertNever } from '../../contract/errors/appErrors'
 import { foldValue } from './textFolding'
 
 /** What a token stands for. Stored in no database: tokens only exist in prompts and proposals. */

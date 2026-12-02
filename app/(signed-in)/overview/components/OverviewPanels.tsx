@@ -1,7 +1,7 @@
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { LinkButton } from '../../../components/ui/Button'
 import { listHref } from '../../../components/searchFilters'
-import type { OverviewResponse } from '../../../../contract/api'
+import type { OverviewResponse } from '../../../../contract/api/overviewApi'
 import type { Role } from '../../../../contract/auth/session'
 import { Panel } from '../../../components/ui/Panel'
 import { hiddenComplianceCases, summarizeSuspense } from '../overviewSummary'

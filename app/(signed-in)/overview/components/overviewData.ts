@@ -1,4 +1,4 @@
-import type { OverviewResponse } from '../../../../contract/api'
+import type { OverviewResponse } from '../../../../contract/api/overviewApi'
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'

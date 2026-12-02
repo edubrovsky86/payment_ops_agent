@@ -1,5 +1,5 @@
-import { ValidationError } from '../errors'
-import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../pseudonym'
+import { ValidationError } from '../../contract/errors/appErrors'
+import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../pseudonym/tokenMap'
 import { TOKEN_PATTERN, TokenKind } from '../pseudonym/tokenFormat'
 import { StablecoinNetwork } from '../../contract/rails/railTypes'
 import { FixAction } from '../../contract/cases/caseEnums'

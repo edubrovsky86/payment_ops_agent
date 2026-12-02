@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ValidationError } from '../../errors'
+import { ValidationError } from '../../../contract/errors/appErrors'
 import { LedgerReason, AccountKind } from '../../../contract/ledger/ledgerEnums'
 import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../../../contract/ids/entityIds'
 import { Currency } from '../../../contract/money/currency'

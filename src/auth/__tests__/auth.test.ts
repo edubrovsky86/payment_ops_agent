@@ -8,8 +8,9 @@ import { createApp } from '../../server/createApp'
 import { mockAppServices } from '../../server/__tests__/mockAppServices'
 import { errorHandler } from '../../server/middleware/errorHandler'
 import { requestContext } from '../../server/middleware/requestContext'
-import { createLogger } from '../../logger'
-import { requireRole, sessionMiddleware, SESSION_COOKIE_NAME, signSession, verifySession } from '..'
+import { createLogger } from '../../logger/logger'
+import { requireRole, sessionMiddleware } from '../authMiddleware'
+import { SESSION_COOKIE_NAME, signSession, verifySession } from '../sessionCookie'
 
 import type { Express, RequestHandler } from 'express'
 

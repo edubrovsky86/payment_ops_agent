@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import type { AccountView } from '../../../../contract/api'
+import type { AccountView } from '../../../../contract/api/ledgerApi'
 import { accountIdSchema } from '../../../../contract/ids/entityIds'
 import { AccountKind } from '../../../../contract/ledger/ledgerEnums'
 import { Currency } from '../../../../contract/money/currency'

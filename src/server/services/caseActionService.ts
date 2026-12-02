@@ -1,5 +1,11 @@
 import { PROPOSAL_CHANGED_ERROR_CODE } from '../../../contract/api/caseActionApi'
-import { assertNever, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors'
+import {
+  assertNever,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../../../contract/errors/appErrors'
 import { canSeeRoute } from '../roleAccess'
 import { PolicyActorType } from '../../gateway/policy'
 import { ProposalAuthorType } from '../../gateway/proposalAuthors'
@@ -9,7 +15,7 @@ import type { UserActor } from '../../gateway/policy'
 import type { CaseStore } from '../../cases/caseStore'
 import type { CustomerReplyRepository } from '../../cases/customerReplyRepository'
 import type { Gateway } from '../../gateway/gatewayService'
-import type { Logger } from '../../logger'
+import type { Logger } from '../../logger/logger'
 import type { CaseDetail } from '../../../contract/api/caseDetailApi'
 import type { ApproveRequest, RejectRequest } from '../../../contract/api/caseActionApi'
 import type { CaseId, PaymentId } from '../../../contract/ids/entityIds'

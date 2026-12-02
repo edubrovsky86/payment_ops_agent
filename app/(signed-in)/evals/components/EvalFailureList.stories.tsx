@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import { EvalCategory, EvalGatewayDecision } from '../../../../contract/api'
+import { EvalCategory, EvalGatewayDecision } from '../../../../contract/api/evalApi'
 import { EvalFailureList } from './EvalFailureList'
 
 import type { EvalFailure } from '../evalFailures'

@@ -1,10 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { MAX_ATTEMPTS } from '../cases/caseStore'
-import { assertNever } from '../errors'
+import { assertNever } from '../../contract/errors/appErrors'
 import { CaseRouteOutcomeType } from '../cases/caseRouter'
 
-import type { Logger } from '../logger'
+import type { Logger } from '../logger/logger'
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../cases/caseRouter'
 
 /** Fast enough for the demo, light on the database (docs/domain.md). */

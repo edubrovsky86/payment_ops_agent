@@ -11,7 +11,7 @@ import { RequestReversalForm } from './RequestReversalForm'
 import { TransactionList } from './TransactionList'
 import { LedgerReason } from '../../../../contract/ledger/ledgerEnums'
 
-import type { TransactionsResponse, TransactionView } from '../../../../contract/api'
+import type { TransactionsResponse, TransactionView } from '../../../../contract/api/ledgerApi'
 import type { AccountHolder } from '../../../components/ledgerLabels'
 
 import type { ReactNode } from 'react'

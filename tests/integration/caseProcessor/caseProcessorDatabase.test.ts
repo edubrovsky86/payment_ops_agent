@@ -14,8 +14,9 @@ import { CaseProcessor, runCaseProcessorLoop } from '../../../src/case-processor
 import { installShutdown } from '../../../src/case-processor/caseProcessorShutdown'
 import { GatewayEvent } from '../../../src/gateway/proposalOutcomes'
 import { PostgresCaseQueue } from '../../../src/case-processor/caseQueue'
-import { createDatabase, createPool } from '../../../src/db'
-import { createLogger } from '../../../src/logger'
+import { createDatabase } from '../../../src/db/database'
+import { createPool } from '../../../src/db/createPool'
+import { createLogger } from '../../../src/logger/logger'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { MockCaseRouter } from '../../../src/testing/mocks/mockCaseRouter'
@@ -25,7 +26,7 @@ import { PaymentEventType, PaymentStatus } from '../../../contract/payments/paym
 import { TestDatabases } from '../ledger/testDatabase'
 import { EscalatingCaseRouter, NO_ROUTER_REASON } from './escalatingCaseRouter'
 
-import type { Database } from '../../../src/db'
+import type { Database } from '../../../src/db/database'
 import type { CaseRouter } from '../../../src/cases/caseRouter'
 import type { CaseId } from '../../../contract/ids/entityIds'
 

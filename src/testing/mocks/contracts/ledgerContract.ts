@@ -4,7 +4,7 @@ import type { LedgerReader, LedgerEntry, LedgerWriter } from '../../../ledger/le
 import { LedgerReason } from '../../../../contract/ledger/ledgerEnums'
 import { transactionIdSchema } from '../../../../contract/ids/entityIds'
 import type { AccountId, CaseId } from '../../../../contract/ids/entityIds'
-import { ConflictError } from '../../../errors'
+import { ConflictError } from '../../../../contract/errors/appErrors'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 

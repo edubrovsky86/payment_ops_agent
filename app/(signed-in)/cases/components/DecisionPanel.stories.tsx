@@ -16,7 +16,7 @@ import { approvalsSentence, customerMessage, fixChanges, fixTitle, postingLines,
 import { buildCaseDetail, RETURN_TO_SENDER } from './caseDetailData'
 import { DecisionPanel, type DecisionPanelProps } from './DecisionPanel'
 
-import type { CaseDetail, ProposalView } from '../../../../contract/api'
+import type { CaseDetail, ProposalView } from '../../../../contract/api/caseDetailApi'
 import type { ApiClient } from '../../../api-client/apiClient'
 
 /** The status the API answers when the gateway refuses the decision. */

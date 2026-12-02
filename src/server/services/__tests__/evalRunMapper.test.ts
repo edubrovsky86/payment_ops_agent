@@ -4,7 +4,7 @@ import { toEvalRun } from '../evalRunMapper'
 import { EvalConfig, EvalGatewayDecision } from '../../../../contract/api/evalApi'
 import { storedResult, storedRun } from './storedEvalBatches'
 
-import type { StoredEvalBatch } from '../../../evals/runner'
+import type { StoredEvalBatch } from '../../../evals/runner/storedEvalRun'
 
 describe('toEvalRun', () => {
   describe('with a failing case in the agent configuration', () => {

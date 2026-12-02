@@ -1,4 +1,4 @@
-import { ConflictError } from '../errors'
+import { ConflictError } from '../../contract/errors/appErrors'
 
 /**
  * Payment creation is refused once this many cases are `new` or `processing`, counting the payments that may still

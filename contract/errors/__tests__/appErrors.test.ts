@@ -8,7 +8,7 @@ import {
   NotFoundError,
   UnauthorizedError,
   ValidationError,
-} from '..'
+} from '../appErrors'
 
 describe('errors', () => {
   describe('status and code', () => {

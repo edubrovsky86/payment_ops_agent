@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, ValidationError } from '../errors'
+import { ConflictError, NotFoundError, ValidationError } from '../../contract/errors/appErrors'
 
 import type { PaymentStatus } from '../../contract/payments/payment'
 

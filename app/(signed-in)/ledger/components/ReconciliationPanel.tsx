@@ -1,5 +1,5 @@
 import { SectionResultType, type SectionResult } from '../../../api-client/settleCall'
-import type { ReconciliationResponse } from '../../../../contract/api'
+import type { ReconciliationResponse } from '../../../../contract/api/ledgerApi'
 import { EmptyState } from '../../../components/EmptyState'
 import { ErrorState } from '../../../components/ErrorState'
 import { formatTimestamp } from '../../../components/formatTime'

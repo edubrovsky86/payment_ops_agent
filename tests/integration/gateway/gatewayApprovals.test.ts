@@ -1,9 +1,9 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { ConflictError, NotFoundError, ValidationError } from '../../../src/errors'
+import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/appErrors'
 import { ProposalChangedError } from '../../../src/gateway/gatewayDecisions'
-import { buildTokenMap } from '../../../src/pseudonym'
-import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
+import { buildTokenMap } from '../../../src/pseudonym/tokenMap'
+import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctionsList'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { AuditDecision, CaseStatus } from '../../../contract/cases/caseEnums'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'

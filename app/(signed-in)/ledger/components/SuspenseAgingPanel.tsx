@@ -1,5 +1,5 @@
 import { SectionResultType, type SectionResult } from '../../../api-client/settleCall'
-import type { SuspenseAgingResponse } from '../../../../contract/api'
+import type { SuspenseAgingResponse } from '../../../../contract/api/ledgerApi'
 import { EmptyState } from '../../../components/EmptyState'
 import { ErrorState } from '../../../components/ErrorState'
 import { formatTimestamp } from '../../../components/formatTime'
@@ -16,7 +16,7 @@ import {
 } from '../../../components/ui/DataTable'
 import { Panel } from '../../../components/ui/Panel'
 import { hasOpenSuspense, paymentCountText, SUSPENSE_AGE_BUCKET_LABEL, suspenseRow } from '../ledgerChecks'
-import { SuspenseAgeBucket } from '../../../../contract/api'
+import { SuspenseAgeBucket } from '../../../../contract/api/ledgerApi'
 
 function SuspenseAgingTable({ aging }: { aging: SuspenseAgingResponse }) {
   return (

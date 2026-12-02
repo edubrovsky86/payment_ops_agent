@@ -20,7 +20,7 @@ import { PaymentStatus } from '../../../contract/payments/payment'
 import { RailName } from '../../../contract/rails/railTypes'
 import { TestDatabases } from './testDatabase'
 
-import type { Database } from '../../../src/db'
+import type { Database } from '../../../src/db/database'
 import type { RailAccounts } from '../../../src/ledger/reconciliation'
 import type { PaymentRecord } from '../../../src/payments/paymentRecord'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'

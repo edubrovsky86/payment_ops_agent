@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
-import { childLogger } from '../../logger'
+import { childLogger } from '../../logger/logger'
 
 import type { RequestHandler } from 'express'
-import type { Logger } from '../../logger'
+import type { Logger } from '../../logger/logger'
 
 const REQUEST_ID_HEADER = 'x-request-id'
 const VALID_REQUEST_ID = /^[\w-]{1,128}$/

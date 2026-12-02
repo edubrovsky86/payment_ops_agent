@@ -1,5 +1,5 @@
 import { AuditLogRepository } from '../cases/auditLogRepository'
-import { ConflictError, NotFoundError, ValidationError } from '../errors'
+import { ConflictError, NotFoundError, ValidationError } from '../../contract/errors/appErrors'
 import { LedgerKey } from '../ledger/ledger'
 import { AuditDecision } from '../../contract/cases/caseEnums'
 import { ApprovalDecision } from '../../contract/gateway/proposal'
@@ -14,7 +14,7 @@ import {
 import { ReversalRequestRepository } from './reversalRequestRepository'
 
 import type { Transaction } from 'kysely'
-import type { Database } from '../db'
+import type { Database } from '../db/database'
 import type { DB } from '../db/schema'
 import type { LedgerWriter } from '../ledger/ledger'
 import type { ReversalRequestId, TransactionId } from '../../contract/ids/entityIds'

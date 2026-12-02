@@ -32,7 +32,7 @@ Breaking one of these is a serious bug. The database enforces them too (constrai
 - **The money, ledger and gateway core stays our own code**, not a library. The `prune` skill reviews the rest for hand-rolled code.
 - **Parse at every boundary** (HTTP bodies, env, `jsonb`, rail messages, LLM output) with Zod, then trust the types. No `as` on outside data.
 - **States are discriminated unions**, with tags from one `as const` object per concept ([docs/coding-style.md](docs/coding-style.md)).
-- **Errors** are domain error classes (`src/errors`, `contract/errors`) that carry a status and the original `cause`, and are thrown. Only the error middleware turns them into responses and logs them.
+- **Errors** are domain error classes (`contract/errors/appErrors`, and each module's own errors file) that carry a status and the original `cause`, and are thrown. Only the error middleware turns them into responses and logs them.
 - **Store time as `timestamptz` (UTC).**
 - **Logs** are structured (Pino, injected), carry the request id, are written once at the boundary, and never contain secrets or personal data.
 - **Boundaries.** `app/` imports only `contract/`, which imports nothing from `src/` or `app/`. All reads and writes go through `/api` (Express runs first and hands other requests to Next). Front-end rules: `app/AGENTS.md`.

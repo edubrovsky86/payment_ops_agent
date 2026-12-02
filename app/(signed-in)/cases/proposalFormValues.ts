@@ -1,6 +1,6 @@
 import { assertNever } from '../../../contract/errors/appErrors'
 import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
-import { type ProposalView } from '../../../contract/api'
+import { type ProposalView } from '../../../contract/api/caseDetailApi'
 
 import type { Confidence } from '../../../contract/gateway/proposal'
 import type { EditableAction } from './proposalFormSchemas'

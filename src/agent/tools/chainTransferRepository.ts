@@ -3,7 +3,7 @@ import { networksOfAddress, RailName } from '../../../contract/rails/railTypes'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { PaymentEventType } from '../../../contract/payments/payment'
 
-import type { Database } from '../../db'
+import type { Database } from '../../db/database'
 import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { AddressRegistry, StablecoinNetwork } from '../../../contract/rails/railTypes'
 import type { ChainTransfer, ChainReader, RecordedTransfer } from './chainReader'

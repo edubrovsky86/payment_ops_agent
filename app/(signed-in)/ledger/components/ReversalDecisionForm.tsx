@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react'
 
-import { MAX_REVIEW_NOTE_LENGTH } from '../../../../contract/api'
+import { MAX_REVIEW_NOTE_LENGTH } from '../../../../contract/api/caseActionApi'
 import { useApiClient } from '../../../api-client/useApiClient'
 import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { Button } from '../../../components/ui/Button'

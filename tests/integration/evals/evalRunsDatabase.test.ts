@@ -1,15 +1,17 @@
 import { sql } from 'kysely'
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { createScriptedAgentProvider, EvalRunRepository, runEvals } from '../../../src/evals/runner'
+import { createScriptedAgentProvider } from '../../../src/evals/runner/agentProvider'
+import { EvalRunRepository } from '../../../src/evals/runner/evalRunRepository'
+import { runEvals } from '../../../src/evals/runner/evalRunner'
 import { loadEvalFixtures, loadHardEvalFixtures } from '../../../src/evals/fixtures/loadEvalFixtures'
-import { createLogger } from '../../../src/logger'
+import { createLogger } from '../../../src/logger/logger'
 import { toEvalRun } from '../../../src/server/services/evalRunMapper'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { EvalConfig, EvalFixtureSet, EvalScenario, evalRunSchema } from '../../../contract/api/evalApi'
 import { TestDatabases } from '../ledger/testDatabase'
 
-import type { EvalBatch } from '../../../src/evals/runner'
+import type { EvalBatch } from '../../../src/evals/runner/evalRunner'
 import type { ScriptedScenario } from '../../../src/evals/runner/scriptedModel'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'

@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react'
 
-import { MAX_REVERSAL_REASON_LENGTH } from '../../../../contract/api'
+import { MAX_REVERSAL_REASON_LENGTH } from '../../../../contract/api/reversalApi'
 import { useApiClient } from '../../../api-client/useApiClient'
 import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { Button } from '../../../components/ui/Button'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { CaseRouteOutcomeType } from '../../../cases/caseRouter'
-import { assertNever } from '../../../errors'
+import { assertNever } from '../../../../contract/errors/appErrors'
 
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../../../cases/caseRouter'
 

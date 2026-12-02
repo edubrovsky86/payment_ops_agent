@@ -7,7 +7,7 @@ import { getReviewAvailability } from '../reviewAvailability'
 import { buildCaseDetail } from '../components/caseDetailData'
 import { caseIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
 
-import type { CaseDetail, ProposalView } from '../../../../contract/api'
+import type { CaseDetail, ProposalView } from '../../../../contract/api/caseDetailApi'
 
 /** The signed-in reviewer in these tests; the fixture's proposal comes from the rules. */
 const VIEWER = 'Ana'

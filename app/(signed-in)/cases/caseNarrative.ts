@@ -8,7 +8,8 @@ import { formatAge, formatTimestamp } from '../../components/formatTime'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 
 import { EscalationKind } from '../../../contract/api/caseDetailApi'
-import type { CaseDetail, CaseSummary } from '../../../contract/api'
+import type { CaseDetail } from '../../../contract/api/caseDetailApi'
+import type { CaseSummary } from '../../../contract/api/caseListApi'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import { MatchBasis, PartyRole, type ScreeningMatchView } from '../../../contract/cases/screeningMatch'
 

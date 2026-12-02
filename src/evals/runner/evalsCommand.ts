@@ -1,13 +1,13 @@
 import { parseArgs } from 'node:util'
 
-import { ValidationError } from '../../errors'
+import { ValidationError } from '../../../contract/errors/appErrors'
 import { EvalScenario } from '../../../contract/api/evalApi'
 import { createScriptedAgentProvider } from './agentProvider'
 import { formatEvalSetsReport } from './evalReport'
 import { EvalSetChoice, REAL_MODEL_CONCURRENCY, runEvalSets } from './evalRunner'
 import { judgeAndSave } from './evalVerdict'
 
-import type { Logger } from '../../logger'
+import type { Logger } from '../../logger/logger'
 import type { Clock } from '../../clock/clock'
 import type { AddressRegistry } from '../../../contract/rails/railTypes'
 import type { AgentProvider } from './agentProvider'

@@ -15,7 +15,7 @@ import { parseRailEvent, serializeRailEvent } from './railEventPayload'
 
 import type { Selectable, Transaction } from 'kysely'
 import type { DB, Payments } from '../db/schema'
-import type { Database } from '../db'
+import type { Database } from '../db/database'
 import type { LedgerWriter } from '../ledger/ledger'
 import type { RailEvent } from '../rails/railEvent'
 import type { AccountId, PaymentId, RailEventId } from '../../contract/ids/entityIds'

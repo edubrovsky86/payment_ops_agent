@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { ConflictError, ValidationError } from '../../errors'
+import { ConflictError, ValidationError } from '../../../contract/errors/appErrors'
 import { PaymentStatus, PaymentEventType } from '../../../contract/payments/payment'
 import { RailName } from '../../../contract/rails/railTypes'
 import { RefusalReason } from '../../rails/rail'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
-import { createLogger } from '../../logger'
+import { createLogger } from '../../logger/logger'
 import { accountIdSchema, paymentIdSchema } from '../../../contract/ids/entityIds'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'

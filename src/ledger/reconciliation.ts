@@ -1,5 +1,5 @@
 import { ReconciliationCheck, SuspenseAgeBucket } from '../../contract/api/ledgerApi'
-import { UnreachableError } from '../errors'
+import { UnreachableError } from '../../contract/errors/appErrors'
 import { PaymentStatus } from '../../contract/payments/payment'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 

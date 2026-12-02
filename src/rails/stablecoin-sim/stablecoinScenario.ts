@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import { z } from 'zod'
 
-import { ValidationError } from '../../errors'
+import { ValidationError } from '../../../contract/errors/appErrors'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
 import { networksOfAddress, StablecoinNetwork, stablecoinNetworkSchema } from '../../../contract/rails/railTypes'

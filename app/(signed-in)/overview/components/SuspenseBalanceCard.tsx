@@ -1,4 +1,4 @@
-import type { OverviewResponse } from '../../../../contract/api'
+import type { OverviewResponse } from '../../../../contract/api/overviewApi'
 import { MoneyText } from '../../../components/MoneyText'
 import { RAIL_LABEL } from '../../../components/ledgerLabels'
 import { cn } from '../../../components/ui/classNames'

@@ -3,10 +3,12 @@ import { randomUUID } from 'node:crypto'
 
 import { sql } from 'kysely'
 
-import { createDatabase, createPool, runMigrations } from '../../../src/db'
+import { createDatabase } from '../../../src/db/database'
+import { createPool } from '../../../src/db/createPool'
+import { runMigrations } from '../../../src/db/runMigrations'
 import { seedAccounts } from '../../../db/seed/seedAccounts'
 
-import type { Database } from '../../../src/db'
+import type { Database } from '../../../src/db/database'
 
 const MIGRATIONS_DIR = path.join(import.meta.dirname, '../../../db/migrations')
 /**

@@ -1,4 +1,4 @@
-import { ConflictError } from '../errors'
+import { ConflictError } from '../../contract/errors/appErrors'
 import { ApprovalDecision, ProposalStatus } from '../../contract/gateway/proposal'
 import { CaseRoute, CaseStatus, FixAction } from '../../contract/cases/caseEnums'
 import { BlockCode, PolicyDecisionType } from '../../contract/gateway/policyDecision'

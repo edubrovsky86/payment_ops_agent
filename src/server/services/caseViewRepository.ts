@@ -5,7 +5,7 @@ import { AuditDecision, FixAction } from '../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 
 import type { Expression, ExpressionBuilder, SqlBool } from 'kysely'
-import type { Database } from '../../db'
+import type { Database } from '../../db/database'
 import type { DB } from '../../db/schema'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { CaseRoute } from '../../../contract/cases/caseEnums'

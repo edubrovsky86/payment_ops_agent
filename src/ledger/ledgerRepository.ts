@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { ConflictError, NotFoundError, ValidationError } from '../errors'
+import { ConflictError, NotFoundError, ValidationError } from '../../contract/errors/appErrors'
 import { accountIdSchema, caseIdSchema, paymentIdSchema, transactionIdSchema } from '../../contract/ids/entityIds'
 import { AccountKind, LedgerReason } from '../../contract/ledger/ledgerEnums'
 import { currencySchema } from '../../contract/money/currency'

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import type { AuditRow } from '../../../../contract/api'
+import type { AuditRow } from '../../../../contract/api/auditApi'
 import { AuditDecision, FixAction } from '../../../../contract/cases/caseEnums'
 import { caseIdSchema } from '../../../../contract/ids/entityIds'
 import { AuditTable } from './AuditTable'

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { PROMPT_VERSION } from '../../agent'
+import { PROMPT_VERSION } from '../../agent/agentPrompts'
 import { addCost } from '../../agent/llm/modelCost'
 import { EvalConfig, EvalFixtureSet } from '../../../contract/api/evalApi'
 import { loadEvalFixtures, loadHardEvalFixtures } from '../fixtures/loadEvalFixtures'

@@ -1,7 +1,7 @@
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Party } from '../../contract/rails/railTypes'
 
-import { ValidationError } from '../errors'
+import { ValidationError } from '../../contract/errors/appErrors'
 import { detectSpans } from './detectSpans'
 import { isValidIban } from './ibanValidation'
 import { canonicalValue, entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN, TokenKind } from './tokenFormat'

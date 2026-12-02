@@ -19,7 +19,7 @@ import { useReviewDecision } from '../useReviewDecision'
 import { ActionPanel } from './ActionPanel'
 import { ProposalEditor } from './ProposalEditor'
 
-import type { ProposalView } from '../../../../contract/api'
+import type { ProposalView } from '../../../../contract/api/caseDetailApi'
 import type { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
 import type { CaseId } from '../../../../contract/ids/entityIds'
 import type { RailName } from '../../../../contract/rails/railTypes'

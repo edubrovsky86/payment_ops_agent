@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import type { CaseSummary } from '../../../../contract/api'
+import type { CaseSummary } from '../../../../contract/api/caseListApi'
 import type { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { caseHref } from '../caseFilters'
 import { formatAge } from '../../../components/formatTime'

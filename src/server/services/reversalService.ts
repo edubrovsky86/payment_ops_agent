@@ -1,4 +1,4 @@
-import { assertNever, ConflictError, ForbiddenError, NotFoundError } from '../../errors'
+import { assertNever, ConflictError, ForbiddenError, NotFoundError } from '../../../contract/errors/appErrors'
 import { negateEntries } from '../../ledger/ledgerEntries'
 import { PolicyActorType } from '../../gateway/policy'
 import { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from '../../gateway/reversalPolicy'

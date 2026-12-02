@@ -1,8 +1,9 @@
 import path from 'node:path'
 
 import { loadEnv } from '../src/config/env'
-import { createPool, pendingMigrations, runMigrations } from '../src/db'
-import { createLogger } from '../src/logger'
+import { createPool } from '../src/db/createPool'
+import { pendingMigrations, runMigrations } from '../src/db/runMigrations'
+import { createLogger } from '../src/logger/logger'
 
 /** `npm run db:migrate -- --check` applies nothing and exits non-zero while a migration is pending. */
 const CHECK_FLAG = '--check'

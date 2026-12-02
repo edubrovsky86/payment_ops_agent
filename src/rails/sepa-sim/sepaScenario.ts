@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import { z } from 'zod'
 
-import { ValidationError } from '../../errors'
+import { ValidationError } from '../../../contract/errors/appErrors'
 import { RefusalReason } from '../rail'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 

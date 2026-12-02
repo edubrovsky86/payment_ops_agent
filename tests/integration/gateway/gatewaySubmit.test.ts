@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { buildTokenMap } from '../../../src/pseudonym'
-import { LeaseLostError } from '../../../src/errors'
-import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening'
+import { buildTokenMap } from '../../../src/pseudonym/tokenMap'
+import { LeaseLostError } from '../../../contract/errors/appErrors'
+import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctionsList'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { AuditDecision, CaseStatus } from '../../../contract/cases/caseEnums'
 import { ProposalStatus } from '../../../contract/gateway/proposal'
