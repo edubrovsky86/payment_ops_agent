@@ -43,7 +43,7 @@ Wave 1 follow-ups (in T2.2): `agentProvider.ts` gives the eval chain reader the 
 
 | ID | Task | Needs |
 |---|---|---|
-| T4.1 | Docs (Do now #5 and leftovers): README test counts and the real-model result, `docs/decisions.md` §15 on test doubles, `docs/domain.md` on the reconciliation and ageing views, and the P6 rule in `CLAUDE.md` (open review findings ranked above refactors are done first). Orchestrator | T3.3 |
-| T4.2 | One exhaustiveness idiom (`assertNever`) and no one-variant tag objects (Consider); alone, because it touches every module | T3.2 |
+| T4.1 ✅ done (a18825f) | Docs (Do now #5 and leftovers): README test counts and the real-model result, `docs/decisions.md` §15 on test doubles, `docs/domain.md` on the reconciliation and ageing views, and the P6 rule in `CLAUDE.md` (open review findings ranked above refactors are done first). Orchestrator | T3.3 |
+| T4.2 ✅ merged | One exhaustiveness idiom (`assertNever`) and no one-variant tag objects (Consider); alone, because it touches every module | T3.2 |
 | T4.3 | README "How this was built" section, drafted by the orchestrator, edited by the human | T4.1 |
-| T4.4 | Deploy (review P5, Do now #4) with the agent capped by `MAX_OPEN_CASES`, link at the top of the README; the human confirms before anything is created on Heroku | T4.2 |
+| T4.4 (on hold, 2026-12-02: the human said not to deploy yet; decided so far: `payment-ops-agent` in `eu`, agent on with Haiku and the key set by the human; account and dyno tier open) | Deploy (review P5, Do now #4) with the agent capped by `MAX_OPEN_CASES`, link at the top of the README; the human confirms before anything is created on Heroku | T4.2 |
