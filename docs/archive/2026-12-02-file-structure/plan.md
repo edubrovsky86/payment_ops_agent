@@ -1,5 +1,7 @@
 # File structure plan
 
+Done and archived; kept as history, not kept current.
+
 Make every module's layout show what it does: entry points at the top level, sub-topics in folders, and no `index.ts` barrels. The rule is in [docs/coding-style.md](../../coding-style.md) (Files). No behavior changes.
 
 ## Why
@@ -85,7 +87,7 @@ The `server/` folders mirror the UI's routes, so one feature lives in one folder
 - `*Section.tsx` files stay at the `components/` top as the route's entry points. Tests that cover one folder moved into it; tests spanning folders stay at the route level.
 - `src/testing/mocks/` stays flat.
 
-### 8. Close
+### 8. Close (done)
 
 - Switch the boundary rule to `error` and add it to the lint list in AGENTS.md.
 - Update README.md (Directory structure) and the module READMEs.

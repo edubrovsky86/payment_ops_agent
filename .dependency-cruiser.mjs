@@ -26,7 +26,7 @@ const config = {
       name: 'no-deep-imports',
       comment:
         'Another src/ module is imported only through its top-level files; its sub-folders are internal. Composition roots (*Wiring.ts, *Main.ts), src/testing/ and src/evals/ (harnesses of other modules) may reach in. Tests are excluded from all rules.',
-      severity: 'warn',
+      severity: 'error',
       from: { path: '^src/([^/]+)/', pathNot: '(Wiring|Main)\\.ts$|^src/(testing|evals)/' },
       to: { path: '^src/[^/]+/[^/]+/', pathNot: '^src/$1/' },
     },
