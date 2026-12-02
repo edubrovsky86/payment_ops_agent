@@ -2,6 +2,10 @@
 
 What is specific to this codebase. The rules are in `AGENTS.md`. The general TypeScript conventions (one concept per file, bottom-up order, tag objects, lookup tables, TSDoc) are the author's global style guide; lint enforces the order (`no-use-before-define`).
 
+## Layout
+
+No `index.ts` barrels, and a module's top level holds what other modules import, with sub-topics in folders (global guide, Directories). Here `no-deep-imports` (dependency-cruiser) enforces it in `src/`: composition roots (`*Wiring.ts`, `*Main.ts`), tests, `src/testing/` and `src/evals/` may reach into another module's sub-folders. `app/components/` is a shared library: every file in it, sub-folders included, may be imported.
+
 ## Discriminated unions
 
 Each variants file exports one `as const` tag object keyed by interface name, and the union comes from it. Inline object unions in `app/` follow the same pattern (`DemoBatchOutcomeType = { Idle: 'idle', Loaded: 'loaded', ... } as const`). Lint rejects string literals as tags, `case` labels and `===` operands.
@@ -25,7 +29,7 @@ switch (event.type) {
 }
 ```
 
-`assertNever` comes from `src/errors`, or `contract/errors/appErrors` in `app/`. Use `UnreachableError` directly for other "cannot happen" checks, such as a lookup the data guarantees.
+`assertNever` comes from `contract/errors/appErrors`, in `src/` and `app/` alike. Use `UnreachableError` directly for other "cannot happen" checks, such as a lookup the data guarantees.
 
 ## Variant classes
 
