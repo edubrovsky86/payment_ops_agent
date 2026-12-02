@@ -1,7 +1,7 @@
 import { getServerApiClient } from '../../../api-client/serverApiClient'
 import { settleCall, SectionResultType } from '../../../api-client/settleCall'
-import { EmptyState } from '../../../components/EmptyState'
-import { ErrorState } from '../../../components/ErrorState'
+import { EmptyState } from '../../../components/states/EmptyState'
+import { ErrorState } from '../../../components/states/ErrorState'
 import { Panel } from '../../../components/ui/Panel'
 import { AccountsTable } from './AccountsTable'
 

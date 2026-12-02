@@ -5,9 +5,9 @@ import { Suspense } from 'react'
 import { caseIdSchema } from '../../../../contract/ids/entityIds'
 import { ApiError } from '../../../api-client/ApiError'
 import { getCaseDetail } from '../../../api-client/serverApiClient'
-import { LoadingState } from '../../../components/LoadingState'
+import { LoadingState } from '../../../components/states/LoadingState'
 import { CaseDetailSection } from '../components/CaseDetailSection'
-import { CaseQueueSidebar } from '../components/CaseQueueSidebar'
+import { CaseQueueSidebar } from '../components/queue/CaseQueueSidebar'
 import { parseCaseFilters, type SearchParams } from '../caseFilters'
 
 /** Props of the case page. */

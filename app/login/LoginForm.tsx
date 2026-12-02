@@ -8,7 +8,7 @@ import { AlertRegion } from '../components/ui/AlertRegion'
 import { Button } from '../components/ui/Button'
 import { Field, Fieldset } from '../components/ui/Field'
 import { Radio, TextInput } from '../components/ui/FormControls'
-import { ROLE_LABEL } from '../components/roleLabels'
+import { ROLE_LABEL } from '../components/shell/roleLabels'
 import { LoginStateType, preselectedRole } from './loginState'
 import { useLogin } from './useLogin'
 

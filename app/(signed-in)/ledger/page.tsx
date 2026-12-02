@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { parsePage, type SearchParams } from '../../components/searchFilters'
+import { parsePage, type SearchParams } from '../../components/lists/searchFilters'
 import { Suspense } from 'react'
 
-import { LoadingState } from '../../components/LoadingState'
+import { LoadingState } from '../../components/states/LoadingState'
 import { PageHeader } from '../../components/PageHeader'
 import { FUNDING_NOTE } from './accountLabels'
 import { AccountsSection } from './components/AccountsSection'

@@ -1,7 +1,7 @@
 import { getServerApiClient } from '../../../api-client/serverApiClient'
 import { settleCall } from '../../../api-client/settleCall'
-import { ReconciliationPanel } from './ReconciliationPanel'
-import { SuspenseAgingPanel } from './SuspenseAgingPanel'
+import { ReconciliationPanel } from './checks/ReconciliationPanel'
+import { SuspenseAgingPanel } from './checks/SuspenseAgingPanel'
 
 /** Loads each rail's open suspense by age. */
 export async function SuspenseAgingSection() {

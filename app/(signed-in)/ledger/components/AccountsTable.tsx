@@ -1,5 +1,5 @@
 import type { AccountView } from '../../../../contract/api/ledgerApi'
-import { ACCOUNT_KIND_LABEL, ledgerAccountName } from '../../../components/ledgerLabels'
+import { ACCOUNT_KIND_LABEL, ledgerAccountName } from '../../../components/labels/ledgerLabels'
 import { MoneyText } from '../../../components/MoneyText'
 import {
   Cell,

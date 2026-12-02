@@ -1,5 +1,5 @@
 import { auditQuerySchema, type AuditQuery } from '../../../contract/api/auditApi'
-import { listHref, parseSearchFilters, type SearchParams } from '../../components/searchFilters'
+import { listHref, parseSearchFilters, type SearchParams } from '../../components/lists/searchFilters'
 
 /**
  * Reads the audit log filters from the page's query string. Unknown or invalid values mean no filter.

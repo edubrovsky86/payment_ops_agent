@@ -1,6 +1,6 @@
 'use client'
 
-import { ErrorState } from '../../../components/ErrorState'
+import { ErrorState } from '../../../components/states/ErrorState'
 import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { Button } from '../../../components/ui/Button'
 import { StatusRegion } from '../../../components/ui/StatusRegion'

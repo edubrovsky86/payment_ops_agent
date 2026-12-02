@@ -1,5 +1,5 @@
 import { CaseStatus } from '../../contract/cases/caseEnums'
-import { CASE_STATUS_LABEL } from './caseLabels'
+import { CASE_STATUS_LABEL } from './labels/caseLabels'
 import { Badge, type BadgeTone } from './ui/Badge'
 
 const STATUS_TONE: Record<CaseStatus, BadgeTone> = {

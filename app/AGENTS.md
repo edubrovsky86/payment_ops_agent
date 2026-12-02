@@ -47,7 +47,7 @@ Build bottom up (kit component, feature component, page), each checked in Storyb
 
 ## Words
 
-The interface uses the reviewer's words, not the system's. Users are _operations specialists_ and _compliance specialists_. A fix is a sentence about money and people ("Return 18,500.00 EUR to Bluebird SAS"), never an enum. A reason code comes with its meaning ("Account closed (AC04)"). Accounts show names, never ids. Labels live in `app/components/caseLabels.ts` and `ledgerLabels.ts`; the case page's sentences are tested pure functions in `app/(signed-in)/cases/`.
+The interface uses the reviewer's words, not the system's. Users are _operations specialists_ and _compliance specialists_. A fix is a sentence about money and people ("Return 18,500.00 EUR to Bluebird SAS"), never an enum. A reason code comes with its meaning ("Account closed (AC04)"). Accounts show names, never ids. Labels live in `app/components/labels/`; the case page's sentences are tested pure functions beside the components that use them.
 
 ## Styling
 

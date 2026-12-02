@@ -2,9 +2,9 @@ import Link from 'next/link'
 
 import { AuditDecision, FixAction } from '../../../../contract/cases/caseEnums'
 import { type AuditQuery } from '../../../../contract/api/auditApi'
-import { FilterSelect } from '../../../components/FilterSelect'
+import { FilterSelect } from '../../../components/lists/FilterSelect'
 import { Button } from '../../../components/ui/Button'
-import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../../components/caseLabels'
+import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../../components/labels/caseLabels'
 
 const DECISION_OPTIONS = Object.values(AuditDecision).map((value) => ({ value, label: AUDIT_DECISION_LABEL[value] }))
 const ACTION_OPTIONS = Object.values(FixAction).map((value) => ({ value, label: FIX_ACTION_LABEL[value] }))

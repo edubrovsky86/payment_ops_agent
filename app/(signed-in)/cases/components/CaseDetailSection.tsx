@@ -6,22 +6,29 @@ import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../../contract/ids/entityIds'
 import { ApiError } from '../../../api-client/ApiError'
 import { getCaseDetail, getCaseQueue, getCurrentSession } from '../../../api-client/serverApiClient'
-import { LoadingState } from '../../../components/LoadingState'
+import { LoadingState } from '../../../components/states/LoadingState'
 import { StatusBadge } from '../../../components/StatusBadge'
 import { Heading } from '../../../components/ui/Heading'
 import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { cn } from '../../../components/ui/classNames'
 import { TransactionsSection } from '../../ledger/components/TransactionsSection'
 import { caseHref, nextCase, queueHref } from '../caseFilters'
-import { caseLede, withAPersonText } from '../caseNarrative'
-import { approvalsSentence, customerMessage, fixChanges, fixTitle, postingLines, proposedBy } from '../decisionSummary'
-import { getReviewAvailability, ReviewAvailabilityType } from '../reviewAvailability'
-import { ActionPanel } from './ActionPanel'
-import { AuditTrail } from './AuditTrail'
-import { CaseFacts } from './CaseFacts'
-import { CustomerReplyForm } from './CustomerReplyForm'
-import { DecisionPanel } from './DecisionPanel'
-import { ProposalEditor } from './ProposalEditor'
+import { caseLede, withAPersonText } from './detail/caseNarrative'
+import {
+  approvalsSentence,
+  customerMessage,
+  fixChanges,
+  fixTitle,
+  postingLines,
+  proposedBy,
+} from './review/decisionSummary'
+import { getReviewAvailability, ReviewAvailabilityType } from './detail/reviewAvailability'
+import { ActionPanel } from './review/ActionPanel'
+import { AuditTrail } from './detail/AuditTrail'
+import { CaseFacts } from './detail/CaseFacts'
+import { CustomerReplyForm } from './review/CustomerReplyForm'
+import { DecisionPanel } from './review/DecisionPanel'
+import { ProposalEditor } from './proposal-form/ProposalEditor'
 
 import type { CaseDetail } from '../../../../contract/api/caseDetailApi'
 

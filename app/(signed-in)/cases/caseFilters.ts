@@ -6,9 +6,9 @@ import {
 } from '../../../contract/api/caseListApi'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { formatMoney } from '../../../contract/money/money'
-import { CASE_STATUS_LABEL, REASON_LABEL } from '../../components/caseLabels'
-import { formatAge } from '../../components/formatTime'
-import { listHref, parseSearchFilters, type SearchParams } from '../../components/searchFilters'
+import { CASE_STATUS_LABEL, REASON_LABEL } from '../../components/labels/caseLabels'
+import { formatAge } from '../../components/labels/formatTime'
+import { listHref, parseSearchFilters, type SearchParams } from '../../components/lists/searchFilters'
 
 export type { SearchParams }
 

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { LoadingState } from '../../components/LoadingState'
+import { LoadingState } from '../../components/states/LoadingState'
 import { PageHeader } from '../../components/PageHeader'
-import type { SearchParams } from '../../components/searchFilters'
+import type { SearchParams } from '../../components/lists/searchFilters'
 import { AuditFilters } from './components/AuditFilters'
 import { AuditSection } from './components/AuditSection'
 import { parseAuditFilters } from './auditFilters'

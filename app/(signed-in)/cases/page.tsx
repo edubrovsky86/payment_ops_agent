@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { LoadingState } from '../../components/LoadingState'
+import { LoadingState } from '../../components/states/LoadingState'
 import { PageHeader } from '../../components/PageHeader'
-import { CaseFilters } from './components/CaseFilters'
+import { CaseFilters } from './components/queue/CaseFilters'
 import { CaseQueueSection } from './components/CaseQueueSection'
 import { parseCaseFilters, type SearchParams } from './caseFilters'
 

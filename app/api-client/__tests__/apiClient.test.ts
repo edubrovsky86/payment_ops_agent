@@ -11,7 +11,7 @@ import { reversalRequestFixture } from '../../../contract/api/__tests__/reversal
 import { reversalRequestViewSchema } from '../../../contract/api/reversalApi'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { proposalSchema } from '../../../contract/gateway/proposal'
-import { buildCaseDetail } from '../../(signed-in)/cases/components/caseDetailData'
+import { buildCaseDetail } from '../../(signed-in)/cases/components/detail/caseDetailData'
 import { ApiError, describeError, isProposalChanged } from '../ApiError'
 import { createApiClient, type FetchLike } from '../apiClient'
 import { settleCall } from '../settleCall'

@@ -1,6 +1,6 @@
 import { getCurrentSession, getServerApiClient } from '../../../api-client/serverApiClient'
 import { settleCall, SectionResultType } from '../../../api-client/settleCall'
-import { ErrorState } from '../../../components/ErrorState'
+import { ErrorState } from '../../../components/states/ErrorState'
 import { OverviewPanels } from './OverviewPanels'
 
 /** Loads the overview and the session in parallel, then shows the panels or the error state. */

@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  reversalApprovalFixture,
+  reversalRequestFixture,
+} from '../../../../../../contract/api/__tests__/reversalRequestFixture'
+import { ReversalRequestStatus } from '../../../../../../contract/ledger/ledgerEnums'
+import { transactionIdSchema } from '../../../../../../contract/ids/entityIds'
+import { reversalOutcomeText } from '../reversalCall'
+
+describe('reversalOutcomeText', () => {
+  it('says what the gateway did with the request', () => {
+    expect([
+      reversalOutcomeText(reversalRequestFixture()),
+      reversalOutcomeText(reversalRequestFixture({ decisions: [reversalApprovalFixture('Ben')] })),
+      reversalOutcomeText(
+        reversalRequestFixture({
+          status: ReversalRequestStatus.Posted,
+          reversalId: transactionIdSchema.parse('txn-reversal-1'),
+        }),
+      ),
+      reversalOutcomeText(reversalRequestFixture({ status: ReversalRequestStatus.Posted })),
+      reversalOutcomeText(reversalRequestFixture({ status: ReversalRequestStatus.Rejected })),
+    ]).toStrictEqual([
+      'Reversal requested. It needs 2 approvals from other reviewers.',
+      'Approval recorded: 1 of 2.',
+      'Reversal posted as txn-reversal-1.',
+      'Reversal posted as a new transaction.',
+      'Reversal request closed. Nothing was posted.',
+    ])
+  })
+})

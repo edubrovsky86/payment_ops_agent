@@ -1,6 +1,6 @@
 import { getServerApiClient } from '../../../api-client/serverApiClient'
 import { settleCall, SectionResultType } from '../../../api-client/settleCall'
-import { ErrorState } from '../../../components/ErrorState'
+import { ErrorState } from '../../../components/states/ErrorState'
 import { EvalRuns } from './EvalRuns'
 import { RunMockEvalsButton } from './RunMockEvalsButton'
 

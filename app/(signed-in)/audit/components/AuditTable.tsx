@@ -1,8 +1,13 @@
 import Link from 'next/link'
 
 import type { AuditRow } from '../../../../contract/api/auditApi'
-import { formatTimestamp } from '../../../components/formatTime'
-import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL, auditActorText, auditEventText } from '../../../components/caseLabels'
+import { formatTimestamp } from '../../../components/labels/formatTime'
+import {
+  AUDIT_DECISION_LABEL,
+  FIX_ACTION_LABEL,
+  auditActorText,
+  auditEventText,
+} from '../../../components/labels/caseLabels'
 import { Cell, ColumnHeader, DataTable, TableBody, TableHead, TableRow } from '../../../components/ui/DataTable'
 
 /** Gateway decisions and case events, newest first: who did what, to which payment. A row links back to its case. */

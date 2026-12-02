@@ -2,13 +2,13 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import type { TransactionView } from '../../../../contract/api/ledgerApi'
-import { formatTimestamp } from '../../../components/formatTime'
+import { formatTimestamp } from '../../../components/labels/formatTime'
 import {
   accountDisplayName,
   LEDGER_REASON_LABEL,
   ledgerAccountName,
   type AccountHolder,
-} from '../../../components/ledgerLabels'
+} from '../../../components/labels/ledgerLabels'
 import { MoneyText } from '../../../components/MoneyText'
 import { SURFACE_CLASS } from '../../../components/ui/Panel'
 

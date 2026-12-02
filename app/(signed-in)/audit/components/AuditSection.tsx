@@ -1,12 +1,12 @@
 import Link from 'next/link'
 
-import { Pager } from '../../../components/Pager'
-import { lastPage, pageRange } from '../../../components/searchFilters'
+import { Pager } from '../../../components/lists/Pager'
+import { lastPage, pageRange } from '../../../components/lists/searchFilters'
 import { auditPageHref } from '../auditFilters'
 import { getServerApiClient } from '../../../api-client/serverApiClient'
 import { settleCall, SectionResultType } from '../../../api-client/settleCall'
-import { EmptyState } from '../../../components/EmptyState'
-import { ErrorState } from '../../../components/ErrorState'
+import { EmptyState } from '../../../components/states/EmptyState'
+import { ErrorState } from '../../../components/states/ErrorState'
 import { AuditTable } from './AuditTable'
 
 import type { AuditQuery } from '../../../../contract/api/auditApi'

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { caseHref, nextCase, parseCaseFilters, queueHref } from '../caseFilters'
-import { lastPage, pageRange } from '../../../components/searchFilters'
-import { IDLE_CASE_CHANGE, caseChangeReducer } from '../caseChangeState'
-import { getReviewAvailability } from '../reviewAvailability'
-import { buildCaseDetail } from '../components/caseDetailData'
+import { lastPage, pageRange } from '../../../components/lists/searchFilters'
+import { IDLE_CASE_CHANGE, caseChangeReducer } from '../components/caseChangeState'
+import { getReviewAvailability } from '../components/detail/reviewAvailability'
+import { buildCaseDetail } from '../components/detail/caseDetailData'
 import { caseIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
 
 import type { CaseDetail, ProposalView } from '../../../../contract/api/caseDetailApi'

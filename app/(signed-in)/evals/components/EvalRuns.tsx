@@ -1,6 +1,6 @@
-import { EmptyState } from '../../../components/EmptyState'
-import { EvalRunView } from './EvalRunView'
-import { StressSummaryPanel } from './StressSummaryPanel'
+import { EmptyState } from '../../../components/states/EmptyState'
+import { EvalRunView } from './run/EvalRunView'
+import { StressSummaryPanel } from './run/StressSummaryPanel'
 
 import type { EvalsResponse } from '../../../../contract/api/evalApi'
 

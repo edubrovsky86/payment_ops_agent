@@ -100,6 +100,14 @@ type HttpMethod = (typeof HttpMethod)[keyof typeof HttpMethod]
 /** No call may wait forever. */
 const REQUEST_TIMEOUT_MS = 10_000
 
+function casePath(id: CaseId): string {
+  return `/api/cases/${encodeURIComponent(id)}`
+}
+
+function reversalPath(id: ReversalRequestId): string {
+  return `/api/ledger/reversals/${encodeURIComponent(id)}`
+}
+
 interface RequestSpec<T> {
   readonly method: HttpMethod
   readonly path: string
@@ -155,8 +163,6 @@ function toQueryString(query: Readonly<Record<string, string | number | undefine
  */
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const request = <T>(spec: RequestSpec<T>): Promise<T> => send(options, spec)
-  const casePath = (id: CaseId): string => `/api/cases/${encodeURIComponent(id)}`
-  const reversalPath = (id: ReversalRequestId): string => `/api/ledger/reversals/${encodeURIComponent(id)}`
 
   return {
     getSession: () => request({ method: HttpMethod.Get, path: '/api/session', schema: sessionSchema }),

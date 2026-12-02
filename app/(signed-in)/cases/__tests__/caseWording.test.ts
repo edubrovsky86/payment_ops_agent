@@ -6,8 +6,8 @@ import { PaymentEventType } from '../../../../contract/payments/payment'
 import { railEventIdSchema } from '../../../../contract/ids/entityIds'
 import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
 import { EscalationKind } from '../../../../contract/api/caseDetailApi'
-import { buildCaseDetail, RETURN_TO_SENDER } from '../components/caseDetailData'
-import { caseLede, caseTimeline, screeningText, whyHeading, withAPersonText } from '../caseNarrative'
+import { buildCaseDetail, RETURN_TO_SENDER } from '../components/detail/caseDetailData'
+import { caseLede, caseTimeline, screeningText, whyHeading, withAPersonText } from '../components/detail/caseNarrative'
 import {
   approvalsSentence,
   approveLabel,
@@ -18,7 +18,7 @@ import {
   postingLines,
   proposedBy,
   ReviewOutcome,
-} from '../decisionSummary'
+} from '../components/review/decisionSummary'
 
 import type { ProposalView } from '../../../../contract/api/caseDetailApi'
 
