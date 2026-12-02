@@ -1,12 +1,17 @@
 # agent
-The case agent: it investigates a case the rules could not resolve and returns a proposal for the gateway. It is advisory only and never calls the gateway itself. The model client and proposal parser are in `llm/`.
 
-Concepts and entry points:
-- `CaseAgent.propose(evidence)`: builds the token map, tokenizes the evidence, runs the loop and returns a submit request (case id, tokenized proposal, author with model and prompt version) for the gateway's `submit`. It never throws: any failure returns an `escalate` proposal.
-- `AgentLoop.run`: the tool-use loop over the `LlmClient` contract. The model gives its answer by calling the strict `submit_proposal` tool, whose input is validated with the `Proposal` Zod schema; text it writes is never parsed. Tool choice stays `auto` (current models refuse a forced tool), so a turn that ends without the call gets a reminder and the run goes on while steps remain. Each assistant turn goes back unchanged, thinking blocks included, and the history is only appended to: the API checks that thinking blocks come back with the conversation they were made in. The loop is bounded by a step limit and one overall timeout (values in docs/domain.md). Timeout, step limit, output limit (`max_tokens`), provider error, refusal and a missing or invalid proposal all end as an `escalate` proposal. Every model call, failed ones included, goes to the `LlmCallLog` (table `llm_calls`, migrations 006 and 010, with uncached, cache read, cache write and output tokens); the repository is wired through `FailSafeLlmCallLog` so a failing write never stops a run.
-- `agentPrompts.ts`: the system prompt and the evidence message. Customer text is quoted as data inside an `<evidence>` block. `PROMPT_VERSION` changes with every wording change.
-- `tools/`: read-only tools the model may call, each with a Zod input schema (a test checks that none writes). They take tokens, resolve them server-side and return results built from the tokenized evidence, so the model never sees real values. `AgentToolbox` turns an unknown tool, bad input, an unknown token or a failing tool into an error result. `ChainReader` is the read-only chain port. `ChainTransferRepository` implements it for the case processor, which has no simulator: transfers come from the payment tables and address lookups (`lookup_address`) from the stablecoin scenario's address registry. Tests and evals use `MockChainReader`; evals give it the same registry.
+The case agent investigates a case the rules could not resolve and returns a proposal for the gateway. It is advisory only and never calls the gateway itself.
 
-Rules enforced: personal data reaches the model only as tokens (`pseudonym`); a proposal that writes a raw identifier or an unknown token is turned into an escalation; a resend may change only the detail its failure reason code names (`proposalTokenCheck.ts`). Customer replies are an injection surface, so besides the length cap and quoting there are only read-only tools, the token check, gateway policy and human approval of every fix.
+- **Never throws.** Any failure (timeout, step or output limit, provider error, refusal, missing or invalid proposal) becomes an `escalate` proposal. Limits are in docs/domain.md.
+- **The answer is a tool call.** The model submits through the strict `submit_proposal` tool, validated with the `Proposal` Zod schema; its text is never parsed. Tool choice stays `auto` (current models refuse a forced tool), so a turn without the call gets a reminder while steps remain.
+- **History is append-only.** Each assistant turn goes back unchanged, thinking blocks included, because the API requires them in the conversation they were made in.
+- **Every model call is logged** to `llm_calls`, failed ones included. A failing log write never stops a run.
+- **Tools are read-only** (a test checks it). They take tokens, resolve them server-side and return tokenized results. Any tool failure becomes an error result for the model. Chain tools read the payment tables and the stablecoin scenario's address registry, since the simulator lives in the web process.
+- **`PROMPT_VERSION`** changes with every prompt wording change.
 
-Mocks for tests are in `testing/mocks/`. The real API is only called in evals. Depends on: contract, db, errors, gateway (`Proposal`, `SubmitProposalRequest`), logger, pseudonym, rails, screening.
+## Injection and personal data
+
+- Personal data reaches the model only as tokens (`pseudonym`).
+- A proposal with a raw identifier or an unknown token becomes an escalation.
+- A resend may change only the detail its failure reason code names.
+- Customer text is quoted as data in an `<evidence>` block and length-capped. Beyond that, the defence is read-only tools, the token check, gateway policy and human approval.

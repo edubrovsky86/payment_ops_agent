@@ -1,14 +1,16 @@
 # agent/llm
-The real model client and the proposal parser. `createAnthropicLlmClient` returns an `LlmClient` over `@anthropic-ai/sdk`: no SDK retries, the request's `AbortSignal` bounds the call, token usage is returned, and a refusal or unknown stop reason rejects with `LlmResponseError` (an `AppError`, 502).
 
-Every request runs adaptive thinking at an explicit effort (`AGENT_EFFORT`, `medium`) with `MAX_OUTPUT_TOKENS` (16,000). Effort is set because its default differs by model; the output limit is high because thinking counts against it, and a step cut off by it escalates. Thinking and redacted thinking blocks are kept whole in `LlmContentBlock`, so the loop can send them back as the API requires. Tools marked `strict` are sent with their closed schema, and the API then guarantees the call matches it.
+The Anthropic model client and the proposal parser.
 
-`SUBMIT_PROPOSAL_TOOL` is the strict tool the model calls with its final proposal; it runs nothing. Its schema is the subset strict tools accept (no length bounds, every object closed) and does not tie `params` to `action`, so `parseProposal` validates the call's input with the `Proposal` Zod schema. It never throws: a response cut off by the output limit, one without a `submit_proposal` call, or an input the schema rejects returns a fallback holding an `escalate` proposal, the reason (a `FallbackCause`) and the underlying cause for the caller to log. The call itself, with its deadline, is made by `AgentLoop`.
+- **No SDK retries.** The `AbortSignal` bounds the call. A refusal or unknown stop reason rejects (502).
+- **Thinking.** Adaptive thinking at an explicit effort (`AGENT_EFFORT`, `medium`), because the default differs by model. The output limit is high (16,000) because thinking counts against it; a step cut off by it escalates.
+- **Why a final-answer tool, not `output_config.format`.** The run is a tool-use loop: a tool keeps "still investigating" and "done" apart by block type, lets the model write text around the call, and needs no second response format.
+- **`submit_proposal` is strict**, so the API enforces its schema. That schema can't bound lengths or tie `params` to `action`, so the parser validates with the `Proposal` Zod schema and returns an `escalate` fallback on any failure.
 
-**Prompt caching.** Each request carries two cache breakpoints (5-minute lifetime): one on the system prompt, which caches the tools and the system prompt for every step and every case, and one on the last block of the conversation, so the next step of a run reads the whole history so far from the cache and pays full price only for what it appends. This works because the prefix is byte-stable: the tools, the system prompt and the evidence message hold no timestamp or id, and the loop only appends to the history. A wording change, a new tool or a reordered tool list invalidates every cached prefix once. Usage maps `cache_read_input_tokens` and `cache_creation_input_tokens` into `LlmUsage`; `input_tokens` is only the uncached part of the prompt.
+## Prompt caching
 
-**Cost.** `modelCost.ts` holds the price table (`MODEL_PRICING`, millionths of a dollar per million tokens of input, output, cache write and cache read, keyed by model id, from the public price list) and `callCostMicroUsd`, which prices one call in `bigint` millionths of a dollar, rounded up. Claude Haiku 5.5 charges a whole call at a higher card when its prompt (uncached plus cache reads and writes) is over 100,000 tokens, so cost is computed per call, never from run totals. A model not in the table has no cost: it is reported as unknown, never as zero.
+Two 5-minute breakpoints: on the system prompt (shared by every step and case) and on the last conversation block (so the next step reads the history from cache). It needs a byte-stable prefix: no timestamp or id in the tools, system prompt or evidence, and an append-only history. A wording change or a new or reordered tool invalidates every cached prefix once.
 
-Why a tool and not `output_config.format`: the run is a tool-use loop, and a final-answer tool keeps "still investigating" and "done" apart by block type, lets the model write text around the call, and needs no second response format next to the tools.
+## Cost
 
-Unit tests use `MockLlmClient`; the real API is only called in evals. Depends on: agent (`LlmClient`), contract, errors.
+Priced from a public price table in `bigint` millionths of a dollar, rounded up, per call, never from run totals: Claude Haiku 5.5 charges a whole call at a higher rate once its prompt (cache reads and writes included) passes 100,000 tokens. A model not in the table has unknown cost, never zero.

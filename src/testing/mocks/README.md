@@ -1,2 +1,3 @@
 # testing/mocks
-In-memory mocks of the interfaces other modules depend on (ledger, rail, LLM client and call log, chain reader, clock, case opener, case router), for unit tests. `contracts/` holds one shared contract suite per interface (for example `describeLedgerContract`, `describeRailContract`). The mock and the real implementation both run the same suite, so tests built on a mock stay honest. Mocks are named `Mock<Interface>`. Depends on: agent, cases, contract, db, errors, ledger, payments, rails, types.
+
+In-memory mocks (`Mock<Interface>`) for unit tests. A mock with behaviour of its own passes the same contract suite (`contracts/`) as the real implementation, so tests built on it stay honest.
