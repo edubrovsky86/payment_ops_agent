@@ -1,6 +1,6 @@
 # UX refactor plan
 
-Started 2026-12-01. Status: steps 1–6 done; step 7 (close) is left. Goal: an operations specialist can find the next case, understand it and decide it without scrolling, translating internal names or guessing what a button does to the money. Source: the `ux-review` skill's report (local, `docs/_ux-review.md`), with the design direction made with Anthropic's `frontend-design` skill and agreed with the product owner as the mockup in this folder.
+Started 2026-12-01. Status: done, archived 2026-12-02. Goal: an operations specialist can find the next case, understand it and decide it without scrolling, translating internal names or guessing what a button does to the money. Source: the `ux-review` skill's report (local, `docs/_ux-review.md`), with the design direction made with Anthropic's `frontend-design` skill and agreed with the product owner as the mockup in this folder.
 
 ## Target design
 
@@ -54,7 +54,7 @@ Sequential. Step 1 changes the shared look that every later step builds on, and 
 6. ✅ **The other pages.**
    - Overview: counts link to their list; *Needs review* is the main action; *Load demo batch* becomes a secondary button.
    - Ledger: "All 6 checks reconcile" as one line that expands; transactions paged; account names in words. This page belongs to T3.2 until it merges.
-7. **Close.**
+7. ✅ **Close.**
    - Every gate, including the Playwright path and its width test.
    - An independent `review-invariants` review per step.
    - Run `ux-review` again as the acceptance check, and compare it with the first report.
@@ -74,6 +74,16 @@ Sequential. Step 1 changes the shared look that every later step builds on, and 
 - A list's rows and its counts are two reads that run side by side, so a case that changes between them can make "of 107" off by one for that one page view. Both are read-only, and the next view is right.
 
 - Proposing a fix on an escalated case replaces the "Choose a fix" panel with the decision panel, so keyboard focus returns to the top of the page. The toast announces the save. Moving focus to the new panel's heading is a small follow-up.
+
+## Follow-ups
+
+The acceptance run of `ux-review` (2026-12-02) found every item of the first report done except these, all small:
+
+- On a closed case, say what happened ("Returned 1,200.00 EUR to Acme GmbH. Approved by Rhea.") instead of "This case is closed".
+- Give the per-case audit trail the audit page's words: return its rows structured, as `/api/audit` does, and reuse `auditActorText` and `auditEventText`.
+- Name the customer's account in a case's own transactions (it shows the account's name, `acme_gmbh_eur`).
+- On a compliance case, explain the hold once (the panel's sentence and the form's hint repeat it).
+- Relative times next to absolute ones; the structured escalation reason on the case (API); queue tabs on one line beside a case.
 
 ## Out of scope
 
