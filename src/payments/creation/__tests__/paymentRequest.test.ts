@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { PaymentStatus } from '../../../contract/payments/payment'
-import { RailName } from '../../../contract/rails/railTypes'
-import { accountIdSchema, paymentIdSchema } from '../../../contract/ids/entityIds'
-import { Currency } from '../../../contract/money/currency'
-import { toMinorUnits } from '../../../contract/money/minorUnits'
+import { PaymentStatus } from '../../../../contract/payments/payment'
+import { RailName } from '../../../../contract/rails/railTypes'
+import { accountIdSchema, paymentIdSchema } from '../../../../contract/ids/entityIds'
+import { Currency } from '../../../../contract/money/currency'
+import { toMinorUnits } from '../../../../contract/money/minorUnits'
 import { isSameRequest } from '../paymentRequest'
 
-import type { CreatePaymentRequest, PaymentRecord } from '../paymentRecord'
+import type { CreatePaymentRequest, PaymentRecord } from '../../paymentRecord'
 
 const request: CreatePaymentRequest = {
   idempotencyKey: 'k1',

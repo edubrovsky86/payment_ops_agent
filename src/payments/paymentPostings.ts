@@ -1,21 +1,11 @@
 import { LedgerKey } from '../ledger/ledger'
+import { transferEntries } from '../ledger/ledgerEntries'
+import { AccountRole, RAIL_ACCOUNT_SUFFIX } from '../ledger/systemAccounts'
 import { LedgerReason } from '../../contract/ledger/ledgerEnums'
-import { toMinorUnits } from '../../contract/money/minorUnits'
 
-import type { LedgerEntry, LedgerReader, LedgerTransaction, LedgerWriter } from '../ledger/ledger'
-import type { RailName } from '../../contract/rails/railTypes'
+import type { LedgerReader, LedgerTransaction, LedgerWriter } from '../ledger/ledger'
 import type { AccountId, PaymentId } from '../../contract/ids/entityIds'
-import type { Money } from '../../contract/money/money'
 import type { PaymentRecord } from './paymentRecord'
-
-/** The account roles a payment posting moves money between. */
-export const AccountRole = {
-  Customer: 'customer',
-  Holds: 'holds',
-  Suspense: 'suspense',
-  RailSettlement: 'rail_settlement',
-} as const
-export type AccountRole = (typeof AccountRole)[keyof typeof AccountRole]
 
 /** The postings of a payment's lifecycle (docs/domain.md, Postings). */
 export const PostingStep = {
@@ -67,28 +57,6 @@ export const POSTING_PLANS: Readonly<Record<PostingStep, PostingPlan>> = {
     reason: LedgerReason.PaymentReturn,
     key: LedgerKey.return,
   },
-}
-
-/**
- * Builds the two entries of a transfer: the amount leaves `from` and enters `to`.
- * @param accounts - the account the money leaves and the account it enters
- * @param money - the amount, in the currency of both accounts
- * @returns a negative entry on `from` and a positive entry on `to`
- */
-export function transferEntries(
-  accounts: { readonly from: AccountId; readonly to: AccountId },
-  money: Money,
-): LedgerEntry[] {
-  return [
-    { accountId: accounts.from, amount: toMinorUnits(0n - money.amount), currency: money.currency },
-    { accountId: accounts.to, amount: money.amount, currency: money.currency },
-  ]
-}
-
-/** The suffix of each rail's system accounts, as seeded (`holds_sepa`, `holds_stable`). */
-export const RAIL_ACCOUNT_SUFFIX: Readonly<Record<RailName, string>> = {
-  sepa: 'sepa',
-  stablecoin: 'stable',
 }
 
 const SYSTEM_ROLES = [AccountRole.Holds, AccountRole.Suspense, AccountRole.RailSettlement] as const

@@ -1,5 +1,5 @@
 import { assertNever, UnreachableError } from '../../contract/errors/appErrors'
-import { transferEntries } from '../payments/paymentPostings'
+import { transferEntries } from '../ledger/ledgerEntries'
 import { CaseStatus, FixAction } from '../../contract/cases/caseEnums'
 import { LedgerReason } from '../../contract/ledger/ledgerEnums'
 import { ProposalOutcomeType } from './proposalOutcomes'
@@ -12,7 +12,7 @@ import type { ProposalId } from '../../contract/ids/entityIds'
 import type { Proposal } from '../../contract/gateway/proposal'
 import type { OpenProposal } from './gatewayDecisions'
 import type { FixPreview } from './proposalOutcomes'
-import type { RailAccounts } from './railAccounts'
+import type { SuspenseAndHoldAccounts } from '../ledger/systemAccounts'
 
 type ResendProposal = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>
 
@@ -64,7 +64,7 @@ export interface InfoRequestFix {
 export function planFixPosting(
   action: FixAction,
   evidence: EvidenceBundle,
-  railAccounts: RailAccounts,
+  railAccounts: SuspenseAndHoldAccounts,
 ): FixPosting | undefined {
   const { payment, debtorAccount } = evidence
   const customerAccount = debtorAccount.accountId
@@ -89,7 +89,7 @@ export function planFixPosting(
   }
 }
 
-function postingOf(action: FixAction, evidence: EvidenceBundle, railAccounts: RailAccounts): FixPosting {
+function postingOf(action: FixAction, evidence: EvidenceBundle, railAccounts: SuspenseAndHoldAccounts): FixPosting {
   const posting = planFixPosting(action, evidence, railAccounts)
 
   if (posting === undefined) throw new UnreachableError('A fix that posts needs entries')
@@ -133,7 +133,7 @@ export function buildResendRequest(
  * @returns the posting, the payment to create and the case status the fix leads to
  * @throws UnreachableError for `escalate`, which is never approved
  */
-export function planFix(open: OpenProposal, railAccounts: RailAccounts): FixPlan {
+export function planFix(open: OpenProposal, railAccounts: SuspenseAndHoldAccounts): FixPlan {
   const { real } = open
   const { evidence } = open.record
 
@@ -165,7 +165,7 @@ export function planFix(open: OpenProposal, railAccounts: RailAccounts): FixPlan
  * @param open - the proposal with real values
  * @param railAccounts - the suspense and holds accounts of the payment's rail
  */
-export function previewFix(open: OpenProposal, railAccounts: RailAccounts): FixPreview {
+export function previewFix(open: OpenProposal, railAccounts: SuspenseAndHoldAccounts): FixPreview {
   const posting = planFixPosting(open.real.action, open.record.evidence, railAccounts)
 
   return { type: ProposalOutcomeType.FixPreview, entries: posting?.entries ?? [] }

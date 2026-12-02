@@ -13,7 +13,7 @@ import { PaymentPoster } from '../paymentPostings'
 import { PaymentService } from '../paymentService'
 import { InternalEventKind } from '../paymentService'
 import { InsufficientFundsError } from '../paymentErrors'
-import { MAX_OPEN_CASES } from '../openCaseBudget'
+import { MAX_OPEN_CASES } from '../creation/openCaseBudget'
 import type { MockRailOutcome } from '../../testing/mocks/mockRail'
 import { FUNDED_MINOR_UNITS, balances, buildHarness, sepaRequest } from './paymentTestHarness'
 

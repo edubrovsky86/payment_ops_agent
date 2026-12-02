@@ -1,11 +1,24 @@
-import { RAIL_ACCOUNT_SUFFIX } from '../payments/paymentPostings'
-
-import type { LedgerReader } from '../ledger/ledger'
+import type { LedgerReader } from './ledger'
 import type { AccountId } from '../../contract/ids/entityIds'
 import type { RailName } from '../../contract/rails/railTypes'
 
-/** The system accounts a fix moves money between, for one rail. */
-export interface RailAccounts {
+/** The account roles postings move money between: the customer's account and each rail's system accounts. */
+export const AccountRole = {
+  Customer: 'customer',
+  Holds: 'holds',
+  Suspense: 'suspense',
+  RailSettlement: 'rail_settlement',
+} as const
+export type AccountRole = (typeof AccountRole)[keyof typeof AccountRole]
+
+/** The suffix of each rail's system accounts, as seeded (`holds_sepa`, `holds_stable`). */
+export const RAIL_ACCOUNT_SUFFIX: Readonly<Record<RailName, string>> = {
+  sepa: 'sepa',
+  stablecoin: 'stable',
+}
+
+/** A rail's suspense and holds accounts, the two a gateway fix moves money between. */
+export interface SuspenseAndHoldAccounts {
   readonly suspense: AccountId
   readonly holds: AccountId
 }
@@ -22,7 +35,7 @@ export class RailAccountDirectory {
   public async load(): Promise<void> {
     if (this._accounts.size > 0) return
 
-    const loaded = new Map<RailName, RailAccounts>()
+    const loaded = new Map<RailName, SuspenseAndHoldAccounts>()
 
     for (const [rail, suffix] of Object.entries(RAIL_ACCOUNT_SUFFIX) as [RailName, string][]) {
       const suspense = await this._reader.getAccountByName(`suspense_${suffix}`)
@@ -40,7 +53,7 @@ export class RailAccountDirectory {
    * @returns its suspense and holds accounts
    * @throws Error when `load` has not run
    */
-  public forRail(rail: RailName): RailAccounts {
+  public forRail(rail: RailName): SuspenseAndHoldAccounts {
     const accounts = this._accounts.get(rail)
 
     if (!accounts) throw new Error('Rail accounts are not loaded: call load() before opening a transaction')
@@ -48,5 +61,5 @@ export class RailAccountDirectory {
     return accounts
   }
 
-  private _accounts = new Map<RailName, RailAccounts>()
+  private _accounts = new Map<RailName, SuspenseAndHoldAccounts>()
 }

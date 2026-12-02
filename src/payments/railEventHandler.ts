@@ -4,7 +4,7 @@ import { PaymentStatus } from '../../contract/payments/payment'
 import { nextStatus } from './paymentLifecycle'
 import { openCaseForPayment } from './caseOpener'
 import { PostingStep } from './paymentPostings'
-import { isPermanentEventFailure, opensCase, railEventEffect } from './railEvents'
+import { isPermanentEventFailure, opensCase, railEventEffect } from './rail-events/railEvents'
 import { retryWithBackoff } from '../async/boundedAsync'
 
 import type { CaseOpener } from './caseOpener'

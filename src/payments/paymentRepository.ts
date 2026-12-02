@@ -11,7 +11,7 @@ import { accountIdSchema, paymentIdSchema } from '../../contract/ids/entityIds'
 import { currencySchema } from '../../contract/money/currency'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 import { PaymentNotFoundError } from './paymentErrors'
-import { parseRailEvent, serializeRailEvent } from './railEventPayload'
+import { parseRailEvent, serializeRailEvent } from './rail-events/railEventPayload'
 
 import type { Selectable, Transaction } from 'kysely'
 import type { DB, Payments } from '../db/schema'

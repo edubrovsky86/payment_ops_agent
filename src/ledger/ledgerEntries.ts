@@ -2,6 +2,7 @@ import { ValidationError } from '../../contract/errors/appErrors'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 
 import type { AccountId } from '../../contract/ids/entityIds'
+import type { Money } from '../../contract/money/money'
 import type { LedgerAccount, LedgerEntry, LedgerTransaction, PostTransactionRequest } from './ledger'
 
 const MIN_ENTRIES = 2
@@ -66,4 +67,20 @@ export function isSameRequest(existing: LedgerTransaction, request: PostTransact
     existing.reference.caseId === request.reference?.caseId &&
     entryKeys(existing.entries) === entryKeys(request.entries)
   )
+}
+
+/**
+ * Builds the two entries of a transfer: the amount leaves `from` and enters `to`.
+ * @param accounts - the account the money leaves and the account it enters
+ * @param money - the amount, in the currency of both accounts
+ * @returns a negative entry on `from` and a positive entry on `to`
+ */
+export function transferEntries(
+  accounts: { readonly from: AccountId; readonly to: AccountId },
+  money: Money,
+): LedgerEntry[] {
+  return [
+    { accountId: accounts.from, amount: toMinorUnits(0n - money.amount), currency: money.currency },
+    { accountId: accounts.to, amount: money.amount, currency: money.currency },
+  ]
 }

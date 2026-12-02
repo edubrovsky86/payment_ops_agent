@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { NotFoundError } from '../../../contract/errors/appErrors'
-import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
-import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment'
-import { paymentIdSchema, railEventIdSchema } from '../../../contract/ids/entityIds'
-import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../paymentErrors'
-import { PaymentTrigger } from '../paymentLifecycle'
-import { PostingStep } from '../paymentPostings'
+import { NotFoundError } from '../../../../contract/errors/appErrors'
+import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
+import { PaymentEventType, PaymentStatus } from '../../../../contract/payments/payment'
+import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entityIds'
+import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../../paymentErrors'
+import { PaymentTrigger } from '../../paymentLifecycle'
+import { PostingStep } from '../../paymentPostings'
 import { parseRailEvent, serializeRailEvent } from '../railEventPayload'
 import { isPermanentEventFailure, opensCase, railEventEffect } from '../railEvents'
 
-import type { RailEvent } from '../../rails/railEvent'
+import type { RailEvent } from '../../../rails/railEvent'
 
 const base = { id: railEventIdSchema.parse('e1'), paymentId: paymentIdSchema.parse('p1'), occurredAt: new Date(0) }
 

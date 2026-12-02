@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { RailAccountDirectory } from '../railAccounts'
+import { RailAccountDirectory } from '../systemAccounts'
 import { MockLedgerReader } from '../../testing/mocks/mockLedgerReader'
 import { accountIdSchema } from '../../../contract/ids/entityIds'
 import { AccountKind } from '../../../contract/ledger/ledgerEnums'

@@ -1,4 +1,4 @@
-import { RAIL_ACCOUNT_SUFFIX } from '../../payments/paymentPostings'
+import { RAIL_ACCOUNT_SUFFIX } from '../../ledger/systemAccounts'
 import { RailName } from '../../../contract/rails/railTypes'
 import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { hiddenRouteFor } from '../roleAccess'

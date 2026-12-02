@@ -1,11 +1,11 @@
-import { ValidationError } from '../../contract/errors/appErrors'
-import { AccountKind } from '../../contract/ledger/ledgerEnums'
-import { RailName } from '../../contract/rails/railTypes'
-import { Currency } from '../../contract/money/currency'
+import { ValidationError } from '../../../contract/errors/appErrors'
+import { AccountKind } from '../../../contract/ledger/ledgerEnums'
+import { RailName } from '../../../contract/rails/railTypes'
+import { Currency } from '../../../contract/money/currency'
 
-import type { LedgerAccount } from '../ledger/ledger'
-import type { Party } from '../../contract/rails/railTypes'
-import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
+import type { LedgerAccount } from '../../ledger/ledger'
+import type { Party } from '../../../contract/rails/railTypes'
+import type { CreatePaymentRequest, PaymentRecord } from '../paymentRecord'
 
 /** The currency each rail moves. There is no foreign exchange, so a payment's currency is its rail's. */
 export const RAIL_CURRENCY: Readonly<Record<RailName, Currency>> = {

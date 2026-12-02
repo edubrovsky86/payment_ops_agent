@@ -9,7 +9,7 @@ import { ProposalDecisions } from './proposalDecisions'
 import { ProposalOutcomeType } from './proposalOutcomes'
 import { ProposalRepository } from './proposalRepository'
 import { ProposalSubmission } from './proposalSubmission'
-import { RailAccountDirectory } from './railAccounts'
+import { RailAccountDirectory } from '../ledger/systemAccounts'
 
 import type { Database } from '../db/database'
 import type { LedgerReader, LedgerWriter } from '../ledger/ledger'

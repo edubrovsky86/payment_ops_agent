@@ -32,7 +32,7 @@ import type { UserActor } from './policy'
 import type { PolicyBlocked } from '../../contract/gateway/policyDecision'
 import type { ApproveProposalRequest, RejectProposalRequest } from './gatewayService'
 import type { PaymentResolutionRepository } from './paymentResolutionRepository'
-import type { RailAccountDirectory } from './railAccounts'
+import type { RailAccountDirectory } from '../ledger/systemAccounts'
 import type { ProposalRepository } from './proposalRepository'
 
 /** Case statuses a decision on a proposal can lead to. */

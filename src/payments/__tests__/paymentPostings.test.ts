@@ -1,22 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
-import { accountIdSchema, paymentIdSchema } from '../../../contract/ids/entityIds'
-import { Currency } from '../../../contract/money/currency'
-import { toMinorUnits } from '../../../contract/money/minorUnits'
-import { AccountRole, POSTING_PLANS, PostingStep, transferEntries } from '../paymentPostings'
-
-describe('transferEntries', () => {
-  it('moves the amount out of the first account and into the second', () => {
-    const from = accountIdSchema.parse('a')
-    const to = accountIdSchema.parse('b')
-
-    expect(transferEntries({ from, to }, { amount: toMinorUnits(250n), currency: Currency.Usdc })).toStrictEqual([
-      { accountId: from, amount: -250n, currency: Currency.Usdc },
-      { accountId: to, amount: 250n, currency: Currency.Usdc },
-    ])
-  })
-})
+import { paymentIdSchema } from '../../../contract/ids/entityIds'
+import { AccountRole } from '../../ledger/systemAccounts'
+import { POSTING_PLANS, PostingStep } from '../paymentPostings'
 
 describe('POSTING_PLANS', () => {
   it('follows the postings table of docs/domain.md', () => {

@@ -6,7 +6,7 @@ import { SESSION_COOKIE_NAME, signSession } from '../../../src/auth/sessionCooki
 import { createLogger } from '../../../src/logger/logger'
 import { createApp } from '../../../src/server/createApp'
 import { createServerWiring } from '../../../src/server/serverWiring'
-import { MAX_OPEN_CASES } from '../../../src/payments/openCaseBudget'
+import { MAX_OPEN_CASES } from '../../../src/payments/creation/openCaseBudget'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
 import { Role } from '../../../contract/auth/session'
 import { TestDatabases } from '../ledger/testDatabase'

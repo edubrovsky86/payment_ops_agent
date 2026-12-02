@@ -5,7 +5,7 @@ import { LedgerReason, AccountKind } from '../../../contract/ledger/ledgerEnums'
 import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../../../contract/ids/entityIds'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
-import { assertValidEntries, isSameRequest, negateEntries } from '../ledgerEntries'
+import { assertValidEntries, isSameRequest, negateEntries, transferEntries } from '../ledgerEntries'
 
 import type { LedgerAccount, LedgerEntry, LedgerTransaction } from '../ledger'
 
@@ -71,5 +71,17 @@ describe('isSameRequest', () => {
     expect(isSameRequest(stored, { ...request, entries: [entry(eurA, -5n)] })).toBe(false)
     expect(isSameRequest(stored, { ...request, entries: [entry(eurB, 5n), entry(eurA, -5n)] })).toBe(true)
     expect(isSameRequest(stored, { ...request, reference: { caseId: caseIdSchema.parse('c1') } })).toBe(false)
+  })
+})
+
+describe('transferEntries', () => {
+  it('moves the amount out of the first account and into the second', () => {
+    const from = accountIdSchema.parse('a')
+    const to = accountIdSchema.parse('b')
+
+    expect(transferEntries({ from, to }, { amount: toMinorUnits(250n), currency: Currency.Usdc })).toStrictEqual([
+      { accountId: from, amount: -250n, currency: Currency.Usdc },
+      { accountId: to, amount: 250n, currency: Currency.Usdc },
+    ])
   })
 })
