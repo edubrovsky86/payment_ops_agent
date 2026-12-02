@@ -34,7 +34,10 @@ Also change `no-folder-cycles`. Today any folder counts, so a top-level entry po
 - **agent:** `llmClient`, `llmCallLog` and `llmCallRepository` joined `agent/llm/`, which is now the one folder for talking to the model. Its outside importers are wiring, mocks and evals, all exempt.
 - **`boundedAsync`** moved from `payments/` to `src/async/`.
 
-### 4. `src/payments/`
+### 4. `src/payments/` (done)
+
+Done as below, without `recovery/` and `postings/` (one file each). `AccountRole`, `RAIL_ACCOUNT_SUFFIX` and gateway's rail account directory moved to `ledger/systemAccounts.ts`, and `transferEntries` to `ledger/ledgerEntries.ts`.
+
 
 ```
 payments/
@@ -58,7 +61,7 @@ gateway/
   gatewayService.ts  reversalDesk.ts                     entries
   policy.ts  proposalOutcomes.ts  proposalAuthors.ts     used by server, agent, evals
   proposals/   proposalSubmission, proposalDecisions, proposalDetokenization, proposalRepository, gatewayDecisions
-  fixes/       fixPlan, paymentResolutionRepository, railAccounts (or ledger, see step 3)
+  fixes/       fixPlan, paymentResolutionRepository
   reversals/   reversalPolicy, reversalRequestRepository
 
 pseudonym/
