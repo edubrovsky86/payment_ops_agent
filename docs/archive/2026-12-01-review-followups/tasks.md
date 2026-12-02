@@ -1,6 +1,6 @@
 # Tasks
 
-Status: everything merged except T4.4 (deploy), which is on hold.
+Status: done, archived 2026-12-02. Every task merged except T4.4 (deploy), on hold: its state is at the top of `docs/deploy.md`.
 
 The follow-ups from the second architecture review (2026-12-01, local `docs/_architecture-review.md`, section 4: all of "Do now", "Do next" and "Consider", plus the P6 rule and the P8 items no recommendation covers), split for parallel agents following the `orchestrate` skill. Only the orchestrator edits this file.
 

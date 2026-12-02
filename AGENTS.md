@@ -92,7 +92,7 @@ Pre-commit runs unit tests with coverage, lint, format check, type-check and the
 |---|---|
 | Payments, rails, reason codes, postings, rules, policy values, the agent | [docs/domain.md](docs/domain.md) |
 | Why something is built the way it is, accepted limits | [docs/decisions.md](docs/decisions.md) |
-| How the parts fit together (diagrams), or drawing one | [docs/architecture/](docs/architecture/README.md), [db/README.md](db/README.md), the `diagrams` skill |
+| How the parts fit together (diagrams), or drawing one | [README.md](README.md) (How it works), [db/README.md](db/README.md), module READMEs, the `diagrams` skill |
 | Writing tests | [TESTING.md](TESTING.md) |
 | Union tags, naming, TSDoc tone | [docs/coding-style.md](docs/coding-style.md) |
 | Changing a module | its `README.md`, if it has one |

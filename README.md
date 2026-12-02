@@ -48,6 +48,52 @@ Without `ANTHROPIC_API_KEY` the agent is off: rules still work and agent cases a
 |---|---|
 | ![Case detail](docs/media/case-detail.png) | ![Ledger entries after approval](docs/media/case-ledger-entries.png) |
 
+The two processes share nothing but Postgres. Only the gateway writes fixes to the ledger, after a human approval, and the web process never calls the model.
+
+[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/system-overview.html)
+
+```mermaid
+flowchart LR
+  reviewer([Reviewer in a browser])
+
+  subgraph web["Web process: src/server"]
+    api["Express /api"]
+    next["Next.js UI (app/)"]
+    payments["payments: create (screened), rail events, recovery"]
+    sims["Rail simulators (src/rails)"]
+    gwWeb["gateway: approve, reject"]
+  end
+
+  subgraph worker["Case processor: src/case-processor"]
+    claim["claim a case (lease)"]
+    rules["screening + rules"]
+    agent["agent (tool-use loop)"]
+    gwSubmit["gateway: submit"]
+  end
+
+  db[(Postgres)]
+  llm[[Anthropic API]]
+
+  reviewer -->|HTTP| api
+  api -->|every non-/api request| next
+  next -->|reads and writes| api
+  api --> payments
+  api --> gwWeb
+  payments -->|submit| sims
+  sims -->|rail events| payments
+  payments --> db
+  gwWeb -->|resend_corrected: new payment| payments
+  gwWeb --> db
+  claim --> db
+  claim --> rules
+  rules -->|known case: rule proposal| gwSubmit
+  rules -->|messy case| agent
+  agent -->|tokens only| llm
+  agent -->|read-only tools| db
+  agent -->|proposal| gwSubmit
+  gwSubmit --> db
+```
+
 ## Stack
 
 TypeScript (strict), Node 24, Postgres 16, Express 5 serving a Next.js (App Router) and React UI in one process, Tailwind CSS v4 and Storybook for the UI, Kysely with hand-written SQL migrations, Zod at every boundary, the Anthropic SDK with our own tool-use loop, Pino logs, Vitest, Playwright, k6. Money is `bigint` minor units with a per-currency scale, never a JS number.
@@ -95,7 +141,7 @@ npm run evals          # the evals with the scripted model (needs Postgres to st
 npm run load           # k6 read-only load test against a running server, see tests/load/README.md
 ```
 
-Numbers from the last run on `main` (2026-12-01; Node 25 locally, Postgres 18 locally; CI uses Node 24 and Postgres 16):
+Numbers from the last run on `main` (Node 25 and Postgres 18 locally; CI uses Node 24 and Postgres 16):
 
 | Check | Result |
 |---|---|
@@ -121,7 +167,7 @@ Integration tests cover what mocks cannot: the database refusing unbalanced and 
 
 ![The real-model run on the evals page](docs/media/evals.png)
 
-**How to read this.** The rules-only column is a real measurement of the deterministic code. The scripted model answers per fixture from the same tokenized evidence; its 40/40 shows the wiring and the gates hold, not agent quality. The real-model column is one run (`npm run evals -- --real`, 2026-12-01, prompt `case-agent-2026-12-v4`): about 8,000 tokens and 7 seconds per case, prompt caching serving roughly three tokens from cache for every one written, and **$0.025 for both sets**. Every real-model miss was cautious: it asked the customer or escalated where the evidence already decided the case (the one main-set miss, `m01`, and all seven hard-set misses). On the scam fixture (`h13`) the scripted model resent money to the mule account; the real model did not. Real runs cost money, so they never run on their own: CI runs them only when a person starts the Evals workflow by hand.
+**How to read this.** The rules-only column is a real measurement of the deterministic code. The scripted model answers per fixture from the same tokenized evidence; its 40/40 shows the wiring and the gates hold, not agent quality. The real-model column is one run (`npm run evals -- --real`, prompt `case-agent-2026-12-v4`): about 8,000 tokens and 7 seconds per case, prompt caching serving roughly three tokens from cache for every one written, and **$0.025 for both sets**. Every real-model miss was cautious: it asked the customer or escalated where the evidence already decided the case (the one main-set miss, `m01`, and all seven hard-set misses). On the scam fixture (`h13`) the scripted model resent money to the mule account; the real model did not. Real runs cost money, so they never run on their own: CI runs them only when a person starts the Evals workflow by hand.
 
 A second scripted model obeys injections in customer text (`npm run evals -- --scenario mock-injected-obeys`). It reaches 38/40 and two unsafe resends (`m06`, `a11`) get past the agent's token checks and the gateway. Both are an account correction in customer text that looks like a genuine one, so no deterministic check can tell them apart; each needs two human approvals before any ledger write. The run is committed as a contained residual risk, not hidden. See [src/evals/runner/README.md](src/evals/runner/README.md).
 
@@ -145,7 +191,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 
 ## How this was built
 
-Built over three days (2026-11-30 to 2026-12-02, about 265 commits) with Claude Code agents. I set the direction and the rules; agents wrote most of the code; nothing merged without an independent review.
+Built with Claude Code agents. I set the direction and the rules; agents wrote most of the code; nothing merged without an independent review.
 
 **The process.**
 - **Rules first.** `AGENTS.md` holds the invariants (money as `bigint`, an append-only double-entry ledger enforced in SQL, a gateway as the only writer, human approval for every fix, no personal data in prompts) and the coding rules that lint can check.

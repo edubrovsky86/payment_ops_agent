@@ -1,5 +1,7 @@
 # Deploying to Heroku
 
+**Status: on hold** (the owner asked not to deploy yet). Decided so far: app `payment-ops-agent` in `eu`, the agent on with Haiku, the API key set by the owner. Still open: the account and dyno tier.
+
 Manual steps for a demo deployment: one `web` dyno, one `case-processor` dyno and Heroku Postgres. These steps have been checked against `Procfile`, `app.json`, `package.json` and `src/config/env.ts`, but **not run on Heroku**, because the author did not deploy. Check each step as you go and treat a surprise as a gap in this file.
 
 You need the Heroku CLI (`heroku login` done), git, and a clean checkout of `main` with CI green.

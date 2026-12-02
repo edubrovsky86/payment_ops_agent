@@ -25,12 +25,12 @@ The name in the link (`database-tables`) is the page's file name: kebab-case, un
 
 | Diagram | Mermaid type | File | How it's made |
 |---|---|---|---|
-| System overview: processes, the database, the model, the rails | `flowchart` | `docs/architecture/README.md` | Written by hand |
-| Payment exception flow: failure → case → proposal → gateway → approval → ledger | `sequenceDiagram` | `docs/architecture/README.md` | Written by hand |
+| How it works: a payment from creation to a posted fix | `flowchart` | `README.md` | Written by hand |
+| System overview: processes, the database, the model, the rails | `flowchart` | `README.md` | Written by hand |
 | Database: tables and foreign keys | `erDiagram` | `db/README.md` | Written by hand from the migrations |
 | A module's states (payment status, case status, proposal status) | `stateDiagram-v2` | that module's `README.md` | Written by hand from its transition table |
 
-A new diagram goes in the README of the folder it describes. A diagram that spans modules goes in `docs/architecture/README.md`.
+A new diagram goes in the README of the folder it describes. A diagram that spans modules goes in the root `README.md`; keep it to the two there and prefer a module diagram.
 
 ## What to draw
 

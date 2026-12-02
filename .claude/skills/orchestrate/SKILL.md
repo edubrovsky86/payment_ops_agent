@@ -7,7 +7,7 @@ description: Run a parallel multi-agent build from a docs/work/<name>/tasks.md. 
 
 Several implementer agents each build one task from the build's `docs/work/<name>/tasks.md` in their own worktree. A separate reviewer checks every branch before it merges. You are the orchestrator.
 
-Every piece of work, orchestrated or not, lives in its own folder while it is active: `docs/work/<name>/plan.md` (what and why) and, for an orchestrated build, `docs/work/<name>/tasks.md` (the board you keep). You create `tasks.md` when the build starts ([docs/archive/2026-11-30-initial-build/tasks.md](../../../docs/archive/2026-11-30-initial-build/tasks.md) shows the format). When every task has merged, move the whole folder to `docs/archive/<start date>-<name>/` and fix the links that pointed into it. The review follow-up build that started before this layout still uses `docs/tasks.md` until it is archived.
+Every piece of work, orchestrated or not, lives in its own folder while it is active: `docs/work/<name>/plan.md` (what and why) and, for an orchestrated build, `docs/work/<name>/tasks.md` (the board you keep). You create `tasks.md` when the build starts ([docs/archive/2026-11-30-initial-build/tasks.md](../../../docs/archive/2026-11-30-initial-build/tasks.md) shows the format). When every task has merged, move the folder to `docs/archive/<start date>-<name>/` and fix the links that pointed into it. An archive folder holds Markdown only: `plan.md`, `tasks.md` for an orchestrated build, and at most one other note (such as an issue list). Delete screenshots, mockups and other files when archiving; git history keeps them, so say in `plan.md` which commit has them.
 
 ## When to use this
 

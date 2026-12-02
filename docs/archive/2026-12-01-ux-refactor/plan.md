@@ -4,7 +4,7 @@ Started 2026-12-01. Status: done, archived 2026-12-02. Goal: an operations speci
 
 ## Target design
 
-[case-desk-mockup.html](case-desk-mockup.html), open it in a browser. Screens: [desktop](case-desk-1440-light.png), [dark](case-desk-1440-dark.png), [phone](case-desk-390-light.png), [approve step](case-desk-approve-1440-light.png), [reject step](case-desk-reject-1440-light.png).
+The agreed mockup (`case-desk-mockup.html`) and its screenshots were removed on archiving; they are in git history at `cab36da`.
 
 - **Layout.** The cases list on the left: tabs for *Needs review*, *Escalated* and *Closed* with counts, then one row per case with the reference, the amount, the reason in words and the age. The case on the right: the reference and status, one sentence saying what happened, the evidence (Payment, Why the money should go back, What happened), and a decision panel beside it that stays in view. On a phone the list is its own page and the decision panel comes right after the heading.
 - **Decision panel.** The fix as a sentence ("Return 18,500.00 EUR to Bluebird SAS"), who proposed it, an **Edit** button, what leaves and what enters, the approvals in one sentence ("Two operations specialists must approve this return. You would be the first."), then **Note (optional)** with **Reject** and **Approve return**. Reject switches the panel to "Why are you rejecting this?" (required) with **Cancel** and a red **Reject**.
