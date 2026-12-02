@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
-import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
+import {
+  caseIdSchema,
+  proposalIdSchema,
+  reversalRequestIdSchema,
+  transactionIdSchema,
+} from '../../../contract/ids/entityIds'
+import { reversalRequestFixture } from '../../../contract/api/__tests__/reversalRequestFixture'
+import { reversalRequestViewSchema } from '../../../contract/api/reversalApi'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { proposalSchema } from '../../../contract/gateway/proposal'
 import { buildCaseDetail } from '../../(signed-in)/cases/components/caseDetailData'
@@ -10,6 +18,8 @@ import { settleCall } from '../settleCall'
 
 const CASE_ID = caseIdSchema.parse('case-1')
 const PROPOSAL_ID = proposalIdSchema.parse('proposal-1')
+const REVERSAL_ID = reversalRequestIdSchema.parse('reversal-request-1')
+const TRANSACTION_ID = transactionIdSchema.parse('txn-funding-1')
 
 interface SeenRequest {
   readonly url: string
@@ -37,6 +47,9 @@ const wireCaseDetail = (): unknown =>
   JSON.parse(
     JSON.stringify(buildCaseDetail(), (_key, value: unknown) => (typeof value === 'bigint' ? value.toString() : value)),
   )
+
+const wireReversal = (): unknown => z.encode(reversalRequestViewSchema, reversalRequestFixture())
+const wireReversals = (): unknown => ({ requests: [wireReversal()] })
 
 describe('createApiClient', () => {
   describe('when the API answers', () => {
@@ -71,6 +84,8 @@ describe('createApiClient', () => {
             complianceCaseCount: 0,
           })
 
+        if (url.endsWith('/ledger/reversals')) return Response.json(reversalAnswers.shift())
+        if (url.includes('/ledger/reversals/')) return Response.json(wireReversal())
         if (url.includes('/ledger/accounts')) return Response.json({ accounts: [] })
         if (url.includes('/ledger/transactions')) return Response.json({ transactions: [] })
         if (url.includes('/ledger/suspense-aging') || url.includes('/ledger/reconciliation'))
@@ -83,6 +98,8 @@ describe('createApiClient', () => {
       })
 
       const client = createApiClient({ fetch, baseUrl: 'http://api.test', cookie: 'session=abc' })
+      // GET and POST /api/ledger/reversals share a URL: the list answers first, then the new request.
+      const reversalAnswers = [wireReversals(), wireReversal()]
 
       const proposal = proposalSchema.parse({
         action: 'return_to_sender',
@@ -102,6 +119,10 @@ describe('createApiClient', () => {
       await client.getTransactions({ caseId: CASE_ID })
       await client.getSuspenseAging()
       await client.getReconciliation()
+      await client.getReversalRequests()
+      await client.requestReversal({ idempotencyKey: 'k5', transactionId: TRANSACTION_ID, reason: 'wrong account' })
+      await client.approveReversal(REVERSAL_ID, { idempotencyKey: 'k6' })
+      await client.rejectReversal(REVERSAL_ID, { idempotencyKey: 'k7', note: 'right posting' })
       await client.getAudit({ decision: 'blocked' })
       await client.loadDemoBatch({ batchId: 'b1' })
       await client.logout()
@@ -117,6 +138,10 @@ describe('createApiClient', () => {
         'GET http://api.test/api/ledger/transactions?caseId=case-1 session=abc',
         'GET http://api.test/api/ledger/suspense-aging session=abc',
         'GET http://api.test/api/ledger/reconciliation session=abc',
+        'GET http://api.test/api/ledger/reversals session=abc',
+        'POST http://api.test/api/ledger/reversals session=abc',
+        'POST http://api.test/api/ledger/reversals/reversal-request-1/approve session=abc',
+        'POST http://api.test/api/ledger/reversals/reversal-request-1/reject session=abc',
         'GET http://api.test/api/audit?decision=blocked session=abc',
         'POST http://api.test/api/demo/batch session=abc',
         'DELETE http://api.test/api/session session=abc',

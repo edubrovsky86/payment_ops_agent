@@ -6,7 +6,7 @@ import { HttpStatus } from '../../../contract/api/httpStatus'
 import { toEvalRun } from './evalRunMapper'
 
 import type { EvalRunStore, EvalSetRuns } from '../../evals/runner'
-import type { Clock } from '../../types/clock'
+import type { Clock } from '../../clock/clock'
 import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../../contract/api/evalApi'
 
 /** Runs both fixture sets with a scripted model. Never touches the real API. */

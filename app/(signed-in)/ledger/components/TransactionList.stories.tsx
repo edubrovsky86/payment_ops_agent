@@ -57,3 +57,11 @@ export const Default: Story = {
 }
 
 export const DarkScheme: Story = { globals: { colorScheme: 'dark' } }
+
+/** A control under each transaction's entries, as the ledger page's reversal request. */
+export const WithAction: Story = {
+  args: { renderAction: (transaction) => <p>Action for {transaction.id}</p> },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Action for txn_hold_1')).toBeVisible()
+  },
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { caseRecordFixture, evidenceFixture, storedProposalFixture } from './evidenceFixture'
 import { buildResendRequest, planFix, planFixPosting, previewFix } from '../fixPlan'
-import { OpenProposalType } from '../gatewayDecisions'
+import { GatewayDecisionType } from '../gatewayDecisions'
 import { UnreachableError } from '../../errors'
 import { FixAction } from '../../../contract/cases/caseEnums'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
@@ -42,7 +42,7 @@ function open(real: Proposal): OpenProposal {
   const evidence = evidenceFixture()
 
   return {
-    type: OpenProposalType.OpenProposal,
+    type: GatewayDecisionType.OpenProposal,
     stored: storedProposalFixture(real, { source: ProposalSource.Rules, name: 'rules' }),
     record: caseRecordFixture(evidence),
     real,

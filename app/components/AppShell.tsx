@@ -4,6 +4,7 @@ import type { Session } from '../../contract/auth/session'
 import { LogoutButton } from './LogoutButton'
 import { NavBar } from './NavBar'
 import { RoleBadge } from './RoleBadge'
+import { Toaster } from './ui/Toaster'
 
 /** Props of `AppShell`. `sessionBar` is the part of the top bar that needs the session. */
 interface AppShellProps {
@@ -23,6 +24,7 @@ export function AppShell({ sessionBar, children }: AppShellProps) {
         {sessionBar}
       </header>
       <main className="mx-auto box-content flex max-w-content flex-col gap-4 p-4 md:p-6">{children}</main>
+      <Toaster />
     </div>
   )
 }

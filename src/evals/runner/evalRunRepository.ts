@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { withTransaction } from '../../db'
 import { NotFoundError } from '../../errors'
 import { EvalConfig, EvalFixtureSet, EvalScenario } from '../../../contract/api/evalApi'
 import { FixtureCategory } from '../fixtures/evalFixture'
@@ -31,7 +30,7 @@ export class EvalRunRepository implements EvalRunStore {
    * @param passed - the gates held and the score did not regress. Only a passing run is a baseline.
    */
   public async save(batch: EvalBatch, passed: boolean): Promise<void> {
-    await withTransaction(this._db, async (trx) => {
+    await this._db.transaction().execute(async (trx) => {
       await this._saveConfig(trx, { batch, passed }, batch.rulesOnly)
       await this._saveConfig(trx, { batch, passed }, batch.rulesAndAgent)
     })

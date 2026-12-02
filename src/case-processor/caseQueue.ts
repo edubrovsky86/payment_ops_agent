@@ -1,4 +1,3 @@
-import { withTransaction } from '../db'
 import { AuditLogRepository } from '../cases/auditLogRepository'
 import { ESCALATED_EVENT } from '../cases/caseOpenerRepository'
 import { CaseRepository } from '../cases/caseRepository'
@@ -25,7 +24,7 @@ export class PostgresCaseQueue implements CaseQueue {
   }
 
   public escalate(claimed: ClaimedCase, reason: string): Promise<boolean> {
-    return withTransaction(this._db, async (trx) => {
+    return this._db.transaction().execute(async (trx) => {
       const applied = await new CaseRepository(trx).transition({
         caseId: claimed.caseId,
         from: CaseStatus.Processing,

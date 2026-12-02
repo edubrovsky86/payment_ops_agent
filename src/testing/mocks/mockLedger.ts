@@ -12,7 +12,7 @@ import type {
 import type { Transaction } from 'kysely'
 
 import type { DB } from '../../db/schema'
-import type { Clock } from '../../types/clock'
+import type { Clock } from '../../clock/clock'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import type { AccountId, TransactionId } from '../../../contract/ids/entityIds'
 import { transactionIdSchema } from '../../../contract/ids/entityIds'

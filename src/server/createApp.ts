@@ -25,6 +25,7 @@ import type { EvalService } from './services/evalService'
 import type { LedgerReconciliationService } from './services/ledgerReconciliationService'
 import type { LedgerViewService } from './services/ledgerViewService'
 import type { OverviewService } from './services/overviewService'
+import type { ReversalService } from './services/reversalService'
 
 /** Everything the app needs from the outside. Route tests pass `vi.fn` mocks of the services (`mockAppServices`). */
 export interface AppServices {
@@ -36,6 +37,7 @@ export interface AppServices {
   readonly payments: PaymentService
   readonly ledger: LedgerViewService
   readonly reconciliation: LedgerReconciliationService
+  readonly reversals: ReversalService
   readonly audit: AuditViewService
   readonly demo: DemoBatchService
   readonly evals: EvalService
@@ -83,7 +85,14 @@ function createApiRouter(services: AppServices): Router {
   router.use('/overview', createOverviewRoutes(services.overview))
   router.use('/cases', createCaseRoutes({ cases: services.cases, actions: services.caseActions }))
   router.use('/payments', createPaymentRoutes(services.payments))
-  router.use('/ledger', createLedgerRoutes({ view: services.ledger, reconciliation: services.reconciliation }))
+  router.use(
+    '/ledger',
+    createLedgerRoutes({
+      view: services.ledger,
+      reconciliation: services.reconciliation,
+      reversals: services.reversals,
+    }),
+  )
   router.use('/audit', createAuditRoutes(services.audit))
   router.use('/demo', createDemoRoutes(services.demo))
   router.use('/evals', createEvalRoutes(services.evals))

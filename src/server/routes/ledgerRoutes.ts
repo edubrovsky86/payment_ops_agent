@@ -1,20 +1,29 @@
 import express from 'express'
 import { z } from 'zod'
 
-import { caseIdSchema } from '../../../contract/ids/entityIds'
+import { caseIdSchema, reversalRequestIdSchema } from '../../../contract/ids/entityIds'
 import {
   accountsResponseSchema,
   reconciliationResponseSchema,
   suspenseAgingResponseSchema,
   transactionsResponseSchema,
 } from '../../../contract/api/ledgerApi'
+import {
+  approveReversalRequestSchema,
+  rejectReversalRequestSchema,
+  requestReversalRequestSchema,
+  reversalRequestViewSchema,
+  reversalRequestsResponseSchema,
+} from '../../../contract/api/reversalApi'
 import { parseInput, sessionOf } from './requestParsing'
 
 import { requireReviewer } from '../roleAccess'
 
-import type { Router } from 'express'
+import type { Request, Router } from 'express'
+import type { ReversalRequestId } from '../../../contract/ids/entityIds'
 import type { LedgerReconciliationService } from '../services/ledgerReconciliationService'
 import type { LedgerViewService } from '../services/ledgerViewService'
+import type { ReversalService } from '../services/reversalService'
 
 const transactionsQuerySchema = z.object({ caseId: caseIdSchema.optional() })
 
@@ -22,11 +31,13 @@ const transactionsQuerySchema = z.object({ caseId: caseIdSchema.optional() })
 export interface LedgerRouteServices {
   readonly view: LedgerViewService
   readonly reconciliation: LedgerReconciliationService
+  readonly reversals: ReversalService
 }
 
 /**
  * `/api/ledger`: accounts with balances, transactions with their entries (`?caseId=` for one case), open suspense by
- * age and the settlement reconciliation check.
+ * age, the settlement reconciliation check, and reversal requests (open ones listed; request, approve and reject, each
+ * answering with the request as it stands).
  */
 export function createLedgerRoutes(services: LedgerRouteServices): Router {
   const router = express.Router()
@@ -52,5 +63,34 @@ export function createLedgerRoutes(services: LedgerRouteServices): Router {
     res.json(z.encode(reconciliationResponseSchema, await services.reconciliation.reconciliation()))
   })
 
+  router.get('/reversals', async (req, res) => {
+    res.json(z.encode(reversalRequestsResponseSchema, await services.reversals.list(sessionOf(req))))
+  })
+
+  router.post('/reversals', async (req, res) => {
+    const body = parseInput(requestReversalRequestSchema, req.body)
+
+    res.json(z.encode(reversalRequestViewSchema, await services.reversals.request(sessionOf(req), body)))
+  })
+
+  router.post('/reversals/:id/approve', async (req, res) => {
+    const { note } = parseInput(approveReversalRequestSchema, req.body)
+    const view = await services.reversals.approve(reversalIdOf(req), sessionOf(req), note === undefined ? {} : { note })
+
+    res.json(z.encode(reversalRequestViewSchema, view))
+  })
+
+  router.post('/reversals/:id/reject', async (req, res) => {
+    const { note } = parseInput(rejectReversalRequestSchema, req.body)
+
+    res.json(
+      z.encode(reversalRequestViewSchema, await services.reversals.reject(reversalIdOf(req), sessionOf(req), { note })),
+    )
+  })
+
   return router
+}
+
+function reversalIdOf(req: Request): ReversalRequestId {
+  return parseInput(reversalRequestIdSchema, req.params['id'])
 }

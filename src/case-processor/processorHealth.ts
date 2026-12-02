@@ -3,7 +3,7 @@ import http from 'node:http'
 import { HttpStatus } from '../../contract/api/httpStatus'
 
 import type { Logger } from '../logger'
-import type { Clock } from '../types/clock'
+import type { Clock } from '../clock/clock'
 import type { CaseWork } from './caseProcessor'
 
 /**

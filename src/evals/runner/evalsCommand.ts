@@ -8,7 +8,7 @@ import { EvalSetChoice, REAL_MODEL_CONCURRENCY, runEvalSets } from './evalRunner
 import { judgeAndSave } from './evalVerdict'
 
 import type { Logger } from '../../logger'
-import type { Clock } from '../../types/clock'
+import type { Clock } from '../../clock/clock'
 import type { AddressRegistry } from '../../../contract/rails/railTypes'
 import type { AgentProvider } from './agentProvider'
 import type { EvalRunStore } from './storedEvalRun'

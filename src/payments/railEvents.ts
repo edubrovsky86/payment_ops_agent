@@ -3,6 +3,7 @@ import { InvalidPaymentTransitionError, PaymentNotFoundError } from './paymentEr
 import { PaymentTrigger } from './paymentLifecycle'
 import { PostingStep } from './paymentPostings'
 import { RailEventType } from '../rails/railEvent'
+import { assertNever } from '../errors'
 
 import type { ReasonCode } from '../../contract/rails/reasonCodes'
 import type { RailEvent } from '../rails/railEvent'
@@ -43,7 +44,7 @@ export function railEventEffect(event: RailEvent): RailEventEffect {
         transition: { trigger: PaymentTrigger.Return, posting: PostingStep.Return },
       }
     default:
-      return event satisfies never
+      return assertNever(event)
   }
 }
 

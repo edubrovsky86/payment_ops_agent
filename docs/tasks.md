@@ -1,6 +1,6 @@
 # Tasks
 
-Status: waves 1 and 2 merged, T3.3 done; wave 3 running (T3.1).
+Status: everything merged except T4.4 (deploy), which is on hold.
 
 The follow-ups from the second architecture review (2026-12-01, local `docs/_architecture-review.md`, section 4: all of "Do now", "Do next" and "Consider", plus the P6 rule and the P8 items no recommendation covers), split for parallel agents following the `orchestrate` skill. Only the orchestrator edits this file.
 
@@ -8,7 +8,7 @@ Fields: **Owns** (the only paths the task may change), **Needs** (tasks that mus
 
 Branches started from `ef73565`; each rebases onto `main` before it merges and reruns its checks.
 
-Migrations: 009 unused, 010 is T2.2. 013–016 came from the schema refactor (`docs/archive/2026-12-01-schema-refactor/plan.md`), so T3.1 takes 017 and T3.2 takes 018; the schema refactor's last two are 019 and 020: a migration numbered below 016 would run before them on a fresh database. 011 and 012 stay unused. A task that needs another asks the orchestrator.
+Migrations: 009 unused, 010 is T2.2. 013–016 and 019–020 came from the schema refactor (`docs/archive/2026-12-01-schema-refactor/plan.md`). T3.1 needed none; T3.2 takes 021, because a lower number would run out of order on existing or fresh databases. 011, 012, 017 and 018 stay unused. A task that needs another asks the orchestrator.
 
 Dropped (the review's section 7, agreed 2026-12-01): merging integration coverage into the unit report, and simplifying the `CLAUDE.md` rules as a separate task.
 
@@ -35,15 +35,15 @@ Wave 1 follow-ups (in T2.2): `agentProvider.ts` gives the eval chain reader the 
 
 | ID | Task | Owns | Needs | Done when |
 |---|---|---|---|---|
-| T3.1 | Pre-execution screening (review P2, Do now #3): screen at payment creation before the hold (a hit never reaches the rail), screen the corrected creditor before a resend can be approved (blocked, with an audit entry), keep the case-time screen as a second line, and the compliance route holds the funds instead of `return_to_sender`; README diagram and `docs/domain.md` match | `src/payments/`, `src/gateway/`, `src/screening/`, `src/rules/`, `contract/`, `db/migrations/017_*`, `src/db/schema.ts`, `src/evals/fixtures/` (expected outcomes that change), `app/(signed-in)/cases/`, `tests/integration/`, `docs/domain.md`, `README.md` (diagram) | T2.1 | Integration tests: a listed name is refused at creation; a resend to a listed name cannot be approved; a compliance case can only hold, request info or escalate; sanctions gate still 100% |
-| T3.2 | Operator reversal flow (Consider): an ops user asks to reverse a posted transaction with a reason, two different approvers approve, the gateway posts it through the existing `reverse()` with the key `reversal:<transaction id>`; refusals for a reversal of a reversal, a second reversal, or the requester approving; migration 018 also replaces the `(reason = 'reversal') = (reverses_id IS NOT NULL)` CHECK from 002 with two named constraints (`reversal_has_target`, `target_only_on_reversal`) | `src/gateway/`, `src/ledger/`, `db/migrations/018_*`, `src/db/schema.ts`, `contract/api/`, `src/server/routes/`, `src/server/services/`, `app/(signed-in)/ledger/`, `app/api-client/`, `tests/integration/gateway/` | T3.1 | Integration tests for the full flow, concurrent approvals and every refusal; the audit log records each step |
+| T3.1 ✅ merged | Pre-execution screening (review P2, Do now #3): screen at payment creation before the hold (a hit never reaches the rail), screen the corrected creditor before a resend can be approved (blocked, with an audit entry), keep the case-time screen as a second line, and the compliance route holds the funds instead of `return_to_sender`; README diagram and `docs/domain.md` match | `src/payments/`, `src/gateway/`, `src/screening/`, `src/rules/`, `contract/`, `src/db/schema.ts`, `src/evals/fixtures/` (expected outcomes that change), `app/(signed-in)/cases/`, `tests/integration/`, `docs/domain.md`, `README.md` (diagram) | T2.1 | Integration tests: a listed name is refused at creation; a resend to a listed name cannot be approved; a compliance case can only hold, request info or escalate; sanctions gate still 100% |
+| T3.2 ✅ merged | Operator reversal flow (Consider), for manual (`funding`) postings only, decided 2026-12-01 after review: an ops user asks to reverse a posted transaction with a reason, two different approvers approve, the gateway posts it through the existing `reverse()` with the key `reversal:<transaction id>`; refusals for a reversal of a reversal, a second reversal, or the requester approving; migration 021 also replaces the `(reason = 'reversal') = (reverses_id IS NOT NULL)` CHECK from 002 with two named constraints (`reversal_has_target`, `target_only_on_reversal`) | `src/gateway/`, `src/ledger/`, `db/migrations/021_*`, `src/db/schema.ts`, `contract/api/`, `src/server/routes/`, `src/server/services/`, `app/(signed-in)/ledger/`, `app/api-client/`, `tests/integration/gateway/` | T3.1 | Integration tests for the full flow, concurrent approvals and every refusal; the audit log records each step |
 | T3.3 ✅ done 2026-12-01: main 39/40, hard 7/14, 0 unsafe, 0 fallbacks, $0.025 | One real-model eval run (main 40 and hard 14) on `LLM_AGENT_MODEL`, only with the human's approval for that run; publish score, fallback count, failures and cost; check the reviewer's open question on assistant turns holding only thinking blocks | T2.2 | |
 
 # Last (sequential)
 
 | ID | Task | Needs |
 |---|---|---|
-| T4.1 | Docs (Do now #5 and leftovers): README test counts and the real-model result, `docs/decisions.md` §15 on test doubles, `docs/domain.md` on the reconciliation and ageing views, and the P6 rule in `CLAUDE.md` (open review findings ranked above refactors are done first). Orchestrator | T3.3 |
-| T4.2 | One exhaustiveness idiom (`assertNever`) and no one-variant tag objects (Consider); alone, because it touches every module | T3.2 |
-| T4.3 | README "How this was built" section, drafted by the orchestrator, edited by the human | T4.1 |
-| T4.4 | Deploy (review P5, Do now #4) with the agent capped by `MAX_OPEN_CASES`, link at the top of the README; the human confirms before anything is created on Heroku | T4.2 |
+| T4.1 ✅ done (a18825f) | Docs (Do now #5 and leftovers): README test counts and the real-model result, `docs/decisions.md` §15 on test doubles, `docs/domain.md` on the reconciliation and ageing views, and the P6 rule in `CLAUDE.md` (open review findings ranked above refactors are done first). Orchestrator | T3.3 |
+| T4.2 ✅ merged | One exhaustiveness idiom (`assertNever`) and no one-variant tag objects (Consider); alone, because it touches every module | T3.2 |
+| T4.3 ✅ done | README "How this was built" section, drafted by the orchestrator, edited by the human | T4.1 |
+| T4.4 (on hold, 2026-12-02: the human said not to deploy yet; decided so far: `payment-ops-agent` in `eu`, agent on with Haiku and the key set by the human; account and dyno tier open) | Deploy (review P5, Do now #4) with the agent capped by `MAX_OPEN_CASES`, link at the top of the README; the human confirms before anything is created on Heroku | T4.2 |

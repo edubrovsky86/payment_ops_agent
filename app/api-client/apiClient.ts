@@ -11,10 +11,13 @@ import {
   loadDemoBatchResponseSchema,
   overviewResponseSchema,
   reconciliationResponseSchema,
+  reversalRequestViewSchema,
+  reversalRequestsResponseSchema,
   suspenseAgingResponseSchema,
   transactionsResponseSchema,
   type AccountsResponse,
   type ApproveRequest,
+  type ApproveReversalRequest,
   type AuditQuery,
   type AuditResponse,
   type CaseDetail,
@@ -28,13 +31,17 @@ import {
   type OverviewResponse,
   type ReconciliationResponse,
   type RejectRequest,
+  type RejectReversalRequest,
+  type RequestReversalRequest,
+  type ReversalRequestView,
+  type ReversalRequestsResponse,
   type RunEvalsRequest,
   type SubmitProposalRequest,
   type SuspenseAgingResponse,
   type TransactionsResponse,
 } from '../../contract/api'
 import { sessionSchema, type LoginRequest, type Session } from '../../contract/auth/session'
-import { type CaseId } from '../../contract/ids/entityIds'
+import { type CaseId, type ReversalRequestId } from '../../contract/ids/entityIds'
 import { ApiError, UNKNOWN_ERROR_CODE } from './ApiError'
 
 /** The `fetch` the client calls. Injected so tests can replace it. */
@@ -60,6 +67,12 @@ export interface ApiClient {
   getSuspenseAging(): Promise<SuspenseAgingResponse>
   /** Each rail's system account balances against its payments. */
   getReconciliation(): Promise<ReconciliationResponse>
+  /** The open requests to reverse a posted transaction. */
+  getReversalRequests(): Promise<ReversalRequestsResponse>
+  /** Asks for a posted transaction to be reversed; two other reviewers approve it. */
+  requestReversal(request: RequestReversalRequest): Promise<ReversalRequestView>
+  approveReversal(id: ReversalRequestId, request: ApproveReversalRequest): Promise<ReversalRequestView>
+  rejectReversal(id: ReversalRequestId, request: RejectReversalRequest): Promise<ReversalRequestView>
   getAudit(query: AuditQuery): Promise<AuditResponse>
   loadDemoBatch(request: LoadDemoBatchRequest): Promise<LoadDemoBatchResponse>
   /** The latest stored eval runs. */
@@ -100,6 +113,7 @@ interface RequestSpec<T> {
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const request = <T>(spec: RequestSpec<T>): Promise<T> => send(options, spec)
   const casePath = (id: CaseId): string => `/api/cases/${encodeURIComponent(id)}`
+  const reversalPath = (id: ReversalRequestId): string => `/api/ledger/reversals/${encodeURIComponent(id)}`
 
   return {
     getSession: () => request({ method: HttpMethod.Get, path: '/api/session', schema: sessionSchema }),
@@ -128,6 +142,19 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       request({ method: HttpMethod.Get, path: '/api/ledger/suspense-aging', schema: suspenseAgingResponseSchema }),
     getReconciliation: () =>
       request({ method: HttpMethod.Get, path: '/api/ledger/reconciliation', schema: reconciliationResponseSchema }),
+    getReversalRequests: () =>
+      request({ method: HttpMethod.Get, path: '/api/ledger/reversals', schema: reversalRequestsResponseSchema }),
+    requestReversal: (body) =>
+      request({ method: HttpMethod.Post, path: '/api/ledger/reversals', schema: reversalRequestViewSchema, body }),
+    approveReversal: (id, body) =>
+      request({
+        method: HttpMethod.Post,
+        path: `${reversalPath(id)}/approve`,
+        schema: reversalRequestViewSchema,
+        body,
+      }),
+    rejectReversal: (id, body) =>
+      request({ method: HttpMethod.Post, path: `${reversalPath(id)}/reject`, schema: reversalRequestViewSchema, body }),
     getAudit: (query) =>
       request({ method: HttpMethod.Get, path: `/api/audit${toQueryString(query)}`, schema: auditResponseSchema }),
     loadDemoBatch: (body) =>

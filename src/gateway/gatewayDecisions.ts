@@ -24,16 +24,17 @@ const HUMAN_PROPOSAL_STATUSES: readonly CaseStatus[] = [CaseStatus.NeedsReview, 
 /** What the gateway does with a submitted proposal. Decided before anything is written. */
 export type SubmissionDecision = SubmissionBlocked | SubmissionEscalated | SubmissionAccepted
 
-/** Tags of `SubmissionDecision`. */
-export const SubmissionDecisionType = {
+/** Tags of `SubmissionDecision` and `OpenProposal`. */
+export const GatewayDecisionType = {
   SubmissionBlocked: 'submissionBlocked',
   SubmissionEscalated: 'submissionEscalated',
   SubmissionAccepted: 'submissionAccepted',
+  OpenProposal: 'openProposal',
 } as const
 
 /** Detokenizing or policy refused the proposal. */
 export interface SubmissionBlocked {
-  readonly type: typeof SubmissionDecisionType.SubmissionBlocked
+  readonly type: typeof GatewayDecisionType.SubmissionBlocked
   readonly reason: string
   /** Rules and the agent hand a blocked case to a person. A reviewer's case stays where it is. */
   readonly escalatesCase: boolean
@@ -43,24 +44,19 @@ export interface SubmissionBlocked {
 
 /** An allowed `escalate`: the case moves to `escalated` and nothing is stored for review. */
 export interface SubmissionEscalated {
-  readonly type: typeof SubmissionDecisionType.SubmissionEscalated
+  readonly type: typeof GatewayDecisionType.SubmissionEscalated
   readonly reason: string
 }
 
 /** The proposal is stored for review. */
 export interface SubmissionAccepted {
-  readonly type: typeof SubmissionDecisionType.SubmissionAccepted
+  readonly type: typeof GatewayDecisionType.SubmissionAccepted
   readonly policy: PolicyAllowed
 }
 
-/** Tags of `OpenProposal`. */
-export const OpenProposalType = {
-  OpenProposal: 'openProposal',
-} as const
-
 /** An open proposal, its case, and the proposal with real values. */
 export interface OpenProposal {
-  readonly type: typeof OpenProposalType.OpenProposal
+  readonly type: typeof GatewayDecisionType.OpenProposal
   readonly stored: StoredProposal
   readonly record: CaseRecord
   readonly real: Proposal
@@ -106,9 +102,9 @@ export function decideSubmission(
     return blocked(author, policy.reason, policy.code === BlockCode.SanctionsMatch)
 
   if (real.proposal.action === FixAction.Escalate)
-    return { type: SubmissionDecisionType.SubmissionEscalated, reason: real.proposal.params.reason }
+    return { type: GatewayDecisionType.SubmissionEscalated, reason: real.proposal.params.reason }
 
-  return { type: SubmissionDecisionType.SubmissionAccepted, policy }
+  return { type: GatewayDecisionType.SubmissionAccepted, policy }
 }
 
 /**
@@ -141,7 +137,7 @@ export function openProposal(stored: StoredProposal, record: CaseRecord): OpenPr
 
   if (real.type === RealValuesType.DetokenizeFailure) return real
 
-  return { type: OpenProposalType.OpenProposal, stored, record, real: real.proposal }
+  return { type: GatewayDecisionType.OpenProposal, stored, record, real: real.proposal }
 }
 
 /**
@@ -197,7 +193,7 @@ export function heldForSanctions(evidence: EvidenceBundle): EvidenceBundle {
 
 function blocked(author: ProposalAuthor, reason: string, holdsForCompliance = false): SubmissionBlocked {
   return {
-    type: SubmissionDecisionType.SubmissionBlocked,
+    type: GatewayDecisionType.SubmissionBlocked,
     reason,
     escalatesCase: author.type !== ProposalAuthorType.HumanAuthor,
     holdsForCompliance,

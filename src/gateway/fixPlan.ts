@@ -1,4 +1,4 @@
-import { UnreachableError } from '../errors'
+import { assertNever, UnreachableError } from '../errors'
 import { transferEntries } from '../payments'
 import { CaseStatus, FixAction } from '../../contract/cases/caseEnums'
 import { LedgerReason } from '../../contract/ledger/ledgerEnums'
@@ -83,7 +83,7 @@ export function planFix(open: OpenProposal, railAccounts: RailAccounts): FixPlan
     case FixAction.Escalate:
       throw new UnreachableError('An escalation needs no approval')
     default:
-      return real satisfies never
+      return assertNever(real)
   }
 }
 
@@ -130,7 +130,7 @@ export function planFixPosting(
     case FixAction.Escalate:
       return undefined
     default:
-      return action satisfies never
+      return assertNever(action)
   }
 }
 

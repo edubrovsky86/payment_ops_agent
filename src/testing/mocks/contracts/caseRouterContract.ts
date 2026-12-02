@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { CaseRouteOutcomeType } from '../../../cases/caseRouter'
+import { assertNever } from '../../../errors'
 
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../../../cases/caseRouter'
 
@@ -56,7 +57,7 @@ function outcomeShape(outcome: CaseRouteOutcome): CaseRouteOutcome {
     case CaseRouteOutcomeType.CaseLeaseLost:
       return { type: outcome.type }
     default:
-      return outcome satisfies never
+      return assertNever(outcome)
   }
 }
 

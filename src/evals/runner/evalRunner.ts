@@ -8,7 +8,7 @@ import { gradeFixture, scoreRun } from '../graders/scoreRun'
 import { FixturePipeline } from './fixturePipeline'
 
 import type { EvalScenario } from '../../../contract/api/evalApi'
-import type { Clock } from '../../types/clock'
+import type { Clock } from '../../clock/clock'
 import type { EvalFixture } from '../fixtures/evalFixture'
 import type { EvalScore, FixtureGrade } from '../graders/scoreRun'
 import type { AgentProvider } from './agentProvider'

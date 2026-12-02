@@ -9,7 +9,7 @@ import { installShutdown } from './caseProcessorShutdown'
 import { createCaseRouter } from './caseProcessorWiring'
 import { PostgresCaseQueue } from './caseQueue'
 import { Heartbeat, startHealthServer } from './processorHealth'
-import { createSystemClock } from '../types/clock'
+import { createSystemClock } from '../clock/clock'
 
 function main(): void {
   const env = loadEnv()

@@ -3,13 +3,12 @@ import { z } from 'zod'
 import { AuditLogRepository } from './auditLogRepository'
 import { CUSTOMER_REPLY_DESCRIPTION, withCustomerReply } from './caseDraft'
 import { CaseRepository } from './caseRepository'
-import { withTransaction } from '../db'
 import { ConflictError, NotFoundError } from '../errors'
 import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
 import { evidenceBundleSchema } from '../../contract/cases/evidenceBundle'
 
 import type { Database } from '../db'
-import type { Clock } from '../types/clock'
+import type { Clock } from '../clock/clock'
 import type { CaseId } from '../../contract/ids/entityIds'
 
 const REPLY_EVENT = 'customer_replied'
@@ -38,7 +37,7 @@ export class CustomerReplyRepository {
    * @throws ConflictError when the case is not waiting for a reply
    */
   public async recordReply(caseId: CaseId, reply: EnteredReply): Promise<void> {
-    await withTransaction(this._db, async (trx) => {
+    await this._db.transaction().execute(async (trx) => {
       const row = await trx.selectFrom('cases').selectAll().where('id', '=', caseId).forUpdate().executeTakeFirst()
       if (row === undefined) throw new NotFoundError(`Case not found: ${caseId}`)
 

@@ -92,7 +92,7 @@ The key decisions behind the project, each with why it was made and what it cost
 
 **Why.** The demo needs roles (ops and compliance visibility) and a reviewer identity for four-eyes approval. Building an identity system would take time away from what the demo is about, and faking one without saying so would be dishonest.
 
-**Trade-off.** Anyone can claim any role or name. Sessions do not expire server-side. Approvals are matched by display name, so names must be unique. Those matches aren't consistent either. The author check ignores case and spacing, but the check for a reviewer who already approved compares names exactly. So "Ana" and then "ana" can give both approvals of a dual-approval fix. That is acceptable for a demo where the name is typed in, not authenticated. A real deployment would put an identity provider here and match approvals by a stable user id.
+**Trade-off.** Anyone can claim any role or name. Sessions do not expire server-side. Approvals are matched by display name, so names must be unique. Those matches aren't consistent either. The author check ignores case and spacing, but the check for a reviewer who already approved compares names exactly. So "Ana" and then "ana" can give both approvals of a dual-approval fix. A retried decision is recognised by name too (the replay rule in the gateway), so two people who type the same name count as one reviewer. That is acceptable for a demo where the name is typed in, not authenticated. A real deployment would put an identity provider here and match approvals by a stable user id.
 
 ## 12. The case processor is a separate process with leases
 
@@ -120,7 +120,7 @@ The key decisions behind the project, each with why it was made and what it cost
 
 ## 15. File organization rules
 
-**Decision.** Small modules with one owner and a README where it has something non-obvious to say. Files group by concept, and an interface exists only for a real seam (two implementations, an external system, or a mock store for a service with real logic). No `utils` or `helpers`. Business logic is pure functions of their inputs, and database, network and model calls wrap around it. Dependencies are injected (no module-level singletons), test doubles are called mocks and share a contract test with the real implementation, constants live in the module that owns them, and `process.env` is read only in `src/config/env.ts`. Types are strict, outside data is parsed with Zod, and state is modelled as discriminated unions.
+**Decision.** Small modules with one owner and a README where it has something non-obvious to say. Files group by concept, and an interface exists only for a real seam (two implementations, an external system, or a mock store for a service with real logic). No `utils` or `helpers`. Business logic is pure functions of their inputs, and database, network and model calls wrap around it. Dependencies are injected (no module-level singletons), test doubles are called mocks, and a mock with behaviour of its own (an in-memory store) passes the same contract suite as the real implementation while a stub that only returns what a test sets up needs none, constants live in the module that owns them, and `process.env` is read only in `src/config/env.ts`. Types are strict, outside data is parsed with Zod, and state is modelled as discriminated unions.
 
 **Why.** The work was split among parallel agents with a separate reviewer (the `orchestrate` and `review-invariants` skills in `.claude/skills/`). Clear ownership and checkable rules let several agents work without colliding and let a reviewer check a diff against a short list.
 
@@ -152,7 +152,15 @@ The key decisions behind the project, each with why it was made and what it cost
 - Automatic approval of rule fixes, lease renewal, inbox pruning, and a real-model result in the README.
 - Visual regression baselines. Stories run as render and axe tests, but no screenshot is compared. When the UI changes often enough, commit story screenshots generated in CI's Linux environment (issue #5).
 
-## 19. Kubernetes: proven in CI, not deployed
+## 19. Operator reversals: manual postings only, with two approvals
+
+**Decision.** Only a manual posting (`funding`) can be reversed. A request with a reason is approved by two people other than the requester (a reject with a note ends it), and the gateway posts it with the existing `LedgerWriter.reverse` under `reversal:<transaction id>`, in one database transaction with the approval, the request status and the audit entry, under the original transaction's row lock. `ops` and `compliance` both request and approve. Refused: any system posting, a transaction already reversed or with a request open, and a reversal that would take a customer account below zero (checked again on the last approval). Migration 021 stores requests (funding only, close-only) and decisions (append-only, the requester cannot approve).
+
+**Why.** System postings mirror payment and case statuses. Reversing one leaves the ledger disagreeing with a status: a rejected payment's hold reversed after its release credits the customer twice, and a reversed fix leaves money in suspense with no open case, breaking the rule that suspense is zero once every case is closed. A non-negative check on `holds`, `suspense` or `rail_settlement` can't catch it, because those accounts pool every payment. A forward fix corrects a wrong system posting and keeps statuses and balances together. A funding posting has no payment or case, so reversing it touches no status and no reconciled account, and the customer balance check is the one risk left.
+
+**Trade-off.** A mistaken system posting cannot be undone from this tool; it needs a fix, or a code change if a rule posted it. Approval replay is keyed by reviewer, not by the request's idempotency key (as for proposals, decision 4); the request itself is idempotent on its key. A customer balance that dropped between request and last approval closes the request instead of waiting.
+
+## 20. Kubernetes: proven in CI, not deployed
 
 **Decision.** The app ships Kubernetes manifests (Kustomize base, a kind overlay and a production overlay) and one Docker image, and CI deploys them to a kind cluster on every push and runs an end-to-end smoke test over HTTPS. The live demo stays on a single host. To make the manifests honest, the app gained what a cluster needs: `db:migrate --check` for a wait-for-schema init container, `DB_POOL_MAX`, a readiness endpoint that checks the database, and a liveness endpoint for the case processor's loop. See [deploy-kubernetes.md](deploy-kubernetes.md).
 

@@ -6,7 +6,7 @@ import { planOutcome, StablecoinOutcomeType } from './stablecoinScenario'
 import { RailEventType } from '../railEvent'
 
 import type { PaymentId } from '../../../contract/ids/entityIds'
-import type { Clock } from '../../types/clock'
+import type { Clock } from '../../clock/clock'
 import type { DeliversDue, Rail, RailEventListener, RailInstruction, RailSubmitResult } from '../rail'
 import type { RailEvent } from '../railEvent'
 import type { StablecoinNetwork } from '../../../contract/rails/railTypes'

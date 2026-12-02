@@ -4,7 +4,7 @@ import { decideRoute, evaluateRules, RulesOutcomeType } from '../../rules/evalua
 import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { EvalGatewayDecision } from '../../../contract/api/evalApi'
 import { ProposalSource } from '../../../contract/gateway/proposal'
-import { UnreachableError } from '../../errors'
+import { assertNever } from '../../errors'
 import { PolicyActorType } from '../../gateway/policy'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 
@@ -91,7 +91,7 @@ export class FixturePipeline {
       case CaseRoute.Agent:
         return this._fromAgent(fixture, evidence)
       default:
-        throw new UnreachableError(`Unhandled route: ${String(evidence.route satisfies never)}`)
+        return assertNever(evidence.route)
     }
   }
 

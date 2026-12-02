@@ -1,6 +1,6 @@
 # Deploying to Kubernetes
 
-The app runs on Kubernetes with the manifests in [deploy/k8s/](../deploy/k8s/). No cluster runs it in production: the live demo is a single host ([deploy.md](deploy.md)), and CI proves the manifests on every push by deploying them to a throwaway kind cluster and running a smoke test. Why: [decisions.md](decisions.md) §19.
+The app runs on Kubernetes with the manifests in [deploy/k8s/](../deploy/k8s/). No cluster runs it in production: the live demo is a single host ([deploy.md](deploy.md)), and CI proves the manifests on every push by deploying them to a throwaway kind cluster and running a smoke test. Why: [decisions.md](decisions.md) §20.
 
 ## Layout
 

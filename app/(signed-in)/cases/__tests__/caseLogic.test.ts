@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseCaseFilters } from '../caseFilters'
 import { IDLE_CASE_CHANGE, caseChangeReducer } from '../caseChangeState'
-import { countApprovals, getReviewAvailability } from '../reviewAvailability'
+import { getReviewAvailability } from '../reviewAvailability'
 import { buildCaseDetail } from '../components/caseDetailData'
 import { proposalIdSchema } from '../../../../contract/ids/entityIds'
 
@@ -31,6 +31,7 @@ describe('getReviewAvailability', () => {
       type: 'reviewable',
       approveBlockedReason: null,
       ownProposal: false,
+      policyAllows: true,
     })
   })
 
@@ -39,8 +40,9 @@ describe('getReviewAvailability', () => {
 
     expect(getReviewAvailability(detail, VIEWER)).toEqual({
       type: 'reviewable',
-      approveBlockedReason: 'Amount is above the return limit',
+      approveBlockedReason: 'The policy blocks this fix: Amount is above the return limit.',
       ownProposal: false,
+      policyAllows: false,
     })
   })
 
@@ -59,8 +61,9 @@ describe('getReviewAvailability', () => {
 
     expect(getReviewAvailability(detail, 'Ana')).toEqual({
       type: 'reviewable',
-      approveBlockedReason: 'You proposed this, so another reviewer must approve it',
+      approveBlockedReason: 'You proposed this fix, so someone else must approve it.',
       ownProposal: true,
+      policyAllows: true,
     })
   })
 
@@ -76,7 +79,7 @@ describe('getReviewAvailability', () => {
     const rejectedByAna = withProposal({ approvals: [approval('reject', 'Ana')] })
 
     expect(getReviewAvailability(approvedByAna, 'ana')).toMatchObject({
-      approveBlockedReason: 'You have approved this already; the next approval must come from another reviewer',
+      approveBlockedReason: 'You approved this already. The next approval must come from someone else.',
     })
     expect(getReviewAvailability(approvedByAna, 'Ben')).toMatchObject({ approveBlockedReason: null })
     expect(getReviewAvailability(rejectedByAna, 'Ana')).toMatchObject({ approveBlockedReason: null })
@@ -93,17 +96,6 @@ function withProposal(changes: Partial<ProposalView>): CaseDetail {
 function approval(decision: 'approve' | 'reject', reviewer: string): ProposalView['approvals'][number] {
   return { reviewer, decision, note: null, at: '2026-12-01T10:00:00.000Z' }
 }
-
-describe('countApprovals', () => {
-  it('counts approvals only', () => {
-    const approvals: ProposalView['approvals'] = [
-      { reviewer: 'Ana', decision: 'approve', note: null, at: '2026-03-02T10:05:00.000Z' },
-      { reviewer: 'Ben', decision: 'reject', note: 'no', at: '2026-03-02T10:06:00.000Z' },
-    ]
-
-    expect(countApprovals(buildCaseDetail({ approvals, approvalsRequired: 2 }).proposal!)).toBe(1)
-  })
-})
 
 describe('caseChangeReducer', () => {
   const A = proposalIdSchema.parse('prop-a')

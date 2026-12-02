@@ -1,5 +1,5 @@
 import { PROPOSAL_CHANGED_ERROR_CODE } from '../../../contract/api/caseActionApi'
-import { ConflictError, ForbiddenError, NotFoundError, UnreachableError, ValidationError } from '../../errors'
+import { assertNever, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors'
 import { canSeeRoute } from '../roleAccess'
 import { PolicyActorType } from '../../gateway/policy'
 import { ProposalAuthorType } from '../../gateway/proposalAuthors'
@@ -73,7 +73,7 @@ export class CaseActionService {
         // The gateway withdrew the proposal: like an edit, the reviewer must look at the case again.
         throw new ConflictError(outcome.reason, undefined, PROPOSAL_CHANGED_ERROR_CODE)
       default:
-        throw new UnreachableError(`Unhandled approval outcome: ${JSON.stringify(outcome satisfies never)}`)
+        return assertNever(outcome)
     }
 
     return this._deps.details.detail(caseId, session)
@@ -100,7 +100,7 @@ export class CaseActionService {
         // The gateway withdrew the proposal: like an edit, the reviewer must look at the case again.
         throw new ConflictError(outcome.reason, undefined, PROPOSAL_CHANGED_ERROR_CODE)
       default:
-        throw new UnreachableError(`Unhandled rejection outcome: ${JSON.stringify(outcome satisfies never)}`)
+        return assertNever(outcome)
     }
 
     return this._deps.details.detail(caseId, session)
@@ -127,7 +127,7 @@ export class CaseActionService {
       case SubmittedProposalType.CaseEscalatedByProposal:
         throw new ValidationError(`A reviewer cannot escalate: ${outcome.reason}`)
       default:
-        throw new UnreachableError(`Unhandled submission: ${JSON.stringify(outcome satisfies never)}`)
+        return assertNever(outcome)
     }
 
     return this._deps.details.detail(caseId, session)

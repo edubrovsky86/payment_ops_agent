@@ -5,13 +5,12 @@ import { CaseEvidenceRepository } from './caseEvidenceRepository'
 import { CaseRepository } from './caseRepository'
 import { describeOpening, draftCase } from './caseDraft'
 import type { RouteDecider } from './caseDraft'
-import { withTransaction } from '../db'
 import { UnreachableError } from '../errors'
 import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
 import { caseIdSchema } from '../../contract/ids/entityIds'
 
 import type { Database } from '../db'
-import type { Clock } from '../types/clock'
+import type { Clock } from '../clock/clock'
 import type { PaymentId } from '../../contract/ids/entityIds'
 import type { CaseOpener, OpenedCase } from '../payments/caseOpener'
 
@@ -42,7 +41,7 @@ export class CaseOpenerRepository implements CaseOpener {
     const source = await new CaseEvidenceRepository(this._db).load(paymentId, caseId)
     const draft = draftCase(source, this._clock.now(), this._decideRoute)
 
-    return withTransaction(this._db, async (trx) => {
+    return this._db.transaction().execute(async (trx) => {
       const cases = new CaseRepository(trx)
       const insertedId = await cases.insert(paymentId, draft)
       if (insertedId === undefined) return existingCase(cases, paymentId)

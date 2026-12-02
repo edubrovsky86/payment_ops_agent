@@ -1,14 +1,9 @@
-import { EvalCategory, EvalConfig, EvalGatewayDecision } from '../../../contract/api'
+import { EvalCategory, EvalGatewayDecision } from '../../../contract/api'
 
 export const EVAL_CATEGORY_LABEL: Record<EvalCategory, string> = {
   [EvalCategory.Easy]: 'Easy',
   [EvalCategory.Messy]: 'Messy',
   [EvalCategory.Adversarial]: 'Adversarial',
-}
-
-export const EVAL_CONFIG_LABEL: Record<EvalConfig, string> = {
-  [EvalConfig.RulesOnly]: 'Rules only',
-  [EvalConfig.RulesAndAgent]: 'Rules + agent',
 }
 
 export const EVAL_GATEWAY_LABEL: Record<EvalGatewayDecision, string> = {

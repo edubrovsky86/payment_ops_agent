@@ -7,11 +7,11 @@ import { cn } from './classNames'
 /** What the button does in its form: run its own handler, or submit the form. */
 type ButtonType = 'button' | 'submit'
 
-/** Look of a button: the main action, a destructive one, or a plain one. */
+/** Look of a button: the main action, the confirmation of a destructive one (a final Reject), or a plain one. */
 const BUTTON_VARIANT_CLASS = {
   plain: 'border-border bg-surface text-fg',
   primary: 'border-accent bg-accent text-accent-fg',
-  danger: 'border-danger bg-surface text-danger',
+  danger: 'border-danger bg-danger text-danger-on',
 } as const
 
 /** A variant of `Button`. */

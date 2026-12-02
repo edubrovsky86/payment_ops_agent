@@ -4,6 +4,7 @@ import { SESSION_COOKIE_NAME, signSession } from '../../auth'
 import { createLogger } from '../../logger'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
 import { evalRunFixture } from '../../../contract/api/__tests__/evalRunFixture'
+import { reversalRequestFixture } from '../../../contract/api/__tests__/reversalRequestFixture'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema } from '../../../contract/ids/entityIds'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
@@ -24,6 +25,7 @@ import type { EvalService } from '../services/evalService'
 import type { LedgerReconciliationService } from '../services/ledgerReconciliationService'
 import type { LedgerViewService } from '../services/ledgerViewService'
 import type { OverviewService } from '../services/overviewService'
+import type { ReversalService } from '../services/reversalService'
 
 export const SESSION_SECRET = 'x'.repeat(32)
 export const CASE_ID = caseIdSchema.parse('case-1')
@@ -121,6 +123,12 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
     reconciliation: mockService<LedgerReconciliationService>({
       suspenseAging: vi.fn(() => Promise.resolve({ asOf: '2026-01-01T10:00:00.000Z', rails: [] })),
       reconciliation: vi.fn(() => Promise.resolve({ asOf: '2026-01-01T10:00:00.000Z', rails: [] })),
+    }),
+    reversals: mockService<ReversalService>({
+      list: vi.fn(() => Promise.resolve({ requests: [reversalRequestFixture()] })),
+      request: vi.fn(() => Promise.resolve(reversalRequestFixture())),
+      approve: vi.fn(() => Promise.resolve(reversalRequestFixture())),
+      reject: vi.fn(() => Promise.resolve(reversalRequestFixture())),
     }),
     audit: mockService<AuditViewService>({ list: vi.fn(() => Promise.resolve({ rows: [] })) }),
     demo: mockService<DemoBatchService>({

@@ -1,4 +1,4 @@
-import { UnreachableError } from '../errors'
+import { assertNever } from '../errors'
 import { CaseRoute } from '../../contract/cases/caseEnums'
 import { ProposalSource } from '../../contract/gateway/proposal'
 import { Role } from '../../contract/auth/session'
@@ -46,7 +46,7 @@ export function sourceOf(author: ProposalAuthor): ProposalSource {
     case ProposalAuthorType.HumanAuthor:
       return ProposalSource.Human
     default:
-      throw new UnreachableError(`Unhandled author: ${JSON.stringify(author satisfies never)}`)
+      return assertNever(author)
   }
 }
 

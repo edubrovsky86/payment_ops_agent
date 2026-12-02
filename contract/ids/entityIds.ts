@@ -23,3 +23,7 @@ export type ProposalId = z.infer<typeof proposalIdSchema>
 /** Schema and type for the id of a rail message. Replaying the same message keeps the same id. */
 export const railEventIdSchema = z.string().min(1).brand<'RailEventId'>()
 export type RailEventId = z.infer<typeof railEventIdSchema>
+
+/** Schema and type for the id of a request to reverse a ledger transaction. */
+export const reversalRequestIdSchema = z.string().min(1).brand<'ReversalRequestId'>()
+export type ReversalRequestId = z.infer<typeof reversalRequestIdSchema>

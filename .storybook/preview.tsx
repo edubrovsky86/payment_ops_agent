@@ -2,6 +2,8 @@ import type { Decorator, Preview } from '@storybook/nextjs-vite'
 import { z } from 'zod'
 
 import { ApiClientContext } from '../app/api-client/ApiClientProvider'
+import '@fontsource-variable/atkinson-hyperlegible-mono'
+import '@fontsource-variable/atkinson-hyperlegible-next'
 import '../app/styles/globals.css'
 import { createMockApiClient, readMockApiClientCalls } from './mockApiClient'
 
