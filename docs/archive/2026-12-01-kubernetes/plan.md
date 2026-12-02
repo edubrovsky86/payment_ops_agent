@@ -1,6 +1,6 @@
 # Kubernetes plan
 
-Started 2026-12-01. Goal: the app runs on Kubernetes, proven on every push by deploying it to a kind cluster in CI, while the live demo stays on a cheap single host (Heroku or one EC2 box). No cluster runs in production, so the manifests cost nothing.
+Started 2026-12-01. Status: done, merged as #9 and archived 2026-12-02. Goal: the app runs on Kubernetes, proven on every push by deploying it to a kind cluster in CI, while the live demo stays on a cheap single host (Heroku or one EC2 box). No cluster runs in production, so the manifests cost nothing.
 
 Sequential, not orchestrated: the work is small, everything depends on the image, and the fixes cross module boundaries.
 
@@ -51,4 +51,3 @@ T2.2 owns `src/config/env.ts`. Fix 2 waits until T2.2 merges; the image, manifes
 - Scaling the processor to 2 replicas processes each case once (the existing race tests already cover the claim).
 - Heroku behaviour is unchanged with no new variables set.
 
-Then move this folder to `docs/archive/<start date>-kubernetes/`.

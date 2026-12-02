@@ -212,7 +212,7 @@ Built over three days (2026-11-30 to 2026-12-02, about 265 commits) with Claude 
 - [docs/product.md](docs/product.md): what the product is and who uses it
 - [docs/decisions.md](docs/decisions.md): the key decisions, why, and the trade-offs
 - [docs/domain.md](docs/domain.md): payment lifecycle, reason codes, postings, policy values
-- [docs/work/](docs/work/): plans for work in progress, one folder per piece of work, moved to the archive when done
+- `docs/work/`: plans for work in progress, one folder per piece of work, moved to the archive when done
 - [docs/archive/](docs/archive/): finished plans, one folder per piece of work named `<start date>-<name>` (the initial build's plan and task list, the refactor plan)
 - [docs/deploy.md](docs/deploy.md): manual Heroku deploy
 - [docs/deploy-kubernetes.md](docs/deploy-kubernetes.md): the Docker image, Kubernetes manifests and the kind smoke test
