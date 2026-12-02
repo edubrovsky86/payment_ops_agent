@@ -60,7 +60,7 @@ payments/
 - **pseudonym:** `detection/` (detectSpans, the three detectors, spanSearch, textFolding). Token and IBAN/wallet files stay at the top.
 - **cases** (10 files, one topic) stays flat.
 
-### 6. `src/server/` by feature, not layer
+### 6. `src/server/` by feature, not layer (done)
 
 ```
 server/
