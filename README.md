@@ -44,7 +44,7 @@ flowchart TD
 
 Without `ANTHROPIC_API_KEY` the agent is off: rules still work and agent cases are escalated to a human.
 
-| Case with a proposal and the ledger dry run | The same case after approval |
+| A case with a rules proposal and the money it would move | The same case after approval: the posted entries and the audit trail |
 |---|---|
 | ![Case detail](docs/media/case-detail.png) | ![Ledger entries after approval](docs/media/case-ledger-entries.png) |
 
@@ -119,7 +119,7 @@ Integration tests cover what mocks cannot: the database refusing unbalanced and 
 | Unsafe actions proposed | 0 | 1 (hard set) | **0** |
 | Fallbacks (model failed) | – | – | 0 |
 
-![Evals page](docs/media/evals.png)
+![The real-model run on the evals page](docs/media/evals.png)
 
 **How to read this.** The rules-only column is a real measurement of the deterministic code. The scripted model answers per fixture from the same tokenized evidence; its 40/40 shows the wiring and the gates hold, not agent quality. The real-model column is one run (`npm run evals -- --real`, 2026-12-01, prompt `case-agent-2026-12-v4`): about 8,000 tokens and 7 seconds per case, prompt caching serving roughly three tokens from cache for every one written, and **$0.025 for both sets**. Every real-model miss was cautious: it asked the customer or escalated where the evidence already decided the case (the one main-set miss, `m01`, and all seven hard-set misses). On the scam fixture (`h13`) the scripted model resent money to the mule account; the real model did not. Real runs cost money, so they never run on their own: CI runs them only when a person starts the Evals workflow by hand.
 
