@@ -105,16 +105,14 @@ export class CaseEvidenceRepository {
    * creditor account whatever its age, so a recent-only window cannot make a known beneficiary look new.
    */
   private async _loadPriorPayments(row: Selectable<Payments>): Promise<Selectable<Payments>[]> {
-    const sameAccount = (): SelectQueryBuilder<DB, 'payments', object> =>
-      this._db
-        .selectFrom('payments')
-        .where('debit_account_id', '=', row.debit_account_id)
-        .where('id', '<>', row.id)
-        .where('created_at', '<=', row.created_at)
-
     const [recent, sameBeneficiary] = await Promise.all([
-      sameAccount().selectAll().orderBy('created_at', 'desc').orderBy('id').limit(PRIOR_PAYMENTS_LIMIT).execute(),
-      sameAccount()
+      this._earlierPaymentsOfAccount(row)
+        .selectAll()
+        .orderBy('created_at', 'desc')
+        .orderBy('id')
+        .limit(PRIOR_PAYMENTS_LIMIT)
+        .execute(),
+      this._earlierPaymentsOfAccount(row)
         .selectAll()
         .where('status', '=', PaymentStatus.Settled)
         .where('creditor_account', '=', row.creditor_account)
@@ -126,5 +124,14 @@ export class CaseEvidenceRepository {
     const byId = new Map([...recent, ...sameBeneficiary].map((payment) => [payment.id, payment]))
 
     return [...byId.values()].sort(newestFirst)
+  }
+
+  /** The other payments of the same debited account, created no later than `row`. */
+  private _earlierPaymentsOfAccount(row: Selectable<Payments>): SelectQueryBuilder<DB, 'payments', object> {
+    return this._db
+      .selectFrom('payments')
+      .where('debit_account_id', '=', row.debit_account_id)
+      .where('id', '<>', row.id)
+      .where('created_at', '<=', row.created_at)
   }
 }

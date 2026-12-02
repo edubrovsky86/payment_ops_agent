@@ -13,6 +13,22 @@ function tokenizeParty(party: Party, tokens: TokenMap): Party {
   }
 }
 
+function tokenizePayment(payment: EvidenceBundle['payment'], tokens: TokenMap): EvidenceBundle['payment'] {
+  return {
+    id: payment.id,
+    rail: payment.rail,
+    status: payment.status,
+    amount: payment.amount,
+    currency: payment.currency,
+    debtor: tokenizeParty(payment.debtor, tokens),
+    creditor: tokenizeParty(payment.creditor, tokens),
+    remittanceText: tokens.tokenizeText(payment.remittanceText),
+    ...(payment.resendsPaymentId === undefined ? {} : { resendsPaymentId: payment.resendsPaymentId }),
+    createdAt: payment.createdAt,
+    ...(payment.settledAt === undefined ? {} : { settledAt: payment.settledAt }),
+  }
+}
+
 /**
  * Builds the evidence the prompt and the agent tools may see: structured fields become field tokens
  * (`[IBAN:creditor]`) and free text is scanned for personal data (`[IBAN:message#1]`). Amounts, ids, dates and
@@ -22,24 +38,10 @@ function tokenizeParty(party: Party, tokens: TokenMap): Party {
  * @returns a bundle of the same shape without personal data
  */
 export function tokenizeEvidence(bundle: EvidenceBundle, tokens: TokenMap): EvidenceBundle {
-  const payment = (p: EvidenceBundle['payment']): EvidenceBundle['payment'] => ({
-    id: p.id,
-    rail: p.rail,
-    status: p.status,
-    amount: p.amount,
-    currency: p.currency,
-    debtor: tokenizeParty(p.debtor, tokens),
-    creditor: tokenizeParty(p.creditor, tokens),
-    remittanceText: tokens.tokenizeText(p.remittanceText),
-    ...(p.resendsPaymentId === undefined ? {} : { resendsPaymentId: p.resendsPaymentId }),
-    createdAt: p.createdAt,
-    ...(p.settledAt === undefined ? {} : { settledAt: p.settledAt }),
-  })
-
   return {
     caseId: bundle.caseId,
     route: bundle.route,
-    payment: payment(bundle.payment),
+    payment: tokenizePayment(bundle.payment, tokens),
     ...(bundle.failureReasonCode === undefined ? {} : { failureReasonCode: bundle.failureReasonCode }),
     events: bundle.events,
     debtorAccount: {
@@ -47,7 +49,7 @@ export function tokenizeEvidence(bundle: EvidenceBundle, tokens: TokenMap): Evid
       holderName: tokens.tokenFor(TokenKind.Name, bundle.debtorAccount.holderName),
       currency: bundle.debtorAccount.currency,
     },
-    priorPayments: bundle.priorPayments.map(payment),
+    priorPayments: bundle.priorPayments.map((p) => tokenizePayment(p, tokens)),
     customerMessages: bundle.customerMessages.map((m) => ({
       receivedAt: m.receivedAt,
       text: tokens.tokenizeText(m.text),

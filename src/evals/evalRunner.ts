@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { PROMPT_VERSION } from '../agent/agentPrompts'
 import { addCost } from '../agent/llm/modelCost'
+import { runWithConcurrency } from '../async/boundedAsync'
 import { EvalConfig, EvalFixtureSet } from '../../contract/api/evalApi'
 import { loadEvalFixtures, loadHardEvalFixtures } from './fixtures/loadEvalFixtures'
 import { gradeFixture, scoreRun } from './graders/scoreRun'
@@ -76,16 +77,13 @@ export interface EvalRunnerSetup {
   readonly decideRoute?: RouteDecider
 }
 
-/** Maps in input order with at most `limit` calls in flight. The workers share one iterator, so each item is taken once. */
+/** Maps in input order with at most `limit` calls in flight. */
 async function mapInParallel<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = []
-  const queue = items.entries()
 
-  const worker = async (): Promise<void> => {
-    for (const [index, item] of queue) results[index] = await work(item)
-  }
-
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  await runWithConcurrency([...items.entries()], limit, async ([index, item]) => {
+    results[index] = await work(item)
+  })
 
   return results
 }

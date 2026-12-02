@@ -14,6 +14,11 @@ import type { PaymentTotal, RailAccounts, RailSnapshot, SuspenseHolding } from '
 
 const paymentStatusSchema = z.enum(PaymentStatus)
 
+/** An account's summed balance, zero when it has no entries. */
+function balanceOf(totals: ReadonlyMap<string, bigint>, account: AccountId): MinorUnits {
+  return toMinorUnits(totals.get(account) ?? 0n)
+}
+
 /** Read-only queries for the suspense ageing and settlement reconciliation views. Balances are summed, never stored. */
 export class ReconciliationRepository {
   constructor(private readonly _db: Kysely<DB>) {}
@@ -82,12 +87,11 @@ export class ReconciliationRepository {
           .execute()
 
         const totals = new Map(balanceRows.map((row) => [row.account_id, BigInt(row.total)]))
-        const balanceOf = (check: ReconciliationCheck): MinorUnits => toMinorUnits(totals.get(accounts[check].id) ?? 0n)
 
         const balances = {
-          [ReconciliationCheck.Holds]: balanceOf(ReconciliationCheck.Holds),
-          [ReconciliationCheck.RailSettlement]: balanceOf(ReconciliationCheck.RailSettlement),
-          [ReconciliationCheck.Suspense]: balanceOf(ReconciliationCheck.Suspense),
+          [ReconciliationCheck.Holds]: balanceOf(totals, accounts[ReconciliationCheck.Holds].id),
+          [ReconciliationCheck.RailSettlement]: balanceOf(totals, accounts[ReconciliationCheck.RailSettlement].id),
+          [ReconciliationCheck.Suspense]: balanceOf(totals, accounts[ReconciliationCheck.Suspense].id),
         }
 
         const payments: PaymentTotal[] = paymentRows.map((row) => ({

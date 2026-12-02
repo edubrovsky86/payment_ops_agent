@@ -20,6 +20,15 @@ export const EventKind = {
 } as const
 export type EventKind = (typeof EventKind)[keyof typeof EventKind]
 
+/** The fields every event of a transfer shares; the id is `<paymentId>:<kind>`. */
+function eventBase(
+  paymentId: PaymentId,
+  kind: EventKind,
+  occurredAt: Date,
+): Pick<RailEvent, 'id' | 'paymentId' | 'occurredAt'> {
+  return { id: railEventIdSchema.parse(`${paymentId}:${kind}`), paymentId, occurredAt }
+}
+
 /** Options of `StablecoinSim`. */
 export interface StablecoinSimOptions {
   readonly clock: Clock
@@ -129,27 +138,33 @@ export class StablecoinSim implements Rail, DeliversDue {
     outcome: Exclude<StablecoinOutcome, { type: typeof StablecoinOutcomeType.Unbroadcastable }>,
     submittedAt: number,
   ): RailEvent[] {
-    const at = (confirmations: number): Date =>
-      new Date(submittedAt + confirmations * this._scenario.confirmationIntervalMs)
-
-    const base = (kind: EventKind, occurredAt: Date): Pick<RailEvent, 'id' | 'paymentId' | 'occurredAt'> => ({
-      id: railEventIdSchema.parse(`${paymentId}:${kind}`),
-      paymentId,
-      occurredAt,
-    })
-
-    const accepted: RailEvent = { type: RailEventType.RailAccepted, ...base(EventKind.Accepted, at(0)) }
-
-    if (outcome.type === StablecoinOutcomeType.Settles) {
-      return [accepted, { type: RailEventType.RailSettled, ...base(EventKind.Settled, at(STABLECOIN_CONFIRMATIONS)) }]
+    const acceptedAt = this._confirmedAt(submittedAt, 0)
+    const accepted: RailEvent = {
+      type: RailEventType.RailAccepted,
+      ...eventBase(paymentId, EventKind.Accepted, acceptedAt),
     }
 
-    const failedAt = at(REJECTION_AFTER_CONFIRMATIONS[outcome.reasonCode])
+    if (outcome.type === StablecoinOutcomeType.Settles) {
+      const settledAt = this._confirmedAt(submittedAt, STABLECOIN_CONFIRMATIONS)
+
+      return [accepted, { type: RailEventType.RailSettled, ...eventBase(paymentId, EventKind.Settled, settledAt) }]
+    }
+
+    const failedAt = this._confirmedAt(submittedAt, REJECTION_AFTER_CONFIRMATIONS[outcome.reasonCode])
 
     return [
       accepted,
-      { type: RailEventType.RailRejected, reasonCode: outcome.reasonCode, ...base(EventKind.Rejected, failedAt) },
+      {
+        type: RailEventType.RailRejected,
+        reasonCode: outcome.reasonCode,
+        ...eventBase(paymentId, EventKind.Rejected, failedAt),
+      },
     ]
+  }
+
+  /** When a transfer submitted at `submittedAt` reaches the given number of confirmations. */
+  private _confirmedAt(submittedAt: number, confirmations: number): Date {
+    return new Date(submittedAt + confirmations * this._scenario.confirmationIntervalMs)
   }
 
   private _confirmationsOf(transfer: Transfer): number {
