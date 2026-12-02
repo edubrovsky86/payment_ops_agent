@@ -11,6 +11,16 @@ Diagrams help a reader find their way around the code without reading all of it.
 
 Mermaid in a fenced `mermaid` block inside a Markdown file. GitHub draws it, and so does VS Code's Markdown preview (with the "Markdown Preview Mermaid Support" extension). Don't use images, other diagram tools, or YAML descriptions of diagrams.
 
+GitHub shrinks a large diagram to the README's width, so every diagram also has a full-size page. `scripts/diagramSite.ts` (`npm run diagrams:site`) turns each `mermaid` block into its own page that draws the diagram at its natural size, scrollable, in light or dark. The `Diagrams` workflow publishes them to GitHub Pages on every push to `main`, at `https://edubrovsky86.github.io/payment_ops_agent/`, with an index of all diagrams. The Mermaid in the README stays the only source; never edit or host a copy elsewhere.
+
+Every `mermaid` block has its link on the line above it, after the sentence that introduces it:
+
+```markdown
+[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/database-tables.html)
+```
+
+The name in the link (`database-tables`) is the page's file name: kebab-case, unique across the repo, and saying what the diagram shows. `npm run lint` (pre-commit and CI) runs `npm run diagrams:site`, which fails on a block without the link or a name used twice.
+
 ## Where each diagram lives
 
 | Diagram | Mermaid type | File | How it's made |
@@ -37,9 +47,9 @@ A new diagram goes in the README of the folder it describes. A diagram that span
 3. Show what the question needs, not everything. Aim for 15 boxes at most in a hand-written diagram, and split a bigger one in two.
    - ER diagram: primary keys, foreign keys and the columns that explain the table (status, amount, currency). Leave out timestamps and bookkeeping columns.
    - Sequence diagram: the main path, and only the branches a reader must know about.
-4. Put one sentence above each diagram: what it shows and what it was drawn from. Add text below only for what the picture can't say, such as a rule enforced in SQL.
+4. Put one sentence above each diagram: what it shows and what it was drawn from. Then the `[Open full size ↗](…)` link (see Tool), then the block. Add text below only for what the picture can't say, such as a rule enforced in SQL. Renaming a diagram's link breaks old links to its page, so keep the name unless what it shows has changed.
 5. No colours, themes or `style` lines: the default theme reads in light and dark mode.
-6. Check that it renders: open the Markdown preview, or ask the user to. Mermaid has no checker in this repo; its CLI downloads a browser, so run it only if the user agrees. Keep labels free of `<`, `>`, `;` and `#`, which Mermaid reads as syntax.
+6. Check that it renders: run `npm run diagrams:site` and open `_site/<name>.html` in a browser (it loads Mermaid from a CDN), or open the Markdown preview. Keep labels free of `<`, `>`, `;` and `#`, which Mermaid reads as syntax.
 
 ## Keeping them current
 

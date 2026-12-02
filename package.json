@@ -15,7 +15,7 @@
     "test:e2e": "playwright test",
     "test:stories": "vitest run --project stories --project stories-dark",
     "test:coverage": "vitest run --project unit --coverage",
-    "lint": "npm run check:cycles && knip && eslint .",
+    "lint": "npm run check:cycles && knip && eslint . && npm run diagrams:site",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:cycles": "depcruise src contract app",
@@ -29,7 +29,8 @@
     "prepare": "husky",
     "demo:reset": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/resetDemo.ts",
     "storybook": "storybook dev --port 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "diagrams:site": "node scripts/diagramSite.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

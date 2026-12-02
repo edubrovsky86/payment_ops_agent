@@ -16,6 +16,8 @@ Depends on: contract, db, errors, ledger, logger, rails, screening, types.
 
 A payment's statuses and the triggers that move it, drawn from `paymentLifecycle.ts` (`nextStatus`) and the table in docs/domain.md. Any other step throws `InvalidPaymentTransitionError`, and migration 020 rejects it in the database too.
 
+[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/payment-status.html)
+
 ```mermaid
 stateDiagram-v2
   [*] --> created: hold posted

@@ -13,3 +13,4 @@ playwright-report
 tsconfig.tsbuildinfo
 storybook-static
 __screenshots__
+_site

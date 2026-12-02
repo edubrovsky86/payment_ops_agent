@@ -6,6 +6,8 @@ Diagrams of the whole system. Diagrams of one module are in that module's README
 
 The two processes, what runs in each, and what they talk to. Drawn from `src/server/README.md` and `src/case-processor/README.md`.
 
+[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/system-overview.html)
+
 ```mermaid
 flowchart LR
   reviewer([Reviewer in a browser])
@@ -55,6 +57,8 @@ flowchart LR
 ## Payment exception flow
 
 What happens from a failed payment to a posted fix, on the main path: a rail rejection, then one approval. Drawn from `docs/domain.md` (Postings, Fix actions) and the gateway and cases READMEs.
+
+[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/exception-flow.html)
 
 ```mermaid
 sequenceDiagram

@@ -6,6 +6,8 @@ The Postgres schema: numbered SQL migrations in `migrations/` (applied by `npm r
 
 Tables and foreign keys, drawn from `migrations/`. Only keys and the columns that explain a table are shown; timestamps and counters are left out.
 
+[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/database-tables.html)
+
 ```mermaid
 erDiagram
   accounts {

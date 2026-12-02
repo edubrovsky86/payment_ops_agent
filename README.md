@@ -13,6 +13,8 @@ It is a demo project built to show how I approach agentic work in banking operat
 
 ## How it works
 
+[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/how-it-works.html)
+
 ```mermaid
 flowchart TD
   P[Payment created through the API] --> S{Screening: sanctions near-match on either party?}

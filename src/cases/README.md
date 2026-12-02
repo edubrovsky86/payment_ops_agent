@@ -36,6 +36,8 @@ Each change is a conditional `UPDATE`.
 
 Drawn from `ALLOWED_TRANSITIONS` in `caseTransitions.ts`; the table below says when each one happens.
 
+[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/case-status.html)
+
 ```mermaid
 stateDiagram-v2
   [*] --> new: failed or returned payment

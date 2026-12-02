@@ -23,6 +23,8 @@ The only code that turns a proposal into ledger entries. Rules, the agent and re
 
 What happens to a stored proposal, drawn from `ProposalStatus` (`contract/gateway/proposal.ts`) and its writes in `proposalDecisions.ts` and `proposalRepository.ts`. An `escalate` from the agent is never stored as a proposal: it is audited and escalates the case.
 
+[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/proposal-status.html)
+
 ```mermaid
 stateDiagram-v2
   [*] --> open: submit allowed by policy
@@ -37,6 +39,8 @@ stateDiagram-v2
 ## Reversals
 
 `ReversalDesk` is the operator flow that reverses a manual (`funding`) posting (docs/domain.md, Reversals); the rules are pure in `reversalPolicy.ts`, the SQL in `ReversalRequestRepository`. Each call is one transaction that locks the original transaction's row first, then the request's: a request (refused and audited when the transaction is not a funding posting, is already reversed, has a request open, or would take a customer account below zero), approvals by two people other than the requester (the second runs the rules again, then posts with `LedgerWriter.reverse` under `reversal:<transaction id>`), or a rejection with a note. A posting of a compliance case would be `compliance` only and a 404 for `ops` (a safeguard: funding has no case). Audit entries go on the posting's case, when it has one, with the transaction as reference.
+
+[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/reversal-status.html)
 
 ```mermaid
 stateDiagram-v2
