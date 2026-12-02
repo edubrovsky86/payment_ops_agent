@@ -2,13 +2,13 @@ import { CaseRoute, CaseStatus, FixAction } from '../../../contract/cases/caseEn
 import { assertNever } from '../../../contract/errors/appErrors'
 import { formatMoney } from '../../../contract/money/money'
 import { PaymentEventType } from '../../../contract/payments/payment'
-import { REASON_LABEL } from '../../components/caseLabels'
+import { reasonCodeText } from '../../components/caseLabels'
 import { formatTimestamp } from '../../components/formatTime'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 
 import type { CaseSummary } from '../../../contract/api'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
-import type { ReasonCode } from '../../../contract/rails/reasonCodes'
+import { MatchBasis, PartyRole, type ScreeningMatchView } from '../../../contract/cases/screeningMatch'
 
 /*
  * The words of the case page around the decision: the sentence under the heading, the heading over the reasoning,
@@ -51,7 +51,7 @@ export function caseLede(summary: CaseSummary, evidence: EvidenceBundle): string
     : `${RAIL_LABEL[summary.rail]} payment of ${money}.`
   const code = evidence.failureReasonCode ?? summary.reasonCode
 
-  return code ? `${what} ${reasonText(code)}.` : what
+  return code ? `${what} ${reasonCodeText(code)}.` : what
 }
 
 /**
@@ -74,7 +74,7 @@ export function caseTimeline(evidence: EvidenceBundle): readonly TimelineEntry[]
     key: `event-${event.id}`,
     at: event.occurredAt,
     text: event.reasonCode
-      ? `${eventText(event.type, rail)}: ${reasonText(event.reasonCode)}`
+      ? `${eventText(event.type, rail)}: ${reasonCodeText(event.reasonCode)}`
       : eventText(event.type, rail),
   }))
   // History entries have no id; they are append-only, so their position identifies them.
@@ -93,12 +93,19 @@ export function caseTimeline(evidence: EvidenceBundle): readonly TimelineEntry[]
  * Why a case that has no fix waiting for approval is with a person, and what happens next.
  * @param summary - the case summary
  * @param evidence - the case evidence, for a sanctions hold
+ * @param screeningMatch - what sanctions screening matched, if anything
  * @returns one or two sentences
  */
-export function withAPersonText(summary: CaseSummary, evidence: EvidenceBundle): string {
-  if (summary.route === CaseRoute.Compliance || evidence.sanctionsHold) {
-    return 'Sanctions screening matched this payment, so a compliance specialist decides. The money stays held until then.'
-  }
+export function withAPersonText(
+  summary: CaseSummary,
+  evidence: EvidenceBundle,
+  screeningMatch: ScreeningMatchView | null,
+): string {
+  const held = 'a compliance specialist decides. The money stays held until then.'
+
+  if (screeningMatch) return `Sanctions screening matched this payment, so ${held}`
+  if (evidence.sanctionsHold) return `A proposed resend matched the sanctions list, so ${held}`
+  if (summary.route === CaseRoute.Compliance) return `The payment was stopped for a compliance reason, so ${held}`
 
   switch (summary.status) {
     case CaseStatus.New:
@@ -120,8 +127,23 @@ export function withAPersonText(summary: CaseSummary, evidence: EvidenceBundle):
   }
 }
 
-function reasonText(code: ReasonCode): string {
-  return `${REASON_LABEL[code]} (${code})`
+/** The party, and what screening compared, in words. */
+const MATCHED_ON_LABEL: Record<MatchBasis, string> = {
+  [MatchBasis.Name]: 'name',
+  [MatchBasis.WalletAddress]: 'wallet address',
+}
+const PERCENT = 100
+
+/**
+ * What sanctions screening matched, for the compliance specialist.
+ * @param match - the match
+ * @returns for example `The beneficiary's name "Viktor A. Morozoff" is 93% similar to "Viktor Morozov" on the OFAC SDN list.`
+ */
+export function screeningText(match: ScreeningMatchView): string {
+  const party = match.party === PartyRole.Debtor ? "The sender's" : "The beneficiary's"
+  const similar = `${Math.round(match.score * PERCENT)}% similar to`
+
+  return `${party} ${MATCHED_ON_LABEL[match.basis]} "${match.matchedOn}" is ${similar} "${match.listedName}" on the ${match.program} list.`
 }
 
 function eventText(type: PaymentEventType, rail: string): string {

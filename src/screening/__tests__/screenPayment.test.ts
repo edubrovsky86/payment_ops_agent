@@ -3,14 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { LEGAL_SUFFIXES } from '../normalizeName'
 import { SAMPLE_SANCTIONS_LIST } from '../sanctionsList'
-import {
-  MatchBasis,
-  MAX_COMPARED_NAME_LENGTH,
-  nameSimilarity,
-  PartyRole,
-  SANCTIONS_MATCH_THRESHOLD,
-  screenPayment,
-} from '../screenPayment'
+import { MAX_COMPARED_NAME_LENGTH, nameSimilarity, SANCTIONS_MATCH_THRESHOLD, screenPayment } from '../screenPayment'
+import { MatchBasis, PartyRole } from '../../../contract/cases/screeningMatch'
 import type { Party } from '../../../contract/rails/railTypes'
 
 const COMBINING_ACUTE = '\u0301'

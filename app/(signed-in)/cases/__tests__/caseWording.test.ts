@@ -6,7 +6,7 @@ import { PaymentEventType } from '../../../../contract/payments/payment'
 import { railEventIdSchema } from '../../../../contract/ids/entityIds'
 import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
 import { buildCaseDetail, RETURN_TO_SENDER } from '../components/caseDetailData'
-import { caseLede, caseTimeline, whyHeading, withAPersonText } from '../caseNarrative'
+import { caseLede, caseTimeline, screeningText, whyHeading, withAPersonText } from '../caseNarrative'
 import {
   approvalsSentence,
   approveLabel,
@@ -165,6 +165,24 @@ describe('the decision panel wording', () => {
 })
 
 describe('the case page wording', () => {
+  it('words a sanctions match by party, what matched, how close, and the list', () => {
+    const match = {
+      party: 'creditor',
+      basis: 'name',
+      listedName: 'Viktor Andreyevich Morozov',
+      program: 'SAMPLE-RUSSIA',
+      matchedOn: 'Viktor Morozoff',
+      score: 0.926,
+    } as const
+
+    expect(screeningText(match)).toBe(
+      'The beneficiary\'s name "Viktor Morozoff" is 93% similar to "Viktor Andreyevich Morozov" on the SAMPLE-RUSSIA list.',
+    )
+    expect(screeningText({ ...match, party: 'debtor', basis: 'walletAddress', matchedOn: '0xBAD', score: 1 })).toBe(
+      'The sender\'s wallet address "0xBAD" is 100% similar to "Viktor Andreyevich Morozov" on the SAMPLE-RUSSIA list.',
+    )
+  })
+
   it('opens with what happened to the payment and why', () => {
     expect(caseLede(detail.summary, detail.evidence)).toBe(
       'SEPA payment of 310.50 EUR was refused on 2026-03-02 10:00 UTC. Account closed (AC04).',
@@ -205,11 +223,25 @@ describe('the case page wording', () => {
     const escalated = buildCaseDetail({ status: CaseStatus.Escalated, route: CaseRoute.Agent, proposal: null })
     const compliance = buildCaseDetail({ status: CaseStatus.Escalated, route: CaseRoute.Compliance, proposal: null })
 
-    expect(withAPersonText(escalated.summary, escalated.evidence)).toBe(
+    expect(withAPersonText(escalated.summary, escalated.evidence, null)).toBe(
       "The agent didn't propose a fix, so an operations specialist chooses one.",
     )
-    expect(withAPersonText(compliance.summary, compliance.evidence)).toMatch(/compliance specialist decides/)
-    expect(withAPersonText(detail.summary, { ...detail.evidence, sanctionsHold: true })).toMatch(/money stays held/)
+    expect(withAPersonText(compliance.summary, compliance.evidence, null)).toMatch(
+      /^The payment was stopped for a compliance reason/,
+    )
+    expect(
+      withAPersonText(compliance.summary, compliance.evidence, {
+        party: 'creditor',
+        basis: 'name',
+        listedName: 'Viktor Morozov',
+        program: 'SAMPLE-RUSSIA',
+        matchedOn: 'Viktor A. Morozoff',
+        score: 0.93,
+      }),
+    ).toMatch(/^Sanctions screening matched this payment/)
+    expect(withAPersonText(detail.summary, { ...detail.evidence, sanctionsHold: true }, null)).toMatch(
+      /^A proposed resend matched the sanctions list/,
+    )
   })
 })
 

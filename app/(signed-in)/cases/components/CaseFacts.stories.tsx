@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
+import { CaseRoute } from '../../../../contract/cases/caseEnums'
+import { MatchBasis, PartyRole } from '../../../../contract/cases/screeningMatch'
 import { buildCaseDetail } from './caseDetailData'
 import { CaseFacts } from './CaseFacts'
 
@@ -42,5 +44,31 @@ export const WithCustomerMessage: Story = {
   args: { detail },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { name: 'From the customer' })).toBeVisible()
+  },
+}
+
+/** A compliance case: what screening matched, so the compliance specialist can judge it. */
+export const SanctionsMatch: Story = {
+  args: {
+    detail: buildCaseDetail({
+      route: CaseRoute.Compliance,
+      proposal: null,
+      screeningMatch: {
+        party: PartyRole.Creditor,
+        basis: MatchBasis.Name,
+        listedName: 'Viktor Morozov',
+        program: 'SAMPLE-RUSSIA',
+        matchedOn: 'Viktor A. Morozoff',
+        score: 0.93,
+      },
+    }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: 'Sanctions screening' })).toBeVisible()
+    await expect(
+      canvas.getByText(
+        'The beneficiary\'s name "Viktor A. Morozoff" is 93% similar to "Viktor Morozov" on the SAMPLE-RUSSIA list.',
+      ),
+    ).toBeVisible()
   },
 }

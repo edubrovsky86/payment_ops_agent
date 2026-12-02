@@ -1,8 +1,10 @@
 import Link from 'next/link'
 
 import type { CaseSummary } from '../../../../contract/api'
+import type { CaseStatus } from '../../../../contract/cases/caseEnums'
+import { caseHref } from '../caseFilters'
 import { formatAge } from '../../../components/formatTime'
-import { ROUTE_LABEL } from '../../../components/caseLabels'
+import { reasonCodeText, ROUTE_LABEL } from '../../../components/caseLabels'
 import { RAIL_LABEL } from '../../../components/ledgerLabels'
 import { MoneyText } from '../../../components/MoneyText'
 import {
@@ -19,11 +21,13 @@ import { StatusBadge } from '../../../components/StatusBadge'
 /** Props of `CaseTable`. `now` is passed in so the table renders the same for the same input. */
 interface CaseTableProps {
   readonly cases: readonly CaseSummary[]
+  /** The queue's tab, kept in each case link so the case page shows the same list beside it. */
+  readonly status: CaseStatus
   readonly now: Date
 }
 
 /** The case queue as a table. The reference links to the case. */
-export function CaseTable({ cases, now }: CaseTableProps) {
+export function CaseTable({ cases, status, now }: CaseTableProps) {
   return (
     <DataTable caption="Cases">
       <TableHead>
@@ -39,13 +43,13 @@ export function CaseTable({ cases, now }: CaseTableProps) {
         {cases.map((row) => (
           <TableRow key={row.id}>
             <RowHeader>
-              <Link href={`/cases/${encodeURIComponent(row.id)}`}>{row.reference}</Link>
+              <Link href={caseHref(row.id, status)}>{row.reference}</Link>
             </RowHeader>
             <Cell>{RAIL_LABEL[row.rail]}</Cell>
             <Cell align="end">
               <MoneyText money={{ amount: row.amount, currency: row.currency }} />
             </Cell>
-            <Cell>{row.reasonCode ?? '-'}</Cell>
+            <Cell>{row.reasonCode ? reasonCodeText(row.reasonCode) : '-'}</Cell>
             <Cell>{ROUTE_LABEL[row.route]}</Cell>
             <Cell>
               <StatusBadge status={row.status} />

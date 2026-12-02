@@ -1,7 +1,8 @@
 import { headers } from 'next/headers'
 import { cache } from 'react'
 
-import type { CaseDetail } from '../../contract/api'
+import type { CaseDetail, CaseListResponse } from '../../contract/api'
+import type { CaseStatus } from '../../contract/cases/caseEnums'
 import type { Session } from '../../contract/auth/session'
 import type { CaseId } from '../../contract/ids/entityIds'
 import { internalApiBaseUrl, loadEnv } from '../../src/config/env'
@@ -24,6 +25,14 @@ export async function getServerApiClient(): Promise<ApiClient> {
 
 /** The signed-in session, fetched once per request however many Server Components ask for it. */
 export const getCurrentSession = cache(async (): Promise<Session> => (await getServerApiClient()).getSession())
+
+/**
+ * The first page of one tab of the case queue, read once per request: the case page shows it beside the case and
+ * picks the next case from it.
+ */
+export const getCaseQueue = cache(async (status: CaseStatus): Promise<CaseListResponse> =>
+  (await getServerApiClient()).listCases({ status }),
+)
 
 /** One case, fetched once per request: the page's metadata and its content share the call. */
 export const getCaseDetail = cache(async (id: CaseId): Promise<CaseDetail> => (await getServerApiClient()).getCase(id))

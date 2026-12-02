@@ -32,6 +32,7 @@ const meta = {
         status: CaseStatus.Closed,
       }),
     ],
+    status: CaseStatus.NeedsReview,
     now: new Date('2026-03-02T12:00:00.000Z'),
   },
 } satisfies Meta<typeof CaseTable>

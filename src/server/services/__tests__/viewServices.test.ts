@@ -196,7 +196,7 @@ describe('LedgerViewService', () => {
 
 describe('AuditViewService', () => {
   describe('list', () => {
-    it('maps the rows and leaves compliance cases out for ops', async () => {
+    it('maps the rows with who acted and the payment, and leaves compliance cases out for ops', async () => {
       const views = new MockCaseViewReader()
       const listAudit = views.listAudit.mockResolvedValue([
         {
@@ -209,8 +209,10 @@ describe('AuditViewService', () => {
           decision: 'allowed' as const,
           reason: 'within limit',
           reference: null,
+          paymentId: paymentIdSchema.parse('582bcc0d-b840-4a3a-8c5a-7eefe3c596a8'),
         },
       ])
+      views.countAudit.mockResolvedValue(1)
 
       const result = await new AuditViewService(views).list({ decision: 'allowed' }, OPS)
 
@@ -220,6 +222,8 @@ describe('AuditViewService', () => {
             id: 'a1',
             at: '2026-01-01T10:00:00.000Z',
             caseId: 'case-1',
+            paymentReference: 'PAY-582BCC0D',
+            actor: 'agent',
             reference: null,
             event: 'proposal_submitted',
             action: 'return_to_sender',
@@ -227,18 +231,25 @@ describe('AuditViewService', () => {
             reason: 'within limit',
           },
         ],
+        total: 1,
+        page: 1,
+        pageSize: 50,
       })
 
-      expect(listAudit).toHaveBeenCalledWith({ decision: 'allowed', excludeRoute: 'compliance' })
+      expect(listAudit).toHaveBeenCalledWith(
+        { decision: 'allowed', excludeRoute: 'compliance' },
+        { limit: 50, offset: 0 },
+      )
     })
 
-    it('does not filter by route for compliance', async () => {
+    it('pages without a route filter for compliance', async () => {
       const views = new MockCaseViewReader()
       const listAudit = views.listAudit.mockResolvedValue([])
+      views.countAudit.mockResolvedValue(0)
 
-      await new AuditViewService(views).list({}, COMPLIANCE)
+      await new AuditViewService(views).list({ page: 3 }, COMPLIANCE)
 
-      expect(listAudit).toHaveBeenCalledWith({})
+      expect(listAudit).toHaveBeenCalledWith({}, { limit: 50, offset: 100 })
     })
   })
 })

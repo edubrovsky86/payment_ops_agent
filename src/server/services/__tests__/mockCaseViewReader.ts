@@ -11,4 +11,5 @@ export class MockCaseViewReader implements CaseViewReader {
   )
   public readonly listCaseAudit = vi.fn<CaseViewReader['listCaseAudit']>(notMocked('CaseViewReader.listCaseAudit'))
   public readonly listAudit = vi.fn<CaseViewReader['listAudit']>(notMocked('CaseViewReader.listAudit'))
+  public readonly countAudit = vi.fn<CaseViewReader['countAudit']>(notMocked('CaseViewReader.countAudit'))
 }

@@ -196,11 +196,11 @@ function toApiError(status: number, payload: unknown): ApiError {
   return new ApiError(status, UNKNOWN_ERROR_CODE, `Request failed with status ${status}`)
 }
 
-function toQueryString(query: Readonly<Record<string, string | undefined>>): string {
+function toQueryString(query: Readonly<Record<string, string | number | undefined>>): string {
   const params = new URLSearchParams()
 
   for (const [key, value] of Object.entries(query)) {
-    if (value) params.set(key, value)
+    if (value !== undefined && value !== '') params.set(key, String(value))
   }
 
   const text = params.toString()

@@ -5,21 +5,27 @@ import { assertLease, assertTransition, restartsAttempts } from './caseTransitio
 import { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema } from '../../contract/ids/entityIds'
 import { evidenceBundleSchema } from '../../contract/cases/evidenceBundle'
+import { CaseListSort } from '../../contract/api/caseListApi'
 
-import type { Selectable } from 'kysely'
+import type { Expression, ExpressionBuilder, Selectable, SqlBool } from 'kysely'
 import type { Database } from '../db'
-import type { Cases } from '../db/schema'
+import type { Cases, DB } from '../db/schema'
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
 import type { CaseDraft } from './caseDraft'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { ClaimedCase } from './caseRouter'
-import type { CaseClaim, CaseLease, CaseListFilter, CaseRecord, CaseStatusChange, CaseStore } from './caseStore'
+import type {
+  CaseClaim,
+  CaseLease,
+  CaseListFilter,
+  CaseListWindow,
+  CaseRecord,
+  CaseStatusChange,
+  CaseStore,
+} from './caseStore'
 
 const caseStatusSchema = z.enum(CaseStatus)
 const caseRouteSchema = z.enum(CaseRoute)
-
-/** The most cases one list call returns, newest first: the demo queue is small and a page is enough. */
-export const CASE_LIST_LIMIT = 200
 
 /** The case queue in Postgres. Built on a transaction (`new CaseRepository(trx)`) it joins that transaction. */
 export class CaseRepository implements CaseStore {
@@ -57,32 +63,45 @@ export class CaseRepository implements CaseStore {
     return row === undefined ? undefined : toRecord(row)
   }
 
-  /** The newest cases that match the filter, at most `CASE_LIST_LIMIT`. */
-  public async listCases(filter: CaseListFilter): Promise<readonly CaseRecord[]> {
-    let query = this._db.selectFrom('cases').innerJoin('payments', 'payments.id', 'cases.payment_id').selectAll('cases')
-    if (filter.status !== undefined) query = query.where('cases.status', '=', filter.status)
-
-    if (filter.route !== undefined) query = query.where('cases.route', '=', filter.route)
-
-    if (filter.excludeRoute !== undefined) query = query.where('cases.route', '<>', filter.excludeRoute)
-
-    if (filter.rail !== undefined) query = query.where('payments.rail', '=', filter.rail)
-
-    const rows = await query.orderBy('cases.created_at', 'desc').orderBy('cases.id').limit(CASE_LIST_LIMIT).execute()
+  /** One page of the cases that match the filter, oldest or newest first (ties by id, so pages never overlap). */
+  public async listCases(filter: CaseListFilter, window: CaseListWindow): Promise<readonly CaseRecord[]> {
+    const direction = window.sort === CaseListSort.Oldest ? 'asc' : 'desc'
+    const rows = await this._db
+      .selectFrom('cases')
+      .innerJoin('payments', 'payments.id', 'cases.payment_id')
+      .selectAll('cases')
+      .where((eb) => eb.and(filterConditions(eb, filter)))
+      .orderBy('cases.created_at', direction)
+      .orderBy('cases.id', direction)
+      .limit(window.limit)
+      .offset(window.offset)
+      .execute()
 
     return rows.map(toRecord)
   }
 
-  /** How many cases are in each status, zero included. */
-  public async countByStatus(filter: Pick<CaseListFilter, 'excludeRoute'> = {}): Promise<Record<CaseStatus, number>> {
-    let query = this._db
+  /** How many cases match the filter. */
+  public async countCases(filter: CaseListFilter): Promise<number> {
+    const row = await this._db
       .selectFrom('cases')
-      .select(['status'])
+      .innerJoin('payments', 'payments.id', 'cases.payment_id')
       .select((eb) => eb.fn.countAll<string>().as('total'))
+      .where((eb) => eb.and(filterConditions(eb, filter)))
+      .executeTakeFirstOrThrow()
 
-    if (filter.excludeRoute !== undefined) query = query.where('route', '<>', filter.excludeRoute)
+    return Number(row.total)
+  }
 
-    const rows = await query.groupBy('status').execute()
+  /** How many cases are in each status, zero included, among the cases the other filters allow. */
+  public async countByStatus(filter: Omit<CaseListFilter, 'status'> = {}): Promise<Record<CaseStatus, number>> {
+    const rows = await this._db
+      .selectFrom('cases')
+      .innerJoin('payments', 'payments.id', 'cases.payment_id')
+      .select(['cases.status'])
+      .select((eb) => eb.fn.countAll<string>().as('total'))
+      .where((eb) => eb.and(filterConditions(eb, filter)))
+      .groupBy('cases.status')
+      .execute()
 
     const counts: Record<CaseStatus, number> = {
       [CaseStatus.New]: 0,
@@ -227,4 +246,19 @@ function toRecord(row: Selectable<Cases>): CaseRecord {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
+}
+
+/** The conditions of a case list filter, over cases joined with their payments. Every given field must match. */
+function filterConditions(
+  eb: ExpressionBuilder<DB, 'cases' | 'payments'>,
+  filter: CaseListFilter,
+): Expression<SqlBool>[] {
+  const conditions: Expression<SqlBool>[] = []
+
+  if (filter.status !== undefined) conditions.push(eb('cases.status', '=', filter.status))
+  if (filter.route !== undefined) conditions.push(eb('cases.route', '=', filter.route))
+  if (filter.excludeRoute !== undefined) conditions.push(eb('cases.route', '<>', filter.excludeRoute))
+  if (filter.rail !== undefined) conditions.push(eb('payments.rail', '=', filter.rail))
+
+  return conditions
 }

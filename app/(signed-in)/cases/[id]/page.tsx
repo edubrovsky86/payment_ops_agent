@@ -7,10 +7,14 @@ import { ApiError } from '../../../api-client/ApiError'
 import { getCaseDetail } from '../../../api-client/serverApiClient'
 import { LoadingState } from '../../../components/LoadingState'
 import { CaseDetailSection } from '../components/CaseDetailSection'
+import { CaseQueueSidebar } from '../components/CaseQueueSidebar'
+import { parseCaseFilters, type SearchParams } from '../caseFilters'
 
 /** Props of the case page. */
 interface CaseDetailPageProps {
   readonly params: Promise<{ id: string }>
+  /** `status`: the queue tab the case was opened from, shown beside it. */
+  readonly searchParams: Promise<SearchParams>
 }
 
 /** The title fallback when the case can't be read for another reason (the page then shows why). */
@@ -35,14 +39,26 @@ export async function generateMetadata({ params }: CaseDetailPageProps): Promise
   return { title: reference }
 }
 
-export default async function CaseDetailPage({ params }: CaseDetailPageProps) {
+/**
+ * One case, and from `xl:` up the queue tab it was opened from beside it, so the reviewer moves from case to case
+ * without going back. On narrower screens the queue is its own page.
+ */
+export default async function CaseDetailPage({ params, searchParams }: CaseDetailPageProps) {
   const caseId = caseIdSchema.safeParse((await params).id)
 
   if (!caseId.success) notFound()
+  const { status } = parseCaseFilters(await searchParams)
 
   return (
-    <Suspense fallback={<LoadingState label="Loading case" />}>
-      <CaseDetailSection caseId={caseId.data} />
-    </Suspense>
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-desk">
+      <div className="hidden xl:sticky xl:top-4 xl:block xl:max-h-screen xl:overflow-y-auto">
+        <Suspense fallback={<LoadingState label="Loading the queue" />}>
+          <CaseQueueSidebar status={status} currentId={caseId.data} />
+        </Suspense>
+      </div>
+      <Suspense fallback={<LoadingState label="Loading case" />}>
+        <CaseDetailSection caseId={caseId.data} queueStatus={status} />
+      </Suspense>
+    </div>
   )
 }

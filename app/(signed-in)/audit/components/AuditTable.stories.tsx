@@ -11,6 +11,8 @@ const ROWS: readonly AuditRow[] = [
     id: 'audit_2',
     at: '2026-01-01T10:05:00.000Z',
     caseId: caseIdSchema.parse('case_1'),
+    paymentReference: 'PAY-582BCC0D',
+    actor: 'Rhea',
     reference: 'CASE-0001',
     event: 'gateway_check',
     action: FixAction.ResendCorrected,
@@ -21,6 +23,8 @@ const ROWS: readonly AuditRow[] = [
     id: 'audit_1',
     at: '2026-01-01T10:00:00.000Z',
     caseId: null,
+    paymentReference: null,
+    actor: 'system',
     reference: null,
     event: 'demo_batch_loaded',
     action: null,
@@ -42,7 +46,9 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('table', { name: 'Audit log' })).toBeVisible()
-    await expect(canvas.getByRole('link', { name: 'CASE-0001' })).toHaveAttribute('href', '/cases/case_1')
+    await expect(canvas.getByRole('link', { name: 'PAY-582BCC0D' })).toHaveAttribute('href', '/cases/case_1')
+    await expect(canvas.getByRole('cell', { name: 'Rhea' })).toBeVisible()
+    await expect(canvas.getByRole('cell', { name: 'Gateway check' })).toBeVisible()
     await expect(canvas.getAllByRole('cell', { name: '-' })).toHaveLength(2)
   },
 }

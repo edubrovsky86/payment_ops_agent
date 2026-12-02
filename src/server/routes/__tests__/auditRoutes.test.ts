@@ -15,13 +15,16 @@ describe('GET /api/audit', () => {
     const services = mockAppServices()
 
     const res = await request(createApp(services, nextHandler))
-      .get('/api/audit?decision=blocked&action=return_to_sender')
+      .get('/api/audit?decision=blocked&action=return_to_sender&page=2')
       .set('cookie', sessionCookie())
 
-    expect({ status: res.status, body: res.body }).toStrictEqual({ status: 200, body: { rows: [] } })
+    expect({ status: res.status, body: res.body }).toStrictEqual({
+      status: 200,
+      body: { rows: [], total: 0, page: 1, pageSize: 50 },
+    })
 
     expect(services.audit.list).toHaveBeenCalledWith(
-      { decision: 'blocked', action: 'return_to_sender' },
+      { decision: 'blocked', action: 'return_to_sender', page: 2 },
       { role: 'ops', displayName: 'Ada' },
     )
   })

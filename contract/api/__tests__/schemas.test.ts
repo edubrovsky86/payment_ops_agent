@@ -123,12 +123,13 @@ describe('api schemas', () => {
       },
       ledgerPreview: {
         entries: [
-          { accountName: 'suspense_sepa', amount: '-120050', currency: 'EUR' },
-          { accountName: 'customer_1', amount: '120050', currency: 'EUR' },
+          { accountId: 'suspense_sepa', accountName: 'suspense_sepa', amount: '-120050', currency: 'EUR' },
+          { accountId: 'customer_1', accountName: 'customer_1', amount: '120050', currency: 'EUR' },
         ],
         policy: { type: 'policyAllowed', approvalsRequired: 1 },
       },
       reviewerActions: ['return_to_sender', 'resend_corrected', 'request_info'],
+      screeningMatch: null,
       auditTrail: [{ at: AT, description: 'Rule proposed' }],
     }
 
@@ -138,7 +139,16 @@ describe('api schemas', () => {
       complianceCaseCount: 0,
     }
 
-    expect(caseListResponseSchema.parse({ cases: [summary], hiddenComplianceCount: 2 }).cases[0]?.amount).toBe(120_050n)
+    expect(
+      caseListResponseSchema.parse({
+        cases: [summary],
+        total: 1,
+        page: 1,
+        pageSize: 50,
+        statusCounts: { new: 0, processing: 0, needs_review: 1, awaiting_info: 0, escalated: 0, closed: 0 },
+        hiddenComplianceCount: 2,
+      }).cases[0]?.amount,
+    ).toBe(120_050n)
     expect(z.encode(caseDetailSchema, caseDetailSchema.parse(detail))).toStrictEqual(detail)
     expect(overviewResponseSchema.parse(overview).suspense[0]?.balance).toBe(1_243_000n)
   })

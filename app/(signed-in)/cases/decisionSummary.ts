@@ -147,7 +147,7 @@ export function postingLines(preview: LedgerPreview, evidence: EvidenceBundle): 
     direction: entry.amount < 0n ? PostingDirection.Leaves : PostingDirection.Enters,
     // The debited account belongs to the payment's debtor, whose name the payment carries (the account record may
     // only know its id).
-    account: accountDisplayName(entry.accountName, {
+    account: accountDisplayName(entry.accountId, entry.accountName, {
       accountId: evidence.debtorAccount.accountId,
       holderName: evidence.payment.debtor.name,
     }),

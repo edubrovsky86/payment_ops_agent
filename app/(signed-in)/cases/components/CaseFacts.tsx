@@ -4,7 +4,7 @@ import { Heading } from '../../../components/ui/Heading'
 import { SURFACE_CLASS } from '../../../components/ui/Panel'
 import { Quote } from '../../../components/ui/Quote'
 import { cn } from '../../../components/ui/classNames'
-import { caseTimeline, whyHeading } from '../caseNarrative'
+import { caseTimeline, screeningText, whyHeading } from '../caseNarrative'
 import { Fact, FactList } from './FactList'
 
 import type { Party } from '../../../../contract/rails/railTypes'
@@ -20,8 +20,8 @@ const READABLE_CLASS = 'max-w-prose'
  * said, and what happened in order. Text from outside (the payment reference, customer messages) is quoted as data,
  * never shown as the app's own words.
  */
-export function CaseFacts({ detail }: { detail: Pick<CaseDetail, 'evidence' | 'proposal'> }) {
-  const { evidence, proposal } = detail
+export function CaseFacts({ detail }: { detail: Pick<CaseDetail, 'evidence' | 'proposal' | 'screeningMatch'> }) {
+  const { evidence, proposal, screeningMatch } = detail
   const { payment } = evidence
 
   return (
@@ -42,6 +42,19 @@ export function CaseFacts({ detail }: { detail: Pick<CaseDetail, 'evidence' | 'p
           </Fact>
         </FactList>
       </section>
+
+      {screeningMatch || evidence.sanctionsHold ? (
+        <section className="flex flex-col gap-2">
+          <Heading level="section" className={PART_HEADING_CLASS}>
+            Sanctions screening
+          </Heading>
+          <p className={READABLE_CLASS}>
+            {screeningMatch
+              ? screeningText(screeningMatch)
+              : 'A proposed resend to a corrected beneficiary matched the sanctions list, so the money stays held.'}
+          </p>
+        </section>
+      ) : null}
 
       {proposal ? (
         <section className="flex flex-col gap-2">

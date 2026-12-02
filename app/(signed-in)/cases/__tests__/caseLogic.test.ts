@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseCaseFilters } from '../caseFilters'
+import { caseHref, nextCase, parseCaseFilters, queueHref } from '../caseFilters'
+import { lastPage, pageRange } from '../../../components/searchFilters'
 import { IDLE_CASE_CHANGE, caseChangeReducer } from '../caseChangeState'
 import { getReviewAvailability } from '../reviewAvailability'
 import { buildCaseDetail } from '../components/caseDetailData'
-import { proposalIdSchema } from '../../../../contract/ids/entityIds'
+import { caseIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
 
 import type { CaseDetail, ProposalView } from '../../../../contract/api'
 
@@ -12,16 +13,43 @@ import type { CaseDetail, ProposalView } from '../../../../contract/api'
 const VIEWER = 'Ana'
 
 describe('parseCaseFilters', () => {
-  it('keeps valid filters and ignores empty ones', () => {
-    expect(parseCaseFilters({ status: 'needs_review', rail: '', route: undefined })).toEqual({ status: 'needs_review' })
+  it('keeps valid filters, ignores empty ones, and opens on the cases that need review', () => {
+    expect(parseCaseFilters({ rail: '', route: undefined })).toEqual({ status: 'needs_review' })
+    expect(parseCaseFilters({ status: 'closed', page: '2' })).toEqual({ status: 'closed', page: 2 })
   })
 
   it('takes the first value of a repeated parameter', () => {
-    expect(parseCaseFilters({ rail: ['sepa', 'stablecoin'] })).toEqual({ rail: 'sepa' })
+    expect(parseCaseFilters({ rail: ['sepa', 'stablecoin'] })).toEqual({ rail: 'sepa', status: 'needs_review' })
   })
 
   it('drops all filters when one is invalid', () => {
-    expect(parseCaseFilters({ status: 'bogus', rail: 'sepa' })).toEqual({})
+    expect(parseCaseFilters({ status: 'bogus', rail: 'sepa' })).toEqual({ status: 'needs_review' })
+    expect(parseCaseFilters({ page: '0' })).toEqual({ status: 'needs_review' })
+  })
+})
+
+describe('queue links and paging', () => {
+  it('goes back to page 1 when a filter changes, and keeps the filters when the page changes', () => {
+    const filters = { status: 'needs_review', rail: 'sepa', page: 3 } as const
+
+    expect(queueHref(filters, { status: 'closed' })).toBe('/cases?status=closed&rail=sepa')
+    expect(queueHref(filters, { page: 4 })).toBe('/cases?status=needs_review&rail=sepa&page=4')
+  })
+
+  it('links a case with the tab it was opened from, and finds the next other case', () => {
+    const cases = [buildCaseDetail().summary, { ...buildCaseDetail().summary, id: caseIdSchema.parse('case-2') }]
+
+    expect(caseHref(caseIdSchema.parse('case 1'), 'escalated')).toBe('/cases/case%201?status=escalated')
+    expect(nextCase(cases, 'case-1')?.id).toBe('case-2')
+    expect(nextCase(cases.slice(0, 1), 'case-1')).toBeUndefined()
+  })
+
+  it('says which cases a page shows', () => {
+    expect(pageRange({ page: 3, pageSize: 50, total: 107 })).toStrictEqual({ first: 101, last: 107 })
+    expect(pageRange({ page: 1, pageSize: 50, total: 0 })).toStrictEqual({ first: 0, last: 0 })
+    expect(pageRange({ page: 99, pageSize: 50, total: 10 })).toStrictEqual({ first: 0, last: 0 })
+    expect(lastPage({ pageSize: 50, total: 107 })).toBe(3)
+    expect(lastPage({ pageSize: 50, total: 0 })).toBe(1)
   })
 })
 

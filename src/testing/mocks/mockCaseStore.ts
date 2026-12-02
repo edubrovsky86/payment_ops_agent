@@ -11,6 +11,7 @@ export class MockCaseStore implements CaseStore {
   public readonly findByPaymentId = vi.fn<CaseStore['findByPaymentId']>(notMocked('CaseStore.findByPaymentId'))
   public readonly listCases = vi.fn<CaseStore['listCases']>(notMocked('CaseStore.listCases'))
   public readonly countByStatus = vi.fn<CaseStore['countByStatus']>(notMocked('CaseStore.countByStatus'))
+  public readonly countCases = vi.fn<CaseStore['countCases']>(notMocked('CaseStore.countCases'))
   public readonly countByRoute = vi.fn<CaseStore['countByRoute']>(notMocked('CaseStore.countByRoute'))
   public readonly claimNext = vi.fn<CaseStore['claimNext']>(notMocked('CaseStore.claimNext'))
   public readonly releaseCase = vi.fn<CaseStore['releaseCase']>(notMocked('CaseStore.releaseCase'))

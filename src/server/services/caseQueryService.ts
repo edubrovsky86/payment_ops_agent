@@ -1,4 +1,6 @@
 import { NotFoundError } from '../../errors'
+import { screenPayment } from '../../screening'
+import { ScreeningResultType } from '../../screening/screenPayment'
 import { evaluateProposal, reviewerActions } from '../../gateway/policy'
 import { storedPolicyActor } from '../../gateway/proposalAuthors'
 import { withRealValues, RealValuesType } from '../../gateway/proposalDetokenization'
@@ -7,6 +9,7 @@ import { ProposalStatus } from '../../../contract/gateway/proposal'
 import { canSeeRoute, hiddenRouteFor } from '../roleAccess'
 import { ProposalOutcomeType } from '../../gateway/proposalOutcomes'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
+import { CaseListSort } from '../../../contract/api/caseListApi'
 
 import type { CaseListFilter, CaseRecord, CaseStore } from '../../cases/caseStore'
 import type { AuditSnapshot, CaseViewReader, ProposalSnapshot } from './caseViewRepository'
@@ -25,6 +28,8 @@ export interface CaseQueryDependencies {
   readonly accounts: LedgerReader
 }
 
+/** Cases on one page of the queue: a screenful to work through, small enough to load at once. */
+const CASE_PAGE_SIZE = 50
 const REFERENCE_PREFIX = 'PAY-'
 const REFERENCE_LENGTH = 8
 
@@ -35,16 +40,36 @@ type PolicyView = LedgerPreview['policy']
 export class CaseQueryService {
   constructor(private readonly _deps: CaseQueryDependencies) {}
 
-  /** The cases that match the query. `ops` does not get compliance cases, only how many there are. */
+  /**
+   * One page of the cases that match the query, oldest first unless asked otherwise, with how many match in all and
+   * how many are in each status (the tabs). `ops` does not get compliance cases, only how many there are.
+   */
   public async list(query: CaseListQuery, session: Session): Promise<CaseListResponse> {
     const excludeRoute = hiddenRouteFor(session.role)
+    const filter = toListFilter(query, excludeRoute)
+    const { status: _status, ...withoutStatus } = filter
+    const page = query.page ?? 1
+    const window = {
+      sort: query.sort ?? CaseListSort.Oldest,
+      limit: CASE_PAGE_SIZE,
+      offset: (page - 1) * CASE_PAGE_SIZE,
+    }
 
-    const [records, hiddenComplianceCount] = await Promise.all([
-      this._deps.cases.listCases(toListFilter(query, excludeRoute)),
+    const [records, total, statusCounts, hiddenComplianceCount] = await Promise.all([
+      this._deps.cases.listCases(filter, window),
+      this._deps.cases.countCases(filter),
+      this._deps.cases.countByStatus(withoutStatus),
       excludeRoute === undefined ? Promise.resolve(0) : this._deps.cases.countByRoute(CaseRoute.Compliance),
     ])
 
-    return { cases: records.map(toCaseSummary), hiddenComplianceCount }
+    return {
+      cases: records.map(toCaseSummary),
+      total,
+      page,
+      pageSize: CASE_PAGE_SIZE,
+      statusCounts,
+      hiddenComplianceCount,
+    }
   }
 
   /**
@@ -71,6 +96,7 @@ export class CaseQueryService {
       proposal: view?.proposal ?? null,
       ledgerPreview: snapshot === undefined || view === undefined ? null : await this._preview(record, snapshot, view),
       reviewerActions: [...reviewerActions(record.evidence)],
+      screeningMatch: record.route === CaseRoute.Compliance ? screeningMatchOf(record) : null,
       auditTrail: audit.map(toTrailEntry),
     }
   }
@@ -95,6 +121,7 @@ export class CaseQueryService {
     const names = new Map((await this._deps.accounts.listAccounts()).map((account) => [account.id, account.name]))
 
     return entries.map((entry) => ({
+      accountId: entry.accountId,
       accountName: names.get(entry.accountId) ?? entry.accountId,
       amount: entry.amount,
       currency: entry.currency,
@@ -135,8 +162,25 @@ export function toCaseSummary(record: CaseRecord): CaseSummary {
   }
 }
 
-/** The short name of a payment shown in lists: the start of its id. */
-function paymentReference(paymentId: PaymentId): string {
+/** What sanctions screening matches on the case's payment parties, as the compliance specialist sees it. */
+function screeningMatchOf(record: CaseRecord): CaseDetail['screeningMatch'] {
+  const { debtor, creditor } = record.evidence.payment
+  const result = screenPayment({ debtor, creditor })
+
+  if (result.type !== ScreeningResultType.ScreeningMatch) return null
+
+  return {
+    party: result.party,
+    basis: result.basis,
+    listedName: result.entry.name,
+    program: result.entry.program,
+    matchedOn: result.matchedOn,
+    score: result.score,
+  }
+}
+
+/** The short name of a payment shown in lists and the audit log: the start of its id. */
+export function paymentReference(paymentId: PaymentId): string {
   return `${REFERENCE_PREFIX}${paymentId.slice(0, REFERENCE_LENGTH).toUpperCase()}`
 }
 

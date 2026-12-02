@@ -38,18 +38,18 @@ const SYSTEM_ACCOUNT_LABEL: Readonly<Record<string, string>> = {
 
 /**
  * The name to show for a ledger account: a system account's label, the holder's name for the customer account the
- * case is about, or the account's own name when it is neither. The ledger preview names accounts by their `name`
- * column, which this compares with account ids: every account the seed and payment creation make has `name` equal to
- * `id` (schema 001 doesn't require it). Comparing ids needs the id in the preview API (plan step 5).
- * @param accountName - the account, as the ledger preview names it
+ * case is about, or the account's own name when it is neither.
+ * @param accountId - the account id
+ * @param accountName - the account's name in the ledger
  * @param customer - the customer account of the case and its holder
  * @returns for example `SEPA suspense` or `Bluebird SAS`
  */
 export function accountDisplayName(
+  accountId: string,
   accountName: string,
   customer: { readonly accountId: string; readonly holderName: string },
 ): string {
-  if (accountName === customer.accountId) return customer.holderName
+  if (accountId === customer.accountId) return customer.holderName
 
-  return SYSTEM_ACCOUNT_LABEL[accountName] ?? accountName
+  return SYSTEM_ACCOUNT_LABEL[accountId] ?? accountName
 }

@@ -62,6 +62,10 @@ describe('createApiClient', () => {
               amount: '31050',
             },
           ],
+          total: 1,
+          page: 1,
+          pageSize: 50,
+          statusCounts: { new: 0, processing: 0, needs_review: 1, awaiting_info: 0, escalated: 0, closed: 0 },
           hiddenComplianceCount: 2,
         }),
       )
@@ -75,7 +79,15 @@ describe('createApiClient', () => {
 
     it('sends each call to its route with its body and forwards the cookie', async () => {
       const { fetch, seen } = mockFetch((url) => {
-        if (url.includes('/api/cases?')) return Response.json({ cases: [], hiddenComplianceCount: 0 })
+        if (url.includes('/api/cases?'))
+          return Response.json({
+            cases: [],
+            total: 0,
+            page: 2,
+            pageSize: 50,
+            statusCounts: { new: 0, processing: 0, needs_review: 1, awaiting_info: 0, escalated: 0, closed: 0 },
+            hiddenComplianceCount: 0,
+          })
 
         if (url.includes('/overview'))
           return Response.json({
@@ -90,7 +102,7 @@ describe('createApiClient', () => {
         if (url.includes('/ledger/transactions')) return Response.json({ transactions: [] })
         if (url.includes('/ledger/suspense-aging') || url.includes('/ledger/reconciliation'))
           return Response.json({ asOf: '2026-01-01T10:00:00.000Z', rails: [] })
-        if (url.includes('/audit')) return Response.json({ rows: [] })
+        if (url.includes('/audit')) return Response.json({ rows: [], total: 0, page: 1, pageSize: 50 })
         if (url.includes('/demo/batch')) return Response.json({ batchId: 'b1', paymentsCreated: 30 })
         if (url.includes('/session')) return new Response(null, { status: 204 })
 
@@ -109,7 +121,7 @@ describe('createApiClient', () => {
         evidenceRefs: [],
       })
 
-      await client.listCases({ status: CaseStatus.Closed })
+      await client.listCases({ status: CaseStatus.Closed, page: 2 })
       await client.approveCase(CASE_ID, { idempotencyKey: 'k1', proposalId: PROPOSAL_ID })
       await client.rejectCase(CASE_ID, { idempotencyKey: 'k2', proposalId: PROPOSAL_ID, note: 'wrong name' })
       await client.submitProposal(CASE_ID, { idempotencyKey: 'k3', proposal })
@@ -128,7 +140,7 @@ describe('createApiClient', () => {
       await client.logout()
 
       expect(seen.map((request) => `${request.method} ${request.url} ${request.cookie}`)).toStrictEqual([
-        'GET http://api.test/api/cases?status=closed session=abc',
+        'GET http://api.test/api/cases?status=closed&page=2 session=abc',
         'POST http://api.test/api/cases/case-1/approve session=abc',
         'POST http://api.test/api/cases/case-1/reject session=abc',
         'POST http://api.test/api/cases/case-1/proposals session=abc',

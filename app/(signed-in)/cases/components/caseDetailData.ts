@@ -16,6 +16,7 @@ import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
 
 import type { CaseDetail, CaseSummary, LedgerPreview, ProposalView } from '../../../../contract/api'
 import type { CustomerMessage } from '../../../../contract/cases/evidenceBundle'
+import type { ScreeningMatchView } from '../../../../contract/cases/screeningMatch'
 
 // Case fixtures for stories and unit tests: a plausible failed SEPA payment, typed with the contract (money as
 // `bigint` minor units), so a fixture that drifts from the API fails to compile.
@@ -49,6 +50,8 @@ export interface CaseDetailParts {
   readonly customerMessages?: readonly CustomerMessage[]
   /** The case's reviewer actions; by default what policy allows on the route of a case that is not a sanctions match. */
   readonly reviewerActions?: readonly FixAction[]
+  /** What sanctions screening matched, for a compliance case. */
+  readonly screeningMatch?: ScreeningMatchView | null
 }
 
 /** What gateway policy lets a reviewer propose on each route, for a case that is not a sanctions match. */
@@ -125,12 +128,23 @@ export function buildCaseDetail(parts: CaseDetailParts = {}): CaseDetail {
         ? null
         : {
             entries: [
-              { accountName: 'suspense_sepa', amount: SUSPENSE_AMOUNT, currency: Currency.Eur },
-              { accountName: 'acme_gmbh_eur', amount: PAYMENT_AMOUNT, currency: Currency.Eur },
+              {
+                accountId: accountIdSchema.parse('suspense_sepa'),
+                accountName: 'suspense_sepa',
+                amount: SUSPENSE_AMOUNT,
+                currency: Currency.Eur,
+              },
+              {
+                accountId: accountIdSchema.parse('acme_gmbh_eur'),
+                accountName: 'acme_gmbh_eur',
+                amount: PAYMENT_AMOUNT,
+                currency: Currency.Eur,
+              },
             ],
             policy: parts.policy ?? { type: PolicyDecisionType.PolicyAllowed, approvalsRequired: 1 },
           },
     reviewerActions: [...(parts.reviewerActions ?? REVIEWER_ACTIONS_BY_ROUTE[route])],
+    screeningMatch: parts.screeningMatch ?? null,
     auditTrail: [{ at: CREATED_AT, description: 'Case opened' }],
   }
 }

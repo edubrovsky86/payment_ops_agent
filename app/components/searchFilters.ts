@@ -25,3 +25,45 @@ export function parseSearchFilters<S extends z.ZodType>(
 
   return parsed.success ? parsed.data : {}
 }
+
+/**
+ * A list page's link with these filters in its query string, leaving out the ones not set.
+ * @param path - the page, for example `/cases`
+ * @param query - the filters
+ * @returns for example `/cases?status=closed&page=2`
+ */
+export function listHref(path: string, query: Readonly<Record<string, string | number | undefined>>): string {
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+  const text = params.toString()
+
+  return text ? `${path}?${text}` : path
+}
+
+/**
+ * Which items of all the matches a page shows, for "Showing 51–100 of 107".
+ * @param list - the page (from 1), its size and the total
+ * @returns the first and last position shown, counting from 1 (both 0 when the page holds nothing)
+ */
+export function pageRange(list: { readonly page: number; readonly pageSize: number; readonly total: number }): {
+  readonly first: number
+  readonly last: number
+} {
+  const first = (list.page - 1) * list.pageSize + 1
+
+  if (list.total === 0 || first > list.total) return { first: 0, last: 0 }
+
+  return { first, last: Math.min(list.total, first + list.pageSize - 1) }
+}
+
+/**
+ * The last page that holds anything, so a page past the end can link back to it.
+ * @param list - the page size and the total
+ * @returns the last page, at least 1
+ */
+export function lastPage(list: { readonly pageSize: number; readonly total: number }): number {
+  return Math.max(1, Math.ceil(list.total / list.pageSize))
+}

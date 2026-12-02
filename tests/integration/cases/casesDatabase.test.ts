@@ -9,6 +9,7 @@ import { CaseNotOpenableError } from '../../../src/cases/caseEvidenceRepository'
 import { CaseOpenerRepository } from '../../../src/cases/caseOpenerRepository'
 import { decideRoute } from '../../../src/rules/evaluateRules'
 import { CaseRepository } from '../../../src/cases/caseRepository'
+import { CaseViewRepository } from '../../../src/server/services/caseViewRepository'
 import { InvalidCaseTransitionError } from '../../../src/cases/caseTransitions'
 import { NotFoundError, ValidationError } from '../../../src/errors'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
@@ -40,6 +41,8 @@ const RECENT_LIMIT = 20
 const OTHER_PAYMENTS = 25
 const LOCK_HOLD_MS = 100
 const UNIQUE_VIOLATION = '23505'
+const QUEUE_SIZE = 5
+const AUDITED_CASES = 3
 
 interface Setup {
   readonly db: Database
@@ -436,6 +439,90 @@ describe('CaseRepository', () => {
         }),
       ).rejects.toThrow(ValidationError)
     })
+  })
+})
+
+describe('CaseRepository queue reads', () => {
+  /** One database for both reads (each test database holds connections until the file ends). */
+  let shared: Promise<{ cases: CaseRepository; ids: readonly CaseId[] }> | undefined
+
+  function queue(): Promise<{ cases: CaseRepository; ids: readonly CaseId[] }> {
+    shared ??= buildQueue()
+
+    return shared
+  }
+
+  /** Five cases a minute apart, the newest escalated and the one before it closed. Read-only after this. */
+  async function buildQueue(): Promise<{ cases: CaseRepository; ids: readonly CaseId[] }> {
+    const setupResult = await setup()
+    const ids: CaseId[] = []
+
+    for (let index = 0; index < QUEUE_SIZE; index += 1) {
+      const caseId = await openCase(setupResult)
+
+      await setupResult.db
+        .updateTable('cases')
+        .set({ created_at: new Date(OPENED_AT.getTime() + index * MINUTE_MS), status: CaseStatus.NeedsReview })
+        .where('id', '=', caseId)
+        .execute()
+      ids.push(caseId)
+    }
+    await setupResult.db.updateTable('cases').set({ status: CaseStatus.Escalated }).where('id', '=', ids[4]!).execute()
+    await setupResult.db.updateTable('cases').set({ status: CaseStatus.Closed }).where('id', '=', ids[3]!).execute()
+
+    return { cases: setupResult.cases, ids }
+  }
+
+  it('pages the queue oldest or newest first, without overlap', async () => {
+    const { cases, ids } = await queue()
+    const page = async (sort: 'oldest' | 'newest', offset: number): Promise<readonly CaseId[]> =>
+      (await cases.listCases({}, { sort, limit: 2, offset })).map((record) => record.id)
+
+    expect([...(await page('oldest', 0)), ...(await page('oldest', 2)), ...(await page('oldest', 4))]).toStrictEqual(
+      ids,
+    )
+    expect(await page('newest', 0)).toStrictEqual([ids[4], ids[3]])
+  })
+
+  it('counts the matching cases, and each status among the cases the other filters allow', async () => {
+    const { cases } = await queue()
+
+    expect(await cases.countCases({})).toBe(QUEUE_SIZE)
+    expect(await cases.countCases({ status: CaseStatus.NeedsReview })).toBe(3)
+    expect(await cases.countCases({ rail: 'stablecoin' })).toBe(0)
+    expect(await cases.countByStatus({ rail: 'sepa' })).toStrictEqual({
+      new: 0,
+      processing: 0,
+      needs_review: 3,
+      awaiting_info: 0,
+      escalated: 1,
+      closed: 1,
+    })
+    expect(Object.values(await cases.countByStatus({ excludeRoute: CaseRoute.Rules })).every((n) => n === 0)).toBe(true)
+  })
+})
+
+describe('CaseViewRepository audit reads', () => {
+  it('pages the audit log newest first, counts it, and names the payment and actor of each entry', async () => {
+    const setupResult = await setup()
+    const views = new CaseViewRepository(setupResult.db)
+    const payments: PaymentId[] = []
+
+    for (let index = 0; index < AUDITED_CASES; index += 1) {
+      const paymentId = await insertPayment(setupResult.db)
+
+      await setupResult.opener.openCase(paymentId)
+      payments.push(paymentId)
+    }
+
+    const firstPage = await views.listAudit({}, { limit: 2, offset: 0 })
+    const lastPage = await views.listAudit({}, { limit: 2, offset: 2 })
+
+    expect([...firstPage, ...lastPage].map((entry) => entry.paymentId)).toStrictEqual([...payments].reverse())
+    expect(firstPage.map((entry) => entry.actor)).toStrictEqual(['system', 'system'])
+    expect(await views.countAudit({})).toBe(AUDITED_CASES)
+    expect(await views.countAudit({ excludeRoute: CaseRoute.Rules })).toBe(0)
+    expect(await views.listAudit({ excludeRoute: CaseRoute.Rules }, { limit: 2, offset: 0 })).toStrictEqual([])
   })
 })
 

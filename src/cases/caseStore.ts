@@ -2,6 +2,7 @@ import type { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums'
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { RailName } from '../../contract/rails/railTypes'
+import type { CaseListSort } from '../../contract/api/caseListApi'
 import type { CaseDraft } from './caseDraft'
 import type { ClaimedCase } from './caseRouter'
 
@@ -25,11 +26,14 @@ export interface CaseStore {
   /** The case of a payment, if it has one. */
   findByPaymentId(paymentId: PaymentId): Promise<CaseRecord | undefined>
 
-  /** The newest cases that match the filter. */
-  listCases(filter: CaseListFilter): Promise<readonly CaseRecord[]>
+  /** One page of the cases that match the filter, in the window's order. */
+  listCases(filter: CaseListFilter, window: CaseListWindow): Promise<readonly CaseRecord[]>
 
-  /** How many cases are in each status, zero included. */
-  countByStatus(filter?: Pick<CaseListFilter, 'excludeRoute'>): Promise<Record<CaseStatus, number>>
+  /** How many cases match the filter. */
+  countCases(filter: CaseListFilter): Promise<number>
+
+  /** How many cases are in each status, zero included, among the cases the other filters allow. */
+  countByStatus(filter?: Omit<CaseListFilter, 'status'>): Promise<Record<CaseStatus, number>>
 
   /** How many cases are on the route. */
   countByRoute(route: CaseRoute): Promise<number>
@@ -51,6 +55,13 @@ export interface CaseListFilter {
   readonly route?: CaseRoute
   /** Leaves out the cases on this route, for readers who may not see them. */
   readonly excludeRoute?: CaseRoute
+}
+
+/** Which page of a list, in which order. */
+export interface CaseListWindow {
+  readonly sort: CaseListSort
+  readonly limit: number
+  readonly offset: number
 }
 
 /** A row of the case queue. */

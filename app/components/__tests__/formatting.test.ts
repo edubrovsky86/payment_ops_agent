@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { formatAge, formatTimestamp } from '../formatTime'
 import { accountNumberGroups } from '../accountNumber'
 import { accountDisplayName } from '../ledgerLabels'
+import { auditActorText, auditEventText } from '../caseLabels'
 
 const now = new Date('2026-03-02T10:15:00.000Z')
 
@@ -46,9 +47,18 @@ describe('accountNumberGroups', () => {
 describe('accountDisplayName', () => {
   const customer = { accountId: 'bluebird_sas_eur', holderName: 'Bluebird SAS' }
 
-  it('names system accounts in words and the case customer by name', () => {
-    expect(accountDisplayName('suspense_sepa', customer)).toBe('SEPA suspense')
-    expect(accountDisplayName('bluebird_sas_eur', customer)).toBe('Bluebird SAS')
-    expect(accountDisplayName('someone_else_eur', customer)).toBe('someone_else_eur')
+  it('names system accounts in words, the case customer by name, and any other account by its own name', () => {
+    expect(accountDisplayName('suspense_sepa', 'suspense_sepa', customer)).toBe('SEPA suspense')
+    expect(accountDisplayName('bluebird_sas_eur', 'bluebird_sas_eur', customer)).toBe('Bluebird SAS')
+    expect(accountDisplayName('acc_123', 'Someone Else EUR', customer)).toBe('Someone Else EUR')
+  })
+})
+
+describe('audit wording', () => {
+  it('names the actor and the event in words', () => {
+    expect(auditActorText('case-processor-54a49c13-74d3-4b07-a47c-5c37e6ddcb65')).toBe('Case processor')
+    expect(auditActorText('rules')).toBe('Rules')
+    expect(auditActorText('Rhea')).toBe('Rhea')
+    expect(auditEventText('proposal_submitted')).toBe('Proposal submitted')
   })
 })

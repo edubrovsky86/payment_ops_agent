@@ -117,7 +117,7 @@ test.describe('demo path', () => {
     const compliance = await complianceContext.newPage()
 
     await signIn(compliance, { role: 'Compliance', name: 'Dana' })
-    await compliance.goto('/cases?route=compliance')
+    await compliance.goto('/cases?status=escalated&route=compliance')
     const complianceRow = compliance.getByRole('row').filter({ hasText: COMPLIANCE_CASE_AMOUNT }).first()
 
     await reloadUntilVisible(compliance, complianceRow)

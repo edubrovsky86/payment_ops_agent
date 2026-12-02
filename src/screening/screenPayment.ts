@@ -2,6 +2,8 @@ import { EXACT_MATCH_SCORE, jaroWinkler } from './jaroWinkler'
 import { normalizeName, sortTokens } from './normalizeName'
 import { SAMPLE_SANCTIONS_LIST } from './sanctionsList'
 
+import { MatchBasis, PartyRole } from '../../contract/cases/screeningMatch'
+
 import type { Party } from '../../contract/rails/railTypes'
 import type { SanctionsEntry } from './sanctionsList'
 
@@ -18,20 +20,6 @@ export const SANCTIONS_MATCH_THRESHOLD = 0.85
 
 /** Longest normalized name compared, in characters. Bounds the quadratic cost of a match on hostile input. */
 export const MAX_COMPARED_NAME_LENGTH = 200
-
-/** Which side of the payment a screened party is. */
-export const PartyRole = {
-  Debtor: 'debtor',
-  Creditor: 'creditor',
-} as const
-export type PartyRole = (typeof PartyRole)[keyof typeof PartyRole]
-
-/** What a party was matched on. */
-export const MatchBasis = {
-  Name: 'name',
-  WalletAddress: 'walletAddress',
-} as const
-export type MatchBasis = (typeof MatchBasis)[keyof typeof MatchBasis]
 
 /** Tags of `ScreeningResult`. */
 export const ScreeningResultType = {

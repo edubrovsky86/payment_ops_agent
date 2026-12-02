@@ -213,7 +213,14 @@ describe('the system wired end to end', () => {
         review: ['needs_review'],
         stablecoin: 0,
         compliance: ['compliance'],
-        complianceAsOps: { cases: [], hiddenComplianceCount: 1 },
+        complianceAsOps: {
+          cases: [],
+          total: 0,
+          page: 1,
+          pageSize: 50,
+          statusCounts: { new: 0, processing: 0, needs_review: 0, awaiting_info: 0, escalated: 0, closed: 0 },
+          hiddenComplianceCount: 1,
+        },
         counts: { new: 0, processing: 0, needs_review: 1, awaiting_info: 0, escalated: 1, closed: 0 },
         suspense: [
           { rail: 'sepa', currency: 'EUR', balance: String(SMALL_AMOUNT * 2n) },
@@ -433,7 +440,7 @@ describe('the system wired end to end', () => {
       })
 
       expect([asOps.status, approveAsOps.status]).toStrictEqual([404, 404])
-      expect(queueAsOps.body).toStrictEqual({ cases: [], hiddenComplianceCount: 1 })
+      expect(queueAsOps.body).toMatchObject({ cases: [], total: 0, hiddenComplianceCount: 1 })
       expect(overviewAsOps.body.caseCounts.escalated).toBe(0)
       expect(overviewAsOps.body.complianceCaseCount).toBe(1)
       expect([auditAsOps.body.rows.length, auditAsCompliance.body.rows.length > 0]).toStrictEqual([0, true])

@@ -81,7 +81,7 @@
   --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
 
   /* The widest the page content gets: `max-w-content`. */
-  --container-content: 72rem;
+  --container-content: 90rem;
   /* The container width at which the case page puts the decision panel beside the case: `@case-columns:`. */
   --container-case-columns: 50rem;
 
@@ -89,6 +89,10 @@
   --grid-template-columns-facts: max-content minmax(0, 1fr);
   /* A posting line of the decision panel: Leaves or Enters, the account, the amount (`grid-cols-postings`). */
   --grid-template-columns-postings: auto minmax(0, 1fr) auto;
+  /* A queue row beside a case: the reference, then the amount at the end (`grid-cols-postings-row`). */
+  --grid-template-columns-postings-row: minmax(0, 1fr) auto;
+  /* The case desk from `xl:` up: the queue, then the case (`grid-cols-desk`). */
+  --grid-template-columns-desk: 22rem minmax(0, 1fr);
   /* The case page from `@case-columns:` up: the case, and the decision panel beside it (`grid-cols-case`). */
   --grid-template-columns-case: minmax(0, 1fr) 22.5rem;
 }

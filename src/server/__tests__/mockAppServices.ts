@@ -56,6 +56,7 @@ export function caseDetail(): CaseDetail {
     proposal: null,
     ledgerPreview: null,
     reviewerActions: ['return_to_sender', 'resend_corrected', 'request_info'],
+    screeningMatch: null,
     auditTrail: [{ at: '2026-01-01T10:00:00.000Z', description: 'system: case_opened (allowed): Case opened' }],
   }
 }
@@ -103,7 +104,16 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
       ),
     }),
     cases: mockService<CaseQueryService>({
-      list: vi.fn(() => Promise.resolve({ cases: [caseSummary()], hiddenComplianceCount: 0 })),
+      list: vi.fn(() =>
+        Promise.resolve({
+          cases: [caseSummary()],
+          total: 1,
+          page: 1,
+          pageSize: 50,
+          statusCounts: { new: 0, processing: 0, needs_review: 1, awaiting_info: 0, escalated: 0, closed: 0 },
+          hiddenComplianceCount: 0,
+        }),
+      ),
       detail: vi.fn(() => Promise.resolve(caseDetail())),
     }),
     caseActions: mockService<CaseActionService>({
@@ -129,7 +139,9 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
       approve: vi.fn(() => Promise.resolve(reversalRequestFixture())),
       reject: vi.fn(() => Promise.resolve(reversalRequestFixture())),
     }),
-    audit: mockService<AuditViewService>({ list: vi.fn(() => Promise.resolve({ rows: [] })) }),
+    audit: mockService<AuditViewService>({
+      list: vi.fn(() => Promise.resolve({ rows: [], total: 0, page: 1, pageSize: 50 })),
+    }),
     demo: mockService<DemoBatchService>({
       loadBatch: vi.fn(() => Promise.resolve({ batchId: 'batch-1', paymentsCreated: 30 })),
     }),

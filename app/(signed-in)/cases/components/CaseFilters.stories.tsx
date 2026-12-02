@@ -18,8 +18,10 @@ export const NoFilters: Story = {}
 /** The page's query string sets the choices. */
 export const Filtered: Story = {
   args: { current: { status: CaseStatus.NeedsReview, route: CaseRoute.Rules } },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('combobox', { name: 'Status' })).toHaveValue(CaseStatus.NeedsReview)
+  play: async ({ canvas, canvasElement }) => {
+    // The tabs choose the status; the form keeps it so applying the filters stays on the same tab.
+    await expect(canvas.queryByRole('combobox', { name: 'Status' })).toBeNull()
+    await expect(canvasElement.querySelector('input[name="status"]')).toHaveValue(CaseStatus.NeedsReview)
     await expect(canvas.getByRole('combobox', { name: 'Rail' })).toHaveValue('')
     await expect(canvas.getByRole('combobox', { name: 'Route' })).toHaveValue(CaseRoute.Rules)
   },

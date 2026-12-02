@@ -2,15 +2,14 @@ import { z } from 'zod'
 
 import { ApprovalDecision, proposalSchema, ProposalSource, ProposalStatus } from '../../../contract/gateway/proposal'
 import { AuditDecision, FixAction } from '../../../contract/cases/caseEnums'
-import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
+import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 
+import type { Expression, ExpressionBuilder, SqlBool } from 'kysely'
 import type { Database } from '../../db'
+import type { DB } from '../../db/schema'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { CaseRoute } from '../../../contract/cases/caseEnums'
-import type { CaseId, ProposalId } from '../../../contract/ids/entityIds'
-
-/** The most audit rows one list returns, newest first. */
-export const AUDIT_LIST_LIMIT = 200
+import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entityIds'
 
 const approvalDecisionSchema = z.enum(ApprovalDecision)
 const auditDecisionSchema = z.enum(AuditDecision)
@@ -29,8 +28,17 @@ export interface CaseViewReader {
   /** The audit entries of a case, oldest first. */
   listCaseAudit(caseId: CaseId): Promise<readonly AuditSnapshot[]>
 
-  /** The newest audit entries that match the filter. */
-  listAudit(filter: AuditFilter): Promise<readonly AuditSnapshot[]>
+  /** One page of the audit entries that match the filter, newest first. */
+  listAudit(filter: AuditFilter, window: AuditWindow): Promise<readonly AuditSnapshot[]>
+
+  /** How many audit entries match the filter. */
+  countAudit(filter: AuditFilter): Promise<number>
+}
+
+/** Which page of the audit log: newest first. */
+export interface AuditWindow {
+  readonly limit: number
+  readonly offset: number
 }
 
 /** Which audit rows a list returns. */
@@ -75,6 +83,8 @@ export interface AuditSnapshot {
   readonly decision: AuditDecision
   readonly reason: string
   readonly reference: string | null
+  /** The payment of the entry's case, or null for an entry without a case. */
+  readonly paymentId: PaymentId | null
 }
 
 /** Read-only queries the case views need: the latest proposal of a case and the audit log. */
@@ -131,33 +141,41 @@ export class CaseViewRepository implements CaseViewReader {
   public async listCaseAudit(caseId: CaseId): Promise<readonly AuditSnapshot[]> {
     const rows = await this._db
       .selectFrom('audit_log')
-      .selectAll()
-      .where('case_id', '=', caseId)
-      .orderBy('seq')
+      .leftJoin('cases', 'cases.id', 'audit_log.case_id')
+      .selectAll('audit_log')
+      .select('cases.payment_id')
+      .where('audit_log.case_id', '=', caseId)
+      .orderBy('audit_log.seq')
       .execute()
     return rows.map(toAuditSnapshot)
   }
 
-  /** The newest audit entries that match the filter, at most `AUDIT_LIST_LIMIT`. */
-  public async listAudit(filter: AuditFilter): Promise<readonly AuditSnapshot[]> {
-    let query = this._db
+  /** One page of the audit entries that match the filter, newest first, with the payment of each entry's case. */
+  public async listAudit(filter: AuditFilter, window: AuditWindow): Promise<readonly AuditSnapshot[]> {
+    const rows = await this._db
       .selectFrom('audit_log')
       .leftJoin('cases', 'cases.id', 'audit_log.case_id')
       .selectAll('audit_log')
-
-    if (filter.decision !== undefined) query = query.where('audit_log.decision', '=', filter.decision)
-
-    if (filter.action !== undefined) query = query.where('audit_log.action', '=', filter.action)
-
-    if (filter.excludeRoute !== undefined) {
-      query = query.where((eb) =>
-        eb.or([eb('cases.route', 'is', null), eb('cases.route', '<>', filter.excludeRoute ?? '')]),
-      )
-    }
-
-    const rows = await query.orderBy('audit_log.seq', 'desc').limit(AUDIT_LIST_LIMIT).execute()
+      .select('cases.payment_id')
+      .where((eb) => eb.and(auditConditions(eb, filter)))
+      .orderBy('audit_log.seq', 'desc')
+      .limit(window.limit)
+      .offset(window.offset)
+      .execute()
 
     return rows.map(toAuditSnapshot)
+  }
+
+  /** How many audit entries match the filter. */
+  public async countAudit(filter: AuditFilter): Promise<number> {
+    const row = await this._db
+      .selectFrom('audit_log')
+      .leftJoin('cases', 'cases.id', 'audit_log.case_id')
+      .select((eb) => eb.fn.countAll<string>().as('total'))
+      .where((eb) => eb.and(auditConditions(eb, filter)))
+      .executeTakeFirstOrThrow()
+
+    return Number(row.total)
   }
 }
 
@@ -171,6 +189,7 @@ function toAuditSnapshot(row: {
   decision: string
   reason: string
   reference: string | null
+  payment_id: string | null
 }): AuditSnapshot {
   return {
     id: row.id,
@@ -182,5 +201,20 @@ function toAuditSnapshot(row: {
     decision: auditDecisionSchema.parse(row.decision),
     reason: row.reason,
     reference: row.reference,
+    paymentId: row.payment_id === null ? null : paymentIdSchema.parse(row.payment_id),
   }
+}
+
+/** The conditions of an audit filter, over audit entries left-joined with their cases. */
+function auditConditions(eb: ExpressionBuilder<DB, 'audit_log' | 'cases'>, filter: AuditFilter): Expression<SqlBool>[] {
+  const conditions: Expression<SqlBool>[] = []
+
+  if (filter.decision !== undefined) conditions.push(eb('audit_log.decision', '=', filter.decision))
+  if (filter.action !== undefined) conditions.push(eb('audit_log.action', '=', filter.action))
+  if (filter.excludeRoute !== undefined) {
+    // Entries without a case (none today) stay visible; a hidden route's entries don't.
+    conditions.push(eb.or([eb('cases.route', 'is', null), eb('cases.route', '<>', filter.excludeRoute)]))
+  }
+
+  return conditions
 }

@@ -23,17 +23,31 @@ export const caseSummarySchema = z.object({
 })
 export type CaseSummary = z.infer<typeof caseSummarySchema>
 
-/** Query of `GET /api/cases`. */
+/** Tags of `CaseListSort`: the order of the queue. Oldest first is the default, so the longest wait comes first. */
+export const CaseListSort = { Oldest: 'oldest', Newest: 'newest' } as const
+export type CaseListSort = (typeof CaseListSort)[keyof typeof CaseListSort]
+
+/** Query of `GET /api/cases`. `page` counts from 1. */
 export const caseListQuerySchema = z.object({
   status: z.enum(CaseStatus).optional(),
   rail: z.enum(RailName).optional(),
   route: z.enum(CaseRoute).optional(),
+  sort: z.enum(CaseListSort).optional(),
+  page: z.coerce.number().int().positive().optional(),
 })
 export type CaseListQuery = z.infer<typeof caseListQuerySchema>
 
-/** Response of `GET /api/cases`. `ops` gets a count of compliance cases instead of the rows. */
+/**
+ * Response of `GET /api/cases`: one page of the cases that match, how many match in all, and how many there are in
+ * each status with the same rail and route filters (the tabs). `ops` gets a count of compliance cases instead of the
+ * rows.
+ */
 export const caseListResponseSchema = z.object({
   cases: z.array(caseSummarySchema),
+  total: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+  statusCounts: z.record(z.enum(CaseStatus), z.number().int().nonnegative()),
   hiddenComplianceCount: z.number().int().nonnegative(),
 })
 export type CaseListResponse = z.infer<typeof caseListResponseSchema>

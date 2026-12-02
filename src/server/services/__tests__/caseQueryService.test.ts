@@ -71,6 +71,15 @@ function setup(
   const cases = new MockCaseStore()
   cases.findCase.mockResolvedValue('record' in options ? options.record : caseRecord())
   const listCases = cases.listCases.mockResolvedValue([caseRecord()])
+  const countByStatus = cases.countByStatus.mockResolvedValue({
+    new: 0,
+    processing: 0,
+    needs_review: 1,
+    awaiting_info: 0,
+    escalated: 0,
+    closed: 0,
+  })
+  cases.countCases.mockResolvedValue(51)
   cases.countByRoute.mockResolvedValue(2)
 
   const views = new MockCaseViewReader()
@@ -86,6 +95,7 @@ function setup(
       decision: 'allowed',
       reason: 'Case opened on route agent',
       reference: null,
+      paymentId: null,
     },
   ])
 
@@ -102,7 +112,7 @@ function setup(
 
   const service = new CaseQueryService({ cases, views, gateway, accounts })
 
-  return { service, preview, listCases }
+  return { service, preview, listCases, countByStatus }
 }
 
 describe('CaseQueryService', () => {
@@ -117,7 +127,27 @@ describe('CaseQueryService', () => {
         hidden: 2,
       })
 
-      expect(listCases).toHaveBeenCalledWith({ status: 'needs_review', excludeRoute: 'compliance' })
+      expect(listCases).toHaveBeenCalledWith(
+        { status: 'needs_review', excludeRoute: 'compliance' },
+        { sort: 'oldest', limit: 50, offset: 0 },
+      )
+    })
+
+    it('pages the queue, counts every match, and counts each status without the status filter', async () => {
+      const { service, listCases, countByStatus } = setup()
+
+      const result = await service.list({ status: 'needs_review', rail: 'sepa', sort: 'newest', page: 2 }, OPS)
+
+      expect({ total: result.total, page: result.page, pageSize: result.pageSize }).toStrictEqual({
+        total: 51,
+        page: 2,
+        pageSize: 50,
+      })
+      expect(listCases).toHaveBeenCalledWith(
+        { status: 'needs_review', rail: 'sepa', excludeRoute: 'compliance' },
+        { sort: 'newest', limit: 50, offset: 50 },
+      )
+      expect(countByStatus).toHaveBeenCalledWith({ rail: 'sepa', excludeRoute: 'compliance' })
     })
 
     it('shows compliance everything and no hidden count', async () => {
@@ -126,7 +156,43 @@ describe('CaseQueryService', () => {
       const result = await service.list({}, COMPLIANCE)
 
       expect(result.hiddenComplianceCount).toBe(0)
-      expect(listCases).toHaveBeenCalledWith({})
+      expect(listCases).toHaveBeenCalledWith({}, { sort: 'oldest', limit: 50, offset: 0 })
+    })
+  })
+
+  describe('detail of a sanctions match', () => {
+    /** A case whose beneficiary is an alias on the sample sanctions list. */
+    function matching(route: CaseRoute): CaseRecord {
+      const base = caseRecord({ route })
+      const payment = {
+        ...base.evidence.payment,
+        creditor: { ...base.evidence.payment.creditor, name: 'Viktor Morozoff' },
+      }
+
+      return { ...base, evidence: { ...base.evidence, route, payment } }
+    }
+
+    it('shows a compliance specialist what matched: party, list entry, programme and score', async () => {
+      const { service } = setup({ record: matching(CaseRoute.Compliance) })
+
+      const detail = await service.detail(CASE_ID, COMPLIANCE)
+
+      expect(detail.screeningMatch).toMatchObject({
+        party: 'creditor',
+        basis: 'name',
+        listedName: 'Viktor Andreyevich Morozov',
+        program: 'SAMPLE-RUSSIA',
+        matchedOn: 'Viktor Morozoff',
+      })
+      expect(detail.screeningMatch?.score).toBeGreaterThanOrEqual(0.85)
+    })
+
+    it('shows nothing for a compliance case with clean parties, or for a case on another route', async () => {
+      const clean = setup({ record: caseRecord({ route: CaseRoute.Compliance }) }).service
+      const rules = setup({ record: matching(CaseRoute.Rules) }).service
+
+      expect((await clean.detail(CASE_ID, COMPLIANCE)).screeningMatch).toBeNull()
+      expect((await rules.detail(CASE_ID, OPS)).screeningMatch).toBeNull()
     })
   })
 
@@ -167,7 +233,7 @@ describe('CaseQueryService', () => {
       })
 
       expect(detail.ledgerPreview).toStrictEqual({
-        entries: [{ accountName: 'suspense_sepa', amount: -10_000n, currency: 'EUR' }],
+        entries: [{ accountId: SUSPENSE, accountName: 'suspense_sepa', amount: -10_000n, currency: 'EUR' }],
         policy: { type: 'policyAllowed', approvalsRequired: 2 },
       })
     })
