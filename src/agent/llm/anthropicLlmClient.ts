@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 
 import { AppError, assertNever } from '../../../contract/errors/appErrors'
-import { LlmStopReason, LlmContentBlockType } from '../llmClient'
+import { LlmStopReason, LlmContentBlockType } from './llmClient'
 
 import type {
   CacheControlEphemeral,
@@ -21,7 +21,7 @@ import type {
   LlmResponse,
   LlmStopReason as StopReasonValue,
   LlmToolDefinition,
-} from '../llmClient'
+} from './llmClient'
 
 /** Content block types of the Anthropic Messages API. */
 const AnthropicBlockType = {

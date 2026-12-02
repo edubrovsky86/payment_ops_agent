@@ -56,7 +56,7 @@ export default defineConfig({
         'src/gateway/proposalDecisions.ts',
         'src/gateway/proposalSubmission.ts',
         'src/gateway/reversalDesk.ts',
-        'src/evals/runner/evalsMain.ts',
+        'src/evals/evalsMain.ts',
       ],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },

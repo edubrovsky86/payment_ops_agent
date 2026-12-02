@@ -1,6 +1,6 @@
 # agent/llm
 
-The Anthropic model client and the proposal parser.
+Everything about talking to the model: the `LlmClient` port, the Anthropic client, the proposal parser, cost, and the `llm_calls` log.
 
 - **No SDK retries.** The `AbortSignal` bounds the call. A refusal or unknown stop reason rejects (502).
 - **Thinking.** Adaptive thinking at an explicit effort (`AGENT_EFFORT`, `medium`), because the default differs by model. The output limit is high (16,000) because thinking counts against it; a step cut off by it escalates.

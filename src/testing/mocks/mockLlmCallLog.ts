@@ -1,4 +1,4 @@
-import type { LlmCallEntry, LlmCallLog } from '../../agent/llmCallLog'
+import type { LlmCallEntry, LlmCallLog } from '../../agent/llm/llmCallLog'
 import { attempt } from './attempt'
 
 /** In-memory call log: keeps the entries it was given, in order. */

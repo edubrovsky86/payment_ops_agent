@@ -1,14 +1,14 @@
-import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
+import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
 import {
   EvalCategory,
   EvalConfig,
   EvalFixtureSet,
   EvalGatewayDecision,
   EvalScenario,
-} from '../../../../contract/api/evalApi'
+} from '../../../contract/api/evalApi'
 
-import type { StoredEvalRun } from '../../../evals/runner/storedEvalRun'
-import type { StoredEvalResult } from '../../../evals/runner/storedEvalRun'
+import type { StoredEvalRun } from '../storedEvalRun'
+import type { StoredEvalResult } from '../storedEvalRun'
 
 export function storedResult(overrides: Partial<StoredEvalResult> = {}): StoredEvalResult {
   const grade = { passed: true, detail: 'ok' }

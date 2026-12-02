@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { MockLlmCallLog } from '../../testing/mocks/mockLlmCallLog'
+import { MockLlmCallLog } from '../../../testing/mocks/mockLlmCallLog'
 import { FailSafeLlmCallLog, LlmCallOutcome } from '../llmCallLog'
-import { fixtureEvidence, SILENT_LOGGER, TEST_MODEL } from './agentTestSupport'
+import { fixtureEvidence, SILENT_LOGGER, TEST_MODEL } from '../../__tests__/agentTestSupport'
 import type { LlmCallEntry } from '../llmCallLog'
 
 const entry: LlmCallEntry = {

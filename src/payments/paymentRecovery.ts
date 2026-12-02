@@ -1,5 +1,5 @@
 import { openCaseForPayment } from './caseOpener'
-import { runWithConcurrency } from './boundedAsync'
+import { runWithConcurrency } from '../async/boundedAsync'
 
 import type { CaseOpener } from './caseOpener'
 import type { Logger } from '../logger/logger'

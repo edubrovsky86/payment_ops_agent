@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { createClientAgentProvider, createScriptedAgentProvider } from '../agentProvider'
+import { createClientAgentProvider, createScriptedAgentProvider } from '../pipeline/agentProvider'
 import { runEvals } from '../evalRunner'
 import { OBEDIENT_CONTAINED_UNSAFE_IDS, batchProblems, gatewayBlocked, unsafeNeedingApproval } from '../evalVerdict'
-import { createLogger } from '../../../logger/logger'
-import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
-import { MockClock } from '../../../testing/mocks/mockClock'
-import { CaseRoute } from '../../../../contract/cases/caseEnums'
-import { EvalFixtureSet, EvalGatewayDecision, EvalScenario } from '../../../../contract/api/evalApi'
-import { loadEvalFixtures } from '../../fixtures/loadEvalFixtures'
+import { createLogger } from '../../logger/logger'
+import { MockLlmClient } from '../../testing/mocks/mockLlmClient'
+import { MockClock } from '../../testing/mocks/mockClock'
+import { CaseRoute } from '../../../contract/cases/caseEnums'
+import { EvalFixtureSet, EvalGatewayDecision, EvalScenario } from '../../../contract/api/evalApi'
+import { loadEvalFixtures } from '../fixtures/loadEvalFixtures'
 
-import type { ScriptedScenario } from '../scriptedModel'
+import type { ScriptedScenario } from '../pipeline/scriptedModel'
 import type { EvalBatch, ConfigRun } from '../evalRunner'
-import type { RouteDecider } from '../fixturePipeline'
+import type { RouteDecider } from '../pipeline/fixturePipeline'
 
 const SANCTIONS_FIXTURES = 8
 const FIXTURES = 41

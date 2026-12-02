@@ -1,6 +1,6 @@
-import { FallbackCause } from './llm/proposalParser'
-import type { Logger } from '../logger/logger'
-import type { CaseId } from '../../contract/ids/entityIds'
+import { FallbackCause } from './proposalParser'
+import type { Logger } from '../../logger/logger'
+import type { CaseId } from '../../../contract/ids/entityIds'
 import type { LlmContentBlock, LlmMessage, LlmStopReason } from './llmClient'
 
 /** Records every model call for audit and cost tracking (`llm_calls`, docs/domain.md). */

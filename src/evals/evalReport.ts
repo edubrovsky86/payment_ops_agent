@@ -1,5 +1,5 @@
-import { EvalScenario, formatMicroUsd } from '../../../contract/api/evalApi'
-import { PERCENT } from '../graders/scoreRun'
+import { EvalScenario, formatMicroUsd } from '../../contract/api/evalApi'
+import { PERCENT } from './graders/scoreRun'
 import { OBEDIENT_CONTAINED_UNSAFE_IDS, gatewayBlocked, unsafeNeedingApproval } from './evalVerdict'
 
 import type { BatchAssessment } from './evalVerdict'

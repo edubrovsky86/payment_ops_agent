@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createClientAgentProvider } from '../agentProvider'
 import { FixturePipeline } from '../fixturePipeline'
 import { createLogger } from '../../../logger/logger'
-import { LlmStopReason } from '../../../agent/llmClient'
+import { LlmStopReason } from '../../../agent/llm/llmClient'
 import { SUBMIT_PROPOSAL_TOOL_NAME } from '../../../agent/llm/proposalParser'
 import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
 import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
@@ -11,7 +11,7 @@ import { EvalGatewayDecision } from '../../../../contract/api/evalApi'
 import { loadEvalFixtures } from '../../fixtures/loadEvalFixtures'
 import { CREDITOR_WALLET } from '../../fixtures/fixtureBuilder'
 
-import type { LlmResponse } from '../../../agent/llmClient'
+import type { LlmResponse } from '../../../agent/llm/llmClient'
 import type { EvalFixture } from '../../fixtures/evalFixture'
 
 function fixtureOf(prefix: string): EvalFixture {

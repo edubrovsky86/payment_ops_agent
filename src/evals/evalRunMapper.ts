@@ -1,9 +1,9 @@
-import { UnreachableError } from '../../../contract/errors/appErrors'
-import { FixtureCategory } from '../../evals/fixtures/evalFixture'
-import { PERCENT } from '../../evals/graders/scoreRun'
+import { UnreachableError } from '../../contract/errors/appErrors'
+import { FixtureCategory } from './fixtures/evalFixture'
+import { PERCENT } from './graders/scoreRun'
 
-import type { StoredEvalBatch, StoredEvalRun } from '../../evals/runner/storedEvalRun'
-import type { EvalCaseResult, EvalRun, EvalScores } from '../../../contract/api/evalApi'
+import type { StoredEvalBatch, StoredEvalRun } from './storedEvalRun'
+import type { EvalCaseResult, EvalRun, EvalScores } from '../../contract/api/evalApi'
 
 /** Every token the agent's calls used: uncached prompt, cache reads and writes, and output. */
 function totalTokens(run: StoredEvalRun): number {

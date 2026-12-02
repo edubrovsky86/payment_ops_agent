@@ -12,7 +12,7 @@ import { buildHarness, fixtureEvidence, proposalResponse, TEST_MODEL, toolUseRes
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { PolicyDecision } from '../../../contract/gateway/policyDecision'
 import type { Proposal } from '../../../contract/gateway/proposal'
-import type { LlmToolResult } from '../llmClient'
+import type { LlmToolResult } from '../llm/llmClient'
 
 const AUTHOR = { type: 'agentAuthor', model: TEST_MODEL, promptVersion: PROMPT_VERSION }
 const AGENT_ACTOR = { type: 'systemActor', source: ProposalSource.Agent } as const

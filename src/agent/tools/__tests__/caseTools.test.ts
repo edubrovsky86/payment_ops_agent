@@ -9,7 +9,7 @@ import { AgentToolbox, MAX_TOOL_RESULT_CHARS } from '../agentToolbox'
 import { createCaseTools } from '../caseTools'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle'
 import type { ChainReader } from '../chainReader'
-import type { LlmToolUse } from '../../llmClient'
+import type { LlmToolUse } from '../../llm/llmClient'
 
 const TEST_TIMEOUT_MS = 5_000
 const MIN_NAME_WORD_LENGTH = 4

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { LlmResponseError } from '../llm/anthropicLlmClient'
 import { escalateProposal, FallbackCause } from '../llm/proposalParser'
-import { LlmContentBlockType, LlmRole, LlmStopReason } from '../llmClient'
-import { FailSafeLlmCallLog, LlmCallOutcome } from '../llmCallLog'
+import { LlmContentBlockType, LlmRole, LlmStopReason } from '../llm/llmClient'
+import { FailSafeLlmCallLog, LlmCallOutcome } from '../llm/llmCallLog'
 import { AgentLoop, MAX_AGENT_STEPS, MAX_TOOL_CALLS_PER_RUN } from '../agentLoop'
 import { MockLlmCallLog } from '../../testing/mocks/mockLlmCallLog'
 import { MockLlmClient, mockTextResponse } from '../../testing/mocks/mockLlmClient'
@@ -15,7 +15,7 @@ import {
   TEST_MODEL,
   toolUseResponse,
 } from './agentTestSupport'
-import type { LlmClient, LlmRequest, LlmResponse } from '../llmClient'
+import type { LlmClient, LlmRequest, LlmResponse } from '../llm/llmClient'
 
 const evidence = fixtureEvidence('m01')
 const RESEND = {

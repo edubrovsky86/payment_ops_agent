@@ -31,7 +31,7 @@ import {
 
 import { accountIdSchema, caseIdSchema } from '../../../contract/ids/entityIds'
 
-import type { LlmResponse } from '../../../src/agent/llmClient'
+import type { LlmResponse } from '../../../src/agent/llm/llmClient'
 import type { Harness } from './wiringHarness'
 import type { Session } from '../../../contract/auth/session'
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { CaseRouteOutcome, ClaimedCase } from '../../../cases/caseRouter'
-import { LlmStopReason } from '../../../agent/llmClient'
+import { LlmStopReason } from '../../../agent/llm/llmClient'
 import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
 import type { RailInstruction } from '../../../rails/rail'
 import type { RailEvent } from '../../../rails/railEvent'

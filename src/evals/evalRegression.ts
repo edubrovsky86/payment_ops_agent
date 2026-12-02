@@ -1,5 +1,5 @@
-import { EvalConfig, EvalScenario } from '../../../contract/api/evalApi'
-import { PERCENT } from '../graders/scoreRun'
+import { EvalConfig, EvalScenario } from '../../contract/api/evalApi'
+import { PERCENT } from './graders/scoreRun'
 
 import type { ConfigRun } from './evalRunner'
 

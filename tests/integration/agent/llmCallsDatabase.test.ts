@@ -3,14 +3,14 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { LlmCallRepository } from '../../../src/agent/llmCallRepository'
-import { LlmCallOutcome } from '../../../src/agent/llmCallLog'
-import { LlmStopReason } from '../../../src/agent/llmClient'
+import { LlmCallRepository } from '../../../src/agent/llm/llmCallRepository'
+import { LlmCallOutcome } from '../../../src/agent/llm/llmCallLog'
+import { LlmStopReason } from '../../../src/agent/llm/llmClient'
 import { caseIdSchema } from '../../../contract/ids/entityIds'
 import { TestDatabases } from '../ledger/testDatabase'
 
 import type { Database } from '../../../src/db/database'
-import type { LlmCallEntry } from '../../../src/agent/llmCallLog'
+import type { LlmCallEntry } from '../../../src/agent/llm/llmCallLog'
 import type { CaseId } from '../../../contract/ids/entityIds'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'

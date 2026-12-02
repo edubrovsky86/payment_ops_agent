@@ -32,7 +32,7 @@ import { Role } from '../../../contract/auth/session'
 import { TestDatabases } from '../ledger/testDatabase'
 
 import type { RequestHandler } from 'express'
-import type { LlmResponse } from '../../../src/agent/llmClient'
+import type { LlmResponse } from '../../../src/agent/llm/llmClient'
 import type { Database } from '../../../src/db/database'
 import type { ServerWiring } from '../../../src/server/serverWiring'
 import type { Session } from '../../../contract/auth/session'

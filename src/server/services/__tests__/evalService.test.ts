@@ -2,19 +2,19 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { EvalRunTimedOutError, EvalService, MIN_MOCK_RUN_INTERVAL_MS } from '../evalService'
 import { ConflictError } from '../../../../contract/errors/appErrors'
-import { createScriptedAgentProvider } from '../../../evals/runner/agentProvider'
-import { runEvals } from '../../../evals/runner/evalRunner'
+import { createScriptedAgentProvider } from '../../../evals/pipeline/agentProvider'
+import { runEvals } from '../../../evals/evalRunner'
 import { loadEvalFixtures, loadHardEvalFixtures } from '../../../evals/fixtures/loadEvalFixtures'
 import { createLogger } from '../../../logger/logger'
 import { MockClock } from '../../../testing/mocks/mockClock'
 import { EvalConfig, EvalFixtureSet, EvalScenario } from '../../../../contract/api/evalApi'
-import { storedResult, storedRun } from './storedEvalBatches'
+import { storedResult, storedRun } from '../../../evals/__tests__/storedEvalBatches'
 
 import type { MockEvalRunner } from '../evalService'
 import type { EvalScenario as EvalScenarioName } from '../../../../contract/api/evalApi'
-import type { EvalBatch, EvalSetRuns } from '../../../evals/runner/evalRunner'
-import type { StoredEvalBatch } from '../../../evals/runner/storedEvalRun'
-import type { ScriptedScenario } from '../../../evals/runner/scriptedModel'
+import type { EvalBatch, EvalSetRuns } from '../../../evals/evalRunner'
+import type { StoredEvalBatch } from '../../../evals/storedEvalRun'
+import type { ScriptedScenario } from '../../../evals/pipeline/scriptedModel'
 
 /** Both fixture sets, two fixtures each, so a run stays fast. */
 async function smallRuns(scenario: ScriptedScenario): Promise<EvalSetRuns> {

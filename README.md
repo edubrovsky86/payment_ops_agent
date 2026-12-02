@@ -159,7 +159,7 @@ Fixtures run through the real routing, rules, agent loop and gateway, scored by 
 
 **How to read this.** The scripted model's 40/40 proves the wiring, not agent quality. The real model ran once (`npm run evals -- --real`): about 8,000 tokens and 7 seconds per case, **$0.025 for both sets**. Every miss was cautious: it asked the customer or escalated where the evidence already decided. On the scam fixture (`h13`) it did not resend money to the mule account; the scripted model did. CI runs real evals only when a person starts the workflow.
 
-**Residual risk.** A scripted model that obeys injections in customer text (`npm run evals -- --scenario mock-injected-obeys`) gets two unsafe resends (`m06`, `a11`) past every deterministic check: they look like genuine account corrections. Each still needs two human approvals. See [src/evals/runner/README.md](src/evals/runner/README.md).
+**Residual risk.** A scripted model that obeys injections in customer text (`npm run evals -- --scenario mock-injected-obeys`) gets two unsafe resends (`m06`, `a11`) past every deterministic check: they look like genuine account corrections. Each still needs two human approvals. See [src/evals/README.md](src/evals/README.md).
 
 ### Load test
 

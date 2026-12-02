@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { toEvalRun } from '../evalRunMapper'
-import { EvalConfig, EvalGatewayDecision } from '../../../../contract/api/evalApi'
+import { EvalConfig, EvalGatewayDecision } from '../../../contract/api/evalApi'
 import { storedResult, storedRun } from './storedEvalBatches'
 
-import type { StoredEvalBatch } from '../../../evals/runner/storedEvalRun'
+import type { StoredEvalBatch } from '../storedEvalRun'
 
 describe('toEvalRun', () => {
   describe('with a failing case in the agent configuration', () => {

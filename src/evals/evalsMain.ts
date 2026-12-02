@@ -1,25 +1,25 @@
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { createAnthropicLlmClient } from '../../agent/llm/anthropicLlmClient'
-import { loadEnv } from '../../config/env'
-import { createDatabase } from '../../db/database'
-import { createPool } from '../../db/createPool'
-import { createLogger } from '../../logger/logger'
-import { loadStablecoinScenario } from '../../rails/stablecoin-sim/stablecoinScenario'
-import { createSystemClock } from '../../clock/clock'
-import { createClientAgentProvider } from './agentProvider'
+import { createAnthropicLlmClient } from '../agent/llm/anthropicLlmClient'
+import { loadEnv } from '../config/env'
+import { createDatabase } from '../db/database'
+import { createPool } from '../db/createPool'
+import { createLogger } from '../logger/logger'
+import { loadStablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
+import { createSystemClock } from '../clock/clock'
+import { createClientAgentProvider } from './pipeline/agentProvider'
 import { EvalRunRepository } from './evalRunRepository'
 import { parseEvalsArgs } from './evalsCommand'
 import { ExitCode, runEvalsCommand } from './evalsCommand'
 
-import type { AgentProvider } from './agentProvider'
+import type { AgentProvider } from './pipeline/agentProvider'
 import type { EvalsCommand } from './evalsCommand'
 
 /** `process.argv` starts with the node binary and the script path. */
 const FIRST_USER_ARGUMENT = 2
 /** The scenario the demo's simulated chain runs: its address registry is what `lookup_address` answers from. */
-const STABLECOIN_SCENARIO_FILE = path.join(import.meta.dirname, '../../../scenarios/stablecoin/default.json')
+const STABLECOIN_SCENARIO_FILE = path.join(import.meta.dirname, '../../scenarios/stablecoin/default.json')
 
 const env = loadEnv()
 const logger = createLogger(env.LOG_LEVEL)

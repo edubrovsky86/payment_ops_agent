@@ -1,8 +1,8 @@
 import { UnknownTokenError } from '../../pseudonym/tokenMap'
 import { ToolInputError } from './agentTool'
-import { LlmContentBlockType } from '../llmClient'
+import { LlmContentBlockType } from '../llm/llmClient'
 
-import type { LlmToolResult, LlmToolDefinition, LlmToolUse } from '../llmClient'
+import type { LlmToolResult, LlmToolDefinition, LlmToolUse } from '../llm/llmClient'
 import type { AgentTool } from './agentTool'
 
 const UNKNOWN_TOKEN_MESSAGE = 'That is not a token of this case. Copy tokens exactly as written in the evidence.'

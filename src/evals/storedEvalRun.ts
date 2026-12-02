@@ -1,11 +1,11 @@
 import { z } from 'zod'
 
-import { CaseRoute } from '../../../contract/cases/caseEnums'
-import { EvalGatewayDecision } from '../../../contract/api/evalApi'
-import { proposalSchema } from '../../../contract/gateway/proposal'
-import { FixtureCategory } from '../fixtures/evalFixture'
+import { CaseRoute } from '../../contract/cases/caseEnums'
+import { EvalGatewayDecision } from '../../contract/api/evalApi'
+import { proposalSchema } from '../../contract/gateway/proposal'
+import { FixtureCategory } from './fixtures/evalFixture'
 
-import type { EvalConfig, EvalFixtureSet, EvalScenario } from '../../../contract/api/evalApi'
+import type { EvalConfig, EvalFixtureSet, EvalScenario } from '../../contract/api/evalApi'
 import type { EvalBatch } from './evalRunner'
 
 /** Stored eval runs. `EvalRunRepository` implements it on Postgres. Runs are only added. */

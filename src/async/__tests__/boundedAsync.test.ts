@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PaymentTimeoutError } from '../paymentErrors'
+import { PaymentTimeoutError } from '../../payments/paymentErrors'
 import { retryWithBackoff, runWithConcurrency, withTimeout } from '../boundedAsync'
 
 describe('retryWithBackoff', () => {

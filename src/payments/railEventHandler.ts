@@ -5,7 +5,7 @@ import { nextStatus } from './paymentLifecycle'
 import { openCaseForPayment } from './caseOpener'
 import { PostingStep } from './paymentPostings'
 import { isPermanentEventFailure, opensCase, railEventEffect } from './railEvents'
-import { retryWithBackoff } from './boundedAsync'
+import { retryWithBackoff } from '../async/boundedAsync'
 
 import type { CaseOpener } from './caseOpener'
 import type { Logger } from '../logger/logger'

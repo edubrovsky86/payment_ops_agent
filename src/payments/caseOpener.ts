@@ -1,5 +1,5 @@
 import { PaymentTimeoutError } from './paymentErrors'
-import { withTimeout } from './boundedAsync'
+import { withTimeout } from '../async/boundedAsync'
 
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
 import type { PaymentStore } from './paymentStore'

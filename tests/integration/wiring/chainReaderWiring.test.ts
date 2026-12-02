@@ -15,7 +15,7 @@ import {
   processAll,
 } from './wiringHarness'
 
-import type { LlmContentBlock } from '../../../src/agent/llmClient'
+import type { LlmContentBlock } from '../../../src/agent/llm/llmClient'
 
 const SETTLING_ADDRESS = '0x3333333333333333333333333333333333333333'
 const HOME_BASE_ADDRESS = '0x1111111111111111111111111111111111111111'

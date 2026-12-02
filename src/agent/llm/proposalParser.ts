@@ -2,10 +2,10 @@ import { z } from 'zod'
 
 import { Confidence, proposalSchema } from '../../../contract/gateway/proposal'
 import { FixAction } from '../../../contract/cases/caseEnums'
-import { LlmStopReason, LlmContentBlockType } from '../llmClient'
+import { LlmStopReason, LlmContentBlockType } from './llmClient'
 
 import type { Proposal } from '../../../contract/gateway/proposal'
-import type { LlmContentBlock, LlmResponse, LlmToolDefinition, LlmToolUse, LlmUsage } from '../llmClient'
+import type { LlmContentBlock, LlmResponse, LlmToolDefinition, LlmToolUse, LlmUsage } from './llmClient'
 
 /**
  * Why a model call did not produce a usable proposal. Stored in `llm_calls.outcome`, so values never change. Rows

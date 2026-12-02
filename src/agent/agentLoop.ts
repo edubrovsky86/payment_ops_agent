@@ -1,5 +1,5 @@
-import { LlmCallOutcome } from './llmCallLog'
-import { LlmRole, LlmStopReason, LlmContentBlockType } from './llmClient'
+import { LlmCallOutcome } from './llm/llmCallLog'
+import { LlmRole, LlmStopReason, LlmContentBlockType } from './llm/llmClient'
 import {
   escalateProposal,
   FallbackCause,
@@ -9,11 +9,11 @@ import {
   SUBMIT_PROPOSAL_TOOL,
 } from './llm/proposalParser'
 
-import type { LlmToolUse, LlmClient, LlmContentBlock, LlmMessage, LlmRequest, LlmResponse } from './llmClient'
+import type { LlmToolUse, LlmClient, LlmContentBlock, LlmMessage, LlmRequest, LlmResponse } from './llm/llmClient'
 import type { CaseId } from '../../contract/ids/entityIds'
 import type { Proposal } from '../../contract/gateway/proposal'
 import type { ProposalResult } from './llm/proposalParser'
-import type { LlmCallLog } from './llmCallLog'
+import type { LlmCallLog } from './llm/llmCallLog'
 import type { AgentToolbox } from './tools/agentToolbox'
 
 /** Model calls one run may make: enough tool calls for the messiest fixture, with room to spare (docs/domain.md). */
