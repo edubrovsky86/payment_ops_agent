@@ -1,18 +1,18 @@
 import express from 'express'
 import { z } from 'zod'
 
-import { idempotencyKeySchema } from '../../../contract/api/apiFields'
-import { accountIdSchema } from '../../../contract/ids/entityIds'
-import { currencySchema } from '../../../contract/money/currency'
-import { positiveMinorUnitsSchema } from '../../../contract/money/minorUnits'
-import { partySchema, RailName } from '../../../contract/rails/railTypes'
-import { paymentSchema } from '../../../contract/payments/payment'
+import { idempotencyKeySchema } from '../../contract/api/apiFields'
+import { accountIdSchema } from '../../contract/ids/entityIds'
+import { currencySchema } from '../../contract/money/currency'
+import { positiveMinorUnitsSchema } from '../../contract/money/minorUnits'
+import { partySchema, RailName } from '../../contract/rails/railTypes'
+import { paymentSchema } from '../../contract/payments/payment'
 import { parseInput } from './requestParsing'
-import { requireReviewer } from '../roleAccess'
-import { HttpStatus } from '../../../contract/api/httpStatus'
+import { requireReviewer } from './roleAccess'
+import { HttpStatus } from '../../contract/api/httpStatus'
 
 import type { Router } from 'express'
-import type { PaymentService } from '../../payments/paymentService'
+import type { PaymentService } from '../payments/paymentService'
 
 /** Body of `POST /api/payments`. The amount is a decimal string of minor units. */
 export const createPaymentRequestSchema = z.object({

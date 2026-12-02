@@ -9,13 +9,13 @@ import {
 } from '../../../contract/api/caseActionApi'
 import { caseDetailSchema } from '../../../contract/api/caseDetailApi'
 import { caseListQuerySchema, caseListResponseSchema } from '../../../contract/api/caseListApi'
-import { caseIdOf, parseInput, sessionOf } from './requestParsing'
+import { caseIdOf, parseInput, sessionOf } from '../requestParsing'
 
 import { requireReviewer } from '../roleAccess'
 
 import type { Router } from 'express'
-import type { CaseActionService } from '../services/caseActionService'
-import type { CaseQueryService } from '../services/caseQueryService'
+import type { CaseActionService } from './caseActionService'
+import type { CaseQueryService } from './caseQueryService'
 
 /** What the case routes call. */
 export interface CaseRouteServices {

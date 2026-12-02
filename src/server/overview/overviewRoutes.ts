@@ -2,12 +2,12 @@ import express from 'express'
 import { z } from 'zod'
 
 import { overviewResponseSchema } from '../../../contract/api/overviewApi'
-import { sessionOf } from './requestParsing'
+import { sessionOf } from '../requestParsing'
 
 import { requireReviewer } from '../roleAccess'
 
 import type { Router } from 'express'
-import type { OverviewService } from '../services/overviewService'
+import type { OverviewService } from './overviewService'
 
 /** `GET /api/overview`: suspense balances and case counts. */
 export function createOverviewRoutes(overview: OverviewService): Router {

@@ -2,11 +2,11 @@ import express from 'express'
 import { z } from 'zod'
 
 import { loadDemoBatchRequestSchema, loadDemoBatchResponseSchema } from '../../../contract/api/demoApi'
-import { parseInput } from './requestParsing'
+import { parseInput } from '../requestParsing'
 import { requireReviewer } from '../roleAccess'
 
 import type { Router } from 'express'
-import type { DemoBatchService } from '../services/demoBatchService'
+import type { DemoBatchService } from './demoBatchService'
 
 /** `POST /api/demo/batch`: adds the demo payments. Answers 409 while too many cases are `new` or `processing`. */
 export function createDemoRoutes(demo: DemoBatchService): Router {

@@ -15,15 +15,15 @@ import {
   reversalRequestViewSchema,
   reversalRequestsResponseSchema,
 } from '../../../contract/api/reversalApi'
-import { parseInput, sessionOf } from './requestParsing'
+import { parseInput, sessionOf } from '../requestParsing'
 
 import { requireReviewer } from '../roleAccess'
 
 import type { Request, Router } from 'express'
 import type { ReversalRequestId } from '../../../contract/ids/entityIds'
-import type { LedgerReconciliationService } from '../services/ledgerReconciliationService'
-import type { LedgerViewService } from '../services/ledgerViewService'
-import type { ReversalService } from '../services/reversalService'
+import type { LedgerReconciliationService } from './ledgerReconciliationService'
+import type { LedgerViewService } from './ledgerViewService'
+import type { ReversalService } from './reversalService'
 
 const transactionsQuerySchema = z.object({
   caseId: caseIdSchema.optional(),

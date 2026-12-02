@@ -3,8 +3,8 @@ import { createHmac } from 'node:crypto'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 
-import { createApp } from '../../createApp'
-import { mockAppServices, SESSION_SECRET, sessionCookie } from '../../__tests__/mockAppServices'
+import { createApp } from '../createApp'
+import { mockAppServices, SESSION_SECRET, sessionCookie } from './mockAppServices'
 
 import type { RequestHandler } from 'express'
 

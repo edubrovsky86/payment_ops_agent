@@ -1,7 +1,7 @@
 import { hiddenRouteFor } from '../roleAccess'
-import { paymentReference } from './caseQueryService'
+import { paymentReference } from '../cases/caseQueryService'
 
-import type { CaseViewReader } from './caseViewRepository'
+import type { CaseViewReader } from '../cases/caseViewRepository'
 import type { AuditQuery, AuditResponse } from '../../../contract/api/auditApi'
 import type { Session } from '../../../contract/auth/session'
 
