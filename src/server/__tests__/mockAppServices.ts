@@ -57,7 +57,17 @@ export function caseDetail(): CaseDetail {
     ledgerPreview: null,
     reviewerActions: ['return_to_sender', 'resend_corrected', 'request_info'],
     screeningMatch: null,
-    auditTrail: [{ at: '2026-01-01T10:00:00.000Z', description: 'system: case_opened (allowed): Case opened' }],
+    auditTrail: [
+      {
+        at: '2026-01-01T10:00:00.000Z',
+        actor: 'system',
+        event: 'case_opened',
+        action: null,
+        decision: 'allowed',
+        reason: 'Case opened',
+      },
+    ],
+    escalation: null,
   }
 }
 

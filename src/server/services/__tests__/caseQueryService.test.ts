@@ -13,7 +13,8 @@ import { toMinorUnits } from '../../../../contract/money/minorUnits'
 import { proposalSchema, ProposalStatus } from '../../../../contract/gateway/proposal'
 
 import type { CaseRecord } from '../../../cases/caseStore'
-import type { ProposalSnapshot } from '../caseViewRepository'
+import { EscalationKind } from '../../../../contract/api/caseDetailApi'
+import type { AuditSnapshot, ProposalSnapshot } from '../caseViewRepository'
 import type { FixPreview, ProposalInvalidated } from '../../../gateway/proposalOutcomes'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle'
 
@@ -66,6 +67,7 @@ function setup(
     record?: CaseRecord | undefined
     snapshot?: ProposalSnapshot | undefined
     preview?: FixPreview | ProposalInvalidated
+    audit?: readonly AuditSnapshot[]
   } = {},
 ) {
   const cases = new MockCaseStore()
@@ -84,20 +86,22 @@ function setup(
 
   const views = new MockCaseViewReader()
   views.findLatestProposal.mockResolvedValue('snapshot' in options ? options.snapshot : undefined)
-  views.listCaseAudit.mockResolvedValue([
-    {
-      id: 'a1',
-      at: new Date('2026-01-01T10:00:00.000Z'),
-      caseId: CASE_ID,
-      actor: 'system',
-      event: 'case_opened',
-      action: null,
-      decision: 'allowed',
-      reason: 'Case opened on route agent',
-      reference: null,
-      paymentId: null,
-    },
-  ])
+  views.listCaseAudit.mockResolvedValue(
+    options.audit ?? [
+      {
+        id: 'a1',
+        at: new Date('2026-01-01T10:00:00.000Z'),
+        caseId: CASE_ID,
+        actor: 'system',
+        event: 'case_opened',
+        action: null,
+        decision: 'allowed',
+        reason: 'Case opened on route agent',
+        reference: null,
+        paymentId: null,
+      },
+    ],
+  )
 
   const gateway = new MockGateway()
   const preview = gateway.peek.mockResolvedValue(
@@ -215,9 +219,132 @@ describe('CaseQueryService', () => {
         proposal: null,
         preview: null,
         trail: [
-          { at: '2026-01-01T10:00:00.000Z', description: 'system: case_opened (allowed): Case opened on route agent' },
+          {
+            at: '2026-01-01T10:00:00.000Z',
+            actor: 'system',
+            event: 'case_opened',
+            action: null,
+            decision: 'allowed',
+            reason: 'Case opened on route agent',
+          },
         ],
       })
+    })
+
+    it('says who escalated an escalated case and why, from the latest escalation in its trail', async () => {
+      const entry = (at: string, actor: string, event: string, reason: string): AuditSnapshot => ({
+        id: at,
+        at: new Date(at),
+        caseId: CASE_ID,
+        actor,
+        event,
+        action: null,
+        decision: 'allowed',
+        reason,
+        reference: null,
+        paymentId: null,
+      })
+      const { service } = setup({
+        record: caseRecord({ status: CaseStatus.Escalated }),
+        audit: [
+          entry('2026-01-01T10:00:00.000Z', 'system', 'case_opened', 'Case opened on route agent'),
+          entry('2026-01-01T10:01:00.000Z', 'case-processor-1', 'case_escalated', 'agent not configured'),
+          entry('2026-01-01T10:09:00.000Z', 'Ana', 'proposal_rejected', 'Wrong beneficiary'),
+        ],
+      })
+
+      expect((await service.detail(CASE_ID, OPS)).escalation).toStrictEqual({
+        at: '2026-01-01T10:09:00.000Z',
+        actor: 'Ana',
+        reason: 'Wrong beneficiary',
+        kind: EscalationKind.Rejected,
+      })
+    })
+
+    it("counts the gateway invalidating a proposal as an escalation, but not a person's blocked proposal", async () => {
+      const blocked = (at: string, actor: string, reason: string): AuditSnapshot => ({
+        id: at,
+        at: new Date(at),
+        caseId: CASE_ID,
+        actor,
+        event: 'proposal_blocked',
+        action: null,
+        decision: 'blocked',
+        reason,
+        reference: null,
+        paymentId: null,
+      })
+      const { service } = setup({
+        record: caseRecord({ status: CaseStatus.Escalated }),
+        audit: [
+          blocked('2026-01-01T10:01:00.000Z', 'gateway', 'the payment changed'),
+          blocked('2026-01-01T10:02:00.000Z', 'Ana', 'amount over the limit'),
+        ],
+      })
+
+      expect((await service.detail(CASE_ID, OPS)).escalation).toStrictEqual({
+        at: '2026-01-01T10:01:00.000Z',
+        actor: 'gateway',
+        reason: 'the payment changed',
+        kind: EscalationKind.Escalated,
+      })
+    })
+
+    it.each([
+      ['a rules proposal blocked by policy', 'rules', 'proposal_blocked'],
+      ['the agent escalating through its proposal', 'agent', 'case_escalated_by_proposal'],
+    ])('counts %s as an escalation', async (_name, actor, event) => {
+      const { service } = setup({
+        record: caseRecord({ status: CaseStatus.Escalated }),
+        audit: [
+          {
+            id: 'a1',
+            at: new Date('2026-01-01T10:01:00.000Z'),
+            caseId: CASE_ID,
+            actor,
+            event,
+            action: null,
+            decision: 'blocked',
+            reason: 'over the limit',
+            reference: null,
+            paymentId: null,
+          },
+        ],
+      })
+
+      expect((await service.detail(CASE_ID, OPS)).escalation).toMatchObject({ actor, kind: EscalationKind.Escalated })
+    })
+
+    it('has no escalation for a compliance case, whose hold explains it', async () => {
+      const { service } = setup({
+        record: caseRecord({ status: CaseStatus.Escalated, route: CaseRoute.Compliance }),
+        audit: [
+          {
+            id: 'a1',
+            at: new Date('2026-01-01T10:01:00.000Z'),
+            caseId: CASE_ID,
+            actor: 'case-processor-1',
+            event: 'case_escalated',
+            action: null,
+            decision: 'allowed',
+            reason: 'agent not configured',
+            reference: null,
+            paymentId: null,
+          },
+        ],
+      })
+
+      expect((await service.detail(CASE_ID, COMPLIANCE)).escalation).toBeNull()
+    })
+
+    it('has no escalation for an escalated case whose trail records none', async () => {
+      const { service } = setup({ record: caseRecord({ status: CaseStatus.Escalated }), audit: [] })
+
+      expect((await service.detail(CASE_ID, OPS)).escalation).toBeNull()
+    })
+
+    it('has no escalation for a case that is not escalated', async () => {
+      expect((await setup().service.detail(CASE_ID, OPS)).escalation).toBeNull()
     })
 
     it('shows an agent proposal with real values, the dry run and the approvals needed', async () => {

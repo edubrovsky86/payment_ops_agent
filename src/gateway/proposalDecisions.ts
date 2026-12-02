@@ -52,7 +52,7 @@ export interface ProposalDecisionDependencies {
 }
 
 /** Who the audit log names when the gateway acts on its own. */
-const INVALIDATION_ACTOR = 'gateway'
+export const INVALIDATION_ACTOR = 'gateway'
 
 /** A proposal and its case, read under the case lock. */
 type LockedProposal = Pick<OpenProposal, 'stored' | 'record'>

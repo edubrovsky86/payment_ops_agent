@@ -74,7 +74,12 @@ export function reasonCodeText(code: ReasonCode): string {
 }
 
 /** The non-person actors the server writes, in words. */
-const SYSTEM_ACTOR_LABEL: Readonly<Record<string, string>> = { rules: 'Rules', system: 'System', agent: 'Agent' }
+const SYSTEM_ACTOR_LABEL: Readonly<Record<string, string>> = {
+  rules: 'Rules',
+  system: 'System',
+  agent: 'Agent',
+  gateway: 'Gateway',
+}
 
 /** The prefix of a case processor's worker id, for example `case-processor-54a49c13-…`. */
 const CASE_PROCESSOR_PREFIX = 'case-processor-'

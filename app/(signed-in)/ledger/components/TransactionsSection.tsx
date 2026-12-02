@@ -12,6 +12,7 @@ import { TransactionList } from './TransactionList'
 import { LedgerReason } from '../../../../contract/ledger/ledgerEnums'
 
 import type { TransactionsResponse, TransactionView } from '../../../../contract/api'
+import type { AccountHolder } from '../../../components/ledgerLabels'
 
 import type { ReactNode } from 'react'
 import type { CaseId } from '../../../../contract/ids/entityIds'
@@ -26,6 +27,8 @@ interface TransactionsSectionProps {
   readonly offerReversal?: boolean
   /** Which page of the whole ledger to show (not used with `caseId`, whose few transactions fit one page). */
   readonly page?: number
+  /** The case's customer account and its holder, so it shows by name. */
+  readonly customer?: AccountHolder
 }
 
 /** Loads ledger transactions with their entries: all of them, or only those a case posted. */
@@ -34,6 +37,7 @@ export async function TransactionsSection({
   caseId,
   offerReversal = false,
   page = 1,
+  customer,
 }: TransactionsSectionProps) {
   const result = await settleCall(async () =>
     (await getServerApiClient()).getTransactions(caseId === undefined ? { page } : { caseId }),
@@ -56,6 +60,7 @@ export async function TransactionsSection({
         <>
           <TransactionList
             transactions={result.value.transactions}
+            {...(customer ? { customer } : {})}
             {...(offerReversal ? { renderAction: reversalAction(result.value.transactions) } : {})}
           />
           {caseId === undefined ? <TransactionsPager list={result.value} /> : null}

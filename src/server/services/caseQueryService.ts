@@ -1,14 +1,18 @@
 import { NotFoundError } from '../../errors'
+import { ESCALATED_EVENT } from '../../cases/caseOpenerRepository'
+import { GatewayEvent } from '../../gateway/proposalOutcomes'
+import { INVALIDATION_ACTOR } from '../../gateway/proposalDecisions'
 import { screenPayment } from '../../screening'
 import { ScreeningResultType } from '../../screening/screenPayment'
 import { evaluateProposal, reviewerActions } from '../../gateway/policy'
 import { storedPolicyActor } from '../../gateway/proposalAuthors'
 import { withRealValues, RealValuesType } from '../../gateway/proposalDetokenization'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
-import { ProposalStatus } from '../../../contract/gateway/proposal'
+import { ProposalSource, ProposalStatus } from '../../../contract/gateway/proposal'
 import { canSeeRoute, hiddenRouteFor } from '../roleAccess'
 import { ProposalOutcomeType } from '../../gateway/proposalOutcomes'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
+import { EscalationKind } from '../../../contract/api/caseDetailApi'
 import { CaseListSort } from '../../../contract/api/caseListApi'
 
 import type { CaseListFilter, CaseRecord, CaseStore } from '../../cases/caseStore'
@@ -98,6 +102,10 @@ export class CaseQueryService {
       reviewerActions: [...reviewerActions(record.evidence)],
       screeningMatch: record.route === CaseRoute.Compliance ? screeningMatchOf(record) : null,
       auditTrail: audit.map(toTrailEntry),
+      // A compliance case is with a person because of the hold, which a reviewer's blocked resend can set; its trail may
+      // hold an older, unrelated escalation, so none is given.
+      escalation:
+        record.status === CaseStatus.Escalated && record.route !== CaseRoute.Compliance ? escalationOf(audit) : null,
     }
   }
 
@@ -223,10 +231,44 @@ function policyOf(record: CaseRecord, snapshot: ProposalSnapshot, real: ReturnTy
 }
 
 function toTrailEntry(entry: AuditSnapshot): CaseDetail['auditTrail'][number] {
-  const action = entry.action === null ? '' : ` ${entry.action}`
+  return {
+    at: entry.at.toISOString(),
+    actor: entry.actor,
+    event: entry.event,
+    action: entry.action,
+    decision: entry.decision,
+    reason: entry.reason,
+  }
+}
+
+/** The audit events that always move a case to escalated: the processor or the opener, and the agent's own escalation. */
+const ESCALATED_EVENTS: ReadonlySet<string> = new Set([ESCALATED_EVENT, GatewayEvent.CaseEscalatedByProposal])
+
+/**
+ * The actors whose blocked proposal escalates the case: the gateway invalidating an open proposal, and a rules or
+ * agent proposal policy blocks. A person's blocked proposal leaves the case as it was.
+ */
+const ESCALATING_BLOCKERS: ReadonlySet<string> = new Set([
+  INVALIDATION_ACTOR,
+  ProposalSource.Rules,
+  ProposalSource.Agent,
+])
+
+/** The latest escalation of a case, from its audit trail (oldest first), or null when none is recorded. */
+function escalationOf(audit: readonly AuditSnapshot[]): CaseDetail['escalation'] {
+  const entry = audit.findLast(
+    (candidate) =>
+      ESCALATED_EVENTS.has(candidate.event) ||
+      candidate.event === GatewayEvent.ProposalRejected ||
+      (candidate.event === GatewayEvent.ProposalBlocked && ESCALATING_BLOCKERS.has(candidate.actor)),
+  )
+
+  if (entry === undefined) return null
 
   return {
     at: entry.at.toISOString(),
-    description: `${entry.actor}: ${entry.event}${action} (${entry.decision}): ${entry.reason}`,
+    actor: entry.actor,
+    reason: entry.reason,
+    kind: entry.event === GatewayEvent.ProposalRejected ? EscalationKind.Rejected : EscalationKind.Escalated,
   }
 }

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { CaseRoute, CaseStatus, FixAction } from '../../../../contract/cases/caseEnums'
-import { Confidence, ProposalSource } from '../../../../contract/gateway/proposal'
+import { Confidence, ProposalSource, ProposalStatus } from '../../../../contract/gateway/proposal'
 import { PaymentEventType } from '../../../../contract/payments/payment'
 import { railEventIdSchema } from '../../../../contract/ids/entityIds'
 import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
+import { EscalationKind } from '../../../../contract/api/caseDetailApi'
 import { buildCaseDetail, RETURN_TO_SENDER } from '../components/caseDetailData'
 import { caseLede, caseTimeline, screeningText, whyHeading, withAPersonText } from '../caseNarrative'
 import {
@@ -183,9 +184,9 @@ describe('the case page wording', () => {
     )
   })
 
-  it('opens with what happened to the payment and why', () => {
-    expect(caseLede(detail.summary, detail.evidence)).toBe(
-      'SEPA payment of 310.50 EUR was refused on 2026-03-02 10:00 UTC. Account closed (AC04).',
+  it('opens with what happened to the payment, how long ago and when, and why', () => {
+    expect(caseLede(detail.summary, detail.evidence, new Date('2026-03-02T13:00:00.000Z'))).toBe(
+      'SEPA payment of 310.50 EUR was refused 3h ago (2026-03-02 10:00 UTC). Account closed (AC04).',
     )
   })
 
@@ -223,24 +224,95 @@ describe('the case page wording', () => {
     const escalated = buildCaseDetail({ status: CaseStatus.Escalated, route: CaseRoute.Agent, proposal: null })
     const compliance = buildCaseDetail({ status: CaseStatus.Escalated, route: CaseRoute.Compliance, proposal: null })
 
-    expect(withAPersonText(escalated.summary, escalated.evidence, null)).toBe(
-      "The agent didn't propose a fix, so an operations specialist chooses one.",
-    )
-    expect(withAPersonText(compliance.summary, compliance.evidence, null)).toMatch(
-      /^The payment was stopped for a compliance reason/,
+    expect(withAPersonText(escalated)).toBe('This case was escalated, so an operations specialist chooses a fix.')
+    expect(
+      withAPersonText({
+        ...escalated,
+        escalation: {
+          at: '2026-03-02T10:05:00.000Z',
+          actor: 'case-processor-1',
+          reason: 'agent not configured',
+          kind: EscalationKind.Escalated,
+        },
+      }),
+    ).toBe('Escalated by Case processor: Agent not configured. An operations specialist chooses a fix.')
+    expect(
+      withAPersonText({
+        ...escalated,
+        escalation: {
+          at: '2026-03-02T10:05:00.000Z',
+          actor: 'Ana',
+          reason: 'wrong IBAN',
+          kind: EscalationKind.Rejected,
+        },
+      }),
+    ).toBe('Ana rejected the proposed fix: Wrong IBAN. An operations specialist chooses another.')
+    expect(
+      withAPersonText({
+        ...escalated,
+        escalation: {
+          at: '2026-03-02T10:05:00.000Z',
+          actor: 'gateway',
+          reason: 'payment changed.',
+          kind: EscalationKind.Escalated,
+        },
+      }),
+    ).toBe('Escalated by Gateway: Payment changed. An operations specialist chooses a fix.')
+    // The compliance form's hint says the money stays held; this sentence doesn't repeat it.
+    expect(withAPersonText(compliance)).toBe(
+      'The payment was stopped for a compliance reason, so a compliance specialist decides.',
     )
     expect(
-      withAPersonText(compliance.summary, compliance.evidence, {
-        party: 'creditor',
-        basis: 'name',
-        listedName: 'Viktor Morozov',
-        program: 'SAMPLE-RUSSIA',
-        matchedOn: 'Viktor A. Morozoff',
-        score: 0.93,
+      withAPersonText({
+        ...compliance,
+        screeningMatch: {
+          party: 'creditor',
+          basis: 'name',
+          listedName: 'Viktor Morozov',
+          program: 'SAMPLE-RUSSIA',
+          matchedOn: 'Viktor A. Morozoff',
+          score: 0.93,
+        },
       }),
     ).toMatch(/^Sanctions screening matched this payment/)
-    expect(withAPersonText(detail.summary, { ...detail.evidence, sanctionsHold: true }, null)).toMatch(
+    expect(withAPersonText({ ...detail, evidence: { ...detail.evidence, sanctionsHold: true } })).toMatch(
       /^A proposed resend matched the sanctions list/,
+    )
+  })
+
+  it('says what a closed case carried out and who approved it', () => {
+    const closed = buildCaseDetail({
+      status: CaseStatus.Closed,
+      proposalStatus: ProposalStatus.Approved,
+      approvals: [
+        { reviewer: 'Ana', decision: 'approve', note: null, at: '2026-03-02T10:05:00.000Z' },
+        { reviewer: 'Ben', decision: 'approve', note: null, at: '2026-03-02T10:06:00.000Z' },
+      ],
+    })
+
+    expect(withAPersonText(closed)).toBe('Returned 310.50 EUR to Acme GmbH. Approved by Ana and Ben.')
+    const resent = buildCaseDetail({
+      status: CaseStatus.Closed,
+      proposalStatus: ProposalStatus.Approved,
+      approvals: [{ reviewer: 'Ana', decision: 'approve', note: null, at: '2026-03-02T10:05:00.000Z' }],
+    })
+    const resend = (params: Record<string, string>): typeof resent => ({
+      ...resent,
+      proposal: {
+        ...resent.proposal!,
+        proposal: { ...resent.proposal!.proposal, action: FixAction.ResendCorrected, params },
+      },
+    })
+
+    expect(withAPersonText(resend({ creditorName: 'Jane Smith' }))).toBe(
+      'Resent 310.50 EUR to Jane Smith. Approved by Ana.',
+    )
+    // Without a corrected name, the resend goes to the original beneficiary.
+    expect(withAPersonText(resend({ creditorAccount: 'FR7630006000011234567890189' }))).toBe(
+      `Resent 310.50 EUR to ${resent.evidence.payment.creditor.name}. Approved by Ana.`,
+    )
+    expect(withAPersonText(buildCaseDetail({ status: CaseStatus.Closed, proposal: null }))).toBe(
+      'This case is closed. The ledger transactions below show what was posted.',
     )
   })
 })

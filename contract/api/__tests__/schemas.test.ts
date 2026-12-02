@@ -130,7 +130,17 @@ describe('api schemas', () => {
       },
       reviewerActions: ['return_to_sender', 'resend_corrected', 'request_info'],
       screeningMatch: null,
-      auditTrail: [{ at: AT, description: 'Rule proposed' }],
+      auditTrail: [
+        {
+          at: AT,
+          actor: 'rules',
+          event: 'proposal_submitted',
+          action: 'return_to_sender',
+          decision: 'allowed',
+          reason: 'Rule proposed',
+        },
+      ],
+      escalation: null,
     }
 
     const overview = {

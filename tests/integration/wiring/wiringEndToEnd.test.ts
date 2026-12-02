@@ -648,7 +648,7 @@ describe('the system wired end to end', () => {
       const audit = await h.api.get('/api/audit').set('cookie', cookieOf(OPS_ANA))
 
       expect([tooLong.status, accepted.status]).toStrictEqual([400, 200])
-      expect(accepted.body.auditTrail.at(-1).description).toContain('customer reply entered by Ben')
+      expect(accepted.body.auditTrail.at(-1).actor).toBe('customer reply entered by Ben')
       expect(audit.body.rows.map((row: { event: string }) => row.event)).toContain('customer_replied')
     })
 

@@ -77,13 +77,13 @@ Sequential. Step 1 changes the shared look that every later step builds on, and 
 
 ## Follow-ups
 
-The acceptance run of `ux-review` (2026-12-02) found every item of the first report done except these, all small:
+The acceptance run of `ux-review` (2026-12-02) found every item of the first report done except these, all small. All of them were done the same day:
 
 - On a closed case, say what happened ("Returned 1,200.00 EUR to Acme GmbH. Approved by Rhea.") instead of "This case is closed".
 - Give the per-case audit trail the audit page's words: return its rows structured, as `/api/audit` does, and reuse `auditActorText` and `auditEventText`.
 - Name the customer's account in a case's own transactions (it shows the account's name, `acme_gmbh_eur`).
 - On a compliance case, explain the hold once (the panel's sentence and the form's hint repeat it).
-- Relative times next to absolute ones; the structured escalation reason on the case (API); queue tabs on one line beside a case.
+- Relative times next to absolute ones (in the case's opening sentence); the structured escalation reason on the case (`escalation` in the case API, from the latest escalation in its audit trail); queue tabs on one line beside a case (they scroll sideways inside their row).
 
 ## Out of scope
 

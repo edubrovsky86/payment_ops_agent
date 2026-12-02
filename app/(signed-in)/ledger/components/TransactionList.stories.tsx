@@ -85,3 +85,13 @@ export const WithAction: Story = {
     await expect(canvas.getByText('Action for txn_hold_1')).toBeVisible()
   },
 }
+
+/** On a case page: the case's customer account shows by its holder's name, the bank's accounts in words. */
+export const OnACase: Story = {
+  args: { customer: { accountId: accountIdSchema.parse('customer_ana_eur'), holderName: 'Ana Silva' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText('Ana Silva').length).toBeGreaterThan(0)
+    await expect(canvas.getAllByText('SEPA suspense').length).toBeGreaterThan(0)
+    await expect(canvas.queryByText('customer_ana_eur')).toBeNull()
+  },
+}

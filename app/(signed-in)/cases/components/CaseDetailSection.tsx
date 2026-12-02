@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Suspense, type ReactNode } from 'react'
+import { Suspense } from 'react'
 
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../../contract/ids/entityIds'
@@ -52,11 +52,7 @@ export function CaseDetailSection({ caseId, queueStatus }: { caseId: CaseId; que
         Back to the queue
       </Link>
       <CaseBody detail={detail} queueStatus={queueStatus} />
-      <CaseHistory detail={detail}>
-        <Suspense fallback={<LoadingState label="Loading ledger transactions" />}>
-          <TransactionsSection title="Ledger transactions of this case" caseId={caseId} />
-        </Suspense>
-      </CaseHistory>
+      <CaseHistory detail={detail} caseId={caseId} />
     </div>
   )
 }
@@ -81,7 +77,7 @@ async function CaseBody({ detail: loading, queueStatus }: { detail: Promise<Case
           </Heading>
           <StatusBadge status={summary.status} />
         </div>
-        <p className="text-lg">{caseLede(summary, detail.evidence)}</p>
+        <p className="text-lg">{caseLede(summary, detail.evidence, new Date())}</p>
       </header>
       <div className="grid grid-cols-1 items-start gap-6 @case-columns:grid-cols-case">
         <div className="@case-columns:sticky @case-columns:top-4 @case-columns:col-start-2 @case-columns:row-start-1">
@@ -140,7 +136,7 @@ function CasePanel({ detail, viewer, nextHref }: CasePanelProps) {
 
   return (
     <ActionPanel title={NO_PROPOSAL_TITLE[summary.status]}>
-      <p>{withAPersonText(summary, evidence, detail.screeningMatch)}</p>
+      <p>{withAPersonText(detail)}</p>
       {summary.status === CaseStatus.Escalated ? (
         <ProposalEditor
           key={proposal?.id ?? 'none'}
@@ -161,15 +157,24 @@ function CasePanel({ detail, viewer, nextHref }: CasePanelProps) {
   )
 }
 
-/** The case's ledger transactions and audit trail, folded away until the case is closed. */
-async function CaseHistory({ detail: loading, children }: { detail: Promise<CaseDetail>; children: ReactNode }) {
+/**
+ * The case's ledger transactions and audit trail, folded away until the case is closed. The transactions name the
+ * case's customer account by its holder.
+ */
+async function CaseHistory({ detail: loading, caseId }: { detail: Promise<CaseDetail>; caseId: CaseId }) {
   const detail = await loading
+  const customer = {
+    accountId: detail.evidence.debtorAccount.accountId,
+    holderName: detail.evidence.payment.debtor.name,
+  }
 
   return (
     <details open={detail.summary.status === CaseStatus.Closed} className={cn(SURFACE_CLASS, 'flex flex-col gap-4')}>
       <summary className="cursor-pointer text-lg font-bold">History: ledger transactions and audit trail</summary>
       <div className="mt-4 flex flex-col gap-4">
-        {children}
+        <Suspense fallback={<LoadingState label="Loading ledger transactions" />}>
+          <TransactionsSection title="Ledger transactions of this case" caseId={caseId} customer={customer} />
+        </Suspense>
         <AuditTrail entries={detail.auditTrail} />
       </div>
     </details>

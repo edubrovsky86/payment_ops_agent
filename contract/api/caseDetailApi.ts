@@ -8,6 +8,7 @@ import { evidenceBundleSchema } from '../cases/evidenceBundle'
 import { previewEntrySchema } from './ledgerApi'
 import { PolicyDecisionType } from '../gateway/policyDecision'
 import { FixAction } from '../cases/caseEnums'
+import { auditRowSchema } from './auditApi'
 import { screeningMatchViewSchema } from '../cases/screeningMatch'
 
 const approvalSchema = z.object({
@@ -47,6 +48,20 @@ export const ledgerPreviewSchema = z.object({
 })
 export type LedgerPreview = z.infer<typeof ledgerPreviewSchema>
 
+/** One audit entry of a case: the fields of an `/api/audit` row that a case page shows. */
+const caseAuditEntrySchema = auditRowSchema.pick({
+  at: true,
+  actor: true,
+  event: true,
+  action: true,
+  decision: true,
+  reason: true,
+})
+
+/** Tags of `EscalationKind`: how a case came to be escalated. A rejection escalates it as a side effect. */
+export const EscalationKind = { Escalated: 'escalated', Rejected: 'rejected' } as const
+export type EscalationKind = (typeof EscalationKind)[keyof typeof EscalationKind]
+
 /** Response of `GET /api/cases/:id` and of every mutation on a case. */
 export const caseDetailSchema = z.object({
   summary: caseSummarySchema,
@@ -61,6 +76,19 @@ export const caseDetailSchema = z.object({
    * proposed resend matched (`evidence.sanctionsHold`).
    */
   screeningMatch: screeningMatchViewSchema.nullable(),
-  auditTrail: z.array(z.object({ at: isoDateSchema, description: z.string().min(1) })),
+  /** What happened on the case, oldest first, as the audit log records it. */
+  auditTrail: z.array(caseAuditEntrySchema),
+  /**
+   * For an escalated case, the latest escalation: who did it (the agent, a processor, the gateway, a reviewer who
+   * rejected the fix) and why.
+   */
+  escalation: z
+    .object({
+      at: isoDateSchema,
+      actor: z.string().min(1),
+      reason: z.string().min(1),
+      kind: z.enum(EscalationKind),
+    })
+    .nullable(),
 })
 export type CaseDetail = z.infer<typeof caseDetailSchema>

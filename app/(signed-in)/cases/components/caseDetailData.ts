@@ -1,4 +1,4 @@
-import { CaseRoute, CaseStatus, FixAction } from '../../../../contract/cases/caseEnums'
+import { AuditDecision, CaseRoute, CaseStatus, FixAction } from '../../../../contract/cases/caseEnums'
 import { PolicyDecisionType } from '../../../../contract/gateway/policyDecision'
 import { Confidence, ProposalSource, ProposalStatus, type Proposal } from '../../../../contract/gateway/proposal'
 import {
@@ -52,6 +52,8 @@ export interface CaseDetailParts {
   readonly reviewerActions?: readonly FixAction[]
   /** What sanctions screening matched, for a compliance case. */
   readonly screeningMatch?: ScreeningMatchView | null
+  /** Who escalated the case and why, for an escalated case. */
+  readonly escalation?: CaseDetail['escalation']
 }
 
 /** What gateway policy lets a reviewer propose on each route, for a case that is not a sanctions match. */
@@ -145,7 +147,17 @@ export function buildCaseDetail(parts: CaseDetailParts = {}): CaseDetail {
           },
     reviewerActions: [...(parts.reviewerActions ?? REVIEWER_ACTIONS_BY_ROUTE[route])],
     screeningMatch: parts.screeningMatch ?? null,
-    auditTrail: [{ at: CREATED_AT, description: 'Case opened' }],
+    auditTrail: [
+      {
+        at: CREATED_AT,
+        actor: 'system',
+        event: 'case_opened',
+        action: null,
+        decision: AuditDecision.Allowed,
+        reason: 'Case opened on route rules',
+      },
+    ],
+    escalation: parts.escalation ?? null,
   }
 }
 

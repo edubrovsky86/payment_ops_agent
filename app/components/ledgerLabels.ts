@@ -24,6 +24,12 @@ export const ACCOUNT_KIND_LABEL: Record<AccountKind, string> = {
   [AccountKind.System]: 'System',
 }
 
+/** A customer account and the name of its holder. */
+export interface AccountHolder {
+  readonly accountId: string
+  readonly holderName: string
+}
+
 /** The bank's own accounts by the names an operations specialist uses. Customer accounts show their holder instead. */
 const SYSTEM_ACCOUNT_LABEL: Readonly<Record<string, string>> = {
   holds_sepa: 'SEPA holds',
@@ -44,11 +50,7 @@ const SYSTEM_ACCOUNT_LABEL: Readonly<Record<string, string>> = {
  * @param customer - the customer account of the case and its holder
  * @returns for example `SEPA suspense` or `Bluebird SAS`
  */
-export function accountDisplayName(
-  accountId: string,
-  accountName: string,
-  customer: { readonly accountId: string; readonly holderName: string },
-): string {
+export function accountDisplayName(accountId: string, accountName: string, customer: AccountHolder): string {
   if (accountId === customer.accountId) return customer.holderName
 
   return ledgerAccountName(accountId, accountName)

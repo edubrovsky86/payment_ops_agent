@@ -1,12 +1,14 @@
 import { CaseRoute, CaseStatus, FixAction } from '../../../contract/cases/caseEnums'
+import { ApprovalDecision, ProposalStatus } from '../../../contract/gateway/proposal'
 import { assertNever } from '../../../contract/errors/appErrors'
 import { formatMoney } from '../../../contract/money/money'
 import { PaymentEventType } from '../../../contract/payments/payment'
-import { reasonCodeText } from '../../components/caseLabels'
-import { formatTimestamp } from '../../components/formatTime'
+import { auditActorText, reasonCodeText } from '../../components/caseLabels'
+import { formatAge, formatTimestamp } from '../../components/formatTime'
 import { RAIL_LABEL } from '../../components/ledgerLabels'
 
-import type { CaseSummary } from '../../../contract/api'
+import { EscalationKind } from '../../../contract/api/caseDetailApi'
+import type { CaseDetail, CaseSummary } from '../../../contract/api'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import { MatchBasis, PartyRole, type ScreeningMatchView } from '../../../contract/cases/screeningMatch'
 
@@ -38,16 +40,17 @@ const WHY_HEADING: Record<FixAction, string> = {
 }
 
 /**
- * The sentence under the case heading: what happened to the payment, when, and why.
+ * The sentence under the case heading: what happened to the payment, how long ago and when, and why.
  * @param summary - the case summary
  * @param evidence - the case evidence, for the failure event
- * @returns for example `SEPA payment of 18,500.00 EUR failed on 2026-12-01 20:14 UTC. Account closed (AC04).`
+ * @param now - the current time, passed in so the sentence stays pure
+ * @returns for example `SEPA payment of 18,500.00 EUR failed 20h ago (2026-12-01 20:14 UTC). Account closed (AC04).`
  */
-export function caseLede(summary: CaseSummary, evidence: EvidenceBundle): string {
+export function caseLede(summary: CaseSummary, evidence: EvidenceBundle, now: Date): string {
   const failure = evidence.events.findLast((event) => FAILURE_VERB[event.type] !== undefined)
   const money = formatMoney({ amount: summary.amount, currency: summary.currency })
   const what = failure
-    ? `${RAIL_LABEL[summary.rail]} payment of ${money} ${FAILURE_VERB[failure.type] ?? 'failed'} on ${formatTimestamp(failure.occurredAt)}.`
+    ? `${RAIL_LABEL[summary.rail]} payment of ${money} ${FAILURE_VERB[failure.type] ?? 'failed'} ${formatAge(failure.occurredAt, now)} ago (${formatTimestamp(failure.occurredAt)}).`
     : `${RAIL_LABEL[summary.rail]} payment of ${money}.`
   const code = evidence.failureReasonCode ?? summary.reasonCode
 
@@ -89,23 +92,25 @@ export function caseTimeline(evidence: EvidenceBundle): readonly TimelineEntry[]
   return [...events, ...history]
 }
 
+/** What `withAPersonText` reads from the case. */
+type WithAPersonCase = Pick<CaseDetail, 'summary' | 'evidence' | 'proposal' | 'screeningMatch' | 'escalation'>
+
 /**
- * Why a case that has no fix waiting for approval is with a person, and what happens next.
- * @param summary - the case summary
- * @param evidence - the case evidence, for a sanctions hold
- * @param screeningMatch - what sanctions screening matched, if anything
+ * What a case that has no fix waiting for approval is about, and what happens next: what was done on a closed case,
+ * why a case is with a person (the compliance form's hint says the money stays held, so this doesn't repeat it), or
+ * what the case is waiting for.
+ * @param detail - the case
  * @returns one or two sentences
  */
-export function withAPersonText(
-  summary: CaseSummary,
-  evidence: EvidenceBundle,
-  screeningMatch: ScreeningMatchView | null,
-): string {
-  const held = 'a compliance specialist decides. The money stays held until then.'
+export function withAPersonText(detail: WithAPersonCase): string {
+  const { summary, evidence, screeningMatch, escalation } = detail
 
-  if (screeningMatch) return `Sanctions screening matched this payment, so ${held}`
-  if (evidence.sanctionsHold) return `A proposed resend matched the sanctions list, so ${held}`
-  if (summary.route === CaseRoute.Compliance) return `The payment was stopped for a compliance reason, so ${held}`
+  if (summary.status === CaseStatus.Closed) return closedText(detail)
+  if (screeningMatch) return 'Sanctions screening matched this payment, so a compliance specialist decides.'
+  if (evidence.sanctionsHold) return 'A proposed resend matched the sanctions list, so a compliance specialist decides.'
+  if (summary.route === CaseRoute.Compliance) {
+    return 'The payment was stopped for a compliance reason, so a compliance specialist decides.'
+  }
 
   switch (summary.status) {
     case CaseStatus.New:
@@ -114,17 +119,48 @@ export function withAPersonText(
       return 'The agent is still working on this case.'
     case CaseStatus.AwaitingInfo:
       return 'The customer was asked for details. The case continues when they reply.'
-    case CaseStatus.Closed:
-      return 'This case is closed. The ledger transactions below show what was posted.'
     case CaseStatus.NeedsReview:
       return 'There is no open proposal on this case yet.'
     case CaseStatus.Escalated:
-      return summary.route === CaseRoute.Agent
-        ? "The agent didn't propose a fix, so an operations specialist chooses one."
-        : "The proposed fix was rejected or can't be used, so an operations specialist chooses one."
+      if (escalation === null) return 'This case was escalated, so an operations specialist chooses a fix.'
+
+      return escalation.kind === EscalationKind.Rejected
+        ? `${auditActorText(escalation.actor)} rejected the proposed fix: ${sentence(escalation.reason)} An operations specialist chooses another.`
+        : `Escalated by ${auditActorText(escalation.actor)}: ${sentence(escalation.reason)} An operations specialist chooses a fix.`
     default:
       return assertNever(summary.status)
   }
+}
+
+/** The fix a closed case carried out, in the past tense, and who approved it. */
+function closedText({ evidence, proposal }: WithAPersonCase): string {
+  if (proposal?.status !== ProposalStatus.Approved)
+    return 'This case is closed. The ledger transactions below show what was posted.'
+  const { payment } = evidence
+  const money = formatMoney({ amount: payment.amount, currency: payment.currency })
+  const fix = proposal.proposal
+  const done =
+    fix.action === FixAction.ReturnToSender
+      ? `Returned ${money} to ${payment.debtor.name}.`
+      : fix.action === FixAction.ResendCorrected
+        ? `Resent ${money} to ${fix.params.creditorName ?? payment.creditor.name}.`
+        : 'Closed.'
+  const approvers = proposal.approvals
+    .filter((approval) => approval.decision === ApprovalDecision.Approve)
+    .map((approval) => approval.reviewer)
+
+  return approvers.length > 0 ? `${done} Approved by ${approvers.join(' and ')}.` : done
+}
+
+/** Text that already ends a sentence. */
+const SENTENCE_END = /[.!?]$/
+
+/** Text from the server as a sentence: a capital first letter and a full stop. */
+function sentence(text: string): string {
+  const trimmed = text.trim()
+  const capitalized = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+
+  return SENTENCE_END.test(capitalized) ? capitalized : `${capitalized}.`
 }
 
 /** The party, and what screening compared, in words. */
