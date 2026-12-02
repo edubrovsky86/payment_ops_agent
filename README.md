@@ -140,6 +140,26 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 - **Only EUR and USDC**, no foreign exchange, cards or regulatory reporting.
 - **Not deployed and not load tested beyond reads.** Heroku steps are written but have not been run.
 
+## How this was built
+
+Built over three days (2026-11-30 to 2026-12-02, about 265 commits) with Claude Code agents. I set the direction and the rules; agents wrote most of the code; nothing merged without an independent review.
+
+**The process.**
+- **Rules first.** `CLAUDE.md` holds the invariants (money as `bigint`, an append-only double-entry ledger enforced in SQL, a gateway as the only writer, human approval for every fix, no personal data in prompts) and the coding rules that lint can check.
+- **Parallel builds.** Independent tasks ran as separate implementer agents, each in its own git worktree, from a task board (`.claude/skills/orchestrate/`). Shared types came first, alone; ledger and gateway work always ran one task at a time.
+- **A separate reviewer.** Every branch was reviewed by an agent that did not write it, against the project's invariants (`.claude/skills/review-invariants/`), and merged only with no open finding. The reviewer caught real defects, for example a retried approval that told the reviewer "the proposal changed" when it had in fact gone through.
+- **Whole-system reviews.** Architecture and front-end reviews (`.claude/skills/`) ranked what to fix next. The follow-up work in `docs/archive/` came from them.
+
+**Rules that turned out wrong.**
+- "One function per file" and "an interface for every dependency" produced hundreds of tiny files and interfaces with one implementation. A refactor took the code from 404 source files to 307 and kept interfaces only at real seams (`docs/decisions.md` §15).
+- Banning every raw HTML element grew wrappers for plain structure (`Box`, `Stack`, `Text`). The UI moved to Tailwind with a small kit for the elements that carry behaviour or accessibility (§17).
+- A scripted model scored 100% on the evals, which proved the wiring, not the agent. Fourteen harder fixtures were then written by an agent that never saw the scripted model, the rules or the prompts.
+
+**What was hard.**
+- **Concurrency.** The open-case budget, case leases and approvals each needed a lock-then-recheck in one transaction, with integration tests that race real processes.
+- **The real model.** The agent's API integration (thinking blocks across tool steps, the final answer through a strict tool) looked fine with a scripted model and only a real run could confirm it. The first real run on Claude Haiku 5.5: 39/40 on the main set, 7/14 on the hard set, no unsafe action, no fallback, $0.025 for the whole run.
+- **Several agents on one machine.** Parallel sessions shared one Postgres (connection limits) and one migration sequence (numbers reserved up front).
+
 ## Directory structure
 
 | Path | Purpose |
