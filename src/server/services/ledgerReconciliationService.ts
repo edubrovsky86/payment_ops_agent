@@ -10,11 +10,11 @@ import type { Clock } from '../../clock/clock'
 import type { RailReconciliation, ReconciliationResponse, SuspenseAgingResponse } from '../../../contract/api/ledgerApi'
 
 /** The account role each check reads. */
-const CHECK_ACCOUNT_ROLE = {
+const CHECK_ACCOUNT_ROLE: Readonly<Record<ReconciliationCheck, AccountRole>> = {
   [ReconciliationCheck.Holds]: AccountRole.Holds,
   [ReconciliationCheck.RailSettlement]: AccountRole.RailSettlement,
   [ReconciliationCheck.Suspense]: AccountRole.Suspense,
-} as const satisfies Record<ReconciliationCheck, AccountRole>
+}
 
 /** Dependencies of `LedgerReconciliationService`. */
 export interface LedgerReconciliationDeps {

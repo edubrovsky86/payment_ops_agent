@@ -8,10 +8,10 @@ import type { Party } from '../../contract/rails/railTypes'
 import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
 
 /** The currency each rail moves. There is no foreign exchange, so a payment's currency is its rail's. */
-export const RAIL_CURRENCY = {
+export const RAIL_CURRENCY: Readonly<Record<RailName, Currency>> = {
   [RailName.Sepa]: Currency.Eur,
   [RailName.Stablecoin]: Currency.Usdc,
-} as const satisfies Record<RailName, Currency>
+}
 
 /** The largest amount a Postgres `bigint` column holds. */
 const MAX_AMOUNT_MINOR_UNITS = 2n ** 63n - 1n

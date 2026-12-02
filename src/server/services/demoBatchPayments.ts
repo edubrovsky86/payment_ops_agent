@@ -51,7 +51,7 @@ const PAYERS = {
     account: 'delta_labs_usdc',
     party: { name: 'Delta Labs', account: '0xde17a00000000000000000000000000000000002' },
   },
-} as const satisfies Record<string, { account: string; party: Party }>
+} as const
 
 type Payer = keyof typeof PAYERS
 

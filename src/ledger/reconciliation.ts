@@ -55,11 +55,11 @@ const SUSPENSE_AGE_LIMITS_MS: readonly (readonly [SuspenseAgeBucket, number])[] 
  * is created and leaves on release, settlement or failure; settlement stays until a return moves it to suspense;
  * suspense holds a failed or returned payment until a fix resolves it.
  */
-export const RECONCILED_STATUSES = {
+export const RECONCILED_STATUSES: Readonly<Record<ReconciliationCheck, readonly PaymentStatus[]>> = {
   [ReconciliationCheck.Holds]: [PaymentStatus.Created, PaymentStatus.Submitted],
   [ReconciliationCheck.RailSettlement]: [PaymentStatus.Settled],
   [ReconciliationCheck.Suspense]: [PaymentStatus.Failed, PaymentStatus.Returned],
-} as const satisfies Record<ReconciliationCheck, readonly PaymentStatus[]>
+}
 
 /**
  * Sorts the open suspense of one account into age buckets.

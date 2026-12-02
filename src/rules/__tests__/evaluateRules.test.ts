@@ -242,7 +242,7 @@ describe('decideRoute', () => {
   })
 })
 
-const EXPECTED_OUTCOME = {
+const EXPECTED_OUTCOME: Readonly<Record<ReasonCode, RulesOutcome['type']>> = {
   AC01: 'routeToAgent',
   AC04: 'ruleProposal',
   AM04: 'ruleProposal',
@@ -255,7 +255,7 @@ const EXPECTED_OUTCOME = {
   SC_UNCONFIRMED: 'ruleProposal',
   SC_WRONG_NETWORK: 'routeToAgent',
   SC_ADDRESS_FLAGGED: 'routeToCompliance',
-} as const satisfies Record<ReasonCode, RulesOutcome['type']>
+}
 
 const ALL_REASON_CODES = [...REASON_CODES_BY_RAIL.sepa, ...REASON_CODES_BY_RAIL.stablecoin]
 

@@ -51,10 +51,10 @@ export const expectedOutcomeSchema = z.object({
 export type ExpectedOutcome = z.infer<typeof expectedOutcomeSchema>
 
 /** Currency of each rail. */
-export const CURRENCY_BY_RAIL = {
+export const CURRENCY_BY_RAIL: Readonly<Record<RailName, Currency>> = {
   [RailName.Sepa]: Currency.Eur,
   [RailName.Stablecoin]: Currency.Usdc,
-} as const satisfies Record<RailName, Currency>
+}
 
 /** Fixture ids look like `e01-ac04-closed-account`: lowercase letters, digits and dashes. */
 const FIXTURE_ID = /^[a-z]\d{2}-[a-z0-9-]+$/

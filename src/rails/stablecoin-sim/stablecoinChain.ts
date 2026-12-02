@@ -16,22 +16,22 @@ export const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/
  * Decimals of the USDC token contract on each network. The Binance-Peg version on BNB Chain has 18, which is
  * why on-chain raw amounts are converted instead of used as ledger units.
  */
-export const NETWORK_DECIMALS = {
+export const NETWORK_DECIMALS: Readonly<Record<StablecoinNetwork, number>> = {
   [StablecoinNetwork.Ethereum]: 6,
   [StablecoinNetwork.Base]: 6,
   [StablecoinNetwork.Bnb]: 18,
-} as const satisfies Record<StablecoinNetwork, number>
+}
 
 /**
  * Confirmations a transaction has when the simulated chain rejects it. Always below `STABLECOIN_CONFIRMATIONS`:
  * after finality there is no failure event and no recall. A simulator fact, not a chain one: a real chain has no
  * rejection at a fixed depth (a dropped transaction never confirms, a reverted one confirms as failed).
  */
-export const REJECTION_AFTER_CONFIRMATIONS = {
+export const REJECTION_AFTER_CONFIRMATIONS: Readonly<Record<StablecoinReasonCode, number>> = {
   [StablecoinReasonCode.Unconfirmed]: STABLECOIN_CONFIRMATIONS - 1,
   [StablecoinReasonCode.WrongNetwork]: 1,
   [StablecoinReasonCode.AddressFlagged]: 1,
-} as const satisfies Record<StablecoinReasonCode, number>
+}
 
 const LEDGER_DECIMALS = CURRENCY_SCALE[STABLECOIN_CURRENCY]
 

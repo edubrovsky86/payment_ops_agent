@@ -36,7 +36,7 @@ export interface PostingPlan {
 }
 
 /** One plan per step, as in the Postings table of docs/domain.md. */
-export const POSTING_PLANS = {
+export const POSTING_PLANS: Readonly<Record<PostingStep, PostingPlan>> = {
   [PostingStep.Hold]: {
     from: AccountRole.Customer,
     to: AccountRole.Holds,
@@ -67,7 +67,7 @@ export const POSTING_PLANS = {
     reason: LedgerReason.PaymentReturn,
     key: LedgerKey.return,
   },
-} as const satisfies Record<PostingStep, PostingPlan>
+}
 
 /**
  * Builds the two entries of a transfer: the amount leaves `from` and enters `to`.
@@ -86,10 +86,10 @@ export function transferEntries(
 }
 
 /** The suffix of each rail's system accounts, as seeded (`holds_sepa`, `holds_stable`). */
-export const RAIL_ACCOUNT_SUFFIX = {
+export const RAIL_ACCOUNT_SUFFIX: Readonly<Record<RailName, string>> = {
   sepa: 'sepa',
   stablecoin: 'stable',
-} as const satisfies Record<RailName, string>
+}
 
 const SYSTEM_ROLES = [AccountRole.Holds, AccountRole.Suspense, AccountRole.RailSettlement] as const
 

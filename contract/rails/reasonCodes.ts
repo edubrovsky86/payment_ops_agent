@@ -28,10 +28,10 @@ export const StablecoinReasonCode = {
 export type StablecoinReasonCode = (typeof StablecoinReasonCode)[keyof typeof StablecoinReasonCode]
 
 /** Reason codes of each rail. */
-export const REASON_CODES_BY_RAIL = {
+export const REASON_CODES_BY_RAIL: Readonly<Record<RailName, readonly ReasonCode[]>> = {
   [RailName.Sepa]: Object.values(SepaReasonCode),
   [RailName.Stablecoin]: Object.values(StablecoinReasonCode),
-} as const satisfies Record<RailName, readonly ReasonCode[]>
+}
 
 /** Schema for `ReasonCode`. */
 export const reasonCodeSchema = z.enum([...Object.values(SepaReasonCode), ...Object.values(StablecoinReasonCode)])
@@ -43,5 +43,5 @@ export const reasonCodeSchema = z.enum([...Object.values(SepaReasonCode), ...Obj
  * @returns true when the code belongs to the rail
  */
 export function isReasonCodeOfRail(rail: RailName, code: ReasonCode): boolean {
-  return (REASON_CODES_BY_RAIL[rail] as readonly ReasonCode[]).includes(code)
+  return REASON_CODES_BY_RAIL[rail].includes(code)
 }

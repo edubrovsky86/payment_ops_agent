@@ -14,10 +14,10 @@ export interface SeedAccount {
 }
 
 /** Where the demo opening balances come from: one funding account per currency. It ends up negative by the total funded. */
-export const FUNDING_ACCOUNTS = {
+export const FUNDING_ACCOUNTS: Readonly<Record<CurrencyType, string>> = {
   [Currency.Eur]: 'funding_sepa',
   [Currency.Usdc]: 'funding_stable',
-} as const satisfies Record<CurrencyType, string>
+}
 
 const SYSTEM_ACCOUNTS: readonly SeedAccount[] = ['holds', 'suspense', 'rail_settlement', 'funding'].flatMap((role) => [
   systemAccount(`${role}_sepa`, Currency.Eur),

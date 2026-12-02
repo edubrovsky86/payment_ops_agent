@@ -54,6 +54,10 @@ switch (event.type) {
 
 An exhaustive `switch` ends with `default: return assertNever(x)` (from `src/errors`, or `contract/errors/appErrors` in `app/`). A new variant then fails to compile where it is unhandled, and a bad value that slips past the types throws an `UnreachableError`. Use `UnreachableError` directly for other "cannot happen" checks, such as a lookup the data guarantees.
 
+## Lookup tables
+
+A table with one entry per member of a union is annotated, so a missing entry or a wrong value fails to compile at the table and nothing can reassign an entry: `const RAIL_CURRENCY: Readonly<Record<RailName, Currency>> = { ... }`. Use `as const` only when the keys or values are themselves used as types (`keyof typeof PAYERS`, the `_CLASS` maps below). `satisfies` stays for Storybook's `meta`, whose exact type `StoryObj<typeof meta>` reads.
+
 ## Variant classes
 
 A component maps each variant to its complete Tailwind class string in one `as const` object named `*_CLASS`, and takes the variant type from its keys. Tailwind finds classes by scanning the source, so a concatenated class (`` `text-${tone}-fg` ``) is never generated. Lint checks `*_CLASS` maps like a `className`.

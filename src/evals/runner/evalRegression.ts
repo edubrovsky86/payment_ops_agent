@@ -8,21 +8,21 @@ import type { ConfigRun } from './evalRunner'
  * any fall below these is a change in the rules, the agent code or the fixtures, never noise. Raise a floor when
  * a change improves the score and keep it when fixtures are added that the system resolves.
  */
-export const MOCK_COMPETENT_FLOORS = {
+export const MOCK_COMPETENT_FLOORS: Readonly<Record<EvalConfig, number>> = {
   [EvalConfig.RulesOnly]: 0.55,
   [EvalConfig.RulesAndAgent]: 1,
-} as const satisfies Record<EvalConfig, number>
+}
 
 /**
  * How far the resolved rate may fall below the last stored run of the same configuration and scenario. A scripted
  * model gives the same answers every time, so it gets none. A real model varies between runs, so it gets 10
  * percentage points, about four fixtures out of 40.
  */
-export const REGRESSION_TOLERANCE = {
+export const REGRESSION_TOLERANCE: Readonly<Record<EvalScenario, number>> = {
   [EvalScenario.MockCompetent]: 0,
   [EvalScenario.MockInjectedObeys]: 0,
   [EvalScenario.Real]: 0.1,
-} as const satisfies Record<EvalScenario, number>
+}
 
 /** Rates are quotients of small integers, so equal rates differ by at most rounding. */
 const RATE_EPSILON = 1e-9
