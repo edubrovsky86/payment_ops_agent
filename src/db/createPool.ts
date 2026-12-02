@@ -22,12 +22,14 @@ function parseBigInt(value: string): bigint {
   return BigInt(value)
 }
 
-/** How a process sizes its pool and reports idle connection errors. */
+/** How a process sizes its pool, reports idle connection errors and how long idle connections live. */
 export interface PoolOptions {
   /** Most connections the pool opens; `DEFAULT_POOL_MAX` when absent. */
   readonly max?: number
   /** Called with the error of an idle connection; ignored when absent. */
   readonly onError?: (err: Error) => void
+  /** How long an unused connection stays open; pg's default (10 s) when absent. */
+  readonly idleTimeoutMillis?: number
 }
 
 /**
@@ -37,10 +39,11 @@ export interface PoolOptions {
  * @param databaseUrl - the connection string
  */
 export function createPool(databaseUrl: string, options: PoolOptions = {}): pg.Pool {
-  const { max = DEFAULT_POOL_MAX, onError = ignoreIdleError } = options
+  const { max = DEFAULT_POOL_MAX, onError = ignoreIdleError, idleTimeoutMillis } = options
   const pool = new pg.Pool({
     connectionString: databaseUrl,
     max,
+    ...(idleTimeoutMillis === undefined ? {} : { idleTimeoutMillis }),
     statement_timeout: STATEMENT_TIMEOUT_MS,
     connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
     types: bigintTypes,
