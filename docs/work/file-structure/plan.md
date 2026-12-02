@@ -54,24 +54,11 @@ payments/
 
 `recovery/` and `postings/` end up with one file each, which the rule discourages. If nothing else joins them, keep those files at the top level.
 
-### 5. `src/gateway/`, `src/pseudonym/`, `src/cases/`
+### 5. `src/gateway/`, `src/pseudonym/`, `src/cases/` (done)
 
-```
-gateway/
-  gatewayService.ts  reversalDesk.ts                     entries
-  policy.ts  proposalOutcomes.ts  proposalAuthors.ts     used by server, agent, evals
-  proposals/   proposalSubmission, proposalDecisions, proposalDetokenization, proposalRepository, gatewayDecisions
-  fixes/       fixPlan, paymentResolutionRepository
-  reversals/   reversalPolicy, reversalRequestRepository
-
-pseudonym/
-  tokenizeEvidence.ts  tokenMap.ts  tokenFormat.ts  ibanValidation.ts  walletAddress.ts
-  detection/  detectSpans, ibanDetector, identifierRunDetector, knownLiteralDetector, spanSearch, textFolding
-```
-
-`cases/` (10 files) stays flat: it is near the size limit but holds one topic.
-
-`server/services/caseQueryService.ts` imports `gateway/proposalDecisions` and `gateway/proposalDetokenization`. Expose what it needs from a top-level gateway file, or move the query into `gateway/`.
+- **gateway:** `proposals/` (gatewayDecisions, proposalRepository, proposalSubmission) and `fixes/` (fixPlan, paymentResolutionRepository). The other nine files stay at the top because other modules import them; no `reversals/`, since `server/` imports both reversal files.
+- **pseudonym:** `detection/` (detectSpans, the three detectors, spanSearch, textFolding). Token and IBAN/wallet files stay at the top.
+- **cases** (10 files, one topic) stays flat.
 
 ### 6. `src/server/` by feature, not layer
 
