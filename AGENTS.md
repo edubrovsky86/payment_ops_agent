@@ -94,4 +94,4 @@ Pre-commit runs unit tests with coverage, lint, format check, type-check and the
 | Deploying | [docs/deploy.md](docs/deploy.md) |
 | Directory layout | [README.md](README.md) (Directory structure) |
 
-**Diagrams:** every `mermaid` block has an `[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/<kebab-name>.html)` line above it; `npm run lint` checks it and the Diagrams workflow publishes the pages.
+**Diagrams:** GitHub shrinks big diagrams, so each `mermaid` block also gets a full-size page on GitHub Pages, built from the Markdown by `scripts/diagramSite.ts` and published by the Diagrams workflow on push to `main`. Every block has an `[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/<kebab-name>.html)` line above it (`npm run lint` checks it). Keep a page's name once published (renaming breaks links); preview with `npm run diagrams:site` and open `_site/<name>.html`.
