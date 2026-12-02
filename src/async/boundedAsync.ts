@@ -58,27 +58,26 @@ export async function retryWithBackoff<T>(operation: () => Promise<T>, options: 
 }
 
 /**
+ * Works through the items left in `queue`, one at a time. Workers that share one iterator never
+ * take the same item, because each `next()` hands out a different one.
+ */
+async function drain<T>(queue: IterableIterator<T>, work: (item: T) => Promise<void>): Promise<void> {
+  for (const item of queue) await work(item)
+}
+
+/**
  * Runs `work` on every item, with at most `limit` running at once.
  * @param items - the items to work on
  * @param limit - the maximum number of `work` calls at once
- * @param work - the work for one item; it must handle its own errors
+ * @param work - the work for one item. If it throws, the returned promise rejects with the first error, and the
+ *   remaining items still run.
  */
 export async function runWithConcurrency<T>(
   items: readonly T[],
   limit: number,
   work: (item: T) => Promise<void>,
 ): Promise<void> {
-  let next = 0
+  const queue = items.values()
 
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const item = items[next]
-
-      next += 1
-
-      if (item !== undefined) await work(item)
-    }
-  }
-
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => drain(queue, work)))
 }

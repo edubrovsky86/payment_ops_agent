@@ -71,4 +71,16 @@ describe('runWithConcurrency', () => {
 
     expect([peak, done.sort()]).toStrictEqual([3, [1, 2, 3, 4, 5, 6, 7]])
   })
+
+  it('works on undefined items too', async () => {
+    const done: (number | undefined)[] = []
+
+    await runWithConcurrency([undefined, 1, undefined], 2, (item) => {
+      done.push(item)
+
+      return Promise.resolve()
+    })
+
+    expect(done).toStrictEqual([undefined, 1, undefined])
+  })
 })
