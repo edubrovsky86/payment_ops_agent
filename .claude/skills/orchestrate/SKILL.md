@@ -11,7 +11,7 @@ Every piece of work, orchestrated or not, lives in its own folder while it is ac
 
 ## When to use this
 
-Only when the decision rule in `CLAUDE.md` (How work is run) says the work is parallel and the human agreed. Typical fits: a feature build whose modules are independent once their shared types exist, or consolidating modules that don't depend on each other. Poor fits: cross-module renames, interface removals, codemods and changes to the ledger or the gateway; run those sequentially, still with an independent reviewer.
+Only when the decision rule in `AGENTS.md` (How work is run) says the work is parallel and the human agreed. Typical fits: a feature build whose modules are independent once their shared types exist, or consolidating modules that don't depend on each other. Poor fits: cross-module renames, interface removals, codemods and changes to the ledger or the gateway; run those sequentially, still with an independent reviewer.
 
 ## Roles
 
@@ -29,7 +29,7 @@ The eval agent and the reviewer are never the agent that wrote the code under re
 
 1. **Definition.** Each task in `tasks.md` names its owned paths, what it needs merged first, and its done criteria.
 2. **Isolated workspace.** One worktree and branch per task (`task/<id>-<name>`). A worktree has only tracked files, so before starting an implementer, copy the gitignored env files into it (`cp .env .env.local <worktree>/`, whichever exist) and run `npm ci --ignore-scripts` there, then `npm run prepare` to install the git hooks (skipping scripts skips that too), or the pre-commit hook doesn't run and the integration tests fail. Integration tests create their own throwaway databases on the server `DATABASE_URL` points to, so their data never collides, but two suites running at once exhaust the server's connection limit ("too many clients"). Run integration tests one at a time: implementers skip `npm run test:integ` while another task may be running it, and you run it for each branch before merging.
-3. **Build with tests**, following `CLAUDE.md` and `TESTING.md`.
+3. **Build with tests**, following `AGENTS.md` and `TESTING.md`.
 4. **Self-check.** `npm run type-check && npm run lint && npm run format:check && npm run test:coverage && npm run test:stories`, plus the integration tests if the task has any.
 5. **Handoff.** The implementer reports what it built, which shared types it relies on or changed, and anything left open.
 6. **Review.** Start a reviewer with the `review-invariants` skill on the branch diff. Findings go back to the implementer. A task is mergeable when no finding is open.
@@ -49,8 +49,8 @@ The eval agent and the reviewer are never the agent that wrote the code under re
 The last wave of every orchestrated build is a **seam removal task**, and the build is not done until it merges:
 
 1. List the remaining build seams: `grep -rn "Build seam:" src contract app`, plus every interface that now has one real implementation (count `implements` and factory functions per interface).
-2. For each one, keep it only if it now meets the rule in `CLAUDE.md` (two real implementations, an external system, or a mock store for a service with real branching, with a shared contract suite). Write the reason in the task report.
-3. Otherwise make the consumers depend on the implementation directly, delete the interface and its mock, and rewrite the affected unit tests as pure-logic tests or integration tests (the testing layers in `CLAUDE.md`).
+2. For each one, keep it only if it now meets the rule in `AGENTS.md` (two real implementations, an external system, or a mock store for a service with real branching, with a shared contract suite). Write the reason in the task report.
+3. Otherwise make the consumers depend on the implementation directly, delete the interface and its mock, and rewrite the affected unit tests as pure-logic tests or integration tests (the testing layers in `AGENTS.md`).
 4. Run the full gates, including the integration tests.
 
 The reviewer checks this task like any other, and the done criteria below require it.

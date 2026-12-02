@@ -10,7 +10,7 @@ Branches started from `ef73565`; each rebases onto `main` before it merges and r
 
 Migrations: 009 unused, 010 is T2.2. 013–016 and 019–020 came from the schema refactor (`docs/archive/2026-12-01-schema-refactor/plan.md`). T3.1 needed none; T3.2 takes 021, because a lower number would run out of order on existing or fresh databases. 011, 012, 017 and 018 stay unused. A task that needs another asks the orchestrator.
 
-Dropped (the review's section 7, agreed 2026-12-01): merging integration coverage into the unit report, and simplifying the `CLAUDE.md` rules as a separate task.
+Dropped (the review's section 7, agreed 2026-12-01): merging integration coverage into the unit report, and simplifying the `AGENTS.md` rules as a separate task.
 
 # Wave 1 (parallel)
 
@@ -43,7 +43,7 @@ Wave 1 follow-ups (in T2.2): `agentProvider.ts` gives the eval chain reader the 
 
 | ID | Task | Needs |
 |---|---|---|
-| T4.1 ✅ done (a18825f) | Docs (Do now #5 and leftovers): README test counts and the real-model result, `docs/decisions.md` §15 on test doubles, `docs/domain.md` on the reconciliation and ageing views, and the P6 rule in `CLAUDE.md` (open review findings ranked above refactors are done first). Orchestrator | T3.3 |
+| T4.1 ✅ done (a18825f) | Docs (Do now #5 and leftovers): README test counts and the real-model result, `docs/decisions.md` §15 on test doubles, `docs/domain.md` on the reconciliation and ageing views, and the P6 rule in `AGENTS.md` (open review findings ranked above refactors are done first). Orchestrator | T3.3 |
 | T4.2 ✅ merged | One exhaustiveness idiom (`assertNever`) and no one-variant tag objects (Consider); alone, because it touches every module | T3.2 |
 | T4.3 ✅ done | README "How this was built" section, drafted by the orchestrator, edited by the human | T4.1 |
 | T4.4 (on hold, 2026-12-02: the human said not to deploy yet; decided so far: `payment-ops-agent` in `eu`, agent on with Haiku and the key set by the human; account and dyno tier open) | Deploy (review P5, Do now #4) with the agent capped by `MAX_OPEN_CASES`, link at the top of the README; the human confirms before anything is created on Heroku | T4.2 |

@@ -148,7 +148,7 @@ A second scripted model obeys injections in customer text (`npm run evals -- --s
 Built over three days (2026-11-30 to 2026-12-02, about 265 commits) with Claude Code agents. I set the direction and the rules; agents wrote most of the code; nothing merged without an independent review.
 
 **The process.**
-- **Rules first.** `CLAUDE.md` holds the invariants (money as `bigint`, an append-only double-entry ledger enforced in SQL, a gateway as the only writer, human approval for every fix, no personal data in prompts) and the coding rules that lint can check.
+- **Rules first.** `AGENTS.md` holds the invariants (money as `bigint`, an append-only double-entry ledger enforced in SQL, a gateway as the only writer, human approval for every fix, no personal data in prompts) and the coding rules that lint can check.
 - **Parallel builds.** Independent tasks ran as separate implementer agents, each in its own git worktree, from a task board (`.claude/skills/orchestrate/`). Shared types came first, alone; ledger and gateway work always ran one task at a time.
 - **A separate reviewer.** Every branch was reviewed by an agent that did not write it, against the project's invariants (`.claude/skills/review-invariants/`), and merged only with no open finding. The reviewer caught real defects, for example a retried approval that told the reviewer "the proposal changed" when it had in fact gone through.
 - **Whole-system reviews.** Architecture and front-end reviews (`.claude/skills/`) ranked what to fix next. The follow-up work in `docs/archive/` came from them.

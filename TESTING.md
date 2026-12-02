@@ -1,6 +1,6 @@
 # Testing
 
-How tests are organized and written in this project. The three test layers (pure logic, services with a mock store, repositories against Postgres) are in `CLAUDE.md`.
+How tests are organized and written in this project. The three test layers (pure logic, services with a mock store, repositories against Postgres) are in `AGENTS.md`.
 
 ## Where tests live
 

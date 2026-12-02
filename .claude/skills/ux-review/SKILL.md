@@ -6,13 +6,13 @@ description: >-
 
 # UX review
 
-Review the app the way its users meet it: as an operations or compliance reviewer working a queue of failed payments under time pressure, where a wrong click moves money. Judge what they see and do, not the code. Explain each judgement plainly, with the screenshot that shows it. The project's UI rules (`app/CLAUDE.md`) are part of what you review, not the standard you review against: if a rule makes the experience worse, say so.
+Review the app the way its users meet it: as an operations or compliance reviewer working a queue of failed payments under time pressure, where a wrong click moves money. Judge what they see and do, not the code. Explain each judgement plainly, with the screenshot that shows it. The project's UI rules (`app/AGENTS.md`) are part of what you review, not the standard you review against: if a rule makes the experience worse, say so.
 
 Don't edit committed code. Design mockups are standalone HTML files under `docs/_ux-review/mockups/` (step 4), never changes to `app/`. Never call the real model: start the case processor only with `ANTHROPIC_API_KEY=` (blank).
 
 ## 1. Understand the users and their tasks
 
-- Read `docs/product.md` (who uses it and why), `docs/domain.md` (the case and payment states the screens show) and `app/CLAUDE.md`.
+- Read `docs/product.md` (who uses it and why), `docs/domain.md` (the case and payment states the screens show) and `app/AGENTS.md`.
 - Read `docs/_role.md` if present, for what an evaluator of this demo will look at first. It is private: don't quote it.
 - Read the previous report, `docs/_ux-review.md`, if there is one, so you can mark items as new or still open.
 
@@ -75,7 +75,7 @@ The report leads with what to change. Say each thing once, lead with the point, 
 **Default** (no argument). Aim for 700–1,000 words.
 
 1. **Summary**, at most five lines: the verdict in one sentence; grades (strong / good / mixed / weak) for task flow, decision safety, information design, visual design, responsiveness; the one change that matters most and why.
-2. **Recommended changes**, the main section, in priority order under *Do now*, *Do next* and *Consider*. Each item has a title that says the change ("Show the money movement before Approve", not "Approve UX"), why in one sentence, where (task, page, screenshot, and the component file when obvious), the size (hours or days), *new* or *still open* when a previous report exists, and, where a library would do it better than hand-rolled code (a dialog, tabs, a combobox, toasts), the component to adopt (shadcn/ui on Radix fits the kit and `app/CLAUDE.md`).
+2. **Recommended changes**, the main section, in priority order under *Do now*, *Do next* and *Consider*. Each item has a title that says the change ("Show the money movement before Approve", not "Approve UX"), why in one sentence, where (task, page, screenshot, and the component file when obvious), the size (hours or days), *new* or *still open* when a previous report exists, and, where a library would do it better than hand-rolled code (a dialog, tabs, a combobox, toasts), the component to adopt (shadcn/ui on Radix fits the kit and `app/AGENTS.md`).
 3. **Design directions**: the brief in two lines, then per direction its plan, the check against the defaults, the critique and its screenshots, then the recommendation.
 4. **Not checked**, in one or two lines.
 

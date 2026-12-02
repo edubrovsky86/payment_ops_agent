@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { reloadUntilVisible, signIn } from './helpers'
 
-/** From the smallest phone to the widest monitor `app/CLAUDE.md` asks every page to fit. */
+/** From the smallest phone to the widest monitor `app/AGENTS.md` asks every page to fit. */
 const WIDTHS = [320, 390, 768, 1280, 2560] as const
 const VIEWPORT_HEIGHT = 900
 

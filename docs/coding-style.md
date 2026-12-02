@@ -1,6 +1,6 @@
 # Coding style
 
-Conventions that lint and Prettier can't check, with examples. The rules themselves are in `CLAUDE.md`; formatting, imports, naming of private members, return types and magic literals are enforced by tools.
+Conventions that lint and Prettier can't check, with examples. The rules themselves are in `AGENTS.md`; formatting, imports, naming of private members, return types and magic literals are enforced by tools.
 
 ## Files
 

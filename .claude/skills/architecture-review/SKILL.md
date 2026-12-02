@@ -5,7 +5,7 @@ description: Independent review of the whole system against what the product is 
 
 # Architecture and product review
 
-Judge the project as a senior engineer and payments practitioner would. Ask whether it is the right thing, built the right way, for what it is meant to achieve. The project's own rules (`CLAUDE.md`, `docs/coding-style.md`) are part of what you review, not the standard you review against. If a rule produces worse software, say so.
+Judge the project as a senior engineer and payments practitioner would. Ask whether it is the right thing, built the right way, for what it is meant to achieve. The project's own rules (`AGENTS.md`, `docs/coding-style.md`) are part of what you review, not the standard you review against. If a rule produces worse software, say so.
 
 Don't edit code. Never call the real model: no `npm run evals -- --real`, and no case processor with an API key.
 

@@ -1,5 +1,5 @@
 /*
- * The one global stylesheet: Tailwind CSS v4 and the design tokens as theme variables (app/CLAUDE.md, Styling).
+ * The one global stylesheet: Tailwind CSS v4 and the design tokens as theme variables (app/AGENTS.md, Styling).
  *
  * Preflight (Tailwind's reset) is on: elements have no margins, list bullets or heading sizes of their own, and
  * form controls inherit the font. Components set what they need with utilities.

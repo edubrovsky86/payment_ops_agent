@@ -8,7 +8,7 @@ import betterTailwind from 'eslint-plugin-better-tailwindcss'
 
 const testFiles = ['**/__tests__/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}']
 
-// No magic strings, numbers or regexes: each is a named constant (CLAUDE.md, Design). A literal inside the
+// No magic strings, numbers or regexes: each is a named constant (AGENTS.md, Design). A literal inside the
 // initializer of a constant (UPPER_SNAKE_CASE or PascalCase) or a static readonly field is already named.
 const magicLiteralRules = [
   {
@@ -39,7 +39,7 @@ const magicLiteralRules = [
   },
 ]
 
-// Business logic takes time from the injected Clock (CLAUDE.md, Design).
+// Business logic takes time from the injected Clock (AGENTS.md, Design).
 const clockRules = [
   {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
@@ -59,7 +59,7 @@ const exhaustivenessRule = {
 }
 
 // Feature code writes semantic HTML, but the elements the UI kit wraps (they add behaviour, accessibility wiring or a
-// shared look) are used through the kit (app/CLAUDE.md, Components).
+// shared look) are used through the kit (app/AGENTS.md, Components).
 const rawElementRule = {
   selector: "JSXOpeningElement[name.type='JSXIdentifier'][name.name=/^(button|input|select|textarea|table|h[1-6])$/]",
   message:
@@ -73,7 +73,7 @@ const uiKitFiles = ['app/components/ui/**']
 const jsxA11y = nextVitals.find((config) => config.plugins?.['jsx-a11y'])?.plugins['jsx-a11y']
 if (jsxA11y === undefined) throw new Error('eslint-config-next no longer registers jsx-a11y; add it directly.')
 
-// The design tokens are the only classes (app/CLAUDE.md, Styling). Class constants (`*_CLASS`, a string or a variant
+// The design tokens are the only classes (app/AGENTS.md, Styling). Class constants (`*_CLASS`, a string or a variant
 // map) are linted too.
 const tailwindSettings = {
   entryPoint: 'app/styles/globals.css',
@@ -180,7 +180,7 @@ export default defineConfig([
     files: uiKitFiles,
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, exhaustivenessRule] },
   },
-  // Stories are tests (app/CLAUDE.md): their fixtures and args are literal, but they still use the kit.
+  // Stories are tests (app/AGENTS.md): their fixtures and args are literal, but they still use the kit.
   {
     files: ['app/**/*.stories.tsx'],
     ignores: uiKitFiles,

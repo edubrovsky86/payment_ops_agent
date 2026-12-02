@@ -6,13 +6,13 @@ description: >-
 
 # Front-end review
 
-Review `app/` as a senior front-end engineer who knows current React (19) and the Next.js App Router well. The reader may not be a front-end specialist, so explain each judgement plainly, with a short code example where it helps. The project's own UI rules (`app/CLAUDE.md`) are part of what you review, not the standard you review against. If a rule makes the code worse than common practice, say so and say what to do instead.
+Review `app/` as a senior front-end engineer who knows current React (19) and the Next.js App Router well. The reader may not be a front-end specialist, so explain each judgement plainly, with a short code example where it helps. The project's own UI rules (`app/AGENTS.md`) are part of what you review, not the standard you review against. If a rule makes the code worse than common practice, say so and say what to do instead.
 
 Don't edit code. Never call the real model.
 
 ## 1. Understand the context
 
-- Read `docs/product.md` (what the UI is for: an internal ops review tool), `README.md` and `app/CLAUDE.md`.
+- Read `docs/product.md` (what the UI is for: an internal ops review tool), `README.md` and `app/AGENTS.md`.
 - Read `docs/_role.md` if present, so you know what an evaluator of this demo will look for in the front end. It is private, so don't quote it.
 - Look at the screens: the pages in `app/(signed-in)/` and `app/login/`, `app/components/` and the kit in `app/components/ui/`, the hooks, `app/api-client/`, the one stylesheet (`app/styles/globals.css`, Tailwind and the theme tokens), and `.storybook/` with the stories next to the components.
 
@@ -72,7 +72,7 @@ The report leads with what to change. Analysis supports the recommendations; it 
    - where: file:line, or the measurement that shows it;
    - the size (hours or days), and *new* or *still open* if a previous report exists.
 
-   Give a short before-and-after for the top one or two items. A change to a rule in `app/CLAUDE.md` is an item like any other, with the proposed new wording. Put the items the previous report recommended that are now done in one line at the end of the section.
+   Give a short before-and-after for the top one or two items. A change to a rule in `app/AGENTS.md` is an item like any other, with the proposed new wording. Put the items the previous report recommended that are now done in one line at the end of the section.
 3. **Not checked**, in one or two lines, so nobody over-trusts the review.
 
 **Verbose** (invoked with `verbose`). Summary and recommended changes as above, unchanged, then the analysis, then *Not checked* last:

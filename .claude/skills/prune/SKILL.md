@@ -13,7 +13,7 @@ The worked example: `scripts/checkModuleCycles.ts` and its test hand-rolled an i
 
 ## 1. Context
 
-- Read `CLAUDE.md`, `docs/coding-style.md` and `docs/decisions.md`, so you know what is deliberate.
+- Read `AGENTS.md`, `docs/coding-style.md` and `docs/decisions.md`, so you know what is deliberate.
 - Read `package.json` for what is already installed. A dependency that is already there costs nothing more to use.
 - If an argument names a path, review only that path, but still check how the rest of the repo uses what is there.
 
@@ -21,7 +21,7 @@ The worked example: `scripts/checkModuleCycles.ts` and its test hand-rolled an i
 
 - **Hand-rolled tools:** scripts, checks and generators that a dev dependency or a lint rule already provides.
 - **Re-implemented stack features:** code that does what Node built-ins, Zod (transforms, refinements, `z.infer`), Kysely, Express 5, Next and React 19, Vitest, Tailwind, `clsx` or `tailwind-merge` already do.
-- **Ceremony:** interfaces with one implementation that CLAUDE.md wouldn't allow, pass-through layers, wrappers and factories that add nothing, and files a reader wouldn't miss if they were inlined.
+- **Ceremony:** interfaces with one implementation that AGENTS.md wouldn't allow, pass-through layers, wrappers and factories that add nothing, and files a reader wouldn't miss if they were inlined.
 - **Repetition:** the same logic in several modules, and near-identical tests, fixtures or mocks.
 - **Tests that don't earn their keep:** tests that only exercise the framework, tests that repeat another test, and mocks with their own behavior where a `vi.fn` stub would do.
 - **Dead code:** unused exports, files and dependencies. `npx knip` and dependency-cruiser's orphan check can find them; run them read-only.
@@ -33,7 +33,7 @@ Measure: count the lines each suggestion would delete and add, tests included.
 
 - The money, ledger and gateway core: minor units, double-entry checks, append-only rules and their database triggers, idempotency, locking, approvals. This code stays the project's own, even when a library exists.
 - Zod parsing at boundaries, pseudonymization, domain error classes, the injected `Clock`.
-- Decisions recorded in `CLAUDE.md` or `docs/decisions.md`, such as "no decimal library". Re-open one only if you say why it is now wrong.
+- Decisions recorded in `AGENTS.md` or `docs/decisions.md`, such as "no decimal library". Re-open one only if you say why it is now wrong.
 
 ## 4. Weigh each library
 
