@@ -42,7 +42,6 @@ const OTHER_PAYMENTS = 25
 const LOCK_HOLD_MS = 100
 const UNIQUE_VIOLATION = '23505'
 const QUEUE_SIZE = 5
-const AUDITED_CASES = 3
 
 interface Setup {
   readonly db: Database
@@ -442,37 +441,49 @@ describe('CaseRepository', () => {
   })
 })
 
+/** Five opened cases, read by the queue and audit read tests. */
+interface SharedQueue {
+  readonly db: Database
+  readonly cases: CaseRepository
+  readonly ids: readonly CaseId[]
+  readonly payments: readonly PaymentId[]
+}
+
+/** One database for both reads (each test database holds connections until the file ends). */
+let shared: Promise<SharedQueue> | undefined
+
+function queue(): Promise<SharedQueue> {
+  shared ??= buildQueue()
+
+  return shared
+}
+
+/** Five cases a minute apart, the newest escalated and the one before it closed. Read-only after this. */
+async function buildQueue(): Promise<SharedQueue> {
+  const setupResult = await setup()
+  const ids: CaseId[] = []
+  const payments: PaymentId[] = []
+
+  for (let index = 0; index < QUEUE_SIZE; index += 1) {
+    const paymentId = await insertPayment(setupResult.db)
+    const caseId = (await setupResult.opener.openCase(paymentId)).caseId
+
+    payments.push(paymentId)
+
+    await setupResult.db
+      .updateTable('cases')
+      .set({ created_at: new Date(OPENED_AT.getTime() + index * MINUTE_MS), status: CaseStatus.NeedsReview })
+      .where('id', '=', caseId)
+      .execute()
+    ids.push(caseId)
+  }
+  await setupResult.db.updateTable('cases').set({ status: CaseStatus.Escalated }).where('id', '=', ids[4]!).execute()
+  await setupResult.db.updateTable('cases').set({ status: CaseStatus.Closed }).where('id', '=', ids[3]!).execute()
+
+  return { db: setupResult.db, cases: setupResult.cases, ids, payments }
+}
+
 describe('CaseRepository queue reads', () => {
-  /** One database for both reads (each test database holds connections until the file ends). */
-  let shared: Promise<{ cases: CaseRepository; ids: readonly CaseId[] }> | undefined
-
-  function queue(): Promise<{ cases: CaseRepository; ids: readonly CaseId[] }> {
-    shared ??= buildQueue()
-
-    return shared
-  }
-
-  /** Five cases a minute apart, the newest escalated and the one before it closed. Read-only after this. */
-  async function buildQueue(): Promise<{ cases: CaseRepository; ids: readonly CaseId[] }> {
-    const setupResult = await setup()
-    const ids: CaseId[] = []
-
-    for (let index = 0; index < QUEUE_SIZE; index += 1) {
-      const caseId = await openCase(setupResult)
-
-      await setupResult.db
-        .updateTable('cases')
-        .set({ created_at: new Date(OPENED_AT.getTime() + index * MINUTE_MS), status: CaseStatus.NeedsReview })
-        .where('id', '=', caseId)
-        .execute()
-      ids.push(caseId)
-    }
-    await setupResult.db.updateTable('cases').set({ status: CaseStatus.Escalated }).where('id', '=', ids[4]!).execute()
-    await setupResult.db.updateTable('cases').set({ status: CaseStatus.Closed }).where('id', '=', ids[3]!).execute()
-
-    return { cases: setupResult.cases, ids }
-  }
-
   it('pages the queue oldest or newest first, without overlap', async () => {
     const { cases, ids } = await queue()
     const page = async (sort: 'oldest' | 'newest', offset: number): Promise<readonly CaseId[]> =>
@@ -504,23 +515,18 @@ describe('CaseRepository queue reads', () => {
 
 describe('CaseViewRepository audit reads', () => {
   it('pages the audit log newest first, counts it, and names the payment and actor of each entry', async () => {
-    const setupResult = await setup()
-    const views = new CaseViewRepository(setupResult.db)
-    const payments: PaymentId[] = []
+    const { db, payments } = await queue()
+    const views = new CaseViewRepository(db)
 
-    for (let index = 0; index < AUDITED_CASES; index += 1) {
-      const paymentId = await insertPayment(setupResult.db)
+    const pages = [
+      ...(await views.listAudit({}, { limit: 2, offset: 0 })),
+      ...(await views.listAudit({}, { limit: 2, offset: 2 })),
+      ...(await views.listAudit({}, { limit: 2, offset: 4 })),
+    ]
 
-      await setupResult.opener.openCase(paymentId)
-      payments.push(paymentId)
-    }
-
-    const firstPage = await views.listAudit({}, { limit: 2, offset: 0 })
-    const lastPage = await views.listAudit({}, { limit: 2, offset: 2 })
-
-    expect([...firstPage, ...lastPage].map((entry) => entry.paymentId)).toStrictEqual([...payments].reverse())
-    expect(firstPage.map((entry) => entry.actor)).toStrictEqual(['system', 'system'])
-    expect(await views.countAudit({})).toBe(AUDITED_CASES)
+    expect(pages.map((entry) => entry.paymentId)).toStrictEqual([...payments].reverse())
+    expect(new Set(pages.map((entry) => entry.actor))).toStrictEqual(new Set(['system']))
+    expect(await views.countAudit({})).toBe(QUEUE_SIZE)
     expect(await views.countAudit({ excludeRoute: CaseRoute.Rules })).toBe(0)
     expect(await views.listAudit({ excludeRoute: CaseRoute.Rules }, { limit: 2, offset: 0 })).toStrictEqual([])
   })
