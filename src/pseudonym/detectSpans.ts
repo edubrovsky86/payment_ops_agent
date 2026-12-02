@@ -41,36 +41,6 @@ export interface DetectedSpan {
   readonly key: string
 }
 
-/**
- * Finds personal data in free text, whatever its spelling: case, accents, lookalike letters, Unicode dashes and
- * digits, NBSP and separators are folded away before matching. Looks for IBANs, emails, wallet addresses of
- * several chains, card numbers (any run of 13 or more digits), the names and accounts the case already holds, and
- * as a safety net any long run of letters and digits. Overlapping hits are merged into one span so no fragment is
- * left behind.
- * @param text - free text
- * @param known - names and account numbers of the case
- * @returns the hits in text order, without overlaps
- */
-export function detectSpans(text: string, known: readonly KnownLiteral[]): readonly DetectedSpan[] {
-  const view = foldText(text)
-
-  const specific = [
-    ...findIbans(view.folded),
-    ...findAll(view.folded, EMAIL, TokenKind.Email),
-    ...findAll(view.folded, EVM_WALLET, TokenKind.Wallet),
-    ...findAll(view.folded, BECH32_WALLET, TokenKind.Wallet),
-    ...findAll(view.folded, BASE58_WALLET, TokenKind.Wallet).filter((span) => hasLetterAndDigit(view.folded, span)),
-    ...findAll(view.folded, CARD_CANDIDATE, TokenKind.Card),
-    ...known.flatMap((literal) => findKnown(view.folded, literal)),
-    ...findGroupedIdentifiers(view.folded),
-  ]
-
-  const found = [...specific, ...findLongIdentifiers(view.folded, specific)]
-  const sorted = [...found].sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start))
-
-  return merge(sorted).map((span) => toOriginal(span, view))
-}
-
 function hasLetterAndDigit(folded: string, span: FoldedSpan): boolean {
   const text = folded.slice(span.start, span.end)
   return DIGIT.test(text) && LOWERCASE_LETTER.test(text)
@@ -104,4 +74,34 @@ function toOriginal(span: FoldedSpan, view: FoldedText): DetectedSpan {
   if (start === undefined || end === undefined) throw new UnreachableError('Span outside the folded text')
 
   return { start, end, kind: span.kind, key: span.key }
+}
+
+/**
+ * Finds personal data in free text, whatever its spelling: case, accents, lookalike letters, Unicode dashes and
+ * digits, NBSP and separators are folded away before matching. Looks for IBANs, emails, wallet addresses of
+ * several chains, card numbers (any run of 13 or more digits), the names and accounts the case already holds, and
+ * as a safety net any long run of letters and digits. Overlapping hits are merged into one span so no fragment is
+ * left behind.
+ * @param text - free text
+ * @param known - names and account numbers of the case
+ * @returns the hits in text order, without overlaps
+ */
+export function detectSpans(text: string, known: readonly KnownLiteral[]): readonly DetectedSpan[] {
+  const view = foldText(text)
+
+  const specific = [
+    ...findIbans(view.folded),
+    ...findAll(view.folded, EMAIL, TokenKind.Email),
+    ...findAll(view.folded, EVM_WALLET, TokenKind.Wallet),
+    ...findAll(view.folded, BECH32_WALLET, TokenKind.Wallet),
+    ...findAll(view.folded, BASE58_WALLET, TokenKind.Wallet).filter((span) => hasLetterAndDigit(view.folded, span)),
+    ...findAll(view.folded, CARD_CANDIDATE, TokenKind.Card),
+    ...known.flatMap((literal) => findKnown(view.folded, literal)),
+    ...findGroupedIdentifiers(view.folded),
+  ]
+
+  const found = [...specific, ...findLongIdentifiers(view.folded, specific)]
+  const sorted = [...found].sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start))
+
+  return merge(sorted).map((span) => toOriginal(span, view))
 }

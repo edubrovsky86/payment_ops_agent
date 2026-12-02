@@ -37,69 +37,12 @@ const NO_PROPOSAL_TITLE: Record<CaseStatus, string> = {
   [CaseStatus.Closed]: 'Closed',
 }
 
-/**
- * Lays out one case: the heading and what happened, the decision panel, the facts, then the history (the case's
- * ledger transactions and audit trail). The panel comes first in reading order, so on a phone it sits right under
- * the heading; from `@case-columns:` up it moves beside the facts and stays in view while they scroll. The case read
- * (cached per request, shared with the page's metadata) and the transactions load in parallel.
- */
-export function CaseDetailSection({ caseId, queueStatus }: { caseId: CaseId; queueStatus: CaseStatus }) {
-  const detail = readCase(caseId)
-
-  return (
-    <div className="@container flex flex-col gap-6">
-      <Link href={queueHref({}, { status: queueStatus })} className="self-start">
-        Back to the queue
-      </Link>
-      <CaseBody detail={detail} queueStatus={queueStatus} />
-      <CaseHistory detail={detail} caseId={caseId} />
-    </div>
-  )
-}
-
-/** The heading, the decision panel and the facts. */
-async function CaseBody({ detail: loading, queueStatus }: { detail: Promise<CaseDetail>; queueStatus: CaseStatus }) {
-  // The queue is only for the "next case" link: if it can't be read, the case still shows, without that link.
-  const [detail, session, queue] = await Promise.all([
-    loading,
-    getCurrentSession(),
-    getCaseQueue(queueStatus).catch(() => null),
-  ])
-  const next = queue ? nextCase(queue.cases, detail.summary.id) : undefined
-  const { summary } = detail
-
-  return (
-    <>
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <Heading level="page" className="font-mono text-2xl font-bold">
-            {summary.reference}
-          </Heading>
-          <StatusBadge status={summary.status} />
-        </div>
-        <p className="text-lg">{caseLede(summary, detail.evidence, new Date())}</p>
-      </header>
-      <div className="grid grid-cols-1 items-start gap-6 @case-columns:grid-cols-case">
-        <div className="@case-columns:sticky @case-columns:top-4 @case-columns:col-start-2 @case-columns:row-start-1">
-          <CasePanel
-            detail={detail}
-            viewer={session.displayName}
-            nextHref={next ? caseHref(next.id, queueStatus) : null}
-          />
-        </div>
-        <div className="@case-columns:col-start-1 @case-columns:row-start-1">
-          <CaseFacts detail={detail} />
-        </div>
-      </div>
-    </>
-  )
-}
-
-/** Props of `CasePanel`. `nextHref` is the next case in the queue, offered once there is nothing left to decide here. */
-interface CasePanelProps {
-  readonly detail: CaseDetail
-  readonly viewer: string
-  readonly nextHref: string | null
+/** The case, with an unknown id sent to the 404 page. */
+async function readCase(caseId: CaseId): Promise<CaseDetail> {
+  return getCaseDetail(caseId).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) notFound()
+    throw error
+  })
 }
 
 /** The decision panel when there is a proposal to decide, otherwise what is happening and what the reader can do. */
@@ -157,6 +100,44 @@ function CasePanel({ detail, viewer, nextHref }: CasePanelProps) {
   )
 }
 
+/** The heading, the decision panel and the facts. */
+async function CaseBody({ detail: loading, queueStatus }: { detail: Promise<CaseDetail>; queueStatus: CaseStatus }) {
+  // The queue is only for the "next case" link: if it can't be read, the case still shows, without that link.
+  const [detail, session, queue] = await Promise.all([
+    loading,
+    getCurrentSession(),
+    getCaseQueue(queueStatus).catch(() => null),
+  ])
+  const next = queue ? nextCase(queue.cases, detail.summary.id) : undefined
+  const { summary } = detail
+
+  return (
+    <>
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <Heading level="page" className="font-mono text-2xl font-bold">
+            {summary.reference}
+          </Heading>
+          <StatusBadge status={summary.status} />
+        </div>
+        <p className="text-lg">{caseLede(summary, detail.evidence, new Date())}</p>
+      </header>
+      <div className="grid grid-cols-1 items-start gap-6 @case-columns:grid-cols-case">
+        <div className="@case-columns:sticky @case-columns:top-4 @case-columns:col-start-2 @case-columns:row-start-1">
+          <CasePanel
+            detail={detail}
+            viewer={session.displayName}
+            nextHref={next ? caseHref(next.id, queueStatus) : null}
+          />
+        </div>
+        <div className="@case-columns:col-start-1 @case-columns:row-start-1">
+          <CaseFacts detail={detail} />
+        </div>
+      </div>
+    </>
+  )
+}
+
 /**
  * The case's ledger transactions and audit trail, folded away until the case is closed. The transactions name the
  * case's customer account by its holder.
@@ -181,10 +162,29 @@ async function CaseHistory({ detail: loading, caseId }: { detail: Promise<CaseDe
   )
 }
 
-/** The case, with an unknown id sent to the 404 page. */
-async function readCase(caseId: CaseId): Promise<CaseDetail> {
-  return getCaseDetail(caseId).catch((error: unknown) => {
-    if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) notFound()
-    throw error
-  })
+/**
+ * Lays out one case: the heading and what happened, the decision panel, the facts, then the history (the case's
+ * ledger transactions and audit trail). The panel comes first in reading order, so on a phone it sits right under
+ * the heading; from `@case-columns:` up it moves beside the facts and stays in view while they scroll. The case read
+ * (cached per request, shared with the page's metadata) and the transactions load in parallel.
+ */
+export function CaseDetailSection({ caseId, queueStatus }: { caseId: CaseId; queueStatus: CaseStatus }) {
+  const detail = readCase(caseId)
+
+  return (
+    <div className="@container flex flex-col gap-6">
+      <Link href={queueHref({}, { status: queueStatus })} className="self-start">
+        Back to the queue
+      </Link>
+      <CaseBody detail={detail} queueStatus={queueStatus} />
+      <CaseHistory detail={detail} caseId={caseId} />
+    </div>
+  )
+}
+
+/** Props of `CasePanel`. `nextHref` is the next case in the queue, offered once there is nothing left to decide here. */
+interface CasePanelProps {
+  readonly detail: CaseDetail
+  readonly viewer: string
+  readonly nextHref: string | null
 }

@@ -15,6 +15,23 @@ const PART_HEADING_CLASS = 'text-lg font-bold'
 /** Running text keeps a readable line length. */
 const READABLE_CLASS = 'max-w-prose'
 
+/** A party's name, then its account number in the groups it is printed in. */
+function PartyText({ party }: { party: Party }) {
+  return (
+    <>
+      {party.name}
+      <br />
+      <span className="inline-flex flex-wrap gap-x-2 font-mono">
+        {accountNumberGroups(party.account).map((group, index) => (
+          // Groups repeat ("0000"), and their order is fixed by the account number, so the position is the key.
+          <span key={`${index}-${group}`}>{group}</span>
+        ))}
+        {party.network ? <span className="font-sans text-muted">on {party.network}</span> : null}
+      </span>
+    </>
+  )
+}
+
 /**
  * What the reader needs to judge the case: the payment and its parties, why the fix was proposed, what the customer
  * said, and what happened in order. Text from outside (the payment reference, customer messages) is quoted as data,
@@ -98,22 +115,5 @@ export function CaseFacts({ detail }: { detail: Pick<CaseDetail, 'evidence' | 'p
         </dl>
       </section>
     </div>
-  )
-}
-
-/** A party's name, then its account number in the groups it is printed in. */
-function PartyText({ party }: { party: Party }) {
-  return (
-    <>
-      {party.name}
-      <br />
-      <span className="inline-flex flex-wrap gap-x-2 font-mono">
-        {accountNumberGroups(party.account).map((group, index) => (
-          // Groups repeat ("0000"), and their order is fixed by the account number, so the position is the key.
-          <span key={`${index}-${group}`}>{group}</span>
-        ))}
-        {party.network ? <span className="font-sans text-muted">on {party.network}</span> : null}
-      </span>
-    </>
   )
 }

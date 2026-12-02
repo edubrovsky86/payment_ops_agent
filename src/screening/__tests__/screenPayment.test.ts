@@ -144,6 +144,10 @@ describe('screenPayment', () => {
   })
 })
 
+function withAcutes(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => `${letter}${COMBINING_ACUTE}`)
+}
+
 describe('nameSimilarity', () => {
   describe('when a name is empty after normalization', () => {
     it('is 0, even against itself', () => {
@@ -186,7 +190,3 @@ describe('nameSimilarity', () => {
     })
   })
 })
-
-function withAcutes(name: string): string {
-  return name.replace(/[A-Z]/g, (letter) => `${letter}${COMBINING_ACUTE}`)
-}

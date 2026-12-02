@@ -24,6 +24,17 @@ export interface CaseDraft {
   readonly status: CaseStatus
 }
 
+/** The reason code of the latest failure, rejection or return event that has one. */
+function findFailureReasonCode(events: readonly PaymentEvent[]): EvidenceBundle['failureReasonCode'] {
+  return events.findLast((event) => FAILURE_EVENT_TYPES.includes(event.type) && event.reasonCode !== undefined)
+    ?.reasonCode
+}
+
+/** The first line of a case history, and the reason of the audit entry written with it. */
+export function describeOpening(route: CaseRoute): string {
+  return `Case opened on route ${route}`
+}
+
 /**
  * Builds the evidence bundle of a new case and decides where it starts. Screening and the reason code run now:
  * a compliance case starts `escalated`, so rules and the agent never see it. Every other case starts `new`.
@@ -55,17 +66,6 @@ export function draftCase(source: CaseSource, openedAt: Date, decideRoute: Route
   }
 
   return { evidence, status: route === CaseRoute.Compliance ? CaseStatus.Escalated : CaseStatus.New }
-}
-
-/** The reason code of the latest failure, rejection or return event that has one. */
-function findFailureReasonCode(events: readonly PaymentEvent[]): EvidenceBundle['failureReasonCode'] {
-  return events.findLast((event) => FAILURE_EVENT_TYPES.includes(event.type) && event.reasonCode !== undefined)
-    ?.reasonCode
-}
-
-/** The first line of a case history, and the reason of the audit entry written with it. */
-export function describeOpening(route: CaseRoute): string {
-  return `Case opened on route ${route}`
 }
 
 /** The case history line of a customer reply, and the reason of the audit entry written with it. */

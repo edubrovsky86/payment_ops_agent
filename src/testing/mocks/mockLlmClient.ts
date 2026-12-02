@@ -12,6 +12,10 @@ export class MockLlmScriptExhaustedError extends Error {
   }
 }
 
+function abortError(signal: AbortSignal): Error {
+  return signal.reason instanceof Error ? signal.reason : new Error('LLM request aborted')
+}
+
 /** LLM client that replays scripted responses in order and records the requests it got. */
 export class MockLlmClient implements LlmClient {
   constructor(responses: readonly LlmResponse[]) {
@@ -44,8 +48,4 @@ export function mockTextResponse(text: string): LlmResponse {
     model: MOCK_MODEL,
     usage: { inputTokens: 10, outputTokens: 5, cacheReadInputTokens: 0, cacheWriteInputTokens: 0 },
   }
-}
-
-function abortError(signal: AbortSignal): Error {
-  return signal.reason instanceof Error ? signal.reason : new Error('LLM request aborted')
 }

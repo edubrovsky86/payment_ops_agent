@@ -65,12 +65,6 @@ async function start(...responses: LlmResponse[]): Promise<Harness> {
 const DECISIONS: readonly string[] = ['approve', 'reject']
 const NO_PROPOSAL = 'no-proposal'
 
-async function act(harness: Harness, session: Session, caseId: string, action: string, body: object = KEY) {
-  const sent = DECISIONS.includes(action) ? { proposalId: await latestProposalId(harness, caseId), ...body } : body
-
-  return harness.api.post(`/api/cases/${caseId}/${action}`).set('cookie', cookieOf(session)).send(sent)
-}
-
 async function latestProposalId(harness: Harness, caseId: string): Promise<string> {
   const row = await harness.db
     .selectFrom('proposals')
@@ -83,6 +77,12 @@ async function latestProposalId(harness: Harness, caseId: string): Promise<strin
   return row?.id ?? NO_PROPOSAL
 }
 
+async function act(harness: Harness, session: Session, caseId: string, action: string, body: object = KEY) {
+  const sent = DECISIONS.includes(action) ? { proposalId: await latestProposalId(harness, caseId), ...body } : body
+
+  return harness.api.post(`/api/cases/${caseId}/${action}`).set('cookie', cookieOf(session)).send(sent)
+}
+
 async function openCaseOf(harness: Harness, creditorAccount: string, amount: bigint, creditorName?: string) {
   const paymentId = await createPayment(harness, { creditorAccount, amount, ...(creditorName ? { creditorName } : {}) })
 
@@ -93,6 +93,27 @@ async function openCaseOf(harness: Harness, creditorAccount: string, amount: big
 
 async function suspenseBalances(harness: Harness): Promise<bigint[]> {
   return [await balanceOf(harness, 'suspense_sepa'), await balanceOf(harness, 'holds_sepa')]
+}
+
+const CUSTOMER_NAME = 'acme_gmbh_eur'
+
+async function countProposals(harness: Harness): Promise<number> {
+  const row = await harness.db
+    .selectFrom('proposals')
+    .select((eb) => eb.fn.countAll<string>().as('total'))
+    .executeTakeFirstOrThrow()
+
+  return Number(row.total)
+}
+
+async function paymentOf(harness: Harness, caseId: string): Promise<string> {
+  const row = await harness.db
+    .selectFrom('cases')
+    .select('payment_id')
+    .where('id', '=', caseId)
+    .executeTakeFirstOrThrow()
+
+  return row.payment_id
 }
 
 describe('the system wired end to end', () => {
@@ -707,24 +728,3 @@ describe('the system wired end to end', () => {
     })
   })
 })
-
-const CUSTOMER_NAME = 'acme_gmbh_eur'
-
-async function countProposals(harness: Harness): Promise<number> {
-  const row = await harness.db
-    .selectFrom('proposals')
-    .select((eb) => eb.fn.countAll<string>().as('total'))
-    .executeTakeFirstOrThrow()
-
-  return Number(row.total)
-}
-
-async function paymentOf(harness: Harness, caseId: string): Promise<string> {
-  const row = await harness.db
-    .selectFrom('cases')
-    .select('payment_id')
-    .where('id', '=', caseId)
-    .executeTakeFirstOrThrow()
-
-  return row.payment_id
-}

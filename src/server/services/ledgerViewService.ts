@@ -10,6 +10,22 @@ import type { CaseId } from '../../../contract/ids/entityIds'
 /** Transactions on one page of the explorer: a screenful, small enough to load at once. */
 const LEDGER_PAGE_SIZE = 50
 
+function toTransactionView(tx: LedgerTransaction, names: ReadonlyMap<string, string>): TransactionView {
+  return {
+    id: tx.id,
+    reason: tx.reason,
+    reversesId: tx.reversesId,
+    caseId: tx.reference.caseId ?? null,
+    createdAt: tx.createdAt.toISOString(),
+    entries: tx.entries.map((entry) => ({
+      accountId: entry.accountId,
+      accountName: names.get(entry.accountId) ?? entry.accountId,
+      amount: entry.amount,
+      currency: entry.currency,
+    })),
+  }
+}
+
 /**
  * Reads the ledger explorer. Accounts and their balances are aggregates (system accounts such as suspense include
  * the money of compliance cases, as the overview does) and are shown to every role. Transactions of compliance
@@ -78,21 +94,5 @@ export class LedgerViewService {
     if (record === undefined || !canSeeRoute(session.role, record.route)) {
       throw new NotFoundError(`Case not found: ${caseId}`)
     }
-  }
-}
-
-function toTransactionView(tx: LedgerTransaction, names: ReadonlyMap<string, string>): TransactionView {
-  return {
-    id: tx.id,
-    reason: tx.reason,
-    reversesId: tx.reversesId,
-    caseId: tx.reference.caseId ?? null,
-    createdAt: tx.createdAt.toISOString(),
-    entries: tx.entries.map((entry) => ({
-      accountId: entry.accountId,
-      accountName: names.get(entry.accountId) ?? entry.accountId,
-      amount: entry.amount,
-      currency: entry.currency,
-    })),
   }
 }

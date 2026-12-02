@@ -146,6 +146,13 @@ describe('RailEventHandler', () => {
     it('tries again until the payment is submitted', async () => {
       const harness = await buildHarness()
       const { service, rail, store, ledger } = harness
+      let delays = 0
+      let signalFailed: () => void = () => undefined
+      let creating: Promise<unknown> = Promise.resolve()
+
+      const failedOnce = new Promise<void>((resolve) => {
+        signalFailed = resolve
+      })
 
       const handler = new RailEventHandler({
         store,
@@ -160,13 +167,6 @@ describe('RailEventHandler', () => {
         },
       })
 
-      let delays = 0
-      let signalFailed: () => void = () => undefined
-
-      const failedOnce = new Promise<void>((resolve) => {
-        signalFailed = resolve
-      })
-
       handler.start()
       const submit = rail.submit.bind(rail)
 
@@ -179,7 +179,7 @@ describe('RailEventHandler', () => {
         return result
       }
 
-      const creating = service.createPayment(sepaRequest('k1', AMOUNT))
+      creating = service.createPayment(sepaRequest('k1', AMOUNT))
 
       await creating
       await handler.drain()

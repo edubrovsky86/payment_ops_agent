@@ -21,6 +21,13 @@ export function isAllowedTransition(from: CaseStatus, to: CaseStatus): boolean {
   return ALLOWED_TRANSITIONS[from].includes(to)
 }
 
+/** A status change that the case state machine does not allow. */
+export class InvalidCaseTransitionError extends ConflictError {
+  constructor(from: CaseStatus, to: CaseStatus) {
+    super(`A ${from} case cannot become ${to}`)
+  }
+}
+
 /**
  * Checks a status change against the transition table.
  * @throws InvalidCaseTransitionError when the change is not in the table
@@ -51,11 +58,4 @@ export function restartsAttempts(change: CaseStatusChange): boolean {
     (change.from === CaseStatus.AwaitingInfo && change.to === CaseStatus.New) ||
     (change.from === CaseStatus.Escalated && change.to === CaseStatus.NeedsReview)
   )
-}
-
-/** A status change that the case state machine does not allow. */
-export class InvalidCaseTransitionError extends ConflictError {
-  constructor(from: CaseStatus, to: CaseStatus) {
-    super(`A ${from} case cannot become ${to}`)
-  }
 }

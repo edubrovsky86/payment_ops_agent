@@ -12,6 +12,17 @@ import { ROLE_LABEL } from '../components/roleLabels'
 import { LoginStateType, preselectedRole } from './loginState'
 import { useLogin } from './useLogin'
 
+/** The submit button, disabled while the sign-in runs. `describedBy` is the id of the hint that says what it needs. */
+function SignInButton({ disabled, describedBy }: { disabled: boolean; describedBy: string }) {
+  const { pending } = useFormStatus()
+
+  return (
+    <Button type="submit" variant="primary" disabled={disabled || pending} aria-describedby={describedBy}>
+      Sign in
+    </Button>
+  )
+}
+
 /**
  * Role picker, display name and a sign-in button. A form action resets the form when it ends, so after a failure the
  * radios fall back to the role that was tried. The name is controlled, which keeps it and lets the button wait for it.
@@ -45,16 +56,5 @@ export function LoginForm() {
       />
       <AlertRegion>{state.type === LoginStateType.Failed ? state.message : ''}</AlertRegion>
     </form>
-  )
-}
-
-/** The submit button, disabled while the sign-in runs. `describedBy` is the id of the hint that says what it needs. */
-function SignInButton({ disabled, describedBy }: { disabled: boolean; describedBy: string }) {
-  const { pending } = useFormStatus()
-
-  return (
-    <Button type="submit" variant="primary" disabled={disabled || pending} aria-describedby={describedBy}>
-      Sign in
-    </Button>
   )
 }

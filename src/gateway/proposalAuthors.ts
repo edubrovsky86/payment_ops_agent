@@ -55,6 +55,10 @@ export function authorNameOf(author: ProposalAuthor): string {
   return author.type === ProposalAuthorType.HumanAuthor ? author.displayName : sourceOf(author)
 }
 
+function systemActor(source: typeof ProposalSource.Rules | typeof ProposalSource.Agent): PolicyActor {
+  return { type: PolicyActorType.SystemActor, source }
+}
+
 /** The author as the policy sees it. */
 export function policyActorOf(author: ProposalAuthor): PolicyActor {
   if (author.type === ProposalAuthorType.HumanAuthor)
@@ -82,8 +86,4 @@ export function storedPolicyActor(author: StoredAuthor, route: CaseRoute): Polic
   }
 
   return systemActor(author.source)
-}
-
-function systemActor(source: typeof ProposalSource.Rules | typeof ProposalSource.Agent): PolicyActor {
-  return { type: PolicyActorType.SystemActor, source }
 }

@@ -79,6 +79,121 @@ export interface AnthropicLlmClientConfig {
   readonly model: string
 }
 
+function toContentBlockParam(block: LlmContentBlock): ContentBlockParam {
+  switch (block.type) {
+    case LlmContentBlockType.LlmText:
+      return { type: AnthropicBlockType.Text, text: block.text }
+    case LlmContentBlockType.LlmThinking:
+      return { type: AnthropicBlockType.Thinking, thinking: block.thinking, signature: block.signature }
+    case LlmContentBlockType.LlmRedactedThinking:
+      return { type: AnthropicBlockType.RedactedThinking, data: block.data }
+    case LlmContentBlockType.LlmToolUse:
+      return { type: AnthropicBlockType.ToolUse, id: block.id, name: block.name, input: block.input }
+    case LlmContentBlockType.LlmToolResult:
+      return {
+        type: AnthropicBlockType.ToolResult,
+        tool_use_id: block.toolUseId,
+        content: block.content,
+        is_error: block.isError,
+      }
+    default:
+      return assertNever(block)
+  }
+}
+
+/** Thinking blocks cannot carry a breakpoint; the conversation ends on a user turn, so this does not arise. */
+function withCacheBreakpoint(param: ContentBlockParam): ContentBlockParam {
+  if (param.type === AnthropicBlockType.Thinking || param.type === AnthropicBlockType.RedactedThinking) return param
+
+  return { ...param, cache_control: CACHE_BREAKPOINT }
+}
+
+/**
+ * Two cache breakpoints (the API allows four). The provider renders tools, then the system prompt, then the
+ * messages, and a breakpoint caches everything before it:
+ * - on the system prompt: the tools and the system prompt never change between steps or cases, so every call after
+ *   the first in five minutes reads them from the cache, across cases too;
+ * - on the last block of the conversation: each step resends the whole history and only appends to it, so the next
+ *   step reads everything up to here from the cache and pays full price only for what it adds.
+ * Nothing before a breakpoint may vary per call (no timestamps or ids), or the cache misses from that point on.
+ */
+function toMessageParams(messages: readonly LlmMessage[]): MessageParam[] {
+  const lastMessage = messages.length - 1
+
+  return messages.map((message, messageIndex) => ({
+    role: message.role,
+    content: message.content.map((block, blockIndex) => {
+      const param = toContentBlockParam(block)
+      const last = messageIndex === lastMessage && blockIndex === message.content.length - 1
+
+      return last ? withCacheBreakpoint(param) : param
+    }),
+  }))
+}
+
+function requiredFields(tool: LlmToolDefinition): string[] | null {
+  const required = tool.inputSchema['required']
+  return Array.isArray(required) ? required.filter((name): name is string => typeof name === 'string') : null
+}
+
+function toTool(tool: LlmToolDefinition): Tool {
+  const additionalProperties = tool.inputSchema['additionalProperties']
+
+  return {
+    name: tool.name,
+    description: tool.description,
+    input_schema: {
+      type: TOOL_INPUT_SCHEMA_TYPE,
+      properties: tool.inputSchema['properties'],
+      required: requiredFields(tool),
+      ...(additionalProperties === undefined ? {} : { additionalProperties }),
+    },
+    ...(tool.strict === undefined ? {} : { strict: tool.strict }),
+  }
+}
+
+/** Thinking blocks are kept whole, so the loop can send them back. Server-side tool blocks are not used and are dropped. */
+function toContentBlock(block: ContentBlock): readonly LlmContentBlock[] {
+  if (block.type === AnthropicBlockType.Text) return [{ type: LlmContentBlockType.LlmText, text: block.text }]
+  if (block.type === AnthropicBlockType.Thinking)
+    return [{ type: LlmContentBlockType.LlmThinking, thinking: block.thinking, signature: block.signature }]
+  if (block.type === AnthropicBlockType.RedactedThinking)
+    return [{ type: LlmContentBlockType.LlmRedactedThinking, data: block.data }]
+  if (block.type === AnthropicBlockType.ToolUse)
+    return [{ type: LlmContentBlockType.LlmToolUse, id: block.id, name: block.name, input: block.input }]
+
+  return []
+}
+
+const STOP_REASONS: Readonly<Partial<Record<StopReason, StopReasonValue>>> = {
+  end_turn: LlmStopReason.EndTurn,
+  stop_sequence: LlmStopReason.EndTurn,
+  tool_use: LlmStopReason.ToolUse,
+  max_tokens: LlmStopReason.MaxTokens,
+}
+
+function toStopReason(reason: StopReason | null): StopReasonValue {
+  const mapped = reason === null ? undefined : STOP_REASONS[reason]
+
+  if (mapped === undefined) throw new LlmResponseError(`Unusable stop reason: ${String(reason)}`)
+
+  return mapped
+}
+
+function toResponse(message: Message): LlmResponse {
+  return {
+    content: message.content.flatMap(toContentBlock),
+    stopReason: toStopReason(message.stop_reason),
+    model: message.model,
+    usage: {
+      inputTokens: message.usage.input_tokens,
+      outputTokens: message.usage.output_tokens,
+      cacheReadInputTokens: message.usage.cache_read_input_tokens ?? 0,
+      cacheWriteInputTokens: message.usage.cache_creation_input_tokens ?? 0,
+    },
+  }
+}
+
 /** `LlmClient` backed by the Anthropic Messages API. The request's abort signal bounds the whole call. */
 export class AnthropicLlmClient implements LlmClient {
   constructor(messages: MessagesApi, model: string) {
@@ -115,119 +230,4 @@ export class AnthropicLlmClient implements LlmClient {
 export function createAnthropicLlmClient(config: AnthropicLlmClientConfig): LlmClient {
   const sdk = new Anthropic({ apiKey: config.apiKey, maxRetries: SDK_MAX_RETRIES })
   return new AnthropicLlmClient({ create: (body, options) => sdk.messages.create(body, options) }, config.model)
-}
-
-/**
- * Two cache breakpoints (the API allows four). The provider renders tools, then the system prompt, then the
- * messages, and a breakpoint caches everything before it:
- * - on the system prompt: the tools and the system prompt never change between steps or cases, so every call after
- *   the first in five minutes reads them from the cache, across cases too;
- * - on the last block of the conversation: each step resends the whole history and only appends to it, so the next
- *   step reads everything up to here from the cache and pays full price only for what it adds.
- * Nothing before a breakpoint may vary per call (no timestamps or ids), or the cache misses from that point on.
- */
-function toMessageParams(messages: readonly LlmMessage[]): MessageParam[] {
-  const lastMessage = messages.length - 1
-
-  return messages.map((message, messageIndex) => ({
-    role: message.role,
-    content: message.content.map((block, blockIndex) => {
-      const param = toContentBlockParam(block)
-      const last = messageIndex === lastMessage && blockIndex === message.content.length - 1
-
-      return last ? withCacheBreakpoint(param) : param
-    }),
-  }))
-}
-
-/** Thinking blocks cannot carry a breakpoint; the conversation ends on a user turn, so this does not arise. */
-function withCacheBreakpoint(param: ContentBlockParam): ContentBlockParam {
-  if (param.type === AnthropicBlockType.Thinking || param.type === AnthropicBlockType.RedactedThinking) return param
-
-  return { ...param, cache_control: CACHE_BREAKPOINT }
-}
-
-function toContentBlockParam(block: LlmContentBlock): ContentBlockParam {
-  switch (block.type) {
-    case LlmContentBlockType.LlmText:
-      return { type: AnthropicBlockType.Text, text: block.text }
-    case LlmContentBlockType.LlmThinking:
-      return { type: AnthropicBlockType.Thinking, thinking: block.thinking, signature: block.signature }
-    case LlmContentBlockType.LlmRedactedThinking:
-      return { type: AnthropicBlockType.RedactedThinking, data: block.data }
-    case LlmContentBlockType.LlmToolUse:
-      return { type: AnthropicBlockType.ToolUse, id: block.id, name: block.name, input: block.input }
-    case LlmContentBlockType.LlmToolResult:
-      return {
-        type: AnthropicBlockType.ToolResult,
-        tool_use_id: block.toolUseId,
-        content: block.content,
-        is_error: block.isError,
-      }
-    default:
-      return assertNever(block)
-  }
-}
-
-function toTool(tool: LlmToolDefinition): Tool {
-  const additionalProperties = tool.inputSchema['additionalProperties']
-
-  return {
-    name: tool.name,
-    description: tool.description,
-    input_schema: {
-      type: TOOL_INPUT_SCHEMA_TYPE,
-      properties: tool.inputSchema['properties'],
-      required: requiredFields(tool),
-      ...(additionalProperties === undefined ? {} : { additionalProperties }),
-    },
-    ...(tool.strict === undefined ? {} : { strict: tool.strict }),
-  }
-}
-
-function requiredFields(tool: LlmToolDefinition): string[] | null {
-  const required = tool.inputSchema['required']
-  return Array.isArray(required) ? required.filter((name): name is string => typeof name === 'string') : null
-}
-
-function toResponse(message: Message): LlmResponse {
-  return {
-    content: message.content.flatMap(toContentBlock),
-    stopReason: toStopReason(message.stop_reason),
-    model: message.model,
-    usage: {
-      inputTokens: message.usage.input_tokens,
-      outputTokens: message.usage.output_tokens,
-      cacheReadInputTokens: message.usage.cache_read_input_tokens ?? 0,
-      cacheWriteInputTokens: message.usage.cache_creation_input_tokens ?? 0,
-    },
-  }
-}
-
-/** Thinking blocks are kept whole, so the loop can send them back. Server-side tool blocks are not used and are dropped. */
-function toContentBlock(block: ContentBlock): readonly LlmContentBlock[] {
-  if (block.type === AnthropicBlockType.Text) return [{ type: LlmContentBlockType.LlmText, text: block.text }]
-  if (block.type === AnthropicBlockType.Thinking)
-    return [{ type: LlmContentBlockType.LlmThinking, thinking: block.thinking, signature: block.signature }]
-  if (block.type === AnthropicBlockType.RedactedThinking)
-    return [{ type: LlmContentBlockType.LlmRedactedThinking, data: block.data }]
-  if (block.type === AnthropicBlockType.ToolUse)
-    return [{ type: LlmContentBlockType.LlmToolUse, id: block.id, name: block.name, input: block.input }]
-
-  return []
-}
-
-const STOP_REASONS: Readonly<Partial<Record<StopReason, StopReasonValue>>> = {
-  end_turn: LlmStopReason.EndTurn,
-  stop_sequence: LlmStopReason.EndTurn,
-  tool_use: LlmStopReason.ToolUse,
-  max_tokens: LlmStopReason.MaxTokens,
-}
-
-function toStopReason(reason: StopReason | null): StopReasonValue {
-  const mapped = reason === null ? undefined : STOP_REASONS[reason]
-
-  if (mapped === undefined) throw new LlmResponseError(`Unusable stop reason: ${String(reason)}`)
-
-  return mapped
 }

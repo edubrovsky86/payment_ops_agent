@@ -47,6 +47,16 @@ const AGENT_DISABLED = 'The agent is switched off: the case is escalated to a pe
 const COMPLIANCE_NO_PROPOSAL = 'Compliance cases get no proposal'
 const NO_RULE_PROPOSAL = 'The rules made no proposal'
 
+/** Tags of `ProposalAttempt`. */
+const ProposalAttemptType = {
+  ProposalMade: 'proposalMade',
+  NoProposal: 'noProposal',
+} as const
+
+function noProposal(reason: string): GatewayVerdict {
+  return { decision: EvalGatewayDecision.NoProposal, approvalsRequired: null, reason }
+}
+
 /**
  * Runs the pieces the case processor and the gateway run, without a database: route from screening and rules,
  * then rules or the agent for a proposal, then the gateway's detokenizing and policy. The route in a fixture's
@@ -136,12 +146,6 @@ export class FixturePipeline {
 
 type ProposalAttempt = ProposalMade | NoProposal
 
-/** Tags of `ProposalAttempt`. */
-const ProposalAttemptType = {
-  ProposalMade: 'proposalMade',
-  NoProposal: 'noProposal',
-} as const
-
 interface ProposalMade {
   readonly type: typeof ProposalAttemptType.ProposalMade
   readonly proposal: Proposal
@@ -153,8 +157,4 @@ interface NoProposal {
   readonly type: typeof ProposalAttemptType.NoProposal
   readonly reason: string
   readonly usage: AgentUsage | null
-}
-
-function noProposal(reason: string): GatewayVerdict {
-  return { decision: EvalGatewayDecision.NoProposal, approvalsRequired: null, reason }
 }

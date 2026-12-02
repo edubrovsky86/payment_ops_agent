@@ -37,6 +37,10 @@ export function assertPayableRequest(request: CreatePaymentRequest, debitAccount
   }
 }
 
+function isSameParty(a: Party, b: Party): boolean {
+  return a.name === b.name && a.account === b.account && a.network === b.network
+}
+
 /**
  * Tells whether a stored payment is the one a repeated create request asks for.
  * @param existing - the payment stored under the idempotency key
@@ -54,8 +58,4 @@ export function isSameRequest(existing: PaymentRecord, request: CreatePaymentReq
     isSameParty(existing.debtor, request.debtor) &&
     isSameParty(existing.creditor, request.creditor)
   )
-}
-
-function isSameParty(a: Party, b: Party): boolean {
-  return a.name === b.name && a.account === b.account && a.network === b.network
 }

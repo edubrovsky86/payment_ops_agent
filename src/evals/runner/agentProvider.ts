@@ -49,42 +49,6 @@ export interface AgentEnvironment {
   readonly addresses: AddressRegistry
 }
 
-/**
- * Provider whose model is scripted from each fixture (`scriptedModel.ts`).
- * @param scenario - which scripted model answers
- * @param environment - the logger and the address registry
- * @returns the provider
- */
-export function createScriptedAgentProvider(scenario: ScriptedScenario, environment: AgentEnvironment): AgentProvider {
-  return {
-    model: scenario,
-    session: (fixture) => buildSession(new MockLlmClient(scriptedResponses(fixture, scenario)), scenario, environment),
-  }
-}
-
-/**
- * Provider that sends every fixture to one real client. Only the eval CLI builds it, and only on request.
- * @param client - the real model client
- * @param model - the model name, as logged and stored
- * @param environment - the logger and the address registry
- * @returns the provider
- */
-export function createClientAgentProvider(
-  client: LlmClient,
-  model: string,
-  environment: AgentEnvironment,
-): AgentProvider {
-  return { model, session: () => buildSession(client, model, environment) }
-}
-
-function buildSession(client: LlmClient, model: string, environment: AgentEnvironment): AgentSession {
-  const log = new UsageLog()
-  const loop = new AgentLoop(client, log, model)
-  const chain = new MockChainReader({}, environment.addresses)
-
-  return { proposer: new CaseAgent(loop, chain, environment.logger), usage: () => log.total() }
-}
-
 /** Outcomes of a call that got a usable answer, or a reminder to give one. Every other outcome is a fallback to an escalation. */
 const ANSWERED_OUTCOMES: readonly LlmCallOutcome[] = [
   LlmCallOutcome.ToolUse,
@@ -121,4 +85,40 @@ class UsageLog implements LlmCallLog {
     latencyMs: 0,
     fellBack: false,
   }
+}
+
+function buildSession(client: LlmClient, model: string, environment: AgentEnvironment): AgentSession {
+  const log = new UsageLog()
+  const loop = new AgentLoop(client, log, model)
+  const chain = new MockChainReader({}, environment.addresses)
+
+  return { proposer: new CaseAgent(loop, chain, environment.logger), usage: () => log.total() }
+}
+
+/**
+ * Provider whose model is scripted from each fixture (`scriptedModel.ts`).
+ * @param scenario - which scripted model answers
+ * @param environment - the logger and the address registry
+ * @returns the provider
+ */
+export function createScriptedAgentProvider(scenario: ScriptedScenario, environment: AgentEnvironment): AgentProvider {
+  return {
+    model: scenario,
+    session: (fixture) => buildSession(new MockLlmClient(scriptedResponses(fixture, scenario)), scenario, environment),
+  }
+}
+
+/**
+ * Provider that sends every fixture to one real client. Only the eval CLI builds it, and only on request.
+ * @param client - the real model client
+ * @param model - the model name, as logged and stored
+ * @param environment - the logger and the address registry
+ * @returns the provider
+ */
+export function createClientAgentProvider(
+  client: LlmClient,
+  model: string,
+  environment: AgentEnvironment,
+): AgentProvider {
+  return { model, session: () => buildSession(client, model, environment) }
 }

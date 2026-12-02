@@ -54,6 +54,79 @@ export interface InfoRequestFix {
 }
 
 /**
+ * Works out what a fix posts (docs/domain.md, Postings). The dry run shows this result and the approval posts
+ * it, so what a reviewer sees is what is posted.
+ * @param action - the fix
+ * @param evidence - the case evidence: the failed payment and the customer account that paid
+ * @param railAccounts - the suspense and holds accounts of the payment's rail
+ * @returns the posting, or `undefined` for a fix that moves no money
+ */
+export function planFixPosting(
+  action: FixAction,
+  evidence: EvidenceBundle,
+  railAccounts: RailAccounts,
+): FixPosting | undefined {
+  const { payment, debtorAccount } = evidence
+  const customerAccount = debtorAccount.accountId
+  const money = { amount: payment.amount, currency: payment.currency }
+
+  switch (action) {
+    case FixAction.ReturnToSender:
+      return {
+        reason: LedgerReason.FixReturnToSender,
+        entries: transferEntries({ from: railAccounts.suspense, to: customerAccount }, money),
+      }
+    case FixAction.ResendCorrected:
+      return {
+        reason: LedgerReason.FixResendCorrected,
+        entries: transferEntries({ from: railAccounts.suspense, to: railAccounts.holds }, money),
+      }
+    case FixAction.RequestInfo:
+    case FixAction.Escalate:
+      return undefined
+    default:
+      return assertNever(action)
+  }
+}
+
+function postingOf(action: FixAction, evidence: EvidenceBundle, railAccounts: RailAccounts): FixPosting {
+  const posting = planFixPosting(action, evidence, railAccounts)
+
+  if (posting === undefined) throw new UnreachableError('A fix that posts needs entries')
+
+  return posting
+}
+
+/**
+ * Builds the corrected payment of a resend: same amount, currency, rail, debtor and remittance text, with the
+ * corrected creditor details from the proposal. Pure.
+ * @param evidence - the case evidence, which holds the failed payment
+ * @param proposal - a resend proposal with real values
+ * @param proposalId - the proposal, which gives the idempotency key
+ * @returns the request for the new payment
+ */
+export function buildResendRequest(
+  evidence: EvidenceBundle,
+  proposal: ResendProposal,
+  proposalId: ProposalId,
+): CreatePaymentRequest {
+  const { payment, debtorAccount } = evidence
+
+  return {
+    idempotencyKey: `proposal:${proposalId}:resend`,
+    rail: payment.rail,
+    debitAccountId: debtorAccount.accountId,
+    amount: payment.amount,
+    currency: payment.currency,
+    debtor: payment.debtor,
+    // The same beneficiary policy screened, so what is paid is what was screened.
+    creditor: resendCreditor(proposal, evidence),
+    remittanceText: payment.remittanceText,
+    resendsPaymentId: payment.id,
+  }
+}
+
+/**
  * Works out what the last approval of a proposal carries out. Pure.
  * @param open - the approved proposal with real values
  * @param railAccounts - the suspense and holds accounts of the payment's rail
@@ -96,77 +169,4 @@ export function previewFix(open: OpenProposal, railAccounts: RailAccounts): FixP
   const posting = planFixPosting(open.real.action, open.record.evidence, railAccounts)
 
   return { type: ProposalOutcomeType.FixPreview, entries: posting?.entries ?? [] }
-}
-
-/**
- * Works out what a fix posts (docs/domain.md, Postings). The dry run shows this result and the approval posts
- * it, so what a reviewer sees is what is posted.
- * @param action - the fix
- * @param evidence - the case evidence: the failed payment and the customer account that paid
- * @param railAccounts - the suspense and holds accounts of the payment's rail
- * @returns the posting, or `undefined` for a fix that moves no money
- */
-export function planFixPosting(
-  action: FixAction,
-  evidence: EvidenceBundle,
-  railAccounts: RailAccounts,
-): FixPosting | undefined {
-  const { payment, debtorAccount } = evidence
-  const customerAccount = debtorAccount.accountId
-  const money = { amount: payment.amount, currency: payment.currency }
-
-  switch (action) {
-    case FixAction.ReturnToSender:
-      return {
-        reason: LedgerReason.FixReturnToSender,
-        entries: transferEntries({ from: railAccounts.suspense, to: customerAccount }, money),
-      }
-    case FixAction.ResendCorrected:
-      return {
-        reason: LedgerReason.FixResendCorrected,
-        entries: transferEntries({ from: railAccounts.suspense, to: railAccounts.holds }, money),
-      }
-    case FixAction.RequestInfo:
-    case FixAction.Escalate:
-      return undefined
-    default:
-      return assertNever(action)
-  }
-}
-
-/**
- * Builds the corrected payment of a resend: same amount, currency, rail, debtor and remittance text, with the
- * corrected creditor details from the proposal. Pure.
- * @param evidence - the case evidence, which holds the failed payment
- * @param proposal - a resend proposal with real values
- * @param proposalId - the proposal, which gives the idempotency key
- * @returns the request for the new payment
- */
-export function buildResendRequest(
-  evidence: EvidenceBundle,
-  proposal: ResendProposal,
-  proposalId: ProposalId,
-): CreatePaymentRequest {
-  const { payment, debtorAccount } = evidence
-
-  return {
-    idempotencyKey: `proposal:${proposalId}:resend`,
-    rail: payment.rail,
-    debitAccountId: debtorAccount.accountId,
-    amount: payment.amount,
-    currency: payment.currency,
-    debtor: payment.debtor,
-    // The same beneficiary policy screened, so what is paid is what was screened.
-    creditor: resendCreditor(proposal, evidence),
-    remittanceText: payment.remittanceText,
-    resendsPaymentId: payment.id,
-  }
-}
-
-function postingOf(action: FixAction, evidence: EvidenceBundle, railAccounts: RailAccounts): FixPosting {
-  const posting = planFixPosting(action, evidence, railAccounts)
-
-  if (posting === undefined) throw new UnreachableError('A fix that posts needs entries')
-
-  return posting
 }

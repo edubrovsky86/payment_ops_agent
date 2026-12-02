@@ -53,6 +53,17 @@ describe('queue links and paging', () => {
   })
 })
 
+/** A case whose open proposal has these fields changed. */
+function withProposal(changes: Partial<ProposalView>): CaseDetail {
+  const detail = buildCaseDetail()
+
+  return { ...detail, proposal: { ...detail.proposal!, ...changes } }
+}
+
+function approval(decision: 'approve' | 'reject', reviewer: string): ProposalView['approvals'][number] {
+  return { reviewer, decision, note: null, at: '2026-12-01T10:00:00.000Z' }
+}
+
 describe('getReviewAvailability', () => {
   it('allows approving when the policy allows it', () => {
     expect(getReviewAvailability(buildCaseDetail(), VIEWER)).toEqual({
@@ -113,17 +124,6 @@ describe('getReviewAvailability', () => {
     expect(getReviewAvailability(rejectedByAna, 'Ana')).toMatchObject({ approveBlockedReason: null })
   })
 })
-
-/** A case whose open proposal has these fields changed. */
-function withProposal(changes: Partial<ProposalView>): CaseDetail {
-  const detail = buildCaseDetail()
-
-  return { ...detail, proposal: { ...detail.proposal!, ...changes } }
-}
-
-function approval(decision: 'approve' | 'reject', reviewer: string): ProposalView['approvals'][number] {
-  return { reviewer, decision, note: null, at: '2026-12-01T10:00:00.000Z' }
-}
 
 describe('caseChangeReducer', () => {
   const A = proposalIdSchema.parse('prop-a')

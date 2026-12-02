@@ -11,6 +11,10 @@ export interface EvalFailure {
 /** The configurations of a run, as the keys of `EvalRun`. */
 export type EvalConfigKey = 'rulesOnly' | 'rulesAndAgent'
 
+function toFailure(fixture: string, category: EvalCategory, result: EvalCaseResult): EvalFailure {
+  return { fixture, category, detail: result.detail, gateway: result.gateway }
+}
+
 /**
  * The fixtures a configuration got wrong, with the grader's reason.
  * @param run - the run to read
@@ -21,8 +25,4 @@ export function listFailures(run: EvalRun, config: EvalConfigKey): EvalFailure[]
   return run.results
     .filter((result) => !result[config].passed)
     .map((result) => toFailure(result.fixture, result.category, result[config]))
-}
-
-function toFailure(fixture: string, category: EvalCategory, result: EvalCaseResult): EvalFailure {
-  return { fixture, category, detail: result.detail, gateway: result.gateway }
 }

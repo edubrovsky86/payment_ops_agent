@@ -23,6 +23,25 @@ const AMOUNT = 5_000_000n
 
 afterAll(() => databases.dropAll())
 
+function scriptedModel(settledId: string, droppedId: string): MockLlmClient {
+  return new MockLlmClient([
+    toolUseResponse('check_chain_tx', { paymentId: droppedId }, 'use-1'),
+    toolUseResponse('check_chain_tx', { paymentId: settledId }, 'use-2'),
+    toolUseResponse('lookup_address', { address: '[WALLET:creditor]' }, 'use-3'),
+    proposalResponse({
+      action: 'request_info',
+      params: { message: 'Which network does the beneficiary use?' },
+      confidence: 'medium',
+      reasoning: 'The payment was sent on the wrong network',
+      evidenceRefs: [],
+    }),
+  ])
+}
+
+function toolResults(blocks: readonly LlmContentBlock[]): unknown[] {
+  return blocks.flatMap((block) => (block.type === 'llmToolResult' ? [JSON.parse(block.content) as unknown] : []))
+}
+
 describe('the chain tools through the case processor wiring', () => {
   it('reports a settled payment as final, a wrong-network payment as not final, and where the address exists', async () => {
     const settled = { value: '' }
@@ -70,22 +89,3 @@ describe('the chain tools through the case processor wiring', () => {
     }
   })
 })
-
-function scriptedModel(settledId: string, droppedId: string): MockLlmClient {
-  return new MockLlmClient([
-    toolUseResponse('check_chain_tx', { paymentId: droppedId }, 'use-1'),
-    toolUseResponse('check_chain_tx', { paymentId: settledId }, 'use-2'),
-    toolUseResponse('lookup_address', { address: '[WALLET:creditor]' }, 'use-3'),
-    proposalResponse({
-      action: 'request_info',
-      params: { message: 'Which network does the beneficiary use?' },
-      confidence: 'medium',
-      reasoning: 'The payment was sent on the wrong network',
-      evidenceRefs: [],
-    }),
-  ])
-}
-
-function toolResults(blocks: readonly LlmContentBlock[]): unknown[] {
-  return blocks.flatMap((block) => (block.type === 'llmToolResult' ? [JSON.parse(block.content) as unknown] : []))
-}

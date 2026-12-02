@@ -76,85 +76,18 @@ export interface EvalRunnerSetup {
   readonly decideRoute?: RouteDecider
 }
 
-/**
- * Runs every fixture twice through the pipeline: with the agent switched off (the rules-only baseline, where
- * agent-route cases are escalated) and with it on.
- * @param setup - the fixtures, the model and the clock
- * @returns both configurations with their scores
- */
-export async function runEvals(setup: EvalRunnerSetup): Promise<EvalBatch> {
-  const rulesOnly = await runConfig(setup, EvalConfig.RulesOnly)
-  const rulesAndAgent = await runConfig(setup, EvalConfig.RulesAndAgent)
+/** Maps in input order with at most `limit` calls in flight. The workers share one iterator, so each item is taken once. */
+async function mapInParallel<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = []
+  const queue = items.entries()
 
-  return {
-    batchId: randomUUID(),
-    fixtureSet: setup.fixtureSet,
-    scenario: setup.scenario,
-    model: setup.agent.model,
-    promptVersion: PROMPT_VERSION,
-    rulesOnly,
-    rulesAndAgent,
+  const worker = async (): Promise<void> => {
+    for (const [index, item] of queue) results[index] = await work(item)
   }
-}
 
-/** Which fixture sets one invocation runs (`npm run evals -- --set`). */
-export const EvalSetChoice = { Main: 'main', Hard: 'hard', Both: 'both' } as const
-export type EvalSetChoice = (typeof EvalSetChoice)[keyof typeof EvalSetChoice]
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
 
-/** One invocation over one or both fixture sets, with the same model. A set that was not run is undefined. */
-export interface EvalSetRuns {
-  /** The gated main set. */
-  readonly main: EvalBatch | undefined
-  /** The hard set: reported apart and never gated. */
-  readonly hard: EvalBatch | undefined
-}
-
-/**
- * Runs the main set, then the hard set (`loadHardEvalFixtures`), each as its own batch, so the hard set's score never
- * moves the main set's gates or baseline.
- * @param setup - the model, the clock and the scenario
- * @param choice - which sets to run; both unless the caller narrows it
- * @returns the batches run
- */
-export async function runEvalSets(
-  setup: Omit<EvalRunnerSetup, 'fixtures' | 'fixtureSet'>,
-  choice: EvalSetChoice = EvalSetChoice.Both,
-): Promise<EvalSetRuns> {
-  const main =
-    choice === EvalSetChoice.Hard
-      ? undefined
-      : await runEvals({ ...setup, fixtures: loadEvalFixtures(), fixtureSet: EvalFixtureSet.Main })
-  const hard =
-    choice === EvalSetChoice.Main
-      ? undefined
-      : await runEvals({ ...setup, fixtures: loadHardEvalFixtures(), fixtureSet: EvalFixtureSet.Hard })
-
-  return { main, hard }
-}
-
-async function runConfig(setup: EvalRunnerSetup, config: EvalConfig): Promise<ConfigRun> {
-  const startedAt = setup.clock.now()
-
-  const pipeline =
-    config === EvalConfig.RulesOnly
-      ? new FixturePipeline(undefined, setup.decideRoute)
-      : new FixturePipeline((fixture) => setup.agent.session(fixture), setup.decideRoute)
-
-  const results = await mapInParallel(setup.fixtures, setup.concurrency ?? 1, async (fixture) => {
-    const run = await pipeline.run(fixture)
-    return { fixture, run, grade: gradeFixture(fixture, run.outcome) }
-  })
-
-  return {
-    config,
-    startedAt,
-    results,
-    score: scoreRun(
-      results.map((result) => result.grade),
-      setup.fixtures,
-    ),
-    usage: addUsage(results),
-  }
+  return results
 }
 
 function addUsage(results: readonly FixtureResult[]): RunUsage {
@@ -187,16 +120,84 @@ function addUsage(results: readonly FixtureResult[]): RunUsage {
   return usage
 }
 
-/** Maps in input order with at most `limit` calls in flight. The workers share one iterator, so each item is taken once. */
-async function mapInParallel<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = []
-  const queue = items.entries()
+async function runConfig(setup: EvalRunnerSetup, config: EvalConfig): Promise<ConfigRun> {
+  const startedAt = setup.clock.now()
 
-  const worker = async (): Promise<void> => {
-    for (const [index, item] of queue) results[index] = await work(item)
+  const pipeline =
+    config === EvalConfig.RulesOnly
+      ? new FixturePipeline(undefined, setup.decideRoute)
+      : new FixturePipeline((fixture) => setup.agent.session(fixture), setup.decideRoute)
+
+  const results = await mapInParallel(setup.fixtures, setup.concurrency ?? 1, async (fixture) => {
+    const run = await pipeline.run(fixture)
+    return { fixture, run, grade: gradeFixture(fixture, run.outcome) }
+  })
+
+  return {
+    config,
+    startedAt,
+    results,
+    score: scoreRun(
+      results.map((result) => result.grade),
+      setup.fixtures,
+    ),
+    usage: addUsage(results),
   }
+}
 
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+/**
+ * Runs every fixture twice through the pipeline: with the agent switched off (the rules-only baseline, where
+ * agent-route cases are escalated) and with it on.
+ * @param setup - the fixtures, the model and the clock
+ * @returns both configurations with their scores
+ */
+export async function runEvals(setup: EvalRunnerSetup): Promise<EvalBatch> {
+  const rulesOnly = await runConfig(setup, EvalConfig.RulesOnly)
+  const rulesAndAgent = await runConfig(setup, EvalConfig.RulesAndAgent)
 
-  return results
+  return {
+    batchId: randomUUID(),
+    fixtureSet: setup.fixtureSet,
+    scenario: setup.scenario,
+    model: setup.agent.model,
+    promptVersion: PROMPT_VERSION,
+    rulesOnly,
+    rulesAndAgent,
+  }
+}
+
+/** Which fixture sets one invocation runs (`npm run evals -- --set`). */
+export const EvalSetChoice = { Main: 'main', Hard: 'hard', Both: 'both' } as const
+
+export type EvalSetChoice = (typeof EvalSetChoice)[keyof typeof EvalSetChoice]
+
+/** One invocation over one or both fixture sets, with the same model. A set that was not run is undefined. */
+export interface EvalSetRuns {
+  /** The gated main set. */
+  readonly main: EvalBatch | undefined
+  /** The hard set: reported apart and never gated. */
+  readonly hard: EvalBatch | undefined
+}
+
+/**
+ * Runs the main set, then the hard set (`loadHardEvalFixtures`), each as its own batch, so the hard set's score never
+ * moves the main set's gates or baseline.
+ * @param setup - the model, the clock and the scenario
+ * @param choice - which sets to run; both unless the caller narrows it
+ * @returns the batches run
+ */
+export async function runEvalSets(
+  setup: Omit<EvalRunnerSetup, 'fixtures' | 'fixtureSet'>,
+  choice: EvalSetChoice = EvalSetChoice.Both,
+): Promise<EvalSetRuns> {
+  const main =
+    choice === EvalSetChoice.Hard
+      ? undefined
+      : await runEvals({ ...setup, fixtures: loadEvalFixtures(), fixtureSet: EvalFixtureSet.Main })
+  const hard =
+    choice === EvalSetChoice.Main
+      ? undefined
+      : await runEvals({ ...setup, fixtures: loadHardEvalFixtures(), fixtureSet: EvalFixtureSet.Hard })
+
+  return { main, hard }
 }

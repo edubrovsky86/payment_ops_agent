@@ -56,23 +56,6 @@ const lookupPriorPaymentsInput = z.strictObject({
 const GET_PAYMENT_EVENTS_TOOL = 'get_payment_events'
 
 /**
- * Creates the tools of one case. All are read-only: none writes to the ledger, the case or the audit log.
- * @param context - the case the tools work on
- * @param chain - the chain read model
- * @returns the tools the model may call
- */
-export function createCaseTools(context: CaseToolContext, chain: ChainReader): readonly AgentTool[] {
-  return [
-    createCompareNamesTool(context),
-    createValidateIbanTool(context),
-    createCheckChainTxTool(context, chain),
-    createLookupAddressTool(context, chain),
-    createLookupPriorPaymentsTool(context),
-    createGetPaymentEventsTool(context),
-  ]
-}
-
-/**
  * Compares two names the case holds. The model never sees the names: it gets a similarity score.
  * @param context - the case whose tokens the tool resolves
  * @returns the tool
@@ -167,6 +150,10 @@ function createLookupAddressTool(context: CaseToolContext, chain: ChainReader): 
   })
 }
 
+function compact(account: string): string {
+  return account.toLowerCase().replace(NOT_ALPHANUMERIC, '')
+}
+
 /**
  * Lists earlier payments of the same customer, to tell whether a beneficiary has been paid before.
  * @param context - the case whose prior payments the tool lists
@@ -209,6 +196,19 @@ function createGetPaymentEventsTool(context: CaseToolContext): AgentTool {
   })
 }
 
-function compact(account: string): string {
-  return account.toLowerCase().replace(NOT_ALPHANUMERIC, '')
+/**
+ * Creates the tools of one case. All are read-only: none writes to the ledger, the case or the audit log.
+ * @param context - the case the tools work on
+ * @param chain - the chain read model
+ * @returns the tools the model may call
+ */
+export function createCaseTools(context: CaseToolContext, chain: ChainReader): readonly AgentTool[] {
+  return [
+    createCompareNamesTool(context),
+    createValidateIbanTool(context),
+    createCheckChainTxTool(context, chain),
+    createLookupAddressTool(context, chain),
+    createLookupPriorPaymentsTool(context),
+    createGetPaymentEventsTool(context),
+  ]
 }

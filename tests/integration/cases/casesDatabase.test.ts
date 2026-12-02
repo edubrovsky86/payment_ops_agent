@@ -452,12 +452,6 @@ interface SharedQueue {
 /** One database for both reads (each test database holds connections until the file ends). */
 let shared: Promise<SharedQueue> | undefined
 
-function queue(): Promise<SharedQueue> {
-  shared ??= buildQueue()
-
-  return shared
-}
-
 /** Five cases a minute apart, the newest escalated and the one before it closed. Read-only after this. */
 async function buildQueue(): Promise<SharedQueue> {
   const setupResult = await setup()
@@ -481,6 +475,12 @@ async function buildQueue(): Promise<SharedQueue> {
   await setupResult.db.updateTable('cases').set({ status: CaseStatus.Closed }).where('id', '=', ids[3]!).execute()
 
   return { db: setupResult.db, cases: setupResult.cases, ids, payments }
+}
+
+function queue(): Promise<SharedQueue> {
+  shared ??= buildQueue()
+
+  return shared
 }
 
 describe('CaseRepository queue reads', () => {

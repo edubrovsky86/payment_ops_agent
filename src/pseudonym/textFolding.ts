@@ -77,6 +77,31 @@ export interface FoldedText {
   readonly ends: readonly number[]
 }
 
+/** Decimal digits of every script sit in blocks of ten that start at zero, so the offset in the run is the value. */
+function asciiDigit(char: string): string {
+  const codePoint = char.codePointAt(0) ?? 0
+  let zero = codePoint
+
+  while (DECIMAL_DIGIT.test(String.fromCodePoint(zero - 1))) zero--
+
+  return String((codePoint - zero) % DIGITS_PER_BLOCK)
+}
+
+function foldSimpleChar(char: string): string {
+  if (UNICODE_DASHES.test(char)) return '-'
+  if (UNICODE_APOSTROPHES.test(char)) return "'"
+
+  return LATIN_FOLDS[char] ?? CONFUSABLE_FOLDS[char] ?? DIGIT_LOOKALIKES[char] ?? char
+}
+
+function foldChar(char: string): string {
+  if (DECIMAL_DIGIT.test(char) && !ASCII_DIGIT.test(char)) return asciiDigit(char)
+
+  const base = char.normalize('NFKD').replace(MARKS_AND_FORMAT_CHARACTERS, '').toLowerCase()
+
+  return [...base].map(foldSimpleChar).join('')
+}
+
 /**
  * Folds text for matching: Unicode compatibility normalization (NBSP, full-width characters), accents and
  * invisible characters removed, lower case, and common Cyrillic and Greek lookalikes mapped to Latin.
@@ -111,29 +136,4 @@ export function foldText(text: string): FoldedText {
  */
 export function foldValue(value: string): string {
   return foldText(value).folded
-}
-
-function foldChar(char: string): string {
-  if (DECIMAL_DIGIT.test(char) && !ASCII_DIGIT.test(char)) return asciiDigit(char)
-
-  const base = char.normalize('NFKD').replace(MARKS_AND_FORMAT_CHARACTERS, '').toLowerCase()
-
-  return [...base].map(foldSimpleChar).join('')
-}
-
-function foldSimpleChar(char: string): string {
-  if (UNICODE_DASHES.test(char)) return '-'
-  if (UNICODE_APOSTROPHES.test(char)) return "'"
-
-  return LATIN_FOLDS[char] ?? CONFUSABLE_FOLDS[char] ?? DIGIT_LOOKALIKES[char] ?? char
-}
-
-/** Decimal digits of every script sit in blocks of ten that start at zero, so the offset in the run is the value. */
-function asciiDigit(char: string): string {
-  const codePoint = char.codePointAt(0) ?? 0
-  let zero = codePoint
-
-  while (DECIMAL_DIGIT.test(String.fromCodePoint(zero - 1))) zero--
-
-  return String((codePoint - zero) % DIGITS_PER_BLOCK)
 }

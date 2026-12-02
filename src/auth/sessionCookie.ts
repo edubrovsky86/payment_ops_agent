@@ -26,29 +26,15 @@ export const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000
 const ENCODING = 'base64url'
 const HMAC_ALGORITHM = 'sha256'
 
+function sign(payload: string, secret: string): string {
+  return createHmac(HMAC_ALGORITHM, secret).update(payload).digest(ENCODING)
+}
+
 /** Serializes a session as `payload.signature`, both base64url, signed with HMAC-SHA256. */
 export function signSession(session: Session, secret: string): string {
   const payload = Buffer.from(JSON.stringify(session)).toString(ENCODING)
 
   return `${payload}${COOKIE_PART_SEPARATOR}${sign(payload, secret)}`
-}
-
-/**
- * Checks the signature in constant time and parses the payload.
- * @returns the session, or `undefined` when the value is malformed, tampered with or signed with another secret
- */
-export function verifySession(value: string, secret: string): Session | undefined {
-  const parts = value.split(COOKIE_PART_SEPARATOR)
-  const [payload, signature] = parts
-
-  if (parts.length !== COOKIE_PART_COUNT || payload === undefined || signature === undefined) return undefined
-  if (!signaturesMatch(signature, sign(payload, secret))) return undefined
-
-  return parsePayload(payload)
-}
-
-function sign(payload: string, secret: string): string {
-  return createHmac(HMAC_ALGORITHM, secret).update(payload).digest(ENCODING)
 }
 
 function signaturesMatch(received: string, expected: string): boolean {
@@ -66,4 +52,18 @@ function parsePayload(payload: string): Session | undefined {
   } catch {
     return undefined
   }
+}
+
+/**
+ * Checks the signature in constant time and parses the payload.
+ * @returns the session, or `undefined` when the value is malformed, tampered with or signed with another secret
+ */
+export function verifySession(value: string, secret: string): Session | undefined {
+  const parts = value.split(COOKIE_PART_SEPARATOR)
+  const [payload, signature] = parts
+
+  if (parts.length !== COOKIE_PART_COUNT || payload === undefined || signature === undefined) return undefined
+  if (!signaturesMatch(signature, sign(payload, secret))) return undefined
+
+  return parsePayload(payload)
 }

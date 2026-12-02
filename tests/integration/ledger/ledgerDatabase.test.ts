@@ -68,19 +68,6 @@ async function insertRaw(db: Database, reversesId: string | null, entries: reado
   })
 }
 
-describeLedgerContract('postgres', async () => {
-  const { db, ledger } = await newLedger()
-
-  return {
-    writer: ledger,
-    reader: ledger,
-    eurSource: EUR_SOURCE,
-    eurTarget: EUR_TARGET,
-    usdc: USDC,
-    caseId: await insertCase(db),
-  }
-})
-
 /** A failed payment and its case, so a posting can reference a case that exists. */
 async function insertCase(db: Database): Promise<CaseId> {
   await db
@@ -107,6 +94,19 @@ async function insertCase(db: Database): Promise<CaseId> {
 
   return caseIdSchema.parse('case-1')
 }
+
+describeLedgerContract('postgres', async () => {
+  const { db, ledger } = await newLedger()
+
+  return {
+    writer: ledger,
+    reader: ledger,
+    eurSource: EUR_SOURCE,
+    eurTarget: EUR_TARGET,
+    usdc: USDC,
+    caseId: await insertCase(db),
+  }
+})
 
 describe('ledger database rules', () => {
   describe('when the application checks are bypassed', () => {

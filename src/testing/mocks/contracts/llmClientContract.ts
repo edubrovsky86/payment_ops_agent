@@ -6,6 +6,16 @@ import type { LlmClient, LlmRequest } from '../../../agent/llmClient'
 
 const TEST_TIMEOUT_MS = 5_000
 
+function request(signal: AbortSignal): LlmRequest {
+  return {
+    promptVersion: 'contract-test',
+    system: 'Answer briefly.',
+    messages: [{ role: 'user', content: [{ type: LlmContentBlockType.LlmText, text: 'Say hello.' }] }],
+    tools: [],
+    signal,
+  }
+}
+
 /**
  * Registers the contract every `LlmClient` must pass, the mock and the real one.
  * @param name - name of the implementation under test
@@ -31,14 +41,4 @@ export function describeLlmClientContract(name: string, createClient: () => Prom
       await expect(client.complete(request(AbortSignal.abort()))).rejects.toThrow()
     })
   })
-}
-
-function request(signal: AbortSignal): LlmRequest {
-  return {
-    promptVersion: 'contract-test',
-    system: 'Answer briefly.',
-    messages: [{ role: 'user', content: [{ type: LlmContentBlockType.LlmText, text: 'Say hello.' }] }],
-    tools: [],
-    signal,
-  }
 }

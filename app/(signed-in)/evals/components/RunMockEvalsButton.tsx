@@ -6,6 +6,13 @@ import { Button } from '../../../components/ui/Button'
 import { StatusRegion } from '../../../components/ui/StatusRegion'
 import { RunOutcomeType, useRunMockEvals, type RunOutcome } from './useRunMockEvals'
 
+/** What the status region says: the run in progress, or that it finished. A failure goes to the alert instead. */
+function runStatus(running: boolean, outcome: RunOutcome): string {
+  if (running) return 'Running the scripted evals.'
+
+  return outcome.type === RunOutcomeType.Finished ? 'Scripted evals finished.' : ''
+}
+
 /** Runs the scripted evals again. The real model is never started from the page. */
 export function RunMockEvalsButton() {
   const { running, outcome, run } = useRunMockEvals()
@@ -21,11 +28,4 @@ export function RunMockEvalsButton() {
       </AlertRegion>
     </div>
   )
-}
-
-/** What the status region says: the run in progress, or that it finished. A failure goes to the alert instead. */
-function runStatus(running: boolean, outcome: RunOutcome): string {
-  if (running) return 'Running the scripted evals.'
-
-  return outcome.type === RunOutcomeType.Finished ? 'Scripted evals finished.' : ''
 }

@@ -17,6 +17,44 @@ export type ProposalFormResult =
   | { readonly type: typeof ProposalFormResultType.ValidProposal; readonly proposal: Proposal }
   | { readonly type: typeof ProposalFormResultType.InvalidProposal; readonly message: string }
 
+function nonEmpty(fields: Record<string, string>): Record<string, string> {
+  const result: Record<string, string> = {}
+
+  for (const [key, value] of Object.entries(fields)) {
+    if (value.trim() !== '') result[key] = value.trim()
+  }
+
+  return result
+}
+
+function paramsOf(action: EditableAction, values: ProposalFormValues, rail: RailName): Record<string, string> {
+  switch (action) {
+    case FixAction.ReturnToSender:
+      return {}
+    case FixAction.RequestInfo:
+      return { message: values.message.trim() }
+    case FixAction.ResendCorrected:
+      return nonEmpty({
+        creditorName: values.creditorName,
+        creditorAccount: values.creditorAccount,
+        // A SEPA payment has no network, and the form hides the field: a value carried over from an earlier
+        // proposal must not be sent unseen.
+        network: rail === RailName.Stablecoin ? values.network : '',
+      })
+    default:
+      return assertNever(action)
+  }
+}
+
+function describeProblem(values: ProposalFormValues, rail: RailName): string {
+  if (values.reasoning.trim() === '') return 'Say why this fix is right.'
+  if (values.action === FixAction.RequestInfo) return 'Write the message to the customer.'
+
+  return rail === RailName.Stablecoin
+    ? 'Correct at least one detail: the name, the account or the network.'
+    : 'Correct at least one detail: the name or the account.'
+}
+
 /**
  * Builds the proposal to send from the form and checks it with the shared schema.
  * @param values - the form values
@@ -39,42 +77,4 @@ export function buildProposal(values: ProposalFormValues, rail: RailName): Propo
   if (parsed.success) return { type: ProposalFormResultType.ValidProposal, proposal: parsed.data }
 
   return { type: ProposalFormResultType.InvalidProposal, message: describeProblem(values, rail) }
-}
-
-function paramsOf(action: EditableAction, values: ProposalFormValues, rail: RailName): Record<string, string> {
-  switch (action) {
-    case FixAction.ReturnToSender:
-      return {}
-    case FixAction.RequestInfo:
-      return { message: values.message.trim() }
-    case FixAction.ResendCorrected:
-      return nonEmpty({
-        creditorName: values.creditorName,
-        creditorAccount: values.creditorAccount,
-        // A SEPA payment has no network, and the form hides the field: a value carried over from an earlier
-        // proposal must not be sent unseen.
-        network: rail === RailName.Stablecoin ? values.network : '',
-      })
-    default:
-      return assertNever(action)
-  }
-}
-
-function nonEmpty(fields: Record<string, string>): Record<string, string> {
-  const result: Record<string, string> = {}
-
-  for (const [key, value] of Object.entries(fields)) {
-    if (value.trim() !== '') result[key] = value.trim()
-  }
-
-  return result
-}
-
-function describeProblem(values: ProposalFormValues, rail: RailName): string {
-  if (values.reasoning.trim() === '') return 'Say why this fix is right.'
-  if (values.action === FixAction.RequestInfo) return 'Write the message to the customer.'
-
-  return rail === RailName.Stablecoin
-    ? 'Correct at least one detail: the name, the account or the network.'
-    : 'Correct at least one detail: the name or the account.'
 }

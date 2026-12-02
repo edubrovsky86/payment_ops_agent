@@ -264,31 +264,6 @@ const SCREENED_STABLECOIN_SPECS: readonly StablecoinSpec[] = [
   },
 ]
 
-/** The payments of one demo batch, in the order they are created (an earlier settled payment comes before its duplicate). */
-export const DEMO_PAYMENTS: readonly DemoPayment[] = [
-  ...SEPA_SPECS.map(toSepaPayment),
-  ...STABLECOIN_SPECS.map(toStablecoinPayment),
-  ...SCREENED_SEPA_SPECS.map(toSepaPayment),
-  ...SCREENED_STABLECOIN_SPECS.map(toStablecoinPayment),
-]
-
-function toSepaPayment(spec: SepaSpec): DemoPayment {
-  const creditor = { name: spec.creditorName, account: SEPA_CREDITOR_ACCOUNT[spec.outcome] }
-
-  return toPayment({ spec, creditor, rail: RailName.Sepa, currency: Currency.Eur })
-}
-
-function toStablecoinPayment(spec: StablecoinSpec): DemoPayment {
-  return toPayment({ spec, creditor: spec.creditor, rail: RailName.Stablecoin, currency: Currency.Usdc })
-}
-
-interface PaymentParts {
-  readonly spec: SepaSpec | StablecoinSpec
-  readonly creditor: Party
-  readonly rail: RailName
-  readonly currency: Currency
-}
-
 function toPayment({ spec, creditor, rail, currency }: PaymentParts): DemoPayment {
   const payer = PAYERS[spec.payer]
   const debitAccountId: AccountId = accountIdSchema.parse(payer.account)
@@ -306,4 +281,29 @@ function toPayment({ spec, creditor, rail, currency }: PaymentParts): DemoPaymen
       remittanceText: remittanceText ?? `Demo payment ${spec.id}`,
     },
   }
+}
+
+function toSepaPayment(spec: SepaSpec): DemoPayment {
+  const creditor = { name: spec.creditorName, account: SEPA_CREDITOR_ACCOUNT[spec.outcome] }
+
+  return toPayment({ spec, creditor, rail: RailName.Sepa, currency: Currency.Eur })
+}
+
+function toStablecoinPayment(spec: StablecoinSpec): DemoPayment {
+  return toPayment({ spec, creditor: spec.creditor, rail: RailName.Stablecoin, currency: Currency.Usdc })
+}
+
+/** The payments of one demo batch, in the order they are created (an earlier settled payment comes before its duplicate). */
+export const DEMO_PAYMENTS: readonly DemoPayment[] = [
+  ...SEPA_SPECS.map(toSepaPayment),
+  ...STABLECOIN_SPECS.map(toStablecoinPayment),
+  ...SCREENED_SEPA_SPECS.map(toSepaPayment),
+  ...SCREENED_STABLECOIN_SPECS.map(toStablecoinPayment),
+]
+
+interface PaymentParts {
+  readonly spec: SepaSpec | StablecoinSpec
+  readonly creditor: Party
+  readonly rail: RailName
+  readonly currency: Currency
 }

@@ -44,6 +44,21 @@ export const MODEL_PRICING: Readonly<Record<string, ModelPricing>> = {
 /** Prices are per million tokens. */
 const TOKENS_PER_PRICE_UNIT = 1_000_000n
 
+function priceFor(pricing: ModelPricing, prompt: number): ModelPrice {
+  return pricing.longPrompt !== undefined && prompt > pricing.longPrompt.aboveTokens
+    ? pricing.longPrompt.price
+    : pricing.standard
+}
+
+/** Every token the call sent: uncached, read from the cache and written to it. */
+function promptTokens(usage: LlmUsage): number {
+  return usage.inputTokens + usage.cacheReadInputTokens + usage.cacheWriteInputTokens
+}
+
+function ceilDiv(dividend: bigint, divisor: bigint): bigint {
+  return (dividend + divisor - 1n) / divisor
+}
+
 /**
  * What one model call cost, in millionths of a US dollar, rounded up (by at most one millionth of a dollar per call).
  * A call that timed out or failed is logged with 0 tokens, because no usage came back, though the provider may still
@@ -73,19 +88,4 @@ export function callCostMicroUsd(model: string, usage: LlmUsage): bigint | undef
  */
 export function addCost(left: bigint | undefined, right: bigint | undefined): bigint | undefined {
   return left === undefined || right === undefined ? undefined : left + right
-}
-
-/** Every token the call sent: uncached, read from the cache and written to it. */
-function promptTokens(usage: LlmUsage): number {
-  return usage.inputTokens + usage.cacheReadInputTokens + usage.cacheWriteInputTokens
-}
-
-function priceFor(pricing: ModelPricing, prompt: number): ModelPrice {
-  return pricing.longPrompt !== undefined && prompt > pricing.longPrompt.aboveTokens
-    ? pricing.longPrompt.price
-    : pricing.standard
-}
-
-function ceilDiv(dividend: bigint, divisor: bigint): bigint {
-  return (dividend + divisor - 1n) / divisor
 }

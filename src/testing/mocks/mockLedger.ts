@@ -23,6 +23,15 @@ import { attempt } from './attempt'
 
 const MIN_ENTRIES = 2
 
+function sameEntry(left: LedgerEntry, right: LedgerEntry | undefined): boolean {
+  return (
+    right !== undefined &&
+    left.accountId === right.accountId &&
+    left.amount === right.amount &&
+    left.currency === right.currency
+  )
+}
+
 /** In-memory ledger that enforces the same rules as the database: balanced, one currency, idempotent keys. */
 export class MockLedger implements LedgerWriter, LedgerReader {
   constructor(private readonly _clock: Clock) {}
@@ -190,13 +199,4 @@ export class MockLedger implements LedgerWriter, LedgerReader {
   private readonly _accounts = new Map<AccountId, LedgerAccount>()
   private readonly _transactions: LedgerTransaction[] = []
   private readonly _byKey = new Map<string, LedgerTransaction>()
-}
-
-function sameEntry(left: LedgerEntry, right: LedgerEntry | undefined): boolean {
-  return (
-    right !== undefined &&
-    left.accountId === right.accountId &&
-    left.amount === right.amount &&
-    left.currency === right.currency
-  )
 }

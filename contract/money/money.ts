@@ -22,6 +22,16 @@ export interface Money {
 /** Schema for `Money`, with the amount as a decimal string of minor units. */
 export const moneySchema = z.object({ amount: minorUnitsSchema, currency: currencySchema })
 
+function groupThousands(digits: string): string {
+  const groups: string[] = []
+
+  for (let end = digits.length; end > 0; end -= DIGITS_PER_GROUP) {
+    groups.unshift(digits.slice(Math.max(0, end - DIGITS_PER_GROUP), end))
+  }
+
+  return groups.join(',')
+}
+
 /**
  * Formats an amount for display using the currency's scale, with thousands separators.
  * Shows every digit of the scale, so nothing is hidden or rounded.
@@ -63,14 +73,4 @@ export function parseMoney(text: string, currency: Currency): Money {
   const magnitude = BigInt(whole + fraction.padEnd(scale, '0'))
 
   return { amount: toMinorUnits(sign === MINUS_SIGN ? -magnitude : magnitude), currency }
-}
-
-function groupThousands(digits: string): string {
-  const groups: string[] = []
-
-  for (let end = digits.length; end > 0; end -= DIGITS_PER_GROUP) {
-    groups.unshift(digits.slice(Math.max(0, end - DIGITS_PER_GROUP), end))
-  }
-
-  return groups.join(',')
 }

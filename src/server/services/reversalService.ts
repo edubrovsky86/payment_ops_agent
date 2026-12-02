@@ -27,6 +27,17 @@ export interface ReversalServiceDependencies {
   readonly accounts: LedgerReader
 }
 
+function toActor(session: Session): UserActor {
+  return { type: PolicyActorType.UserActor, name: session.displayName, role: session.role }
+}
+
+/** A requester approving their own request is a 403; every other refusal is about the transaction's state, a 409. */
+function toError(refusal: ReversalRefused): Error {
+  return refusal.code === ReversalRefusalCode.RequesterCannotApprove
+    ? new ForbiddenError(refusal.reason)
+    : new ConflictError(refusal.reason)
+}
+
 /**
  * The reversal requests of the ledger page, over the gateway's `ReversalDesk`. The user is the signed-in reviewer;
  * the desk decides who may act, and a posting of a compliance case does not exist for `ops`. Each change returns the
@@ -149,15 +160,4 @@ export class ReversalService {
       reversalId: detail.reversalId,
     }))
   }
-}
-
-/** A requester approving their own request is a 403; every other refusal is about the transaction's state, a 409. */
-function toError(refusal: ReversalRefused): Error {
-  return refusal.code === ReversalRefusalCode.RequesterCannotApprove
-    ? new ForbiddenError(refusal.reason)
-    : new ConflictError(refusal.reason)
-}
-
-function toActor(session: Session): UserActor {
-  return { type: PolicyActorType.UserActor, name: session.displayName, role: session.role }
 }

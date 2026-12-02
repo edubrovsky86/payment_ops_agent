@@ -101,37 +101,29 @@ export async function createHarness(): Promise<Harness> {
   }
 }
 
-/**
- * A failed payment with its real ledger history (hold, then the move to suspense) and a case a worker has
- * claimed, so the case is `processing` like when the router calls the gateway.
- */
-export async function openClaimedCase(harness: Harness, options: NewCase = {}): Promise<OpenedCase> {
-  const stablecoin = options.stablecoin === true
-  const amount = (options.amountMajor ?? 100n) * (stablecoin ? 1_000_000n : 100n)
+async function postHoldAndFailure(
+  harness: Harness,
+  paymentId: PaymentId,
+  move: { readonly customer: string; readonly suffix: string; readonly amount: bigint },
+): Promise<void> {
+  const money = { amount: toMinorUnits(move.amount), currency: move.suffix === 'sepa' ? Currency.Eur : Currency.Usdc }
 
-  const paymentId = await insertFailedPayment(harness, {
-    amount,
-    stablecoin,
-    reasonCode: options.reasonCode,
-    creditorName: options.creditorName ?? 'Hans Becker',
+  const transfer = (from: string, to: string): LedgerEntry[] =>
+    transferEntries({ from: accountIdSchema.parse(from), to: accountIdSchema.parse(to) }, money)
+
+  await harness.ledger.post({
+    entries: transfer(move.customer, `holds_${move.suffix}`),
+    idempotencyKey: LedgerKey.hold(paymentId),
+    reason: LedgerReason.PaymentHold,
+    reference: { paymentId },
   })
 
-  const { caseId } = await harness.opener.openCase(paymentId)
-
-  await claim(harness)
-
-  return { caseId, paymentId, amount }
-}
-
-async function claim(harness: Harness): Promise<void> {
-  await harness.cases.claimNext({ workerId: WORKER, leaseMs: LEASE_MS })
-}
-
-interface FailedPayment {
-  readonly amount: bigint
-  readonly stablecoin: boolean
-  readonly reasonCode: SepaReasonCode | undefined
-  readonly creditorName: string
+  await harness.ledger.post({
+    entries: transfer(`holds_${move.suffix}`, `suspense_${move.suffix}`),
+    idempotencyKey: LedgerKey.fail(paymentId),
+    reason: LedgerReason.PaymentFail,
+    reference: { paymentId },
+  })
 }
 
 async function insertFailedPayment(harness: Harness, options: FailedPayment): Promise<PaymentId> {
@@ -176,37 +168,37 @@ async function insertFailedPayment(harness: Harness, options: FailedPayment): Pr
   return paymentId
 }
 
-async function postHoldAndFailure(
-  harness: Harness,
-  paymentId: PaymentId,
-  move: { readonly customer: string; readonly suffix: string; readonly amount: bigint },
-): Promise<void> {
-  const money = { amount: toMinorUnits(move.amount), currency: move.suffix === 'sepa' ? Currency.Eur : Currency.Usdc }
-
-  const transfer = (from: string, to: string): LedgerEntry[] =>
-    transferEntries({ from: accountIdSchema.parse(from), to: accountIdSchema.parse(to) }, money)
-
-  await harness.ledger.post({
-    entries: transfer(move.customer, `holds_${move.suffix}`),
-    idempotencyKey: LedgerKey.hold(paymentId),
-    reason: LedgerReason.PaymentHold,
-    reference: { paymentId },
-  })
-
-  await harness.ledger.post({
-    entries: transfer(`holds_${move.suffix}`, `suspense_${move.suffix}`),
-    idempotencyKey: LedgerKey.fail(paymentId),
-    reason: LedgerReason.PaymentFail,
-    reference: { paymentId },
-  })
+async function claim(harness: Harness): Promise<void> {
+  await harness.cases.claimNext({ workerId: WORKER, leaseMs: LEASE_MS })
 }
 
-/** Replaces the customer messages of the case evidence, as the customer-reply flow will. */
-export async function addCustomerMessage(harness: Harness, caseId: CaseId, text: string): Promise<void> {
-  await changeEvidence(harness, caseId, (evidence) => ({
-    ...evidence,
-    customerMessages: [{ receivedAt: OPENED_AT.toISOString(), text }],
-  }))
+/**
+ * A failed payment with its real ledger history (hold, then the move to suspense) and a case a worker has
+ * claimed, so the case is `processing` like when the router calls the gateway.
+ */
+export async function openClaimedCase(harness: Harness, options: NewCase = {}): Promise<OpenedCase> {
+  const stablecoin = options.stablecoin === true
+  const amount = (options.amountMajor ?? 100n) * (stablecoin ? 1_000_000n : 100n)
+
+  const paymentId = await insertFailedPayment(harness, {
+    amount,
+    stablecoin,
+    reasonCode: options.reasonCode,
+    creditorName: options.creditorName ?? 'Hans Becker',
+  })
+
+  const { caseId } = await harness.opener.openCase(paymentId)
+
+  await claim(harness)
+
+  return { caseId, paymentId, amount }
+}
+
+interface FailedPayment {
+  readonly amount: bigint
+  readonly stablecoin: boolean
+  readonly reasonCode: SepaReasonCode | undefined
+  readonly creditorName: string
 }
 
 /** Rewrites the stored evidence of a case. */
@@ -226,6 +218,14 @@ export async function changeEvidence(
     .execute()
 }
 
+/** Replaces the customer messages of the case evidence, as the customer-reply flow will. */
+export async function addCustomerMessage(harness: Harness, caseId: CaseId, text: string): Promise<void> {
+  await changeEvidence(harness, caseId, (evidence) => ({
+    ...evidence,
+    customerMessages: [{ receivedAt: OPENED_AT.toISOString(), text }],
+  }))
+}
+
 export function proposal(input: Record<string, unknown> & { readonly action: string }): Proposal {
   return proposalSchema.parse({
     params: {},
@@ -242,6 +242,11 @@ export async function balanceOf(harness: Harness, account: string): Promise<bigi
 
 export function reviewer(name: string, role: Role = Role.Ops): UserActor {
   return { type: 'userActor', name, role }
+}
+
+/** Submits like the router does: with the lease holder of the claimed case. */
+export function submit(harness: Harness, request: SubmitProposalRequest): Promise<SubmittedProposal> {
+  return harness.gateway.submit({ lockedBy: WORKER, ...request })
 }
 
 /** Submits a proposal that must be stored, and returns its id. */
@@ -268,11 +273,6 @@ export async function escalateCase(harness: Harness, caseId: CaseId): Promise<vo
   const escalate = proposal({ action: 'escalate', params: { reason: 'Needs a reviewer' } })
 
   await submit(harness, { caseId, proposal: escalate, author: AGENT_AUTHOR })
-}
-
-/** Submits like the router does: with the lease holder of the claimed case. */
-export function submit(harness: Harness, request: SubmitProposalRequest): Promise<SubmittedProposal> {
-  return harness.gateway.submit({ lockedBy: WORKER, ...request })
 }
 
 /** The dry-run entries of an open proposal. */

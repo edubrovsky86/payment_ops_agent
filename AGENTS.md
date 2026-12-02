@@ -89,7 +89,7 @@ Pre-commit runs unit tests with coverage, lint, format check, type-check and the
 | Why something is built the way it is, accepted limits | [docs/decisions.md](docs/decisions.md) |
 | How the parts fit together (diagrams), or drawing one | [README.md](README.md) (How it works), [db/README.md](db/README.md), module READMEs, the `diagrams` skill |
 | Writing tests | [TESTING.md](TESTING.md) |
-| Union tags, naming, TSDoc tone | [docs/coding-style.md](docs/coding-style.md) |
+| Union tags, Tailwind variant classes | [docs/coding-style.md](docs/coding-style.md) |
 | Changing a module | its `README.md`, if it has one |
 | Deploying | [docs/deploy.md](docs/deploy.md) |
 | Directory layout | [README.md](README.md) (Directory structure) |

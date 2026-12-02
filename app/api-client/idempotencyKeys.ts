@@ -30,6 +30,13 @@ export function nextAttempt(
   return { key: newKey(), fingerprint, retryable: false }
 }
 
+function isDefinitiveRefusal(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false
+  const clientError = error.status >= STATUS_CLIENT_ERROR_MIN && error.status <= STATUS_CLIENT_ERROR_MAX
+
+  return clientError && !RETRYABLE_CLIENT_STATUSES.includes(error.status)
+}
+
 /**
  * Records how an attempt failed.
  * @param attempt - the attempt that failed
@@ -38,11 +45,4 @@ export function nextAttempt(
  */
 export function afterFailure(attempt: DecisionAttempt, error: unknown): DecisionAttempt {
   return { ...attempt, retryable: !isDefinitiveRefusal(error) }
-}
-
-function isDefinitiveRefusal(error: unknown): boolean {
-  if (!(error instanceof ApiError)) return false
-  const clientError = error.status >= STATUS_CLIENT_ERROR_MIN && error.status <= STATUS_CLIENT_ERROR_MAX
-
-  return clientError && !RETRYABLE_CLIENT_STATUSES.includes(error.status)
 }

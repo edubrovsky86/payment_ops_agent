@@ -17,6 +17,24 @@ export interface CaseRouterContractFixture {
   readonly cases: readonly CaseRouterContractCase[]
 }
 
+function expectNonEmpty<T extends string>(value: T): T {
+  expect(value).not.toBe('')
+  return value
+}
+
+function outcomeShape(outcome: CaseRouteOutcome): CaseRouteOutcome {
+  switch (outcome.type) {
+    case CaseRouteOutcomeType.CaseProposed:
+      return { type: outcome.type, proposalId: expectNonEmpty(outcome.proposalId) }
+    case CaseRouteOutcomeType.CaseEscalated:
+      return { type: outcome.type, reason: expectNonEmpty(outcome.reason) }
+    case CaseRouteOutcomeType.CaseLeaseLost:
+      return { type: outcome.type }
+    default:
+      return assertNever(outcome)
+  }
+}
+
 /**
  * Registers the contract every `CaseRouter` must pass.
  * @param name - name of the implementation under test
@@ -46,22 +64,4 @@ export function describeCaseRouterContract(
       )
     })
   })
-}
-
-function outcomeShape(outcome: CaseRouteOutcome): CaseRouteOutcome {
-  switch (outcome.type) {
-    case CaseRouteOutcomeType.CaseProposed:
-      return { type: outcome.type, proposalId: expectNonEmpty(outcome.proposalId) }
-    case CaseRouteOutcomeType.CaseEscalated:
-      return { type: outcome.type, reason: expectNonEmpty(outcome.reason) }
-    case CaseRouteOutcomeType.CaseLeaseLost:
-      return { type: outcome.type }
-    default:
-      return assertNever(outcome)
-  }
-}
-
-function expectNonEmpty<T extends string>(value: T): T {
-  expect(value).not.toBe('')
-  return value
 }

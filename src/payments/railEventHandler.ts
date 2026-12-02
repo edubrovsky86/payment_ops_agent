@@ -46,6 +46,12 @@ export interface RailEventHandlerDependencies {
   readonly caseOpenTimeoutMs?: number
 }
 
+/** A failure or return opens a case, once, and never for a payment whose case is already closed. */
+function needsCase(event: RailEvent, payment: PaymentRecord): boolean {
+  const inSuspense = payment.status === PaymentStatus.Failed || payment.status === PaymentStatus.Returned
+  return opensCase(railEventEffect(event)) && inSuspense && payment.caseOpenedAt === undefined
+}
+
 /**
  * Applies rail events to payments. Every event is first stored in the inbox, because the rail does not send it
  * again, and marked applied in the transaction that posts its entries, so a replayed event changes nothing and
@@ -197,10 +203,4 @@ export class RailEventHandler {
 
   /** Events of one payment run one after another, so a return never overtakes its settlement. */
   private readonly _queues = new Map<PaymentId, Promise<void>>()
-}
-
-/** A failure or return opens a case, once, and never for a payment whose case is already closed. */
-function needsCase(event: RailEvent, payment: PaymentRecord): boolean {
-  const inSuspense = payment.status === PaymentStatus.Failed || payment.status === PaymentStatus.Returned
-  return opensCase(railEventEffect(event)) && inSuspense && payment.caseOpenedAt === undefined
 }

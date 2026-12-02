@@ -6,6 +6,13 @@ import { ReversalDecisionForm } from './ReversalDecisionForm'
 
 import type { ReversalRequestView } from '../../../../contract/api'
 
+function approvalsText(request: ReversalRequestView): string {
+  const approvers = request.decisions.map((decision) => decision.reviewer)
+  const count = `${approvers.length} of ${request.approvalsRequired}`
+
+  return approvers.length === 0 ? count : `${count} (${approvers.join(', ')})`
+}
+
 /**
  * The open reversal requests, oldest first: what would be reversed and why, the entries the reversal posts, the
  * approvals so far, and the decision form.
@@ -56,11 +63,4 @@ export function ReversalRequestList({ requests }: { requests: readonly ReversalR
       ))}
     </ol>
   )
-}
-
-function approvalsText(request: ReversalRequestView): string {
-  const approvers = request.decisions.map((decision) => decision.reviewer)
-  const count = `${approvers.length} of ${request.approvalsRequired}`
-
-  return approvers.length === 0 ? count : `${count} (${approvers.join(', ')})`
 }

@@ -40,6 +40,54 @@ interface ProposalEditorProps {
   readonly onSaved?: () => void
 }
 
+/** The fields of the chosen action's parameters. */
+function ProposalParams({ values, rail, disabled, onValueChange }: ProposalParamsProps) {
+  if (values.action === FixAction.RequestInfo) {
+    return (
+      <Field label="Message to the customer">
+        <TextArea
+          value={values.message}
+          rows={MESSAGE_ROWS}
+          disabled={disabled}
+          onValueChange={(message) => onValueChange({ message })}
+        />
+      </Field>
+    )
+  }
+
+  if (values.action === FixAction.ResendCorrected) {
+    return (
+      <>
+        <Field label="Corrected beneficiary name">
+          <TextInput
+            value={values.creditorName}
+            disabled={disabled}
+            onValueChange={(creditorName) => onValueChange({ creditorName })}
+          />
+        </Field>
+        <Field label="Corrected IBAN or wallet address">
+          <TextInput
+            value={values.creditorAccount}
+            disabled={disabled}
+            onValueChange={(creditorAccount) => onValueChange({ creditorAccount })}
+          />
+        </Field>
+        {rail === RailName.Stablecoin ? (
+          <Field label="Network">
+            <TextInput
+              value={values.network}
+              disabled={disabled}
+              onValueChange={(network) => onValueChange({ network })}
+            />
+          </Field>
+        ) : null}
+      </>
+    )
+  }
+
+  return null
+}
+
 /**
  * Edit the proposal, or pick a fix for an escalated case. Saving creates a new human proposal, so approvals start again.
  * It has no frame or heading of its own: the dialog or the panel it sits in names it.
@@ -126,52 +174,4 @@ interface ProposalParamsProps {
   readonly rail: RailName
   readonly disabled: boolean
   readonly onValueChange: (patch: Partial<ProposalFormValues>) => void
-}
-
-/** The fields of the chosen action's parameters. */
-function ProposalParams({ values, rail, disabled, onValueChange }: ProposalParamsProps) {
-  if (values.action === FixAction.RequestInfo) {
-    return (
-      <Field label="Message to the customer">
-        <TextArea
-          value={values.message}
-          rows={MESSAGE_ROWS}
-          disabled={disabled}
-          onValueChange={(message) => onValueChange({ message })}
-        />
-      </Field>
-    )
-  }
-
-  if (values.action === FixAction.ResendCorrected) {
-    return (
-      <>
-        <Field label="Corrected beneficiary name">
-          <TextInput
-            value={values.creditorName}
-            disabled={disabled}
-            onValueChange={(creditorName) => onValueChange({ creditorName })}
-          />
-        </Field>
-        <Field label="Corrected IBAN or wallet address">
-          <TextInput
-            value={values.creditorAccount}
-            disabled={disabled}
-            onValueChange={(creditorAccount) => onValueChange({ creditorAccount })}
-          />
-        </Field>
-        {rail === RailName.Stablecoin ? (
-          <Field label="Network">
-            <TextInput
-              value={values.network}
-              disabled={disabled}
-              onValueChange={(network) => onValueChange({ network })}
-            />
-          </Field>
-        ) : null}
-      </>
-    )
-  }
-
-  return null
 }

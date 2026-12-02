@@ -26,6 +26,10 @@ export function toPartyColumns(debtor: Party, creditor: Party): PaymentPartyColu
   }
 }
 
+function toParty(name: string, account: string, network: string | null): Party {
+  return partySchema.parse(network === null ? { name, account } : { name, account, network })
+}
+
 /**
  * The debtor and creditor of a stored payment, parsed with `partySchema`.
  * @param row - the payment row
@@ -36,8 +40,4 @@ export function partiesOf(row: PaymentPartyColumns): { debtor: Party; creditor: 
     debtor: toParty(row.debtor_name, row.debtor_account, row.debtor_network),
     creditor: toParty(row.creditor_name, row.creditor_account, row.creditor_network),
   }
-}
-
-function toParty(name: string, account: string, network: string | null): Party {
-  return partySchema.parse(network === null ? { name, account } : { name, account, network })
 }

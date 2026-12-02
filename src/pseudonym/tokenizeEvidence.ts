@@ -5,6 +5,14 @@ import { TokenKind } from './tokenFormat'
 import { accountKind } from './tokenMap'
 import type { TokenMap } from './tokenMap'
 
+function tokenizeParty(party: Party, tokens: TokenMap): Party {
+  return {
+    name: tokens.tokenFor(TokenKind.Name, party.name),
+    account: tokens.tokenFor(accountKind(party.account), party.account),
+    ...(party.network === undefined ? {} : { network: tokens.tokenizeText(party.network) }),
+  }
+}
+
 /**
  * Builds the evidence the prompt and the agent tools may see: structured fields become field tokens
  * (`[IBAN:creditor]`) and free text is scanned for personal data (`[IBAN:message#1]`). Amounts, ids, dates and
@@ -45,13 +53,5 @@ export function tokenizeEvidence(bundle: EvidenceBundle, tokens: TokenMap): Evid
       text: tokens.tokenizeText(m.text),
     })),
     caseHistory: bundle.caseHistory.map((h) => ({ at: h.at, description: tokens.tokenizeText(h.description) })),
-  }
-}
-
-function tokenizeParty(party: Party, tokens: TokenMap): Party {
-  return {
-    name: tokens.tokenFor(TokenKind.Name, party.name),
-    account: tokens.tokenFor(accountKind(party.account), party.account),
-    ...(party.network === undefined ? {} : { network: tokens.tokenizeText(party.network) }),
   }
 }

@@ -25,6 +25,51 @@ const IBAN_LOOKING_RUN = new RegExp(`^[a-z0-9]+(?:${GAP}(?=[a-z]{0,3}\\d)[a-z0-9
 
 const IBAN_START = /^[a-z]{2}\d{2}/
 
+/** The IBAN ends where the expected number of characters is reached, if a group (not a word) ends there. */
+function endAfterCharacters(candidate: string, count: number): number | undefined {
+  let seen = 0
+
+  for (let i = 0; i < candidate.length; i++) {
+    if (ALPHANUMERIC.test(candidate.charAt(i))) seen++
+    if (seen === count) return ALPHANUMERIC.test(candidate.charAt(i + 1)) ? undefined : i + 1
+  }
+
+  return undefined
+}
+
+/**
+ * Where the IBAN in a candidate ends. A country with a known length is cut at that length, whatever the check
+ * digits (a typo is still an account number). Other countries need mod-97. Anything else that started like an
+ * IBAN is redacted as a whole run, so no prefix is left visible.
+ */
+/** An IBAN stuck to a letter or digit is only recognized for a country whose IBAN length is known. */
+function registeredIbanEnd(candidate: string): number | undefined {
+  const length = IBAN_LENGTH_BY_COUNTRY.get(candidate.slice(0, COUNTRY_CODE_LENGTH))
+  return length === undefined ? undefined : endAfterCharacters(candidate, length)
+}
+
+function longestPassingEnd(candidate: string): number | undefined {
+  for (let end = candidate.length; end >= IBAN_MIN_LENGTH; end--) {
+    const atBoundary = end === candidate.length || NON_ALPHANUMERIC.test(candidate.charAt(end))
+    if (atBoundary && ALPHANUMERIC.test(candidate.charAt(end - 1)) && isValidIban(candidate.slice(0, end))) return end
+  }
+
+  return undefined
+}
+
+/** A run that starts like an IBAN (two letters, two digits) but has the wrong length is redacted as a whole. */
+function runEnd(candidate: string): number | undefined {
+  if (!IBAN_START.test(candidate)) return undefined
+  return IBAN_LOOKING_RUN.exec(candidate)?.[0].length
+}
+
+function ibanEnd(candidate: string): number | undefined {
+  const length = IBAN_LENGTH_BY_COUNTRY.get(candidate.slice(0, COUNTRY_CODE_LENGTH))
+  const end = length === undefined ? longestPassingEnd(candidate) : endAfterCharacters(candidate, length)
+
+  return end ?? runEnd(candidate)
+}
+
 /** Finds the IBANs in the folded text, whatever their country, separators or check digits. */
 export function findIbans(folded: string): readonly FoldedSpan[] {
   const spans: FoldedSpan[] = []
@@ -46,49 +91,4 @@ export function findIbans(folded: string): readonly FoldedSpan[] {
   }
 
   return spans
-}
-
-/**
- * Where the IBAN in a candidate ends. A country with a known length is cut at that length, whatever the check
- * digits (a typo is still an account number). Other countries need mod-97. Anything else that started like an
- * IBAN is redacted as a whole run, so no prefix is left visible.
- */
-/** An IBAN stuck to a letter or digit is only recognized for a country whose IBAN length is known. */
-function registeredIbanEnd(candidate: string): number | undefined {
-  const length = IBAN_LENGTH_BY_COUNTRY.get(candidate.slice(0, COUNTRY_CODE_LENGTH))
-  return length === undefined ? undefined : endAfterCharacters(candidate, length)
-}
-
-function ibanEnd(candidate: string): number | undefined {
-  const length = IBAN_LENGTH_BY_COUNTRY.get(candidate.slice(0, COUNTRY_CODE_LENGTH))
-  const end = length === undefined ? longestPassingEnd(candidate) : endAfterCharacters(candidate, length)
-
-  return end ?? runEnd(candidate)
-}
-
-/** The IBAN ends where the expected number of characters is reached, if a group (not a word) ends there. */
-function endAfterCharacters(candidate: string, count: number): number | undefined {
-  let seen = 0
-
-  for (let i = 0; i < candidate.length; i++) {
-    if (ALPHANUMERIC.test(candidate.charAt(i))) seen++
-    if (seen === count) return ALPHANUMERIC.test(candidate.charAt(i + 1)) ? undefined : i + 1
-  }
-
-  return undefined
-}
-
-function longestPassingEnd(candidate: string): number | undefined {
-  for (let end = candidate.length; end >= IBAN_MIN_LENGTH; end--) {
-    const atBoundary = end === candidate.length || NON_ALPHANUMERIC.test(candidate.charAt(end))
-    if (atBoundary && ALPHANUMERIC.test(candidate.charAt(end - 1)) && isValidIban(candidate.slice(0, end))) return end
-  }
-
-  return undefined
-}
-
-/** A run that starts like an IBAN (two letters, two digits) but has the wrong length is redacted as a whole. */
-function runEnd(candidate: string): number | undefined {
-  if (!IBAN_START.test(candidate)) return undefined
-  return IBAN_LOOKING_RUN.exec(candidate)?.[0].length
 }

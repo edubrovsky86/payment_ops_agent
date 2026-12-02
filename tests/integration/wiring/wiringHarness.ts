@@ -101,6 +101,28 @@ export function cookieOf(session: Session): string {
   return `${SESSION_COOKIE_NAME}=${signSession(session, SESSION_SECRET)}`
 }
 
+async function fund(ledger: LedgerRepository): Promise<void> {
+  await ledger.post({
+    entries: [
+      { accountId: FUNDING_ACCOUNT, amount: toMinorUnits(-FUNDED), currency: Currency.Eur },
+      { accountId: CUSTOMER_ACCOUNT_ID, amount: toMinorUnits(FUNDED), currency: Currency.Eur },
+    ],
+    idempotencyKey: `fund:${CUSTOMER}`,
+    reason: LedgerReason.PaymentRelease,
+  })
+}
+
+async function fundUsdc(ledger: LedgerRepository): Promise<void> {
+  await ledger.post({
+    entries: [
+      { accountId: accountIdSchema.parse('delta_labs_usdc'), amount: toMinorUnits(-FUNDED), currency: Currency.Usdc },
+      { accountId: accountIdSchema.parse('acme_gmbh_usdc'), amount: toMinorUnits(FUNDED), currency: Currency.Usdc },
+    ],
+    idempotencyKey: 'fund:acme_gmbh_usdc',
+    reason: LedgerReason.PaymentRelease,
+  })
+}
+
 export async function createHarness(
   modelResponses: readonly LlmResponse[] = [],
   stablecoinScenario: Parameters<typeof parseStablecoinScenario>[0] = {},
@@ -155,28 +177,6 @@ export async function createHarness(
     processorFor: (worker) => new CaseProcessor(queueFor(worker), routerFor(worker), logger),
     stop: () => wiring.stop(),
   }
-}
-
-async function fund(ledger: LedgerRepository): Promise<void> {
-  await ledger.post({
-    entries: [
-      { accountId: FUNDING_ACCOUNT, amount: toMinorUnits(-FUNDED), currency: Currency.Eur },
-      { accountId: CUSTOMER_ACCOUNT_ID, amount: toMinorUnits(FUNDED), currency: Currency.Eur },
-    ],
-    idempotencyKey: `fund:${CUSTOMER}`,
-    reason: LedgerReason.PaymentRelease,
-  })
-}
-
-async function fundUsdc(ledger: LedgerRepository): Promise<void> {
-  await ledger.post({
-    entries: [
-      { accountId: accountIdSchema.parse('delta_labs_usdc'), amount: toMinorUnits(-FUNDED), currency: Currency.Usdc },
-      { accountId: accountIdSchema.parse('acme_gmbh_usdc'), amount: toMinorUnits(FUNDED), currency: Currency.Usdc },
-    ],
-    idempotencyKey: 'fund:acme_gmbh_usdc',
-    reason: LedgerReason.PaymentRelease,
-  })
 }
 
 /** Creates a stablecoin payment through `POST /api/payments` and returns its id. */

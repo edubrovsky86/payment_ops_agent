@@ -35,6 +35,22 @@ export interface NewApproval {
   readonly note?: string
 }
 
+function toStored(row: Selectable<Proposals>): StoredProposal {
+  return {
+    id: proposalIdSchema.parse(row.id),
+    caseId: caseIdSchema.parse(row.case_id),
+    status: proposalStatusSchema.parse(row.status),
+    author: { source: proposalSourceSchema.parse(row.source), name: row.author },
+    proposal: proposalSchema.parse({
+      action: row.action,
+      params: row.params,
+      confidence: row.confidence,
+      reasoning: row.reasoning,
+      evidenceRefs: row.evidence_refs,
+    }),
+  }
+}
+
 /** Proposals and approvals in Postgres. Built on a transaction (`new ProposalRepository(trx)`) it joins it. */
 export class ProposalRepository {
   constructor(private readonly _db: Database) {}
@@ -157,21 +173,5 @@ export class ProposalRepository {
       .executeTakeFirstOrThrow()
 
     return Number(row.total)
-  }
-}
-
-function toStored(row: Selectable<Proposals>): StoredProposal {
-  return {
-    id: proposalIdSchema.parse(row.id),
-    caseId: caseIdSchema.parse(row.case_id),
-    status: proposalStatusSchema.parse(row.status),
-    author: { source: proposalSourceSchema.parse(row.source), name: row.author },
-    proposal: proposalSchema.parse({
-      action: row.action,
-      params: row.params,
-      confidence: row.confidence,
-      reasoning: row.reasoning,
-      evidenceRefs: row.evidence_refs,
-    }),
   }
 }

@@ -95,6 +95,10 @@ export interface ProposalFallback {
 /** Outcome of asking the model for a proposal. Never throws. */
 export type ProposalResult = ProposalParsed | ProposalFallback
 
+function isSubmission(block: LlmContentBlock): block is LlmToolUse {
+  return block.type === LlmContentBlockType.LlmToolUse && block.name === SUBMIT_PROPOSAL_TOOL_NAME
+}
+
 /**
  * Finds the `submit_proposal` call in a response, if the model made one.
  * @param response - a model response
@@ -102,6 +106,35 @@ export type ProposalResult = ProposalParsed | ProposalFallback
  */
 export function findSubmission(response: LlmResponse): LlmToolUse | undefined {
   return response.content.find(isSubmission)
+}
+
+/**
+ * Builds the proposal used when the agent cannot answer: escalate to a human.
+ * @param cause - why the agent could not answer
+ * @returns an `escalate` proposal with low confidence
+ */
+export function escalateProposal(cause: FallbackCause): Proposal {
+  return {
+    action: FixAction.Escalate,
+    params: { reason: `The agent could not produce a usable proposal (${cause}).` },
+    confidence: Confidence.Low,
+    reasoning: `Escalated by fallback: ${cause}.`,
+    evidenceRefs: [],
+  }
+}
+
+function fallback(reason: FallbackCause, details: FallbackDetails = {}): ProposalFallback {
+  const result: ProposalFallback = {
+    type: ProposalResultType.ProposalFallback,
+    proposal: escalateProposal(reason),
+    reason,
+  }
+
+  return {
+    ...result,
+    ...(details.cause === undefined ? {} : { cause: details.cause }),
+    ...(details.response === undefined ? {} : { response: details.response, usage: details.response.usage }),
+  }
 }
 
 /**
@@ -125,40 +158,7 @@ export function parseProposal(response: LlmResponse): ProposalResult {
   return { type: ProposalResultType.ProposalParsed, proposal: parsed.data, response }
 }
 
-/**
- * Builds the proposal used when the agent cannot answer: escalate to a human.
- * @param cause - why the agent could not answer
- * @returns an `escalate` proposal with low confidence
- */
-export function escalateProposal(cause: FallbackCause): Proposal {
-  return {
-    action: FixAction.Escalate,
-    params: { reason: `The agent could not produce a usable proposal (${cause}).` },
-    confidence: Confidence.Low,
-    reasoning: `Escalated by fallback: ${cause}.`,
-    evidenceRefs: [],
-  }
-}
-
-function isSubmission(block: LlmContentBlock): block is LlmToolUse {
-  return block.type === LlmContentBlockType.LlmToolUse && block.name === SUBMIT_PROPOSAL_TOOL_NAME
-}
-
 interface FallbackDetails {
   readonly cause?: unknown
   readonly response?: LlmResponse
-}
-
-function fallback(reason: FallbackCause, details: FallbackDetails = {}): ProposalFallback {
-  const result: ProposalFallback = {
-    type: ProposalResultType.ProposalFallback,
-    proposal: escalateProposal(reason),
-    reason,
-  }
-
-  return {
-    ...result,
-    ...(details.cause === undefined ? {} : { cause: details.cause }),
-    ...(details.response === undefined ? {} : { response: details.response, usage: details.response.usage }),
-  }
 }

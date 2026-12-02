@@ -42,6 +42,14 @@ export interface EvalsCommand {
   readonly writeFile: (path: string, text: string) => Promise<void>
 }
 
+function pickAgent(command: EvalsCommand, args: EvalsArgs): AgentProvider | undefined {
+  if (args.scenario === EvalScenario.Real) {
+    return command.realProvider?.(args.useEvalModel ? command.evalModel : command.agentModel)
+  }
+
+  return createScriptedAgentProvider(args.scenario, { logger: command.logger, addresses: command.addresses })
+}
+
 /**
  * Runs the chosen fixture sets (both by default), stores them, prints the report and says whether the main set's
  * gates and regression check passed. The hard set is reported only: it never changes the exit code.
@@ -76,12 +84,8 @@ export async function runEvalsCommand(command: EvalsCommand, args: EvalsArgs): P
   return assessment.passed ? ExitCode.Passed : ExitCode.Failed
 }
 
-function pickAgent(command: EvalsCommand, args: EvalsArgs): AgentProvider | undefined {
-  if (args.scenario === EvalScenario.Real) {
-    return command.realProvider?.(args.useEvalModel ? command.evalModel : command.agentModel)
-  }
-
-  return createScriptedAgentProvider(args.scenario, { logger: command.logger, addresses: command.addresses })
+function reportFile(path: string | undefined): { reportFile?: string } {
+  return path === undefined ? {} : { reportFile: path }
 }
 
 /** What `npm run evals` was asked to do. */
@@ -136,8 +140,4 @@ export function parseEvalsArgs(argv: readonly string[]): EvalsArgs {
   }
 
   return { scenario, useEvalModel: false, sets, ...reportFile(values['report-file']) }
-}
-
-function reportFile(path: string | undefined): { reportFile?: string } {
-  return path === undefined ? {} : { reportFile: path }
 }

@@ -60,6 +60,32 @@ export interface ReversalDecisionRecord {
 /** The only postings an operator may reverse: those a person made by hand (docs/domain.md, Reversals). */
 const MANUAL_POSTING_REASONS: readonly LedgerReason[] = [LedgerReason.Funding]
 
+function refusal(code: ReversalRefusalCode, reason: string): ReversalRefusal {
+  return { code, reason }
+}
+
+/** A customer account the reversal debits must still hold the money. The reversal posts each entry negated. */
+function customerBalanceRefusal(facts: ReversalFacts): ReversalRefusal | undefined {
+  const takenBack = new Map<AccountId, bigint>()
+
+  for (const entry of facts.entries) {
+    takenBack.set(entry.accountId, (takenBack.get(entry.accountId) ?? 0n) + entry.amount)
+  }
+
+  const short = [...takenBack].find(([accountId, amount]) => {
+    const account = facts.accounts.get(accountId)
+
+    return account?.kind === AccountKind.Customer && account.balance - amount < 0n
+  })
+
+  if (short === undefined) return undefined
+
+  return refusal(
+    ReversalRefusalCode.CustomerBalanceTooLow,
+    `Customer account ${short[0]} no longer holds the amount the reversal takes back`,
+  )
+}
+
 /**
  * Whether a posted transaction may be reversed now. Pure: checked when the request is made and again on the last
  * approval, because balances can change in between.
@@ -138,30 +164,4 @@ export function previousDecision(
   reviewer: string,
 ): ApprovalDecision | undefined {
   return decisions.find((stored) => isSameName(stored.reviewer, reviewer))?.decision
-}
-
-/** A customer account the reversal debits must still hold the money. The reversal posts each entry negated. */
-function customerBalanceRefusal(facts: ReversalFacts): ReversalRefusal | undefined {
-  const takenBack = new Map<AccountId, bigint>()
-
-  for (const entry of facts.entries) {
-    takenBack.set(entry.accountId, (takenBack.get(entry.accountId) ?? 0n) + entry.amount)
-  }
-
-  const short = [...takenBack].find(([accountId, amount]) => {
-    const account = facts.accounts.get(accountId)
-
-    return account?.kind === AccountKind.Customer && account.balance - amount < 0n
-  })
-
-  if (short === undefined) return undefined
-
-  return refusal(
-    ReversalRefusalCode.CustomerBalanceTooLow,
-    `Customer account ${short[0]} no longer holds the amount the reversal takes back`,
-  )
-}
-
-function refusal(code: ReversalRefusalCode, reason: string): ReversalRefusal {
-  return { code, reason }
 }

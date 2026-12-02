@@ -75,27 +75,8 @@ export interface Rejected {
   readonly reasonCode: StablecoinReasonCode
 }
 
-/**
- * Decides what the chain does with a payment.
- * @param instruction - the payment, in USDC with the creditor's network set
- * @param scenario - what the simulated chain does
- * @returns the outcome
- * @throws ValidationError when the currency is not USDC
- */
-export function planOutcome(instruction: RailInstruction, scenario: StablecoinScenario): StablecoinOutcome {
-  if (instruction.currency !== STABLECOIN_CURRENCY) {
-    throw new ValidationError(`The stablecoin rail only moves ${STABLECOIN_CURRENCY}, got ${instruction.currency}`)
-  }
-
-  const address = instruction.creditor.account
-  const network = knownNetwork(instruction.creditor.network)
-  if (!network || !EVM_ADDRESS_PATTERN.test(address)) return { type: StablecoinOutcomeType.Unbroadcastable }
-
-  const reasonCode = rejectionCode(instruction, network, scenario)
-
-  return reasonCode
-    ? { type: StablecoinOutcomeType.Rejected, network, reasonCode }
-    : { type: StablecoinOutcomeType.Settles, network }
+function knownNetwork(network: string | undefined): StablecoinNetwork | undefined {
+  return Object.values(StablecoinNetwork).find((known) => known === network)
 }
 
 /**
@@ -127,6 +108,25 @@ function rejectionCode(
   return undefined
 }
 
-function knownNetwork(network: string | undefined): StablecoinNetwork | undefined {
-  return Object.values(StablecoinNetwork).find((known) => known === network)
+/**
+ * Decides what the chain does with a payment.
+ * @param instruction - the payment, in USDC with the creditor's network set
+ * @param scenario - what the simulated chain does
+ * @returns the outcome
+ * @throws ValidationError when the currency is not USDC
+ */
+export function planOutcome(instruction: RailInstruction, scenario: StablecoinScenario): StablecoinOutcome {
+  if (instruction.currency !== STABLECOIN_CURRENCY) {
+    throw new ValidationError(`The stablecoin rail only moves ${STABLECOIN_CURRENCY}, got ${instruction.currency}`)
+  }
+
+  const address = instruction.creditor.account
+  const network = knownNetwork(instruction.creditor.network)
+  if (!network || !EVM_ADDRESS_PATTERN.test(address)) return { type: StablecoinOutcomeType.Unbroadcastable }
+
+  const reasonCode = rejectionCode(instruction, network, scenario)
+
+  return reasonCode
+    ? { type: StablecoinOutcomeType.Rejected, network, reasonCode }
+    : { type: StablecoinOutcomeType.Settles, network }
 }

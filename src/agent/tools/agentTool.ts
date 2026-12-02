@@ -29,6 +29,14 @@ export interface ToolSpec<S extends z.ZodType> {
   readonly run: (input: z.output<S>) => unknown
 }
 
+/** The model called a tool with input that does not match the tool's schema, or that it may not use. */
+export class ToolInputError extends ValidationError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options)
+    this.name = 'ToolInputError'
+  }
+}
+
 /**
  * Builds a tool whose input is validated by its Zod schema before the work runs.
  * @param spec - the tool definition
@@ -75,12 +83,4 @@ export interface CaseToolContext {
 export function resolveToken(context: CaseToolContext, token: string, kinds: readonly TokenKind[]): string {
   if (!kinds.includes(context.tokens.kindOf(token))) throw new UnknownTokenError(token)
   return context.tokens.resolve(token)
-}
-
-/** The model called a tool with input that does not match the tool's schema, or that it may not use. */
-export class ToolInputError extends ValidationError {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options)
-    this.name = 'ToolInputError'
-  }
 }

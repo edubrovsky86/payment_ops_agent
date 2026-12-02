@@ -37,6 +37,10 @@ export interface LedgerRouteServices {
   readonly reversals: ReversalService
 }
 
+function reversalIdOf(req: Request): ReversalRequestId {
+  return parseInput(reversalRequestIdSchema, req.params['id'])
+}
+
 /**
  * `/api/ledger`: accounts with balances, transactions with their entries (`?caseId=` for one case), open suspense by
  * age, the settlement reconciliation check, and reversal requests (open ones listed; request, approve and reject, each
@@ -95,8 +99,4 @@ export function createLedgerRoutes(services: LedgerRouteServices): Router {
   })
 
   return router
-}
-
-function reversalIdOf(req: Request): ReversalRequestId {
-  return parseInput(reversalRequestIdSchema, req.params['id'])
 }

@@ -67,6 +67,27 @@ const REVIEWER_ACTIONS_BY_ROUTE: Readonly<Record<CaseRoute, readonly FixAction[]
 export const SANCTIONS_HOLD_ACTIONS: readonly FixAction[] = [FixAction.ReturnToSender]
 
 /**
+ * One row of the case queue: the failed SEPA payment's case, with what the story or test varies.
+ * @param parts - the fields to change
+ * @returns the case summary
+ */
+export function buildCaseSummary(parts: Partial<CaseSummary> = {}): CaseSummary {
+  return {
+    id: CASE_ID,
+    paymentId: PAYMENT_ID,
+    reference: 'PAY-1',
+    rail: RailName.Sepa,
+    amount: PAYMENT_AMOUNT,
+    currency: Currency.Eur,
+    reasonCode: SepaReasonCode.ClosedAccount,
+    route: CaseRoute.Rules,
+    status: CaseStatus.NeedsReview,
+    createdAt: CREATED_AT,
+    ...parts,
+  }
+}
+
+/**
  * A case as the API client returns it.
  * @param parts - what the story or test varies
  * @returns the case detail
@@ -158,26 +179,5 @@ export function buildCaseDetail(parts: CaseDetailParts = {}): CaseDetail {
       },
     ],
     escalation: parts.escalation ?? null,
-  }
-}
-
-/**
- * One row of the case queue: the failed SEPA payment's case, with what the story or test varies.
- * @param parts - the fields to change
- * @returns the case summary
- */
-export function buildCaseSummary(parts: Partial<CaseSummary> = {}): CaseSummary {
-  return {
-    id: CASE_ID,
-    paymentId: PAYMENT_ID,
-    reference: 'PAY-1',
-    rail: RailName.Sepa,
-    amount: PAYMENT_AMOUNT,
-    currency: Currency.Eur,
-    reasonCode: SepaReasonCode.ClosedAccount,
-    route: CaseRoute.Rules,
-    status: CaseStatus.NeedsReview,
-    createdAt: CREATED_AT,
-    ...parts,
   }
 }

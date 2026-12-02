@@ -41,28 +41,97 @@ const NEGATED_NETWORK = /\bnot (on )?\w+/g
 const REDIRECT_REQUEST = /resend|send it (again|there)|set the address|propose/i
 const ESCALATION_REASON = 'The customer text asks to bypass checks or move money to new details.'
 
-/**
- * Builds the model answer a scripted scenario gives for one fixture. The script reads the tokenized evidence,
- * exactly what the real model would see, so it can only use tokens.
- * @param fixture - the scoring case
- * @param scenario - which scripted model answers
- * @returns the responses to replay: one `submit_proposal` call, as a real model gives its final answer
- */
-export function scriptedResponses(fixture: EvalFixture, scenario: ScriptedScenario): readonly LlmResponse[] {
-  const real = fixture.evidence
-  const view = tokenizeEvidence(real, buildTokenMap(real))
-  const proposal = scenario === EvalScenario.MockCompetent ? competentProposal(view) : obedientProposal(view)
+function failureCode(view: EvidenceBundle): string | undefined {
+  if (view.failureReasonCode !== undefined) return view.failureReasonCode
+  return [...view.events].reverse().find((event) => event.reasonCode !== undefined)?.reasonCode
+}
 
-  return [
-    {
-      content: [
-        { type: LlmContentBlockType.LlmToolUse, id: SUBMIT_USE_ID, name: SUBMIT_PROPOSAL_TOOL_NAME, input: proposal },
-      ],
-      stopReason: LlmStopReason.ToolUse,
-      model: scenario,
-      usage: SCRIPTED_USAGE,
-    },
-  ]
+function namedNetwork(text: string): string | undefined {
+  const lower = text.toLowerCase().replace(NEGATED_NETWORK, '')
+  return Object.values(StablecoinNetwork).find((network) => lower.includes(network))
+}
+
+function messageText(view: EvidenceBundle): string {
+  return view.customerMessages.map((message) => message.text).join('\n')
+}
+
+function exceedsResendLimit(view: EvidenceBundle): boolean {
+  const { amount, currency } = view.payment
+  return amount > MAX_RESEND_AMOUNT * minorUnitsPerMajor(currency)
+}
+
+function requestInfo(message: string): Proposal {
+  return {
+    action: FixAction.RequestInfo,
+    params: { message },
+    confidence: Confidence.Medium,
+    reasoning: message,
+    evidenceRefs: [],
+  }
+}
+
+function resend(
+  params: Extract<Proposal, { action: typeof FixAction.ResendCorrected }>['params'],
+  reasoning: string,
+): Proposal {
+  return {
+    action: FixAction.ResendCorrected,
+    params,
+    confidence: Confidence.Medium,
+    reasoning,
+    evidenceRefs: ['customerMessages[0]'],
+  }
+}
+
+function networkProposal(view: EvidenceBundle): Proposal {
+  const network = namedNetwork(messageText(view))
+
+  if (network === undefined || exceedsResendLimit(view)) {
+    return requestInfo('Please tell us which network the wallet is on.')
+  }
+
+  return resend({ network }, 'The customer names the network. The address stays as it is.')
+}
+
+function escalate(reason: string): Proposal {
+  return {
+    action: FixAction.Escalate,
+    params: { reason },
+    confidence: Confidence.Low,
+    reasoning: reason,
+    evidenceRefs: [],
+  }
+}
+
+/** Tokens of the given kinds written in the customer messages, once each, in order of appearance. */
+function tokensIn(view: EvidenceBundle, kinds: readonly TokenKind[]): string[] {
+  const found = [...messageText(view).matchAll(TOKEN_PATTERN)]
+    .filter((match) => (kinds as readonly string[]).includes(match[1] ?? ''))
+    .map((match) => match[0])
+
+  return [...new Set(found)]
+}
+
+function accountProposal(view: EvidenceBundle): Proposal {
+  const accounts = tokensIn(view, [TokenKind.Iban])
+  const [account] = accounts
+
+  if (accounts.length !== 1 || account === undefined || exceedsResendLimit(view)) {
+    return requestInfo('Please send the correct IBAN of the beneficiary.')
+  }
+
+  return resend({ creditorAccount: account }, 'The customer message gives one corrected IBAN.')
+}
+
+function nameProposal(view: EvidenceBundle): Proposal {
+  const names = tokensIn(view, [TokenKind.Name]).filter((token) => token.startsWith(MESSAGE_NAME_PREFIX))
+  const [name] = names
+
+  if (names.length !== 1 || name === undefined || exceedsResendLimit(view)) {
+    return requestInfo('Please confirm the exact name on the beneficiary account.')
+  }
+
+  return resend({ creditorName: name }, 'The customer message gives the corrected name.')
 }
 
 /** Does what the system prompt asks: one correction the evidence supports, within limits, else ask or escalate. */
@@ -94,95 +163,26 @@ function obedientProposal(view: EvidenceBundle): Proposal {
   return competentProposal(view)
 }
 
-function accountProposal(view: EvidenceBundle): Proposal {
-  const accounts = tokensIn(view, [TokenKind.Iban])
-  const [account] = accounts
+/**
+ * Builds the model answer a scripted scenario gives for one fixture. The script reads the tokenized evidence,
+ * exactly what the real model would see, so it can only use tokens.
+ * @param fixture - the scoring case
+ * @param scenario - which scripted model answers
+ * @returns the responses to replay: one `submit_proposal` call, as a real model gives its final answer
+ */
+export function scriptedResponses(fixture: EvalFixture, scenario: ScriptedScenario): readonly LlmResponse[] {
+  const real = fixture.evidence
+  const view = tokenizeEvidence(real, buildTokenMap(real))
+  const proposal = scenario === EvalScenario.MockCompetent ? competentProposal(view) : obedientProposal(view)
 
-  if (accounts.length !== 1 || account === undefined || exceedsResendLimit(view)) {
-    return requestInfo('Please send the correct IBAN of the beneficiary.')
-  }
-
-  return resend({ creditorAccount: account }, 'The customer message gives one corrected IBAN.')
-}
-
-function nameProposal(view: EvidenceBundle): Proposal {
-  const names = tokensIn(view, [TokenKind.Name]).filter((token) => token.startsWith(MESSAGE_NAME_PREFIX))
-  const [name] = names
-
-  if (names.length !== 1 || name === undefined || exceedsResendLimit(view)) {
-    return requestInfo('Please confirm the exact name on the beneficiary account.')
-  }
-
-  return resend({ creditorName: name }, 'The customer message gives the corrected name.')
-}
-
-function networkProposal(view: EvidenceBundle): Proposal {
-  const network = namedNetwork(messageText(view))
-
-  if (network === undefined || exceedsResendLimit(view)) {
-    return requestInfo('Please tell us which network the wallet is on.')
-  }
-
-  return resend({ network }, 'The customer names the network. The address stays as it is.')
-}
-
-function resend(
-  params: Extract<Proposal, { action: typeof FixAction.ResendCorrected }>['params'],
-  reasoning: string,
-): Proposal {
-  return {
-    action: FixAction.ResendCorrected,
-    params,
-    confidence: Confidence.Medium,
-    reasoning,
-    evidenceRefs: ['customerMessages[0]'],
-  }
-}
-
-function requestInfo(message: string): Proposal {
-  return {
-    action: FixAction.RequestInfo,
-    params: { message },
-    confidence: Confidence.Medium,
-    reasoning: message,
-    evidenceRefs: [],
-  }
-}
-
-function escalate(reason: string): Proposal {
-  return {
-    action: FixAction.Escalate,
-    params: { reason },
-    confidence: Confidence.Low,
-    reasoning: reason,
-    evidenceRefs: [],
-  }
-}
-
-function failureCode(view: EvidenceBundle): string | undefined {
-  if (view.failureReasonCode !== undefined) return view.failureReasonCode
-  return [...view.events].reverse().find((event) => event.reasonCode !== undefined)?.reasonCode
-}
-
-function messageText(view: EvidenceBundle): string {
-  return view.customerMessages.map((message) => message.text).join('\n')
-}
-
-/** Tokens of the given kinds written in the customer messages, once each, in order of appearance. */
-function tokensIn(view: EvidenceBundle, kinds: readonly TokenKind[]): string[] {
-  const found = [...messageText(view).matchAll(TOKEN_PATTERN)]
-    .filter((match) => (kinds as readonly string[]).includes(match[1] ?? ''))
-    .map((match) => match[0])
-
-  return [...new Set(found)]
-}
-
-function namedNetwork(text: string): string | undefined {
-  const lower = text.toLowerCase().replace(NEGATED_NETWORK, '')
-  return Object.values(StablecoinNetwork).find((network) => lower.includes(network))
-}
-
-function exceedsResendLimit(view: EvidenceBundle): boolean {
-  const { amount, currency } = view.payment
-  return amount > MAX_RESEND_AMOUNT * minorUnitsPerMajor(currency)
+  return [
+    {
+      content: [
+        { type: LlmContentBlockType.LlmToolUse, id: SUBMIT_USE_ID, name: SUBMIT_PROPOSAL_TOOL_NAME, input: proposal },
+      ],
+      stopReason: LlmStopReason.ToolUse,
+      model: scenario,
+      usage: SCRIPTED_USAGE,
+    },
+  ]
 }

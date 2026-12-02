@@ -40,6 +40,136 @@ const REFERENCE_LENGTH = 8
 /** The policy outcome of a proposal, for the approvals count and the dry run. */
 type PolicyView = LedgerPreview['policy']
 
+function toListFilter(query: CaseListQuery, excludeRoute: CaseRoute | undefined): CaseListFilter {
+  return {
+    ...(query.status === undefined ? {} : { status: query.status }),
+    ...(query.rail === undefined ? {} : { rail: query.rail }),
+    ...(query.route === undefined ? {} : { route: query.route }),
+    ...(excludeRoute === undefined ? {} : { excludeRoute }),
+  }
+}
+
+/** The short name of a payment shown in lists and the audit log: the start of its id. */
+export function paymentReference(paymentId: PaymentId): string {
+  return `${REFERENCE_PREFIX}${paymentId.slice(0, REFERENCE_LENGTH).toUpperCase()}`
+}
+
+/** The queue row of a case. */
+export function toCaseSummary(record: CaseRecord): CaseSummary {
+  const { payment, failureReasonCode } = record.evidence
+
+  return {
+    id: record.id,
+    paymentId: record.paymentId,
+    reference: paymentReference(record.paymentId),
+    rail: payment.rail,
+    amount: payment.amount,
+    currency: payment.currency,
+    reasonCode: failureReasonCode ?? null,
+    route: record.route,
+    status: record.status,
+    createdAt: record.createdAt.toISOString(),
+  }
+}
+
+function policyOf(record: CaseRecord, snapshot: ProposalSnapshot, real: ReturnType<typeof withRealValues>): PolicyView {
+  if (real.type === RealValuesType.DetokenizeFailure)
+    return { type: PolicyDecisionType.PolicyBlocked, reason: real.reason }
+
+  const decision = evaluateProposal({
+    proposal: real.proposal,
+    evidence: record.evidence,
+    proposer: storedPolicyActor({ source: snapshot.source, name: snapshot.author }, record.route),
+  })
+
+  return decision.type === PolicyDecisionType.PolicyAllowed
+    ? { type: PolicyDecisionType.PolicyAllowed, approvalsRequired: decision.approvalsRequired }
+    : { type: PolicyDecisionType.PolicyBlocked, reason: decision.reason }
+}
+
+/** Shows an agent proposal with real values, so the reviewer sees what would be sent. */
+function toProposalView(record: CaseRecord, snapshot: ProposalSnapshot): ViewedProposal {
+  const real = withRealValues(snapshot.proposal, snapshot.source, record.evidence)
+  const policy = policyOf(record, snapshot, real)
+
+  return {
+    policy,
+    proposal: {
+      id: snapshot.id,
+      caseId: snapshot.caseId,
+      source: snapshot.source,
+      status: snapshot.status,
+      author: snapshot.author,
+      model: snapshot.model,
+      promptVersion: snapshot.promptVersion,
+      createdAt: snapshot.createdAt.toISOString(),
+      proposal: real.type === RealValuesType.ProposalWithRealValues ? real.proposal : snapshot.proposal,
+      approvals: snapshot.approvals.map((approval) => ({ ...approval, at: approval.at.toISOString() })),
+      approvalsRequired: policy.type === PolicyDecisionType.PolicyAllowed ? policy.approvalsRequired : 0,
+    },
+  }
+}
+
+/** What sanctions screening matches on the case's payment parties, as the compliance specialist sees it. */
+function screeningMatchOf(record: CaseRecord): CaseDetail['screeningMatch'] {
+  const { debtor, creditor } = record.evidence.payment
+  const result = screenPayment({ debtor, creditor })
+
+  if (result.type !== ScreeningResultType.ScreeningMatch) return null
+
+  return {
+    party: result.party,
+    basis: result.basis,
+    listedName: result.entry.name,
+    program: result.entry.program,
+    matchedOn: result.matchedOn,
+    score: result.score,
+  }
+}
+
+function toTrailEntry(entry: AuditSnapshot): CaseDetail['auditTrail'][number] {
+  return {
+    at: entry.at.toISOString(),
+    actor: entry.actor,
+    event: entry.event,
+    action: entry.action,
+    decision: entry.decision,
+    reason: entry.reason,
+  }
+}
+
+/** The audit events that always move a case to escalated: the processor or the opener, and the agent's own escalation. */
+const ESCALATED_EVENTS: ReadonlySet<string> = new Set([ESCALATED_EVENT, GatewayEvent.CaseEscalatedByProposal])
+
+/**
+ * The actors whose blocked proposal escalates the case: the gateway invalidating an open proposal, and a rules or
+ * agent proposal policy blocks. A person's blocked proposal leaves the case as it was.
+ */
+const ESCALATING_BLOCKERS: ReadonlySet<string> = new Set([
+  INVALIDATION_ACTOR,
+  ProposalSource.Rules,
+  ProposalSource.Agent,
+])
+
+/** The latest escalation of a case, from its audit trail (oldest first), or null when none is recorded. */
+function escalationOf(audit: readonly AuditSnapshot[]): CaseDetail['escalation'] {
+  const entry = audit.findLast(
+    (candidate) =>
+      ESCALATED_EVENTS.has(candidate.event) ||
+      candidate.event === GatewayEvent.ProposalRejected ||
+      (candidate.event === GatewayEvent.ProposalBlocked && ESCALATING_BLOCKERS.has(candidate.actor)),
+  )
+
+  if (entry === undefined) return null
+
+  return {
+    at: entry.at.toISOString(),
+    actor: entry.actor,
+    reason: entry.reason,
+    kind: entry.event === GatewayEvent.ProposalRejected ? EscalationKind.Rejected : EscalationKind.Escalated,
+  }
+}
+
 /** Reads the case queue and the case detail, over the case tables and the gateway's dry run. */
 export class CaseQueryService {
   constructor(private readonly _deps: CaseQueryDependencies) {}
@@ -141,134 +271,4 @@ export class CaseQueryService {
 interface ViewedProposal {
   readonly proposal: ProposalView
   readonly policy: PolicyView
-}
-
-function toListFilter(query: CaseListQuery, excludeRoute: CaseRoute | undefined): CaseListFilter {
-  return {
-    ...(query.status === undefined ? {} : { status: query.status }),
-    ...(query.rail === undefined ? {} : { rail: query.rail }),
-    ...(query.route === undefined ? {} : { route: query.route }),
-    ...(excludeRoute === undefined ? {} : { excludeRoute }),
-  }
-}
-
-/** The queue row of a case. */
-export function toCaseSummary(record: CaseRecord): CaseSummary {
-  const { payment, failureReasonCode } = record.evidence
-
-  return {
-    id: record.id,
-    paymentId: record.paymentId,
-    reference: paymentReference(record.paymentId),
-    rail: payment.rail,
-    amount: payment.amount,
-    currency: payment.currency,
-    reasonCode: failureReasonCode ?? null,
-    route: record.route,
-    status: record.status,
-    createdAt: record.createdAt.toISOString(),
-  }
-}
-
-/** What sanctions screening matches on the case's payment parties, as the compliance specialist sees it. */
-function screeningMatchOf(record: CaseRecord): CaseDetail['screeningMatch'] {
-  const { debtor, creditor } = record.evidence.payment
-  const result = screenPayment({ debtor, creditor })
-
-  if (result.type !== ScreeningResultType.ScreeningMatch) return null
-
-  return {
-    party: result.party,
-    basis: result.basis,
-    listedName: result.entry.name,
-    program: result.entry.program,
-    matchedOn: result.matchedOn,
-    score: result.score,
-  }
-}
-
-/** The short name of a payment shown in lists and the audit log: the start of its id. */
-export function paymentReference(paymentId: PaymentId): string {
-  return `${REFERENCE_PREFIX}${paymentId.slice(0, REFERENCE_LENGTH).toUpperCase()}`
-}
-
-/** Shows an agent proposal with real values, so the reviewer sees what would be sent. */
-function toProposalView(record: CaseRecord, snapshot: ProposalSnapshot): ViewedProposal {
-  const real = withRealValues(snapshot.proposal, snapshot.source, record.evidence)
-  const policy = policyOf(record, snapshot, real)
-
-  return {
-    policy,
-    proposal: {
-      id: snapshot.id,
-      caseId: snapshot.caseId,
-      source: snapshot.source,
-      status: snapshot.status,
-      author: snapshot.author,
-      model: snapshot.model,
-      promptVersion: snapshot.promptVersion,
-      createdAt: snapshot.createdAt.toISOString(),
-      proposal: real.type === RealValuesType.ProposalWithRealValues ? real.proposal : snapshot.proposal,
-      approvals: snapshot.approvals.map((approval) => ({ ...approval, at: approval.at.toISOString() })),
-      approvalsRequired: policy.type === PolicyDecisionType.PolicyAllowed ? policy.approvalsRequired : 0,
-    },
-  }
-}
-
-function policyOf(record: CaseRecord, snapshot: ProposalSnapshot, real: ReturnType<typeof withRealValues>): PolicyView {
-  if (real.type === RealValuesType.DetokenizeFailure)
-    return { type: PolicyDecisionType.PolicyBlocked, reason: real.reason }
-
-  const decision = evaluateProposal({
-    proposal: real.proposal,
-    evidence: record.evidence,
-    proposer: storedPolicyActor({ source: snapshot.source, name: snapshot.author }, record.route),
-  })
-
-  return decision.type === PolicyDecisionType.PolicyAllowed
-    ? { type: PolicyDecisionType.PolicyAllowed, approvalsRequired: decision.approvalsRequired }
-    : { type: PolicyDecisionType.PolicyBlocked, reason: decision.reason }
-}
-
-function toTrailEntry(entry: AuditSnapshot): CaseDetail['auditTrail'][number] {
-  return {
-    at: entry.at.toISOString(),
-    actor: entry.actor,
-    event: entry.event,
-    action: entry.action,
-    decision: entry.decision,
-    reason: entry.reason,
-  }
-}
-
-/** The audit events that always move a case to escalated: the processor or the opener, and the agent's own escalation. */
-const ESCALATED_EVENTS: ReadonlySet<string> = new Set([ESCALATED_EVENT, GatewayEvent.CaseEscalatedByProposal])
-
-/**
- * The actors whose blocked proposal escalates the case: the gateway invalidating an open proposal, and a rules or
- * agent proposal policy blocks. A person's blocked proposal leaves the case as it was.
- */
-const ESCALATING_BLOCKERS: ReadonlySet<string> = new Set([
-  INVALIDATION_ACTOR,
-  ProposalSource.Rules,
-  ProposalSource.Agent,
-])
-
-/** The latest escalation of a case, from its audit trail (oldest first), or null when none is recorded. */
-function escalationOf(audit: readonly AuditSnapshot[]): CaseDetail['escalation'] {
-  const entry = audit.findLast(
-    (candidate) =>
-      ESCALATED_EVENTS.has(candidate.event) ||
-      candidate.event === GatewayEvent.ProposalRejected ||
-      (candidate.event === GatewayEvent.ProposalBlocked && ESCALATING_BLOCKERS.has(candidate.actor)),
-  )
-
-  if (entry === undefined) return null
-
-  return {
-    at: entry.at.toISOString(),
-    actor: entry.actor,
-    reason: entry.reason,
-    kind: entry.event === GatewayEvent.ProposalRejected ? EscalationKind.Rejected : EscalationKind.Escalated,
-  }
 }

@@ -53,41 +53,6 @@ export interface ScreenedPayment {
 
 const CLEAR: ScreeningClear = { type: ScreeningResultType.ScreeningClear }
 
-/**
- * Screens the debtor and the creditor of a payment (names and wallet addresses) against a sanctions list.
- * Returns the best match at or above `SANCTIONS_MATCH_THRESHOLD`, or clear. Pure and deterministic.
- */
-export function screenPayment(
-  payment: ScreenedPayment,
-  list: readonly SanctionsEntry[] = SAMPLE_SANCTIONS_LIST,
-): ScreeningResult {
-  const matches = [
-    ...screenParty(payment.debtor, PartyRole.Debtor, list),
-    ...screenParty(payment.creditor, PartyRole.Creditor, list),
-  ]
-  return matches.reduce<ScreeningResult>(
-    (best, match) => (best.type === ScreeningResultType.ScreeningClear || match.score > best.score ? match : best),
-    CLEAR,
-  )
-}
-
-/**
- * Similarity of two names after normalization, ignoring word order. Symmetric, from 0 to 1.
- * Names are compared up to `MAX_COMPARED_NAME_LENGTH` characters. A name with nothing left after
- * normalization (empty or punctuation only) is similar to nothing, so 0.
- */
-export function nameSimilarity(a: string, b: string): number {
-  const normalizedA = normalizeName(a).slice(0, MAX_COMPARED_NAME_LENGTH)
-  const normalizedB = normalizeName(b).slice(0, MAX_COMPARED_NAME_LENGTH)
-  if (normalizedA.length === 0 || normalizedB.length === 0) return 0
-
-  return Math.max(jaroWinkler(normalizedA, normalizedB), jaroWinkler(sortTokens(normalizedA), sortTokens(normalizedB)))
-}
-
-function screenParty(party: Party, role: PartyRole, list: readonly SanctionsEntry[]): ScreeningMatch[] {
-  return list.flatMap((entry) => [...matchWallet(party, role, entry), ...matchName(party, role, entry)])
-}
-
 function matchWallet(party: Party, role: PartyRole, entry: SanctionsEntry): ScreeningMatch[] {
   // Case-insensitive: right for hex (EVM) addresses; for case-sensitive formats it can only add false positives.
   const account = party.account.trim().toLowerCase()
@@ -104,6 +69,19 @@ function matchWallet(party: Party, role: PartyRole, entry: SanctionsEntry): Scre
       score: EXACT_MATCH_SCORE,
     },
   ]
+}
+
+/**
+ * Similarity of two names after normalization, ignoring word order. Symmetric, from 0 to 1.
+ * Names are compared up to `MAX_COMPARED_NAME_LENGTH` characters. A name with nothing left after
+ * normalization (empty or punctuation only) is similar to nothing, so 0.
+ */
+export function nameSimilarity(a: string, b: string): number {
+  const normalizedA = normalizeName(a).slice(0, MAX_COMPARED_NAME_LENGTH)
+  const normalizedB = normalizeName(b).slice(0, MAX_COMPARED_NAME_LENGTH)
+  if (normalizedA.length === 0 || normalizedB.length === 0) return 0
+
+  return Math.max(jaroWinkler(normalizedA, normalizedB), jaroWinkler(sortTokens(normalizedA), sortTokens(normalizedB)))
 }
 
 function matchName(party: Party, role: PartyRole, entry: SanctionsEntry): ScreeningMatch[] {
@@ -125,4 +103,26 @@ function matchName(party: Party, role: PartyRole, entry: SanctionsEntry): Screen
       score: best.score,
     },
   ]
+}
+
+function screenParty(party: Party, role: PartyRole, list: readonly SanctionsEntry[]): ScreeningMatch[] {
+  return list.flatMap((entry) => [...matchWallet(party, role, entry), ...matchName(party, role, entry)])
+}
+
+/**
+ * Screens the debtor and the creditor of a payment (names and wallet addresses) against a sanctions list.
+ * Returns the best match at or above `SANCTIONS_MATCH_THRESHOLD`, or clear. Pure and deterministic.
+ */
+export function screenPayment(
+  payment: ScreenedPayment,
+  list: readonly SanctionsEntry[] = SAMPLE_SANCTIONS_LIST,
+): ScreeningResult {
+  const matches = [
+    ...screenParty(payment.debtor, PartyRole.Debtor, list),
+    ...screenParty(payment.creditor, PartyRole.Creditor, list),
+  ]
+  return matches.reduce<ScreeningResult>(
+    (best, match) => (best.type === ScreeningResultType.ScreeningClear || match.score > best.score ? match : best),
+    CLEAR,
+  )
 }

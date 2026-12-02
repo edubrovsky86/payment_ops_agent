@@ -25,6 +25,18 @@ export interface CaseRoutingDependencies {
   readonly agent?: CaseAgent
 }
 
+function toRouteOutcome(submitted: SubmittedProposal): CaseRouteOutcome {
+  switch (submitted.type) {
+    case SubmittedProposalType.ProposalStored:
+      return { type: CaseRouteOutcomeType.CaseProposed, proposalId: submitted.proposalId }
+    case SubmittedProposalType.ProposalBlocked:
+    case SubmittedProposalType.CaseEscalatedByProposal:
+      return { type: CaseRouteOutcomeType.CaseEscalated, reason: submitted.reason }
+    default:
+      return assertNever(submitted)
+  }
+}
+
 /**
  * Routes one claimed case: compliance cases are escalated and never reach rules or the agent, rules come first,
  * the agent takes what the rules leave, and every proposal goes through the gateway with the lease holder named.
@@ -86,17 +98,5 @@ export class CaseRoutingService implements CaseRouter {
   private async _escalate(claimed: ClaimedCase, reason: string): Promise<CaseRouteOutcome> {
     const applied = await this._deps.queue.escalate(claimed, reason)
     return applied ? { type: CaseRouteOutcomeType.CaseEscalated, reason } : { type: CaseRouteOutcomeType.CaseLeaseLost }
-  }
-}
-
-function toRouteOutcome(submitted: SubmittedProposal): CaseRouteOutcome {
-  switch (submitted.type) {
-    case SubmittedProposalType.ProposalStored:
-      return { type: CaseRouteOutcomeType.CaseProposed, proposalId: submitted.proposalId }
-    case SubmittedProposalType.ProposalBlocked:
-    case SubmittedProposalType.CaseEscalatedByProposal:
-      return { type: CaseRouteOutcomeType.CaseEscalated, reason: submitted.reason }
-    default:
-      return assertNever(submitted)
   }
 }

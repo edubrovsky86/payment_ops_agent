@@ -36,12 +36,35 @@ export interface KnownLiteral {
   readonly value: string
 }
 
-/** Finds a known name or account in the folded text, in any spelling the patterns allow. */
-export function findKnown(folded: string, literal: KnownLiteral): readonly FoldedSpan[] {
-  const key = entryKey(literal.kind, literal.value)
-  const patterns = literal.kind === TokenKind.Name ? namePatterns(literal.value) : accountPatterns(literal.value)
+function nameWords(folded: string): readonly string[] {
+  return folded.split(WORD_SEPARATORS).filter((word) => word !== '')
+}
 
-  return patterns.flatMap((pattern) => findAll(folded, pattern, literal.kind).map((span) => ({ ...span, key })))
+function spellOutUmlauts(name: string): string {
+  return name.toLowerCase().replace(UMLAUT_A, 'ae').replace(UMLAUT_O, 'oe').replace(UMLAUT_U, 'ue')
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(REGEXP_SPECIAL_CHARACTERS, '\\$&')
+}
+
+/** A name matches with an umlaut written as `ue` or as plain `u`, so `Müller`, `Mueller` and `Muller` are one name. */
+function wordVariants(word: string, spelledOut: string): string {
+  const collapsed = word.replace(SPELLED_OUT_UMLAUT, '$1')
+  return `(?:${[...new Set([word, collapsed, spelledOut])].map(escapeRegExp).join('|')})`
+}
+
+/** Every run of two or more consecutive words, so a name is found without its first or last part. */
+function wordRuns(variants: readonly string[]): readonly string[] {
+  const runs: string[] = []
+
+  for (let start = 0; start < variants.length; start++) {
+    for (let end = start + MIN_RUN_WORDS; end <= variants.length; end++) {
+      runs.push(variants.slice(start, end).join(NAME_WORD_SEPARATOR))
+    }
+  }
+
+  return variants.length === 1 ? variants : runs
 }
 
 /** The whole name (any separators, or none) and each word of it that is long enough. */
@@ -59,33 +82,6 @@ function namePatterns(name: string): readonly RegExp[] {
   )
 }
 
-/** Every run of two or more consecutive words, so a name is found without its first or last part. */
-function wordRuns(variants: readonly string[]): readonly string[] {
-  const runs: string[] = []
-
-  for (let start = 0; start < variants.length; start++) {
-    for (let end = start + MIN_RUN_WORDS; end <= variants.length; end++) {
-      runs.push(variants.slice(start, end).join(NAME_WORD_SEPARATOR))
-    }
-  }
-
-  return variants.length === 1 ? variants : runs
-}
-
-function nameWords(folded: string): readonly string[] {
-  return folded.split(WORD_SEPARATORS).filter((word) => word !== '')
-}
-
-function spellOutUmlauts(name: string): string {
-  return name.toLowerCase().replace(UMLAUT_A, 'ae').replace(UMLAUT_O, 'oe').replace(UMLAUT_U, 'ue')
-}
-
-/** A name matches with an umlaut written as `ue` or as plain `u`, so `Müller`, `Mueller` and `Muller` are one name. */
-function wordVariants(word: string, spelledOut: string): string {
-  const collapsed = word.replace(SPELLED_OUT_UMLAUT, '$1')
-  return `(?:${[...new Set([word, collapsed, spelledOut])].map(escapeRegExp).join('|')})`
-}
-
 /** The account with any separators between its characters, in any case. */
 function accountPatterns(account: string): readonly RegExp[] {
   const compact = foldText(account).folded.replace(NON_ALPHANUMERIC_ALL, '')
@@ -97,6 +93,10 @@ function accountPatterns(account: string): readonly RegExp[] {
   return [new RegExp(`${ALNUM_BEFORE}${source}${ALNUM_AFTER}`, 'gu')]
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(REGEXP_SPECIAL_CHARACTERS, '\\$&')
+/** Finds a known name or account in the folded text, in any spelling the patterns allow. */
+export function findKnown(folded: string, literal: KnownLiteral): readonly FoldedSpan[] {
+  const key = entryKey(literal.kind, literal.value)
+  const patterns = literal.kind === TokenKind.Name ? namePatterns(literal.value) : accountPatterns(literal.value)
+
+  return patterns.flatMap((pattern) => findAll(folded, pattern, literal.kind).map((span) => ({ ...span, key })))
 }

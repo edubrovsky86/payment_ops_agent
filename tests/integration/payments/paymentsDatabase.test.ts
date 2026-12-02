@@ -65,6 +65,22 @@ const scenario = parseScenario({
 const databases = new TestDatabases(databaseUrl)
 afterAll(() => databases.dropAll())
 
+async function fund(
+  ledger: LedgerRepository,
+  from: typeof FUNDING,
+  to: typeof CUSTOMER,
+  currency: Currency,
+): Promise<void> {
+  await ledger.post({
+    entries: [
+      { accountId: from, amount: toMinorUnits(-FUNDED), currency },
+      { accountId: to, amount: toMinorUnits(FUNDED), currency },
+    ],
+    idempotencyKey: `fund:${to}`,
+    reason: LedgerReason.PaymentRelease,
+  })
+}
+
 describePaymentStoreContract('PaymentRepository', async () => {
   const { db } = await databases.create()
   const ledger = new LedgerRepository(db)
@@ -96,22 +112,6 @@ async function setup(): Promise<Setup> {
   for (const rail of rails) rail.subscribe((event) => events.push(event))
 
   return { db, ledger, clock, sepa, stablecoin, service, handler, recovery, caseOpener, events }
-}
-
-async function fund(
-  ledger: LedgerRepository,
-  from: typeof FUNDING,
-  to: typeof CUSTOMER,
-  currency: Currency,
-): Promise<void> {
-  await ledger.post({
-    entries: [
-      { accountId: from, amount: toMinorUnits(-FUNDED), currency },
-      { accountId: to, amount: toMinorUnits(FUNDED), currency },
-    ],
-    idempotencyKey: `fund:${to}`,
-    reason: LedgerReason.PaymentRelease,
-  })
 }
 
 function request(idempotencyKey: string, creditorAccount = OK_ACCOUNT, amount = AMOUNT): CreatePaymentRequest {

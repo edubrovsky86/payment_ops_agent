@@ -98,6 +98,14 @@ export const sepaScenarioSchema = z
   .strict()
 export type SepaScenario = z.infer<typeof sepaScenarioSchema>
 
+function matches(match: SepaMatch, instruction: RailInstruction): boolean {
+  return (
+    (match.paymentId === undefined || match.paymentId === instruction.paymentId) &&
+    (match.creditorAccount === undefined || match.creditorAccount === instruction.creditor.account) &&
+    (match.debtorAccount === undefined || match.debtorAccount === instruction.debtor.account)
+  )
+}
+
 /**
  * Finds what happens to an instruction.
  * @param scenario - the scenario
@@ -107,14 +115,6 @@ export type SepaScenario = z.infer<typeof sepaScenarioSchema>
 export function outcomeFor(scenario: SepaScenario, instruction: RailInstruction): SepaOutcome {
   const rule = scenario.rules.find((candidate) => matches(candidate.match, instruction))
   return rule ? rule.outcome : scenario.default
-}
-
-function matches(match: SepaMatch, instruction: RailInstruction): boolean {
-  return (
-    (match.paymentId === undefined || match.paymentId === instruction.paymentId) &&
-    (match.creditorAccount === undefined || match.creditorAccount === instruction.creditor.account) &&
-    (match.debtorAccount === undefined || match.debtorAccount === instruction.debtor.account)
-  )
 }
 
 /**
@@ -128,17 +128,6 @@ export function parseScenario(data: unknown): SepaScenario {
   if (!result.success) throw new ValidationError('Invalid SEPA scenario', { cause: result.error })
 
   return result.data
-}
-
-/**
- * Reads and validates a scenario JSON file.
- * @param path - path of the file
- * @returns the scenario
- * @throws ValidationError when the file cannot be read, is not JSON, or is not a valid scenario
- */
-export async function loadScenarioFile(path: string): Promise<SepaScenario> {
-  const text = await readText(path)
-  return parseScenario(parseJson(text, path))
 }
 
 async function readText(path: string): Promise<string> {
@@ -155,4 +144,15 @@ function parseJson(text: string, path: string): unknown {
   } catch (cause) {
     throw new ValidationError(`SEPA scenario file ${path} is not valid JSON`, { cause })
   }
+}
+
+/**
+ * Reads and validates a scenario JSON file.
+ * @param path - path of the file
+ * @returns the scenario
+ * @throws ValidationError when the file cannot be read, is not JSON, or is not a valid scenario
+ */
+export async function loadScenarioFile(path: string): Promise<SepaScenario> {
+  const text = await readText(path)
+  return parseScenario(parseJson(text, path))
 }

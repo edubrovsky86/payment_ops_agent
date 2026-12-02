@@ -61,6 +61,179 @@ export interface DecisionPanelProps {
   readonly edit: { readonly route: CaseRoute; readonly actions: readonly FixAction[]; readonly rail: RailName }
 }
 
+/** What leaves which account and what enters which. */
+function Postings({ postings }: { postings: readonly PostingLine[] }) {
+  return (
+    <dl aria-label="What the fix posts" className="grid grid-cols-postings gap-x-3 gap-y-1 border-y border-border py-3">
+      {postings.map((line) => (
+        <div key={`${line.direction}-${line.account}`} className="col-span-3 grid grid-cols-subgrid">
+          <dt className="text-muted">{DIRECTION_LABEL[line.direction]}</dt>
+          <dd>{line.account}</dd>
+          <dd className="text-end">
+            <MoneyText money={{ amount: line.amount, currency: line.currency }} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** An account number in its printed groups, or plain text. */
+function ChangeValue({ value, isAccount }: { value: string; isAccount: boolean }) {
+  if (!isAccount) return <>{value}</>
+
+  return (
+    <span className="inline-flex flex-wrap gap-x-2 font-mono">
+      {accountNumberGroups(value).map((group, index) => (
+        // Groups repeat ("0000") and never reorder within one account, so their position is part of the key.
+        <span key={`${index}-${group}`}>{group}</span>
+      ))}
+    </span>
+  )
+}
+
+/** The details the fix corrects, each with what it replaces. */
+function Changes({ changes }: { changes: readonly FixChange[] }) {
+  return (
+    <dl aria-label="What the fix changes" className="flex flex-col gap-2">
+      {changes.map((change) => (
+        <div key={change.label}>
+          <dt className="text-sm text-muted">New {change.label.toLowerCase()}</dt>
+          <dd>
+            <ChangeValue value={change.value} isAccount={change.isAccount} />
+          </dd>
+          {change.was ? (
+            <dd className="text-sm text-muted">
+              Was <ChangeValue value={change.was} isAccount={change.isAccount} />
+            </dd>
+          ) : null}
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** Which question the form asks: approve (with an optional note), or why the reader rejects. */
+const Step = { Approve: 'approve', Reject: 'reject' } as const
+
+/** The first step: an optional note, Reject (which asks why next) and Approve. */
+function ApproveStep({ label, rejectLabel, blockedReason, busy, onApprove, onReject }: ApproveStepProps) {
+  const [note, setNote] = useState('')
+  const blockedId = useId()
+
+  return (
+    <form aria-label="Approve" action={() => onApprove(note.trim())} className="flex flex-col gap-4">
+      <Field label="Note (optional)">
+        <TextArea
+          value={note}
+          onValueChange={setNote}
+          rows={NOTE_ROWS}
+          maxLength={MAX_REVIEW_NOTE_LENGTH}
+          disabled={busy}
+        />
+      </Field>
+      {blockedReason ? (
+        <p id={blockedId} className="text-sm">
+          {blockedReason}
+        </p>
+      ) : null}
+      <div className="grid grid-cols-3 gap-3">
+        <Button type="button" disabled={busy} onClick={onReject}>
+          {rejectLabel}
+        </Button>
+        <Button
+          type="submit"
+          variant="primary"
+          className="col-span-2"
+          disabled={busy || blockedReason !== null}
+          aria-describedby={blockedReason ? blockedId : undefined}
+        >
+          {label}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/** The second step of rejecting: why (required), then Cancel or the final Reject. */
+function RejectStep({ ownProposal, busy, onReject, onCancel }: RejectStepProps) {
+  const [reason, setReason] = useState('')
+  const hintId = useId()
+  const verb = ownProposal ? 'Withdraw' : 'Reject'
+
+  return (
+    <form aria-label={verb} action={() => onReject(reason.trim())} className="flex flex-col gap-4">
+      <Field
+        label={ownProposal ? 'Why are you withdrawing it?' : 'Why are you rejecting this?'}
+        hint={{ id: hintId, text: 'Required. The case moves to Escalated, so someone can choose a different fix.' }}
+      >
+        <TextArea
+          value={reason}
+          onValueChange={setReason}
+          rows={REASON_ROWS}
+          maxLength={MAX_REVIEW_NOTE_LENGTH}
+          disabled={busy}
+          // The question replaces the buttons the reader just used, so their focus moves to it.
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- focus follows the step the reader chose
+          autoFocus
+        />
+      </Field>
+      <div className="grid grid-cols-3 gap-3">
+        <Button type="button" disabled={busy} onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          variant="danger"
+          className="col-span-2"
+          disabled={busy || reason.trim() === ''}
+          aria-describedby={hintId}
+        >
+          {verb}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/** The two steps of deciding, the status while a decision is on its way, and what went wrong if it was refused. */
+function DecisionForm({ caseId, proposal, approveBlockedReason, ownProposal }: DecisionFormProps) {
+  const action = proposal.proposal.action
+  const { state, pending, approve, reject } = useReviewDecision({
+    caseId,
+    proposalId: proposal.id,
+    action,
+    ownProposal,
+  })
+  const router = useRouter()
+  const [step, setStep] = useState<Step>(Step.Approve)
+  const busy = pending || state.type === CaseChangeStateType.Decided
+
+  return (
+    <>
+      {step === Step.Approve ? (
+        <ApproveStep
+          label={approveLabel(action)}
+          rejectLabel={ownProposal ? 'Withdraw' : 'Reject'}
+          blockedReason={approveBlockedReason}
+          busy={busy}
+          onApprove={approve}
+          onReject={() => setStep(Step.Reject)}
+        />
+      ) : (
+        <RejectStep ownProposal={ownProposal} busy={busy} onReject={reject} onCancel={() => setStep(Step.Approve)} />
+      )}
+      <StatusRegion>{pending ? 'Sending decision…' : ''}</StatusRegion>
+      <AlertRegion>{state.type === CaseChangeStateType.Failed ? state.message : ''}</AlertRegion>
+      {state.type === CaseChangeStateType.Failed && state.proposalChanged ? (
+        <Button type="button" className="self-start" onClick={() => router.refresh()}>
+          Show the current proposal
+        </Button>
+      ) : null}
+    </>
+  )
+}
+
 /**
  * Decide the proposal on screen: what the fix does to the money and what it changes, how far its approvals are, then
  * approve with an optional note, or reject in a second step that asks why. The decision names the proposal, so one
@@ -117,60 +290,6 @@ export function DecisionPanel({
   )
 }
 
-/** What leaves which account and what enters which. */
-function Postings({ postings }: { postings: readonly PostingLine[] }) {
-  return (
-    <dl aria-label="What the fix posts" className="grid grid-cols-postings gap-x-3 gap-y-1 border-y border-border py-3">
-      {postings.map((line) => (
-        <div key={`${line.direction}-${line.account}`} className="col-span-3 grid grid-cols-subgrid">
-          <dt className="text-muted">{DIRECTION_LABEL[line.direction]}</dt>
-          <dd>{line.account}</dd>
-          <dd className="text-end">
-            <MoneyText money={{ amount: line.amount, currency: line.currency }} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-/** The details the fix corrects, each with what it replaces. */
-function Changes({ changes }: { changes: readonly FixChange[] }) {
-  return (
-    <dl aria-label="What the fix changes" className="flex flex-col gap-2">
-      {changes.map((change) => (
-        <div key={change.label}>
-          <dt className="text-sm text-muted">New {change.label.toLowerCase()}</dt>
-          <dd>
-            <ChangeValue value={change.value} isAccount={change.isAccount} />
-          </dd>
-          {change.was ? (
-            <dd className="text-sm text-muted">
-              Was <ChangeValue value={change.was} isAccount={change.isAccount} />
-            </dd>
-          ) : null}
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-/** An account number in its printed groups, or plain text. */
-function ChangeValue({ value, isAccount }: { value: string; isAccount: boolean }) {
-  if (!isAccount) return <>{value}</>
-
-  return (
-    <span className="inline-flex flex-wrap gap-x-2 font-mono">
-      {accountNumberGroups(value).map((group, index) => (
-        // Groups repeat ("0000") and never reorder within one account, so their position is part of the key.
-        <span key={`${index}-${group}`}>{group}</span>
-      ))}
-    </span>
-  )
-}
-
-/** Which question the form asks: approve (with an optional note), or why the reader rejects. */
-const Step = { Approve: 'approve', Reject: 'reject' } as const
 type Step = (typeof Step)[keyof typeof Step]
 
 /** Props of `DecisionForm`. */
@@ -179,44 +298,6 @@ interface DecisionFormProps {
   readonly proposal: ProposalView
   readonly approveBlockedReason: string | null
   readonly ownProposal: boolean
-}
-
-/** The two steps of deciding, the status while a decision is on its way, and what went wrong if it was refused. */
-function DecisionForm({ caseId, proposal, approveBlockedReason, ownProposal }: DecisionFormProps) {
-  const action = proposal.proposal.action
-  const { state, pending, approve, reject } = useReviewDecision({
-    caseId,
-    proposalId: proposal.id,
-    action,
-    ownProposal,
-  })
-  const router = useRouter()
-  const [step, setStep] = useState<Step>(Step.Approve)
-  const busy = pending || state.type === CaseChangeStateType.Decided
-
-  return (
-    <>
-      {step === Step.Approve ? (
-        <ApproveStep
-          label={approveLabel(action)}
-          rejectLabel={ownProposal ? 'Withdraw' : 'Reject'}
-          blockedReason={approveBlockedReason}
-          busy={busy}
-          onApprove={approve}
-          onReject={() => setStep(Step.Reject)}
-        />
-      ) : (
-        <RejectStep ownProposal={ownProposal} busy={busy} onReject={reject} onCancel={() => setStep(Step.Approve)} />
-      )}
-      <StatusRegion>{pending ? 'Sending decision…' : ''}</StatusRegion>
-      <AlertRegion>{state.type === CaseChangeStateType.Failed ? state.message : ''}</AlertRegion>
-      {state.type === CaseChangeStateType.Failed && state.proposalChanged ? (
-        <Button type="button" className="self-start" onClick={() => router.refresh()}>
-          Show the current proposal
-        </Button>
-      ) : null}
-    </>
-  )
 }
 
 /** Props of `ApproveStep`. */
@@ -229,90 +310,10 @@ interface ApproveStepProps {
   readonly onReject: () => void
 }
 
-/** The first step: an optional note, Reject (which asks why next) and Approve. */
-function ApproveStep({ label, rejectLabel, blockedReason, busy, onApprove, onReject }: ApproveStepProps) {
-  const [note, setNote] = useState('')
-  const blockedId = useId()
-
-  return (
-    <form aria-label="Approve" action={() => onApprove(note.trim())} className="flex flex-col gap-4">
-      <Field label="Note (optional)">
-        <TextArea
-          value={note}
-          onValueChange={setNote}
-          rows={NOTE_ROWS}
-          maxLength={MAX_REVIEW_NOTE_LENGTH}
-          disabled={busy}
-        />
-      </Field>
-      {blockedReason ? (
-        <p id={blockedId} className="text-sm">
-          {blockedReason}
-        </p>
-      ) : null}
-      <div className="grid grid-cols-3 gap-3">
-        <Button type="button" disabled={busy} onClick={onReject}>
-          {rejectLabel}
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          className="col-span-2"
-          disabled={busy || blockedReason !== null}
-          aria-describedby={blockedReason ? blockedId : undefined}
-        >
-          {label}
-        </Button>
-      </div>
-    </form>
-  )
-}
-
 /** Props of `RejectStep`. */
 interface RejectStepProps {
   readonly ownProposal: boolean
   readonly busy: boolean
   readonly onReject: (reason: string) => void
   readonly onCancel: () => void
-}
-
-/** The second step of rejecting: why (required), then Cancel or the final Reject. */
-function RejectStep({ ownProposal, busy, onReject, onCancel }: RejectStepProps) {
-  const [reason, setReason] = useState('')
-  const hintId = useId()
-  const verb = ownProposal ? 'Withdraw' : 'Reject'
-
-  return (
-    <form aria-label={verb} action={() => onReject(reason.trim())} className="flex flex-col gap-4">
-      <Field
-        label={ownProposal ? 'Why are you withdrawing it?' : 'Why are you rejecting this?'}
-        hint={{ id: hintId, text: 'Required. The case moves to Escalated, so someone can choose a different fix.' }}
-      >
-        <TextArea
-          value={reason}
-          onValueChange={setReason}
-          rows={REASON_ROWS}
-          maxLength={MAX_REVIEW_NOTE_LENGTH}
-          disabled={busy}
-          // The question replaces the buttons the reader just used, so their focus moves to it.
-          // eslint-disable-next-line jsx-a11y/no-autofocus -- focus follows the step the reader chose
-          autoFocus
-        />
-      </Field>
-      <div className="grid grid-cols-3 gap-3">
-        <Button type="button" disabled={busy} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          variant="danger"
-          className="col-span-2"
-          disabled={busy || reason.trim() === ''}
-          aria-describedby={hintId}
-        >
-          {verb}
-        </Button>
-      </div>
-    </form>
-  )
 }

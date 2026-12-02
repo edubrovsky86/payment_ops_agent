@@ -70,6 +70,104 @@ const RETURN_REASONING = {
     'The transaction was dropped before finality (SC_UNCONFIRMED) and no money moved on chain, so it goes back to the sender.',
 } as const
 
+function compareNewestFirst(a: PaymentEvent, b: PaymentEvent): number {
+  return Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || a.id.localeCompare(b.id)
+}
+
+/**
+ * The failure reason: `failureReasonCode` when the bundle has it, else the code of the latest failure event.
+ * Events are ordered newest first, ties by id, so the result does not depend on the order of the array.
+ */
+function findFailure(evidence: EvidenceBundle): Failure | undefined {
+  const failures = evidence.events
+    .filter((event) => FAILURE_EVENT_TYPES.includes(event.type) && event.reasonCode !== undefined)
+    .sort(compareNewestFirst)
+
+  const code = evidence.failureReasonCode ?? failures[0]?.reasonCode
+  if (code === undefined) return undefined
+
+  const event = failures.find((candidate) => candidate.reasonCode === code)
+
+  return { code, refs: [event === undefined ? `payment:${evidence.payment.id}` : `event:${event.id}`] }
+}
+
+function returnToSender(code: ReturnReasonCode, evidenceRefs: readonly string[]): RulesOutcome {
+  return {
+    type: RulesOutcomeType.RuleProposal,
+    source: ProposalSource.Rules,
+    proposal: {
+      action: FixAction.ReturnToSender,
+      params: {},
+      confidence: Confidence.High,
+      reasoning: RETURN_REASONING[code],
+      evidenceRefs: [...evidenceRefs],
+    },
+  }
+}
+
+function isWithinWindow(payment: Payment, prior: Payment, windowMs: number): boolean {
+  const elapsedMs = Date.parse(payment.createdAt) - Date.parse(prior.settledAt ?? prior.createdAt)
+  return elapsedMs >= 0 && elapsedMs <= windowMs
+}
+
+/** Network and rail are not compared: DUPL is a SEPA code, so duplicates are SEPA payments. */
+function sameDetails(a: Payment, b: Payment): boolean {
+  return (
+    a.amount === b.amount &&
+    a.currency === b.currency &&
+    a.remittanceText === b.remittanceText &&
+    a.debtor.name === b.debtor.name &&
+    a.debtor.account === b.debtor.account &&
+    a.creditor.name === b.creditor.name &&
+    a.creditor.account === b.creditor.account
+  )
+}
+
+/**
+ * An earlier payment with the same parties, amount, currency and remittance text that settled inside the window,
+ * measured from its `settledAt` (its `createdAt` when absent) to the creation of this payment.
+ */
+function findSettledDuplicate(evidence: EvidenceBundle): Payment | undefined {
+  const { payment } = evidence
+  const windowMs = DUPLICATE_WINDOW_DAYS * MS_PER_DAY
+
+  return evidence.priorPayments.find(
+    (prior) =>
+      prior.id !== payment.id &&
+      prior.status === PaymentStatus.Settled &&
+      isWithinWindow(payment, prior, windowMs) &&
+      sameDetails(payment, prior),
+  )
+}
+
+function evaluateReasonCode(code: ReasonCode, refs: readonly string[], evidence: EvidenceBundle): RulesOutcome {
+  switch (code) {
+    case SepaReasonCode.ClosedAccount:
+    case SepaReasonCode.InsufficientFunds:
+    case SepaReasonCode.TimeoutAtCreditorAgent:
+    case StablecoinReasonCode.Unconfirmed:
+      return returnToSender(code, refs)
+    case SepaReasonCode.DuplicatePayment: {
+      const original = findSettledDuplicate(evidence)
+      if (original === undefined)
+        return { type: RulesOutcomeType.RouteToAgent, reason: RouteReason.DuplicateNotConfirmed }
+
+      return returnToSender(code, [...refs, `payment:${original.id}`])
+    }
+    case SepaReasonCode.IncorrectAccountNumber:
+    case SepaReasonCode.NameMismatch:
+    case SepaReasonCode.ReasonNotSpecified:
+    case SepaReasonCode.NarrativeReason:
+    case StablecoinReasonCode.WrongNetwork:
+      return { type: RulesOutcomeType.RouteToAgent, reason: RouteReason.NoRuleForReasonCode }
+    case SepaReasonCode.RegulatoryReason:
+    case StablecoinReasonCode.AddressFlagged:
+      return { type: RulesOutcomeType.RouteToCompliance, reason: RouteReason.ComplianceReasonCode }
+    default:
+      return assertNever(code)
+  }
+}
+
 /**
  * Decides a case with the rules table of docs/domain.md. Pure and deterministic.
  * A case that screening matches, or that is on the compliance route, never gets a rule proposal.
@@ -109,108 +207,10 @@ export function decideRoute(evidence: EvidenceBundle): CaseRoute {
   }
 }
 
-function evaluateReasonCode(code: ReasonCode, refs: readonly string[], evidence: EvidenceBundle): RulesOutcome {
-  switch (code) {
-    case SepaReasonCode.ClosedAccount:
-    case SepaReasonCode.InsufficientFunds:
-    case SepaReasonCode.TimeoutAtCreditorAgent:
-    case StablecoinReasonCode.Unconfirmed:
-      return returnToSender(code, refs)
-    case SepaReasonCode.DuplicatePayment: {
-      const original = findSettledDuplicate(evidence)
-      if (original === undefined)
-        return { type: RulesOutcomeType.RouteToAgent, reason: RouteReason.DuplicateNotConfirmed }
-
-      return returnToSender(code, [...refs, `payment:${original.id}`])
-    }
-    case SepaReasonCode.IncorrectAccountNumber:
-    case SepaReasonCode.NameMismatch:
-    case SepaReasonCode.ReasonNotSpecified:
-    case SepaReasonCode.NarrativeReason:
-    case StablecoinReasonCode.WrongNetwork:
-      return { type: RulesOutcomeType.RouteToAgent, reason: RouteReason.NoRuleForReasonCode }
-    case SepaReasonCode.RegulatoryReason:
-    case StablecoinReasonCode.AddressFlagged:
-      return { type: RulesOutcomeType.RouteToCompliance, reason: RouteReason.ComplianceReasonCode }
-    default:
-      return assertNever(code)
-  }
-}
-
 type ReturnReasonCode = keyof typeof RETURN_REASONING
-
-function returnToSender(code: ReturnReasonCode, evidenceRefs: readonly string[]): RulesOutcome {
-  return {
-    type: RulesOutcomeType.RuleProposal,
-    source: ProposalSource.Rules,
-    proposal: {
-      action: FixAction.ReturnToSender,
-      params: {},
-      confidence: Confidence.High,
-      reasoning: RETURN_REASONING[code],
-      evidenceRefs: [...evidenceRefs],
-    },
-  }
-}
 
 interface Failure {
   readonly code: ReasonCode
   /** Evidence references: the failing event when it is found, else the payment. */
   readonly refs: readonly string[]
-}
-
-/**
- * The failure reason: `failureReasonCode` when the bundle has it, else the code of the latest failure event.
- * Events are ordered newest first, ties by id, so the result does not depend on the order of the array.
- */
-function findFailure(evidence: EvidenceBundle): Failure | undefined {
-  const failures = evidence.events
-    .filter((event) => FAILURE_EVENT_TYPES.includes(event.type) && event.reasonCode !== undefined)
-    .sort(compareNewestFirst)
-
-  const code = evidence.failureReasonCode ?? failures[0]?.reasonCode
-  if (code === undefined) return undefined
-
-  const event = failures.find((candidate) => candidate.reasonCode === code)
-
-  return { code, refs: [event === undefined ? `payment:${evidence.payment.id}` : `event:${event.id}`] }
-}
-
-function compareNewestFirst(a: PaymentEvent, b: PaymentEvent): number {
-  return Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || a.id.localeCompare(b.id)
-}
-
-/**
- * An earlier payment with the same parties, amount, currency and remittance text that settled inside the window,
- * measured from its `settledAt` (its `createdAt` when absent) to the creation of this payment.
- */
-function findSettledDuplicate(evidence: EvidenceBundle): Payment | undefined {
-  const { payment } = evidence
-  const windowMs = DUPLICATE_WINDOW_DAYS * MS_PER_DAY
-
-  return evidence.priorPayments.find(
-    (prior) =>
-      prior.id !== payment.id &&
-      prior.status === PaymentStatus.Settled &&
-      isWithinWindow(payment, prior, windowMs) &&
-      sameDetails(payment, prior),
-  )
-}
-
-function isWithinWindow(payment: Payment, prior: Payment, windowMs: number): boolean {
-  const elapsedMs = Date.parse(payment.createdAt) - Date.parse(prior.settledAt ?? prior.createdAt)
-  return elapsedMs >= 0 && elapsedMs <= windowMs
-}
-
-/** Network and rail are not compared: DUPL is a SEPA code, so duplicates are SEPA payments. */
-function sameDetails(a: Payment, b: Payment): boolean {
-  return (
-    a.amount === b.amount &&
-    a.currency === b.currency &&
-    a.remittanceText === b.remittanceText &&
-    a.debtor.name === b.debtor.name &&
-    a.debtor.account === b.debtor.account &&
-    a.creditor.name === b.creditor.name &&
-    a.creditor.account === b.creditor.account
-  )
 }

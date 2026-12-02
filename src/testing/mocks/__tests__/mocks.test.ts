@@ -50,22 +50,6 @@ function createLedgerFixture(): Promise<LedgerContractFixture> {
   })
 }
 
-function createRailFixture(forced?: MockRailOutcome): Promise<RailContractFixture> {
-  const rail = new MockRail({
-    name: RailName.Sepa,
-    clock: new MockClock(),
-    outcome: (instruction) => forced ?? outcomeByPrefix(instruction.paymentId),
-  })
-  return Promise.resolve({
-    rail,
-    settleAll: () => rail.flush(),
-    instruction: instructionFor,
-    rejectedInstruction: (id) => instructionFor(`reject-${id}`),
-    refusedInstruction: (id) => instructionFor(`refuse-${id}`),
-    returnedInstruction: (id) => instructionFor(`return-${id}`),
-  })
-}
-
 function outcomeByPrefix(paymentId: string): MockRailOutcome {
   if (paymentId.startsWith('reject-')) return { type: 'mockReject', reasonCode: SepaReasonCode.ClosedAccount }
 
@@ -85,6 +69,22 @@ function instructionFor(paymentId: string): RailInstruction {
     creditor: { name: 'Bob', account: 'FR1420041010050500013M02606' },
     remittanceText: 'Invoice',
   }
+}
+
+function createRailFixture(forced?: MockRailOutcome): Promise<RailContractFixture> {
+  const rail = new MockRail({
+    name: RailName.Sepa,
+    clock: new MockClock(),
+    outcome: (instruction) => forced ?? outcomeByPrefix(instruction.paymentId),
+  })
+  return Promise.resolve({
+    rail,
+    settleAll: () => rail.flush(),
+    instruction: instructionFor,
+    rejectedInstruction: (id) => instructionFor(`reject-${id}`),
+    refusedInstruction: (id) => instructionFor(`refuse-${id}`),
+    returnedInstruction: (id) => instructionFor(`return-${id}`),
+  })
 }
 
 function claimedCase(caseId: string): ClaimedCase {

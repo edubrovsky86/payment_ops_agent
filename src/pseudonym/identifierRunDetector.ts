@@ -44,6 +44,48 @@ interface Group {
   readonly end: number
 }
 
+function lengthOf(groups: readonly Group[], index: number): number {
+  const group = groups[index]
+  return group ? group.end - group.start : 0
+}
+
+function isNextInGap(folded: string, groups: readonly Group[], index: number): boolean {
+  const here = groups[index]
+  const next = groups[index + 1]
+
+  return here !== undefined && next !== undefined && GROUP_GAP.test(folded.slice(here.end, next.start))
+}
+
+/** The last group of an address is shorter than the others. Without a digit it must be tiny, or it is a word. */
+function isRunTail(folded: string, group: Group | undefined, size: number): boolean {
+  if (!group) return false
+
+  const length = group.end - group.start
+
+  return length < size && (length <= TAIL_WITHOUT_DIGIT_MAX || DIGIT.test(folded.slice(group.start, group.end)))
+}
+
+function equalSizeRun(folded: string, groups: readonly Group[], from: number): EqualSizeRun {
+  const size = lengthOf(groups, from)
+  const first = groups[from]
+  const text = folded.slice(first?.start, first?.end)
+  const wordlike = size <= WORDLIKE_GROUP_MAX && !DIGIT.test(text) && !BECH32_PREFIX_LIST.includes(text)
+
+  if (size < GROUP_MIN_LENGTH || size > GROUP_MAX_LENGTH || wordlike)
+    return { last: from, next: from + 1, count: 0, chars: 0 }
+
+  let last = from
+
+  while (isNextInGap(folded, groups, last) && lengthOf(groups, last + 1) === size) last++
+
+  const next = last + 1
+  const tailFits = isNextInGap(folded, groups, last) && isRunTail(folded, groups[next], size)
+  const end = tailFits ? next : last
+  const chars = groups.slice(from, end + 1).reduce((sum, g) => sum + g.end - g.start, 0)
+
+  return { last: end, next: end + 1, count: end - from + 1, chars }
+}
+
 /**
  * Finds a run of alphanumeric groups that are all the same size (the last may be shorter) with a digit and at
  * least 20 characters together: an address written in groups, separated by up to three non-alphanumeric characters.
@@ -85,46 +127,4 @@ interface EqualSizeRun {
   readonly next: number
   readonly count: number
   readonly chars: number
-}
-
-function equalSizeRun(folded: string, groups: readonly Group[], from: number): EqualSizeRun {
-  const size = lengthOf(groups, from)
-  const first = groups[from]
-  const text = folded.slice(first?.start, first?.end)
-  const wordlike = size <= WORDLIKE_GROUP_MAX && !DIGIT.test(text) && !BECH32_PREFIX_LIST.includes(text)
-
-  if (size < GROUP_MIN_LENGTH || size > GROUP_MAX_LENGTH || wordlike)
-    return { last: from, next: from + 1, count: 0, chars: 0 }
-
-  let last = from
-
-  while (isNextInGap(folded, groups, last) && lengthOf(groups, last + 1) === size) last++
-
-  const next = last + 1
-  const tailFits = isNextInGap(folded, groups, last) && isRunTail(folded, groups[next], size)
-  const end = tailFits ? next : last
-  const chars = groups.slice(from, end + 1).reduce((sum, g) => sum + g.end - g.start, 0)
-
-  return { last: end, next: end + 1, count: end - from + 1, chars }
-}
-
-/** The last group of an address is shorter than the others. Without a digit it must be tiny, or it is a word. */
-function isRunTail(folded: string, group: Group | undefined, size: number): boolean {
-  if (!group) return false
-
-  const length = group.end - group.start
-
-  return length < size && (length <= TAIL_WITHOUT_DIGIT_MAX || DIGIT.test(folded.slice(group.start, group.end)))
-}
-
-function lengthOf(groups: readonly Group[], index: number): number {
-  const group = groups[index]
-  return group ? group.end - group.start : 0
-}
-
-function isNextInGap(folded: string, groups: readonly Group[], index: number): boolean {
-  const here = groups[index]
-  const next = groups[index + 1]
-
-  return here !== undefined && next !== undefined && GROUP_GAP.test(folded.slice(here.end, next.start))
 }

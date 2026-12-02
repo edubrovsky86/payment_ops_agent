@@ -7,10 +7,8 @@ export const DEFAULT_POOL_MAX = 10
 const STATEMENT_TIMEOUT_MS = 10_000
 const CONNECTION_TIMEOUT_MS = 5_000
 
-/** Parses `int8` and `numeric` columns to `bigint` (a fractional `numeric` value, such as an AVG, throws), so money sums never pass through a JS number. */
-const bigintTypes: pg.CustomTypesConfig = {
-  getTypeParser: (oid: number): ((value: string) => unknown) =>
-    oid === PG_TYPE_INT8 || oid === PG_TYPE_NUMERIC ? parseBigInt : defaultParser(oid),
+function parseBigInt(value: string): bigint {
+  return BigInt(value)
 }
 
 function defaultParser(oid: number): (value: string) => unknown {
@@ -18,8 +16,10 @@ function defaultParser(oid: number): (value: string) => unknown {
   return parser
 }
 
-function parseBigInt(value: string): bigint {
-  return BigInt(value)
+/** Parses `int8` and `numeric` columns to `bigint` (a fractional `numeric` value, such as an AVG, throws), so money sums never pass through a JS number. */
+const bigintTypes: pg.CustomTypesConfig = {
+  getTypeParser: (oid: number): ((value: string) => unknown) =>
+    oid === PG_TYPE_INT8 || oid === PG_TYPE_NUMERIC ? parseBigInt : defaultParser(oid),
 }
 
 /** How a process sizes its pool, reports idle connection errors and how long idle connections live. */
@@ -30,6 +30,10 @@ export interface PoolOptions {
   readonly onError?: (err: Error) => void
   /** How long an unused connection stays open; pg's default (10 s) when absent. */
   readonly idleTimeoutMillis?: number
+}
+
+function ignoreIdleError(): void {
+  // Idle connection errors are harmless: the pool drops that client and opens another on demand.
 }
 
 /**
@@ -52,8 +56,4 @@ export function createPool(databaseUrl: string, options: PoolOptions = {}): pg.P
   pool.on('error', onError)
 
   return pool
-}
-
-function ignoreIdleError(): void {
-  // Idle connection errors are harmless: the pool drops that client and opens another on demand.
 }

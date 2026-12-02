@@ -51,7 +51,7 @@ const clockRules = [
   },
 ]
 
-// One exhaustiveness idiom (docs/coding-style.md): `return assertNever(x)`, which also throws if a bad value gets
+// One exhaustiveness idiom: `return assertNever(x)`, which also throws if a bad value gets
 // past the types at runtime. `x satisfies never` checks only at compile time and returns undefined.
 const exhaustivenessRule = {
   selector: 'TSSatisfiesExpression > TSNeverKeyword.typeAnnotation',
@@ -151,6 +151,8 @@ export default defineConfig([
         { assertionStyle: 'as', objectLiteralTypeAssertions: 'never' },
       ],
       '@typescript-eslint/prefer-readonly': 'error',
+      // Bottom-up order: helpers before the code that uses them.
+      '@typescript-eslint/no-use-before-define': ['error', { typedefs: false, ignoreTypeReferences: true }],
       eqeqeq: ['error', 'always'],
       // Use the injected structured logger.
       'no-console': 'error',
@@ -245,7 +247,7 @@ export default defineConfig([
     },
   },
 
-  // Type imports go in a separate `import type` line, after the value imports (the import order in docs/coding-style.md).
+  // Type imports go in a separate `import type` line, after the value imports.
   {
     files: ['src/**/*.ts', 'contract/**/*.ts', 'scripts/**/*.ts'],
     rules: { 'import/consistent-type-specifier-style': ['error', 'prefer-top-level'] },

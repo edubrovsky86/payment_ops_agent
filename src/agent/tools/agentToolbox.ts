@@ -13,6 +13,39 @@ const ABORTED_MESSAGE = 'The run timed out before the tool finished.'
 const UNKNOWN_TOOL_MESSAGE = 'Unknown tool. Use only the tools you were given.'
 const FAILED_MESSAGE = 'The tool failed. Continue without it or escalate.'
 
+function truncate(content: string): string {
+  return content.length <= MAX_TOOL_RESULT_CHARS ? content : content.slice(0, MAX_TOOL_RESULT_CHARS) + TRUNCATED_MARKER
+}
+
+function toolResult(use: LlmToolUse, content: string, isError: boolean): LlmToolResult {
+  return { type: LlmContentBlockType.LlmToolResult, toolUseId: use.id, content: truncate(content), isError }
+}
+
+class ToolAbortedError extends Error {}
+
+/** Settles with the promise, or rejects when the signal aborts first. */
+function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(new ToolAbortedError())
+
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = (): void => reject(new ToolAbortedError())
+
+    signal.addEventListener('abort', onAbort, { once: true })
+
+    work.then(resolve, reject).finally(() => {
+      signal.removeEventListener('abort', onAbort)
+    })
+  })
+}
+
+function describeFailure(error: unknown): string {
+  if (error instanceof ToolAbortedError) return ABORTED_MESSAGE
+  if (error instanceof UnknownTokenError) return UNKNOWN_TOKEN_MESSAGE
+  if (error instanceof ToolInputError) return error.message
+
+  return FAILED_MESSAGE
+}
+
 /** The tools of one run: describes them to the model and runs the calls it makes. */
 export class AgentToolbox {
   constructor(tools: readonly AgentTool[]) {
@@ -47,37 +80,4 @@ export class AgentToolbox {
   }
 
   private readonly _byName = new Map<string, AgentTool>()
-}
-
-/** Settles with the promise, or rejects when the signal aborts first. */
-function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) return Promise.reject(new ToolAbortedError())
-
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = (): void => reject(new ToolAbortedError())
-
-    signal.addEventListener('abort', onAbort, { once: true })
-
-    work.then(resolve, reject).finally(() => {
-      signal.removeEventListener('abort', onAbort)
-    })
-  })
-}
-
-class ToolAbortedError extends Error {}
-
-function describeFailure(error: unknown): string {
-  if (error instanceof ToolAbortedError) return ABORTED_MESSAGE
-  if (error instanceof UnknownTokenError) return UNKNOWN_TOKEN_MESSAGE
-  if (error instanceof ToolInputError) return error.message
-
-  return FAILED_MESSAGE
-}
-
-function toolResult(use: LlmToolUse, content: string, isError: boolean): LlmToolResult {
-  return { type: LlmContentBlockType.LlmToolResult, toolUseId: use.id, content: truncate(content), isError }
-}
-
-function truncate(content: string): string {
-  return content.length <= MAX_TOOL_RESULT_CHARS ? content : content.slice(0, MAX_TOOL_RESULT_CHARS) + TRUNCATED_MARKER
 }

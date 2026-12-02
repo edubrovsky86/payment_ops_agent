@@ -66,6 +66,29 @@ export function whyHeading(action: FixAction): string {
   return WHY_HEADING[action]
 }
 
+function eventText(type: PaymentEventType, rail: string): string {
+  switch (type) {
+    case PaymentEventType.Created:
+      return 'Payment created'
+    case PaymentEventType.Submitted:
+      return `Sent to ${rail}`
+    case PaymentEventType.Accepted:
+      return `Accepted by ${rail}`
+    case PaymentEventType.Settled:
+      return 'Settled'
+    case PaymentEventType.Rejected:
+      return 'Refused before sending'
+    case PaymentEventType.Failed:
+      return 'Refused by the receiving side'
+    case PaymentEventType.Returned:
+      return "Returned by the beneficiary's bank"
+    case PaymentEventType.Resolved:
+      return 'Resolved'
+    default:
+      return assertNever(type)
+  }
+}
+
 /**
  * The payment's events and then the case's history, as one timeline in the order they were recorded.
  * @param evidence - the case evidence
@@ -94,6 +117,37 @@ export function caseTimeline(evidence: EvidenceBundle): readonly TimelineEntry[]
 
 /** What `withAPersonText` reads from the case. */
 type WithAPersonCase = Pick<CaseDetail, 'summary' | 'evidence' | 'proposal' | 'screeningMatch' | 'escalation'>
+
+/** The fix a closed case carried out, in the past tense, and who approved it. */
+function closedText({ evidence, proposal }: WithAPersonCase): string {
+  if (proposal?.status !== ProposalStatus.Approved)
+    return 'This case is closed. The ledger transactions below show what was posted.'
+  const { payment } = evidence
+  const money = formatMoney({ amount: payment.amount, currency: payment.currency })
+  const fix = proposal.proposal
+  const done =
+    fix.action === FixAction.ReturnToSender
+      ? `Returned ${money} to ${payment.debtor.name}.`
+      : fix.action === FixAction.ResendCorrected
+        ? `Resent ${money} to ${fix.params.creditorName ?? payment.creditor.name}.`
+        : 'Closed.'
+  const approvers = proposal.approvals
+    .filter((approval) => approval.decision === ApprovalDecision.Approve)
+    .map((approval) => approval.reviewer)
+
+  return approvers.length > 0 ? `${done} Approved by ${approvers.join(' and ')}.` : done
+}
+
+/** Text that already ends a sentence. */
+const SENTENCE_END = /[.!?]$/
+
+/** Text from the server as a sentence: a capital first letter and a full stop. */
+function sentence(text: string): string {
+  const trimmed = text.trim()
+  const capitalized = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+
+  return SENTENCE_END.test(capitalized) ? capitalized : `${capitalized}.`
+}
 
 /**
  * What a case that has no fix waiting for approval is about, and what happens next: what was done on a closed case,
@@ -132,42 +186,12 @@ export function withAPersonText(detail: WithAPersonCase): string {
   }
 }
 
-/** The fix a closed case carried out, in the past tense, and who approved it. */
-function closedText({ evidence, proposal }: WithAPersonCase): string {
-  if (proposal?.status !== ProposalStatus.Approved)
-    return 'This case is closed. The ledger transactions below show what was posted.'
-  const { payment } = evidence
-  const money = formatMoney({ amount: payment.amount, currency: payment.currency })
-  const fix = proposal.proposal
-  const done =
-    fix.action === FixAction.ReturnToSender
-      ? `Returned ${money} to ${payment.debtor.name}.`
-      : fix.action === FixAction.ResendCorrected
-        ? `Resent ${money} to ${fix.params.creditorName ?? payment.creditor.name}.`
-        : 'Closed.'
-  const approvers = proposal.approvals
-    .filter((approval) => approval.decision === ApprovalDecision.Approve)
-    .map((approval) => approval.reviewer)
-
-  return approvers.length > 0 ? `${done} Approved by ${approvers.join(' and ')}.` : done
-}
-
-/** Text that already ends a sentence. */
-const SENTENCE_END = /[.!?]$/
-
-/** Text from the server as a sentence: a capital first letter and a full stop. */
-function sentence(text: string): string {
-  const trimmed = text.trim()
-  const capitalized = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
-
-  return SENTENCE_END.test(capitalized) ? capitalized : `${capitalized}.`
-}
-
 /** The party, and what screening compared, in words. */
 const MATCHED_ON_LABEL: Record<MatchBasis, string> = {
   [MatchBasis.Name]: 'name',
   [MatchBasis.WalletAddress]: 'wallet address',
 }
+
 const PERCENT = 100
 
 /**
@@ -180,27 +204,4 @@ export function screeningText(match: ScreeningMatchView): string {
   const similar = `${Math.round(match.score * PERCENT)}% similar to`
 
   return `${party} ${MATCHED_ON_LABEL[match.basis]} "${match.matchedOn}" is ${similar} "${match.listedName}" on the ${match.program} list.`
-}
-
-function eventText(type: PaymentEventType, rail: string): string {
-  switch (type) {
-    case PaymentEventType.Created:
-      return 'Payment created'
-    case PaymentEventType.Submitted:
-      return `Sent to ${rail}`
-    case PaymentEventType.Accepted:
-      return `Accepted by ${rail}`
-    case PaymentEventType.Settled:
-      return 'Settled'
-    case PaymentEventType.Rejected:
-      return 'Refused before sending'
-    case PaymentEventType.Failed:
-      return 'Refused by the receiving side'
-    case PaymentEventType.Returned:
-      return "Returned by the beneficiary's bank"
-    case PaymentEventType.Resolved:
-      return 'Resolved'
-    default:
-      return assertNever(type)
-  }
 }

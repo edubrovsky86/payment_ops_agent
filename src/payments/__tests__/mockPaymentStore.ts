@@ -26,6 +26,17 @@ interface InboxEntry {
   attempts: number
 }
 
+/** Whether one lifecycle step takes this payment, on its rail, to the status. */
+function lifecycleAllows(payment: PaymentRecord, status: PaymentStatus): boolean {
+  return Object.values(PaymentTrigger).some((trigger) => {
+    try {
+      return nextStatus(payment.status, trigger, payment.rail) === status
+    } catch {
+      return false
+    }
+  })
+}
+
 /** In-memory payment store. A transaction that throws restores the payments and events it changed. */
 export class MockPaymentStore implements PaymentStore {
   constructor(
@@ -256,15 +267,4 @@ export class MockPaymentStore implements PaymentStore {
   private _events = new Map<string, NewPaymentEvent>()
   private _inbox = new Map<string, InboxEntry>()
   private _openCases = 0
-}
-
-/** Whether one lifecycle step takes this payment, on its rail, to the status. */
-function lifecycleAllows(payment: PaymentRecord, status: PaymentStatus): boolean {
-  return Object.values(PaymentTrigger).some((trigger) => {
-    try {
-      return nextStatus(payment.status, trigger, payment.rail) === status
-    } catch {
-      return false
-    }
-  })
 }

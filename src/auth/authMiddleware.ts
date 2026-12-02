@@ -23,6 +23,21 @@ declare module 'express-serve-static-core' {
   }
 }
 
+function isApiPath(requestPath: string): boolean {
+  return requestPath === API_PATH_PREFIX || requestPath.startsWith(`${API_PATH_PREFIX}/`)
+}
+
+function isStaticPath(requestPath: string): boolean {
+  return requestPath.startsWith(NEXT_ASSET_PREFIX) || PUBLIC_STATIC_PATHS.includes(requestPath)
+}
+
+function readCookie(header: string | undefined, name: string): string | undefined {
+  const prefix = `${name}=`
+  const pair = header?.split(';').find((part) => part.trim().startsWith(prefix))
+
+  return pair?.trim().slice(prefix.length)
+}
+
 /** Verifies the signed cookie and sets `req.session`. Always runs for `/api`; skips `/_next/` and public static files. */
 export function sessionMiddleware(secret: string): RequestHandler {
   return (req, _res, next) => {
@@ -66,19 +81,4 @@ export function requireRole(...roles: readonly Role[]): RequestHandler {
     if (!roles.includes(req.session.role)) throw new ForbiddenError()
     next()
   }
-}
-
-function isApiPath(requestPath: string): boolean {
-  return requestPath === API_PATH_PREFIX || requestPath.startsWith(`${API_PATH_PREFIX}/`)
-}
-
-function isStaticPath(requestPath: string): boolean {
-  return requestPath.startsWith(NEXT_ASSET_PREFIX) || PUBLIC_STATIC_PATHS.includes(requestPath)
-}
-
-function readCookie(header: string | undefined, name: string): string | undefined {
-  const prefix = `${name}=`
-  const pair = header?.split(';').find((part) => part.trim().startsWith(prefix))
-
-  return pair?.trim().slice(prefix.length)
 }

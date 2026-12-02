@@ -79,6 +79,13 @@ export function approveLabel(action: FixAction): string {
   return `Approve ${FIX_NOUN[action]}`
 }
 
+/** The model and prompt version behind an agent proposal, in brackets, leaving out what wasn't recorded. */
+function agentProvenance(view: ProposalView): string {
+  const parts = [view.model, view.promptVersion ? `prompt ${view.promptVersion}` : null].filter((part) => part !== null)
+
+  return parts.length > 0 ? ` (${parts.join(', ')})` : ''
+}
+
 /**
  * Who proposed the fix and how sure they were. For the agent, also the model and prompt version that produced it.
  * @param view - the stored proposal
@@ -165,6 +172,10 @@ export interface ApprovalsContext {
   readonly viewerMayApprove: boolean
 }
 
+function countWord(count: number): string {
+  return COUNT_WORD[count] ?? String(count)
+}
+
 /**
  * How far the approvals are, in one or two plain sentences.
  * @param context - the proposal, the route and the reader
@@ -194,7 +205,26 @@ export function approvalsSentence({ view, route, viewer, viewerMayApprove }: App
 
 /** Tags of `ReviewOutcome`: what the reviewer did. */
 export const ReviewOutcome = { Approved: 'approved', Rejected: 'rejected', Withdrawn: 'withdrawn' } as const
+
 export type ReviewOutcome = (typeof ReviewOutcome)[keyof typeof ReviewOutcome]
+
+/** What an approval led to: the fix carried out (or sent, for a resend), a request sent, or more approvals needed. */
+function approvedMessage(capitalized: string, action: FixAction, after: CaseDetail): string {
+  if (after.summary.status === CaseStatus.Closed) {
+    return `${capitalized} approved and ${action === FixAction.ResendCorrected ? 'sent' : 'carried out'}.`
+  }
+  if (after.summary.status === CaseStatus.AwaitingInfo)
+    return "Request approved. The case waits for the customer's reply."
+
+  const remaining = after.proposal
+    ? after.proposal.approvalsRequired -
+      after.proposal.approvals.filter((approval) => approval.decision === ApprovalDecision.Approve).length
+    : 0
+
+  return remaining > 0
+    ? `Your approval is recorded. ${countWord(remaining)} more ${remaining === 1 ? 'is' : 'are'} needed.`
+    : 'Your approval is recorded.'
+}
 
 /**
  * The confirmation shown after a decision, using the same words as the button that made it.
@@ -217,33 +247,4 @@ export function decisionMessage(outcome: ReviewOutcome, action: FixAction, after
     default:
       return assertNever(outcome)
   }
-}
-
-/** The model and prompt version behind an agent proposal, in brackets, leaving out what wasn't recorded. */
-function agentProvenance(view: ProposalView): string {
-  const parts = [view.model, view.promptVersion ? `prompt ${view.promptVersion}` : null].filter((part) => part !== null)
-
-  return parts.length > 0 ? ` (${parts.join(', ')})` : ''
-}
-
-/** What an approval led to: the fix carried out (or sent, for a resend), a request sent, or more approvals needed. */
-function approvedMessage(capitalized: string, action: FixAction, after: CaseDetail): string {
-  if (after.summary.status === CaseStatus.Closed) {
-    return `${capitalized} approved and ${action === FixAction.ResendCorrected ? 'sent' : 'carried out'}.`
-  }
-  if (after.summary.status === CaseStatus.AwaitingInfo)
-    return "Request approved. The case waits for the customer's reply."
-
-  const remaining = after.proposal
-    ? after.proposal.approvalsRequired -
-      after.proposal.approvals.filter((approval) => approval.decision === ApprovalDecision.Approve).length
-    : 0
-
-  return remaining > 0
-    ? `Your approval is recorded. ${countWord(remaining)} more ${remaining === 1 ? 'is' : 'are'} needed.`
-    : 'Your approval is recorded.'
-}
-
-function countWord(count: number): string {
-  return COUNT_WORD[count] ?? String(count)
 }

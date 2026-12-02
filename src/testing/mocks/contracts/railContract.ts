@@ -20,6 +20,14 @@ export interface RailContractFixture {
   readonly returnedInstruction?: (paymentId: string) => RailInstruction
 }
 
+function collect(rail: Rail): RailEvent[] {
+  const events: RailEvent[] = []
+
+  rail.subscribe((event) => events.push(event))
+
+  return events
+}
+
 /**
  * Registers the contract every `Rail` must pass, the mock and the simulators.
  * @param name - name of the implementation under test
@@ -117,12 +125,4 @@ export function describeRailContract(name: string, createFixture: () => Promise<
       expect(events).toStrictEqual([])
     })
   })
-}
-
-function collect(rail: Rail): RailEvent[] {
-  const events: RailEvent[] = []
-
-  rail.subscribe((event) => events.push(event))
-
-  return events
 }

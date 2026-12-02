@@ -31,6 +31,38 @@ interface TransactionsSectionProps {
   readonly customer?: AccountHolder
 }
 
+/**
+ * The reversal control of each manual (funding) posting: only those are reversible (docs/domain.md, Reversals). A
+ * reversal is newer than what it reverses, so a reversed posting on this page has its reversal on this page or an
+ * earlier one. When it is on an earlier page the control still shows, and the gateway refuses a second reversal.
+ */
+function reversalAction(transactions: readonly TransactionView[]): (transaction: TransactionView) => ReactNode {
+  const reversed = new Set(transactions.map((transaction) => transaction.reversesId))
+
+  return function ReversalAction(transaction) {
+    if (transaction.reason !== LedgerReason.Funding || reversed.has(transaction.id)) return null
+
+    return <RequestReversalForm transactionId={transaction.id} />
+  }
+}
+
+/** Where this page of the ledger sits, with links to the pages around it. */
+function TransactionsPager({ list }: { list: TransactionsResponse }) {
+  const range = pageRange(list)
+
+  if (range.first === 0) return null
+
+  return (
+    <Pager
+      first={range.first}
+      last={range.last}
+      total={list.total}
+      previousHref={list.page > 1 ? listHref('/ledger', { page: list.page - 1 }) : null}
+      nextHref={range.last < list.total ? listHref('/ledger', { page: list.page + 1 }) : null}
+    />
+  )
+}
+
 /** Loads ledger transactions with their entries: all of them, or only those a case posted. */
 export async function TransactionsSection({
   title,
@@ -68,36 +100,4 @@ export async function TransactionsSection({
       )}
     </Panel>
   )
-}
-
-/** Where this page of the ledger sits, with links to the pages around it. */
-function TransactionsPager({ list }: { list: TransactionsResponse }) {
-  const range = pageRange(list)
-
-  if (range.first === 0) return null
-
-  return (
-    <Pager
-      first={range.first}
-      last={range.last}
-      total={list.total}
-      previousHref={list.page > 1 ? listHref('/ledger', { page: list.page - 1 }) : null}
-      nextHref={range.last < list.total ? listHref('/ledger', { page: list.page + 1 }) : null}
-    />
-  )
-}
-
-/**
- * The reversal control of each manual (funding) posting: only those are reversible (docs/domain.md, Reversals). A
- * reversal is newer than what it reverses, so a reversed posting on this page has its reversal on this page or an
- * earlier one. When it is on an earlier page the control still shows, and the gateway refuses a second reversal.
- */
-function reversalAction(transactions: readonly TransactionView[]): (transaction: TransactionView) => ReactNode {
-  const reversed = new Set(transactions.map((transaction) => transaction.reversesId))
-
-  return function ReversalAction(transaction) {
-    if (transaction.reason !== LedgerReason.Funding || reversed.has(transaction.id)) return null
-
-    return <RequestReversalForm transactionId={transaction.id} />
-  }
 }

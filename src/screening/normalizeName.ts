@@ -33,6 +33,16 @@ export const LEGAL_SUFFIXES: ReadonlySet<string> = new Set([
   'fzco',
 ])
 
+function tokenize(name: string): string[] {
+  return name
+    .normalize('NFD')
+    .replace(COMBINING_MARKS, '')
+    .toLowerCase()
+    .replace(NON_ALPHANUMERIC, TOKEN_SEPARATOR)
+    .split(TOKEN_SEPARATOR)
+    .filter((token) => token.length > 0)
+}
+
 /**
  * Normalizes a name for comparison: lowercase, accents and punctuation removed, whitespace collapsed
  * and legal suffixes such as "Ltd" dropped. A name that is only a legal suffix keeps it.
@@ -47,14 +57,4 @@ export function normalizeName(name: string): string {
 /** Reorders the words of a normalized name alphabetically, so "petrov ivan" equals "ivan petrov". */
 export function sortTokens(normalizedName: string): string {
   return normalizedName.split(TOKEN_SEPARATOR).sort().join(TOKEN_SEPARATOR)
-}
-
-function tokenize(name: string): string[] {
-  return name
-    .normalize('NFD')
-    .replace(COMBINING_MARKS, '')
-    .toLowerCase()
-    .replace(NON_ALPHANUMERIC, TOKEN_SEPARATOR)
-    .split(TOKEN_SEPARATOR)
-    .filter((token) => token.length > 0)
 }

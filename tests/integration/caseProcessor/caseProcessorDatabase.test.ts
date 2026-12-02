@@ -49,24 +49,6 @@ interface Setup {
   processorFor(workerId: string, router: CaseRouter): CaseProcessor
 }
 
-async function setup(): Promise<Setup> {
-  const { db } = await databases.create()
-  const name = (await sql<{ name: string }>`select current_database() as name`.execute(db)).rows[0]?.name ?? ''
-  const url = new URL(databaseUrl)
-
-  url.pathname = `/${name}`
-  const opener = new CaseOpenerRepository(db, new MockClock(OPENED_AT), decideRoute)
-
-  return {
-    db,
-    url: url.toString(),
-    cases: new CaseRepository(db),
-    openCase: async () => (await opener.openCase(await insertFailedPayment(db))).caseId,
-    processorFor: (workerId, router) =>
-      new CaseProcessor(new PostgresCaseQueue(db, { workerId, leaseMs: CASE_LEASE_MS }), router, logger),
-  }
-}
-
 async function insertFailedPayment(db: Database): Promise<ReturnType<typeof paymentIdSchema.parse>> {
   const id = randomUUID()
 
@@ -102,6 +84,24 @@ async function insertFailedPayment(db: Database): Promise<ReturnType<typeof paym
     .execute()
 
   return paymentIdSchema.parse(id)
+}
+
+async function setup(): Promise<Setup> {
+  const { db } = await databases.create()
+  const name = (await sql<{ name: string }>`select current_database() as name`.execute(db)).rows[0]?.name ?? ''
+  const url = new URL(databaseUrl)
+
+  url.pathname = `/${name}`
+  const opener = new CaseOpenerRepository(db, new MockClock(OPENED_AT), decideRoute)
+
+  return {
+    db,
+    url: url.toString(),
+    cases: new CaseRepository(db),
+    openCase: async () => (await opener.openCase(await insertFailedPayment(db))).caseId,
+    processorFor: (workerId, router) =>
+      new CaseProcessor(new PostgresCaseQueue(db, { workerId, leaseMs: CASE_LEASE_MS }), router, logger),
+  }
 }
 
 /** Holds the first case of each party until all parties hold one, so the processors provably contend. */

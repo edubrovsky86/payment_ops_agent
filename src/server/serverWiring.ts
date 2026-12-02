@@ -77,6 +77,13 @@ export interface ServerWiring {
   stop(): Promise<void>
 }
 
+async function loadDemoScenarios(): Promise<NonNullable<ServerWiringOptions['scenarios']>> {
+  return {
+    sepa: await loadScenarioFile(SEPA_SCENARIO_FILE),
+    stablecoin: await loadStablecoinScenario(STABLECOIN_SCENARIO_FILE),
+  }
+}
+
 /**
  * Builds the web process: the ledger, the payment service over the simulated rails (scenarios from `scenarios/`),
  * the rail event handler that opens a case for each failed payment, the gateway reviewer, payment recovery and the
@@ -171,12 +178,5 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
       stopListening?.()
       await handler.drain()
     },
-  }
-}
-
-async function loadDemoScenarios(): Promise<NonNullable<ServerWiringOptions['scenarios']>> {
-  return {
-    sepa: await loadScenarioFile(SEPA_SCENARIO_FILE),
-    stablecoin: await loadStablecoinScenario(STABLECOIN_SCENARIO_FILE),
   }
 }

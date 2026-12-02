@@ -21,6 +21,14 @@ const OPEN_EVENT = 'case_opened'
 export const ESCALATED_EVENT = 'case_escalated'
 const ESCALATED_REASON = 'Compliance route: no proposal is made, a compliance reviewer decides'
 
+/** Another caller inserted the case first: returns theirs. */
+async function existingCase(cases: CaseRepository, paymentId: PaymentId): Promise<OpenedCase> {
+  const existing = await cases.findByPaymentId(paymentId)
+  if (existing === undefined) throw new UnreachableError(`Case of payment ${paymentId} vanished after a conflict`)
+
+  return { caseId: existing.id, created: false }
+}
+
 /**
  * Opens cases in Postgres. The evidence bundle is built from the payments tables, screening and the reason code
  * pick the route, and the case and its audit entry are written in one transaction. The unique `payment_id`
@@ -69,12 +77,4 @@ export class CaseOpenerRepository implements CaseOpener {
       return { caseId: insertedId, created: true }
     })
   }
-}
-
-/** Another caller inserted the case first: returns theirs. */
-async function existingCase(cases: CaseRepository, paymentId: PaymentId): Promise<OpenedCase> {
-  const existing = await cases.findByPaymentId(paymentId)
-  if (existing === undefined) throw new UnreachableError(`Case of payment ${paymentId} vanished after a conflict`)
-
-  return { caseId: existing.id, created: false }
 }

@@ -10,17 +10,6 @@ const GOOD_CLASS = 'font-semibold text-success-fg'
 /** Money in suspense that no open case explains. */
 const BAD_CLASS = 'font-semibold text-danger-fg'
 
-/** Says whether suspense is empty when every case is closed, which is how the books should end. */
-export function SuspenseIndicator({ summary }: { summary: SuspenseSummary }) {
-  const { text, className } = describe(summary)
-
-  return (
-    <p role="status" className={className} data-testid="suspense-indicator">
-      {text}
-    </p>
-  )
-}
-
 function describe(summary: SuspenseSummary): { text: string; className: string } {
   switch (summary.type) {
     case SuspenseSummaryType.SuspenseCleared:
@@ -34,4 +23,15 @@ function describe(summary: SuspenseSummary): { text: string; className: string }
     default:
       return assertNever(summary)
   }
+}
+
+/** Says whether suspense is empty when every case is closed, which is how the books should end. */
+export function SuspenseIndicator({ summary }: { summary: SuspenseSummary }) {
+  const { text, className } = describe(summary)
+
+  return (
+    <p role="status" className={className} data-testid="suspense-indicator">
+      {text}
+    </p>
+  )
 }

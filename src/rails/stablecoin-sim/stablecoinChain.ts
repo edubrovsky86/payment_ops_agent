@@ -35,6 +35,18 @@ export const REJECTION_AFTER_CONFIRMATIONS: Readonly<Record<StablecoinReasonCode
 
 const LEDGER_DECIMALS = CURRENCY_SCALE[STABLECOIN_CURRENCY]
 
+function rescale(value: bigint, fromDecimals: number, toDecimals: number): bigint {
+  if (toDecimals >= fromDecimals) return value * DECIMAL_BASE ** BigInt(toDecimals - fromDecimals)
+
+  const divisor = DECIMAL_BASE ** BigInt(fromDecimals - toDecimals)
+
+  if (value % divisor !== 0n) {
+    throw new ValidationError(`Amount ${value} has digits finer than ${toDecimals} decimals`)
+  }
+
+  return value / divisor
+}
+
 /**
  * Converts ledger minor units to the raw amount of a token with the given decimals.
  * @param amount - amount in ledger minor units
@@ -56,16 +68,4 @@ export function toRawAmount(amount: MinorUnits, tokenDecimals: number): bigint {
  */
 export function fromRawAmount(raw: bigint, tokenDecimals: number): MinorUnits {
   return toMinorUnits(rescale(raw, tokenDecimals, LEDGER_DECIMALS))
-}
-
-function rescale(value: bigint, fromDecimals: number, toDecimals: number): bigint {
-  if (toDecimals >= fromDecimals) return value * DECIMAL_BASE ** BigInt(toDecimals - fromDecimals)
-
-  const divisor = DECIMAL_BASE ** BigInt(fromDecimals - toDecimals)
-
-  if (value % divisor !== 0n) {
-    throw new ValidationError(`Amount ${value} has digits finer than ${toDecimals} decimals`)
-  }
-
-  return value / divisor
 }

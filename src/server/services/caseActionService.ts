@@ -35,6 +35,10 @@ export type ApprovalInput = Pick<ApproveRequest, 'proposalId' | 'note'>
 /** A reviewer's rejection: the proposal they saw, and why. */
 export type RejectionInput = Pick<RejectRequest, 'proposalId' | 'note'>
 
+function toActor(session: Session): UserActor {
+  return { type: PolicyActorType.UserActor, name: session.displayName, role: session.role }
+}
+
 /**
  * What reviewers do to a case, over the gateway. The reviewer is the signed-in user, identified by display name.
  * Each call returns the case as it stands afterwards.
@@ -175,8 +179,4 @@ export class StoredPaymentSender {
 
     if (payment !== undefined) await this._payments.submitCreated(payment)
   }
-}
-
-function toActor(session: Session): UserActor {
-  return { type: PolicyActorType.UserActor, name: session.displayName, role: session.role }
 }

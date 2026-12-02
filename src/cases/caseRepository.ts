@@ -27,6 +27,36 @@ import type {
 const caseStatusSchema = z.enum(CaseStatus)
 const caseRouteSchema = z.enum(CaseRoute)
 
+function toRecord(row: Selectable<Cases>): CaseRecord {
+  return {
+    id: caseIdSchema.parse(row.id),
+    paymentId: paymentIdSchema.parse(row.payment_id),
+    status: caseStatusSchema.parse(row.status),
+    route: caseRouteSchema.parse(row.route),
+    evidence: evidenceBundleSchema.parse(row.evidence),
+    attempts: row.attempts,
+    ...(row.locked_by === null ? {} : { lockedBy: row.locked_by }),
+    ...(row.lock_expires_at === null ? {} : { leaseExpiresAt: row.lock_expires_at }),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+/** The conditions of a case list filter, over cases joined with their payments. Every given field must match. */
+function filterConditions(
+  eb: ExpressionBuilder<DB, 'cases' | 'payments'>,
+  filter: CaseListFilter,
+): Expression<SqlBool>[] {
+  const conditions: Expression<SqlBool>[] = []
+
+  if (filter.status !== undefined) conditions.push(eb('cases.status', '=', filter.status))
+  if (filter.route !== undefined) conditions.push(eb('cases.route', '=', filter.route))
+  if (filter.excludeRoute !== undefined) conditions.push(eb('cases.route', '<>', filter.excludeRoute))
+  if (filter.rail !== undefined) conditions.push(eb('payments.rail', '=', filter.rail))
+
+  return conditions
+}
+
 /** The case queue in Postgres. Built on a transaction (`new CaseRepository(trx)`) it joins that transaction. */
 export class CaseRepository implements CaseStore {
   constructor(private readonly _db: Database) {}
@@ -231,34 +261,4 @@ export class CaseRepository implements CaseStore {
 
     return result.numUpdatedRows > 0n
   }
-}
-
-function toRecord(row: Selectable<Cases>): CaseRecord {
-  return {
-    id: caseIdSchema.parse(row.id),
-    paymentId: paymentIdSchema.parse(row.payment_id),
-    status: caseStatusSchema.parse(row.status),
-    route: caseRouteSchema.parse(row.route),
-    evidence: evidenceBundleSchema.parse(row.evidence),
-    attempts: row.attempts,
-    ...(row.locked_by === null ? {} : { lockedBy: row.locked_by }),
-    ...(row.lock_expires_at === null ? {} : { leaseExpiresAt: row.lock_expires_at }),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  }
-}
-
-/** The conditions of a case list filter, over cases joined with their payments. Every given field must match. */
-function filterConditions(
-  eb: ExpressionBuilder<DB, 'cases' | 'payments'>,
-  filter: CaseListFilter,
-): Expression<SqlBool>[] {
-  const conditions: Expression<SqlBool>[] = []
-
-  if (filter.status !== undefined) conditions.push(eb('cases.status', '=', filter.status))
-  if (filter.route !== undefined) conditions.push(eb('cases.route', '=', filter.route))
-  if (filter.excludeRoute !== undefined) conditions.push(eb('cases.route', '<>', filter.excludeRoute))
-  if (filter.rail !== undefined) conditions.push(eb('payments.rail', '=', filter.rail))
-
-  return conditions
 }

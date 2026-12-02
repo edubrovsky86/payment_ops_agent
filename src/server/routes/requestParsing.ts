@@ -6,6 +6,10 @@ import type { z } from 'zod'
 import type { CaseId } from '../../../contract/ids/entityIds'
 import type { Session } from '../../../contract/auth/session'
 
+function describeIssues(error: z.ZodError): string {
+  return error.issues.map((issue) => `${issue.path.join('.') || 'input'}: ${issue.message}`).join('; ')
+}
+
 /**
  * Parses untrusted input (a body or a query) with its schema.
  * @param schema - the schema of the request part
@@ -29,8 +33,4 @@ export function sessionOf(req: Request): Session {
 /** The `:id` of a case route. */
 export function caseIdOf(req: Request): CaseId {
   return parseInput(caseIdSchema, req.params['id'])
-}
-
-function describeIssues(error: z.ZodError): string {
-  return error.issues.map((issue) => `${issue.path.join('.') || 'input'}: ${issue.message}`).join('; ')
 }

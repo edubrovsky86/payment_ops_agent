@@ -30,6 +30,56 @@ const RESEND_PARAM_BY_REASON_CODE: Readonly<Record<string, 'creditorName' | 'cre
 }
 const NETWORKS: readonly string[] = Object.values(StablecoinNetwork)
 
+function isTokenOfKind(tokens: TokenMap, value: string, kinds: readonly TokenKind[]): boolean {
+  try {
+    return kinds.includes(tokens.kindOf(value))
+  } catch (error) {
+    if (error instanceof UnknownTokenError) return false
+    throw error
+  }
+}
+
+function isWellFormedAccount(tokens: TokenMap, token: string): boolean {
+  const value = tokens.resolve(token)
+  const kind = tokens.kindOf(token)
+
+  if (kind === TokenKind.Iban) return isValidIban(value)
+  if (kind === TokenKind.Wallet) return isWalletAddress(value)
+
+  return false
+}
+
+function findTokenFormViolation(
+  params: ResendParams,
+  tokens: TokenMap,
+  tokenized: EvidenceBundle,
+): TokenViolation | undefined {
+  const { creditorName, creditorAccount, network } = params
+
+  if (creditorName !== undefined && !isTokenOfKind(tokens, creditorName, NAME_KINDS)) return TokenViolation.NotTokens
+  if (network !== undefined && !NETWORKS.includes(network)) return TokenViolation.NotTokens
+  if (creditorAccount === undefined) return undefined
+  if (!isTokenOfKind(tokens, creditorAccount, ACCOUNT_KINDS)) return TokenViolation.NotTokens
+
+  if (!tokenized.customerMessages.some((message) => message.text.includes(creditorAccount))) {
+    return TokenViolation.AccountNotFromCustomer
+  }
+
+  return isWellFormedAccount(tokens, creditorAccount) ? undefined : TokenViolation.AccountNotValid
+}
+
+function paramsFitReasonCode(params: Record<string, string | undefined>, code: string | undefined): boolean {
+  const allowed = code === undefined ? undefined : RESEND_PARAM_BY_REASON_CODE[code]
+  const given = Object.entries(params).filter(([, value]) => value !== undefined)
+
+  return allowed !== undefined && given.every(([key]) => key === allowed)
+}
+
+function failureCodeOf(evidence: EvidenceBundle): string | undefined {
+  if (evidence.failureReasonCode !== undefined) return evidence.failureReasonCode
+  return [...evidence.events].reverse().find((event) => event.reasonCode !== undefined)?.reasonCode
+}
+
 /**
  * Checks that the beneficiary details of a resend are tokens of the case, and that a proposed account is one the
  * customer wrote in a message and that is well formed. A pure function of the evidence and the proposal. It cannot
@@ -57,25 +107,6 @@ export function findTokenViolation(
 
 type ResendParams = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>['params']
 
-function findTokenFormViolation(
-  params: ResendParams,
-  tokens: TokenMap,
-  tokenized: EvidenceBundle,
-): TokenViolation | undefined {
-  const { creditorName, creditorAccount, network } = params
-
-  if (creditorName !== undefined && !isTokenOfKind(tokens, creditorName, NAME_KINDS)) return TokenViolation.NotTokens
-  if (network !== undefined && !NETWORKS.includes(network)) return TokenViolation.NotTokens
-  if (creditorAccount === undefined) return undefined
-  if (!isTokenOfKind(tokens, creditorAccount, ACCOUNT_KINDS)) return TokenViolation.NotTokens
-
-  if (!tokenized.customerMessages.some((message) => message.text.includes(creditorAccount))) {
-    return TokenViolation.AccountNotFromCustomer
-  }
-
-  return isWellFormedAccount(tokens, creditorAccount) ? undefined : TokenViolation.AccountNotValid
-}
-
 /**
  * Builds the escalation that replaces a proposal that broke the token rules.
  * @param violation - what was wrong
@@ -89,35 +120,4 @@ export function violationProposal(violation: TokenViolation): Proposal {
     reasoning: `Escalated by the agent's own checks: ${violation}.`,
     evidenceRefs: [],
   }
-}
-
-function paramsFitReasonCode(params: Record<string, string | undefined>, code: string | undefined): boolean {
-  const allowed = code === undefined ? undefined : RESEND_PARAM_BY_REASON_CODE[code]
-  const given = Object.entries(params).filter(([, value]) => value !== undefined)
-
-  return allowed !== undefined && given.every(([key]) => key === allowed)
-}
-
-function failureCodeOf(evidence: EvidenceBundle): string | undefined {
-  if (evidence.failureReasonCode !== undefined) return evidence.failureReasonCode
-  return [...evidence.events].reverse().find((event) => event.reasonCode !== undefined)?.reasonCode
-}
-
-function isTokenOfKind(tokens: TokenMap, value: string, kinds: readonly TokenKind[]): boolean {
-  try {
-    return kinds.includes(tokens.kindOf(value))
-  } catch (error) {
-    if (error instanceof UnknownTokenError) return false
-    throw error
-  }
-}
-
-function isWellFormedAccount(tokens: TokenMap, token: string): boolean {
-  const value = tokens.resolve(token)
-  const kind = tokens.kindOf(token)
-
-  if (kind === TokenKind.Iban) return isValidIban(value)
-  if (kind === TokenKind.Wallet) return isWalletAddress(value)
-
-  return false
 }

@@ -30,6 +30,39 @@ export interface PaymentStoreContractFixture {
   readonly balance: MinorUnits
 }
 
+function requestFor(f: PaymentStoreContractFixture, idempotencyKey: string): CreatePaymentRequest {
+  return {
+    idempotencyKey,
+    rail: RailName.Sepa,
+    debitAccountId: f.accountId,
+    amount: toMinorUnits(1_000n),
+    currency: Currency.Eur,
+    debtor: { name: 'Acme GmbH', account: 'DE-DEBTOR' },
+    creditor: { name: 'Bob', account: 'DE-CREDITOR' },
+    remittanceText: 'Invoice 1',
+  }
+}
+
+async function insert(f: PaymentStoreContractFixture, request: CreatePaymentRequest): Promise<PaymentRecord> {
+  const inserted = await f.store.transaction((tx) => tx.insertPayment(request))
+  if (inserted === undefined) throw new Error(`The store refused a new key: ${request.idempotencyKey}`)
+
+  return inserted
+}
+
+function ids(payments: readonly PaymentRecord[]): readonly string[] {
+  return payments.map((payment) => payment.id)
+}
+
+function inboxEvent(payment: PaymentRecord, id: string): RailEvent {
+  return {
+    type: RailEventType.RailAccepted,
+    id: railEventIdSchema.parse(`${payment.id}:${id}`),
+    paymentId: payment.id,
+    occurredAt: SETTLED_AT,
+  }
+}
+
 /**
  * Registers the contract every `PaymentStore` must pass, the mock and the Postgres repository.
  * @param name - name of the implementation under test
@@ -213,37 +246,4 @@ export function describePaymentStoreContract(
       })
     })
   })
-}
-
-function requestFor(f: PaymentStoreContractFixture, idempotencyKey: string): CreatePaymentRequest {
-  return {
-    idempotencyKey,
-    rail: RailName.Sepa,
-    debitAccountId: f.accountId,
-    amount: toMinorUnits(1_000n),
-    currency: Currency.Eur,
-    debtor: { name: 'Acme GmbH', account: 'DE-DEBTOR' },
-    creditor: { name: 'Bob', account: 'DE-CREDITOR' },
-    remittanceText: 'Invoice 1',
-  }
-}
-
-async function insert(f: PaymentStoreContractFixture, request: CreatePaymentRequest): Promise<PaymentRecord> {
-  const inserted = await f.store.transaction((tx) => tx.insertPayment(request))
-  if (inserted === undefined) throw new Error(`The store refused a new key: ${request.idempotencyKey}`)
-
-  return inserted
-}
-
-function inboxEvent(payment: PaymentRecord, id: string): RailEvent {
-  return {
-    type: RailEventType.RailAccepted,
-    id: railEventIdSchema.parse(`${payment.id}:${id}`),
-    paymentId: payment.id,
-    occurredAt: SETTLED_AT,
-  }
-}
-
-function ids(payments: readonly PaymentRecord[]): readonly string[] {
-  return payments.map((payment) => payment.id)
 }

@@ -35,25 +35,11 @@ export interface CaseRouterWiring {
 }
 
 /**
- * Builds the real router: the gateway over the ledger, rules first, and the agent for what the rules leave.
- * Without `ANTHROPIC_API_KEY` there is no agent: the rules still work and cases for the agent are escalated.
- * @param wiring - the database, the case queue, the logger and the model settings
- * @returns the router the case processor calls for each claimed case
+ * Reads the scenario the web process's simulator runs. The case processor has no chain, so the address registry
+ * comes from the same file. Read synchronously when the agent is built, so `createCaseRouter` stays synchronous.
  */
-export function createCaseRouter(wiring: CaseRouterWiring): CaseRouter {
-  const { db, logger } = wiring
-  const ledger = new LedgerRepository(db)
-  const gateway = new GatewayService({ db, ledger, accounts: ledger, resendPayments: new ResendPaymentRepository() })
-  const agent = createAgent(wiring)
-  if (agent === undefined) logger.warn('ANTHROPIC_API_KEY is not set: cases for the agent are escalated')
-
-  return new CaseRoutingService({
-    cases: new CaseRepository(db),
-    gateway,
-    queue: wiring.queue,
-    logger,
-    ...(agent === undefined ? {} : { agent }),
-  })
+function readDemoStablecoinScenario(): StablecoinScenario {
+  return parseStablecoinScenario(JSON.parse(readFileSync(STABLECOIN_SCENARIO_FILE, 'utf8')))
 }
 
 function createAgent(wiring: CaseRouterWiring): CaseAgent | undefined {
@@ -74,9 +60,23 @@ function createAgent(wiring: CaseRouterWiring): CaseAgent | undefined {
 }
 
 /**
- * Reads the scenario the web process's simulator runs. The case processor has no chain, so the address registry
- * comes from the same file. Read synchronously when the agent is built, so `createCaseRouter` stays synchronous.
+ * Builds the real router: the gateway over the ledger, rules first, and the agent for what the rules leave.
+ * Without `ANTHROPIC_API_KEY` there is no agent: the rules still work and cases for the agent are escalated.
+ * @param wiring - the database, the case queue, the logger and the model settings
+ * @returns the router the case processor calls for each claimed case
  */
-function readDemoStablecoinScenario(): StablecoinScenario {
-  return parseStablecoinScenario(JSON.parse(readFileSync(STABLECOIN_SCENARIO_FILE, 'utf8')))
+export function createCaseRouter(wiring: CaseRouterWiring): CaseRouter {
+  const { db, logger } = wiring
+  const ledger = new LedgerRepository(db)
+  const gateway = new GatewayService({ db, ledger, accounts: ledger, resendPayments: new ResendPaymentRepository() })
+  const agent = createAgent(wiring)
+  if (agent === undefined) logger.warn('ANTHROPIC_API_KEY is not set: cases for the agent are escalated')
+
+  return new CaseRoutingService({
+    cases: new CaseRepository(db),
+    gateway,
+    queue: wiring.queue,
+    logger,
+    ...(agent === undefined ? {} : { agent }),
+  })
 }

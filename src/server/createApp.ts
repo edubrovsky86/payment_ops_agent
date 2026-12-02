@@ -45,27 +45,6 @@ export interface AppServices {
   readonly checkReady: () => Promise<void>
 }
 
-/**
- * Builds the Express app. Order matters: request context, security headers (HSTS follows `auth.secureCookie`, which is on in production), session, page guard, then `/api`, then Next.js for everything else,
- * then the error handler.
- * @param nextHandler - Next.js request handler, or a dummy in tests
- */
-export function createApp(services: AppServices, nextHandler: RequestHandler): Express {
-  const app = express()
-
-  app.disable('x-powered-by')
-  app.set('case sensitive routing', true)
-  app.use(requestContext(services.logger))
-  app.use(securityHeaders({ hsts: services.auth.secureCookie }))
-  app.use(sessionMiddleware(services.auth.sessionSecret))
-  app.use(pageGuard())
-  app.use('/api', createApiRouter(services))
-  app.use(nextHandler)
-  app.use(errorHandler)
-
-  return app
-}
-
 function createApiRouter(services: AppServices): Router {
   const router = express.Router()
 
@@ -102,4 +81,25 @@ function createApiRouter(services: AppServices): Router {
   })
 
   return router
+}
+
+/**
+ * Builds the Express app. Order matters: request context, security headers (HSTS follows `auth.secureCookie`, which is on in production), session, page guard, then `/api`, then Next.js for everything else,
+ * then the error handler.
+ * @param nextHandler - Next.js request handler, or a dummy in tests
+ */
+export function createApp(services: AppServices, nextHandler: RequestHandler): Express {
+  const app = express()
+
+  app.disable('x-powered-by')
+  app.set('case sensitive routing', true)
+  app.use(requestContext(services.logger))
+  app.use(securityHeaders({ hsts: services.auth.secureCookie }))
+  app.use(sessionMiddleware(services.auth.sessionSecret))
+  app.use(pageGuard())
+  app.use('/api', createApiRouter(services))
+  app.use(nextHandler)
+  app.use(errorHandler)
+
+  return app
 }

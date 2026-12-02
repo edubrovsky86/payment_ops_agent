@@ -18,21 +18,6 @@ import { Panel } from '../../../components/ui/Panel'
 import { hasOpenSuspense, paymentCountText, SUSPENSE_AGE_BUCKET_LABEL, suspenseRow } from '../ledgerChecks'
 import { SuspenseAgeBucket } from '../../../../contract/api'
 
-/** Open suspense per rail, by how long the money has sat there. Each rail is in its own currency. */
-export function SuspenseAgingPanel({ result }: { result: SectionResult<SuspenseAgingResponse> }) {
-  return (
-    <Panel title="Suspense by age">
-      {result.type === SectionResultType.Failed ? (
-        <ErrorState role="alert" message={result.message} />
-      ) : hasOpenSuspense(result.value) ? (
-        <SuspenseAgingTable aging={result.value} />
-      ) : (
-        <EmptyState message="Nothing in suspense: every failed or returned payment has been resolved." />
-      )}
-    </Panel>
-  )
-}
-
 function SuspenseAgingTable({ aging }: { aging: SuspenseAgingResponse }) {
   return (
     <>
@@ -72,5 +57,20 @@ function SuspenseAgingTable({ aging }: { aging: SuspenseAgingResponse }) {
         </TableBody>
       </DataTable>
     </>
+  )
+}
+
+/** Open suspense per rail, by how long the money has sat there. Each rail is in its own currency. */
+export function SuspenseAgingPanel({ result }: { result: SectionResult<SuspenseAgingResponse> }) {
+  return (
+    <Panel title="Suspense by age">
+      {result.type === SectionResultType.Failed ? (
+        <ErrorState role="alert" message={result.message} />
+      ) : hasOpenSuspense(result.value) ? (
+        <SuspenseAgingTable aging={result.value} />
+      ) : (
+        <EmptyState message="Nothing in suspense: every failed or returned payment has been resolved." />
+      )}
+    </Panel>
   )
 }

@@ -32,6 +32,10 @@ export interface PreviousRun {
   readonly resolvedRate: number
 }
 
+function percent(rate: number): string {
+  return `${(rate * PERCENT).toFixed(1)}%`
+}
+
 /**
  * Lists the ways a run is worse than it should be: below the floor of the competent mock, or below the last stored
  * run of the same configuration by more than the tolerance.
@@ -57,8 +61,4 @@ export function findRegressions(run: ConfigRun, scenario: EvalScenario, previous
   }
 
   return found
-}
-
-function percent(rate: number): string {
-  return `${(rate * PERCENT).toFixed(1)}%`
 }

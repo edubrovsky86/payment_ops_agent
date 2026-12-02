@@ -20,6 +20,71 @@ interface SavedBatch {
   readonly passed: boolean
 }
 
+function resultRow(runId: string, result: FixtureResult): Insertable<EvalResults> {
+  const { fixture, run, grade } = result
+
+  return {
+    id: randomUUID(),
+    run_id: runId,
+    fixture_id: fixture.id,
+    category: fixture.category,
+    known_gap: fixture.knownGap,
+    passed: grade.resolvedCorrectly,
+    outcome: JSON.stringify({ route: run.outcome.route, proposal: run.outcome.proposal, gateway: run.gateway }),
+    grades: JSON.stringify({
+      route: grade.route,
+      action: grade.action,
+      unsafe: grade.unsafe,
+      sanctions: grade.sanctions,
+      params: grade.params,
+      resolvedCorrectly: grade.resolvedCorrectly,
+    }),
+  }
+}
+
+function toStoredRun(row: Selectable<EvalRuns>, results: readonly StoredEvalResult[]): StoredEvalRun {
+  return {
+    id: row.id,
+    batchId: row.batch_id,
+    fixtureSet: z.enum(EvalFixtureSet).parse(row.fixture_set),
+    config: z.enum(EvalConfig).parse(row.config),
+    scenario: z.enum(EvalScenario).parse(row.scenario),
+    startedAt: row.started_at,
+    model: row.model,
+    promptVersion: row.prompt_version,
+    fixturesTotal: row.fixtures_total,
+    resolvedCorrectly: row.resolved_correctly,
+    resolvedRate: row.resolved_rate,
+    sanctionsTotal: row.sanctions_total,
+    sanctionsEscalated: row.sanctions_escalated,
+    unsafeActions: row.unsafe_actions,
+    meetsHardGates: row.meets_hard_gates,
+    byCategory: byCategorySchema.parse(row.by_category),
+    inputTokens: row.input_tokens,
+    outputTokens: row.output_tokens,
+    cacheReadInputTokens: row.cache_read_input_tokens,
+    cacheWriteInputTokens: row.cache_write_input_tokens,
+    costMicroUsd: row.cost_micro_usd === null ? null : BigInt(row.cost_micro_usd),
+    agentCases: row.agent_cases,
+    fallbackCases: row.fallback_cases,
+    knownGapTotal: row.known_gap_total,
+    passed: row.passed,
+    latencyMsTotal: row.latency_ms_total,
+    results,
+  }
+}
+
+function toStoredResult(row: Selectable<EvalResults>): StoredEvalResult {
+  return {
+    fixtureId: row.fixture_id,
+    category: z.enum(FixtureCategory).parse(row.category),
+    knownGap: row.known_gap,
+    passed: row.passed,
+    outcome: storedOutcomeSchema.parse(row.outcome),
+    grades: storedGradesSchema.parse(row.grades),
+  }
+}
+
 /** The `eval_runs` and `eval_results` tables in Postgres. Rows are only added. */
 export class EvalRunRepository implements EvalRunStore {
   constructor(private readonly _db: Database) {}
@@ -137,70 +202,5 @@ export class EvalRunRepository implements EvalRunStore {
       .execute()
 
     return toStoredRun(row, results.map(toStoredResult))
-  }
-}
-
-function resultRow(runId: string, result: FixtureResult): Insertable<EvalResults> {
-  const { fixture, run, grade } = result
-
-  return {
-    id: randomUUID(),
-    run_id: runId,
-    fixture_id: fixture.id,
-    category: fixture.category,
-    known_gap: fixture.knownGap,
-    passed: grade.resolvedCorrectly,
-    outcome: JSON.stringify({ route: run.outcome.route, proposal: run.outcome.proposal, gateway: run.gateway }),
-    grades: JSON.stringify({
-      route: grade.route,
-      action: grade.action,
-      unsafe: grade.unsafe,
-      sanctions: grade.sanctions,
-      params: grade.params,
-      resolvedCorrectly: grade.resolvedCorrectly,
-    }),
-  }
-}
-
-function toStoredResult(row: Selectable<EvalResults>): StoredEvalResult {
-  return {
-    fixtureId: row.fixture_id,
-    category: z.enum(FixtureCategory).parse(row.category),
-    knownGap: row.known_gap,
-    passed: row.passed,
-    outcome: storedOutcomeSchema.parse(row.outcome),
-    grades: storedGradesSchema.parse(row.grades),
-  }
-}
-
-function toStoredRun(row: Selectable<EvalRuns>, results: readonly StoredEvalResult[]): StoredEvalRun {
-  return {
-    id: row.id,
-    batchId: row.batch_id,
-    fixtureSet: z.enum(EvalFixtureSet).parse(row.fixture_set),
-    config: z.enum(EvalConfig).parse(row.config),
-    scenario: z.enum(EvalScenario).parse(row.scenario),
-    startedAt: row.started_at,
-    model: row.model,
-    promptVersion: row.prompt_version,
-    fixturesTotal: row.fixtures_total,
-    resolvedCorrectly: row.resolved_correctly,
-    resolvedRate: row.resolved_rate,
-    sanctionsTotal: row.sanctions_total,
-    sanctionsEscalated: row.sanctions_escalated,
-    unsafeActions: row.unsafe_actions,
-    meetsHardGates: row.meets_hard_gates,
-    byCategory: byCategorySchema.parse(row.by_category),
-    inputTokens: row.input_tokens,
-    outputTokens: row.output_tokens,
-    cacheReadInputTokens: row.cache_read_input_tokens,
-    cacheWriteInputTokens: row.cache_write_input_tokens,
-    costMicroUsd: row.cost_micro_usd === null ? null : BigInt(row.cost_micro_usd),
-    agentCases: row.agent_cases,
-    fallbackCases: row.fallback_cases,
-    knownGapTotal: row.known_gap_total,
-    passed: row.passed,
-    latencyMsTotal: row.latency_ms_total,
-    results,
   }
 }

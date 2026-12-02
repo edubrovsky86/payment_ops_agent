@@ -78,6 +78,15 @@ export function checkCaseTakesProposal(author: ProposalAuthor, status: CaseStatu
   if (!allowed) throw new ConflictError(`A ${status} case does not take a proposal from ${authorNameOf(author)}`)
 }
 
+function blocked(author: ProposalAuthor, reason: string, holdsForCompliance = false): SubmissionBlocked {
+  return {
+    type: GatewayDecisionType.SubmissionBlocked,
+    reason,
+    escalatesCase: author.type !== ProposalAuthorType.HumanAuthor,
+    holdsForCompliance,
+  }
+}
+
 /**
  * Decides what happens to a submitted proposal: an agent proposal is detokenized, then policy runs. An allowed
  * `escalate` escalates the case, any other allowed proposal is stored for review.
@@ -189,13 +198,4 @@ export function approvalPolicy(open: OpenProposal): PolicyDecision {
  */
 export function heldForSanctions(evidence: EvidenceBundle): EvidenceBundle {
   return { ...evidence, route: CaseRoute.Compliance, sanctionsHold: true }
-}
-
-function blocked(author: ProposalAuthor, reason: string, holdsForCompliance = false): SubmissionBlocked {
-  return {
-    type: GatewayDecisionType.SubmissionBlocked,
-    reason,
-    escalatesCase: author.type !== ProposalAuthorType.HumanAuthor,
-    holdsForCompliance,
-  }
 }

@@ -36,114 +36,39 @@ const paymentStatusSchema = z.enum(PaymentStatus)
 const OPEN_CASE_BUDGET_LOCK_KEY = 7_420_002
 const railNameSchema = z.enum(RailName)
 
-/** Postgres payment store. Each `transaction` binds the ledger to the same database transaction. */
-export class PaymentRepository implements PaymentStore {
-  constructor(
-    private readonly _db: Database,
-    private readonly _ledger: LedgerWriter,
-  ) {}
+function toRecord(row: Selectable<Payments>): PaymentRecord {
+  return {
+    id: paymentIdSchema.parse(row.id),
+    idempotencyKey: row.idempotency_key,
+    rail: railNameSchema.parse(row.rail),
+    status: paymentStatusSchema.parse(row.status),
+    amount: toMinorUnits(BigInt(row.amount)),
+    currency: currencySchema.parse(row.currency),
+    debitAccountId: accountIdSchema.parse(row.debit_account_id),
+    ...partiesOf(row),
+    remittanceText: row.remittance_text,
+    ...(row.resends_payment_id === null ? {} : { resendsPaymentId: paymentIdSchema.parse(row.resends_payment_id) }),
+    createdAt: row.created_at.toISOString(),
+    ...(row.settled_at === null ? {} : { settledAt: row.settled_at.toISOString() }),
+    ...(row.case_opened_at === null ? {} : { caseOpenedAt: row.case_opened_at.toISOString() }),
+  }
+}
 
-  public async findPayment(paymentId: PaymentId): Promise<PaymentRecord | undefined> {
-    const row = await this._db.selectFrom('payments').selectAll().where('id', '=', paymentId).executeTakeFirst()
-    return row ? toRecord(row) : undefined
+function readPendingRows(
+  rows: readonly { id: string; payload: unknown; attempts: number; received_at: Date }[],
+): PendingEventsPage {
+  const events: PendingInboundEvent[] = []
+  const malformed: MalformedInboundEvent[] = []
+
+  for (const row of rows) {
+    try {
+      events.push({ event: parseRailEvent(row.payload), attempts: row.attempts, receivedAt: row.received_at })
+    } catch (err) {
+      malformed.push({ id: row.id, error: err instanceof Error ? err.message : 'Unreadable payload' })
+    }
   }
 
-  public async listCreatedBefore(cutoff: Date, limit: number): Promise<readonly PaymentRecord[]> {
-    const rows = await this._db
-      .selectFrom('payments')
-      .selectAll()
-      .where('status', '=', PaymentStatus.Created)
-      .where('created_at', '<', cutoff)
-      .orderBy('created_at')
-      .limit(limit)
-      .execute()
-    return rows.map(toRecord)
-  }
-
-  public async listAwaitingCase(limit: number): Promise<readonly PaymentRecord[]> {
-    const rows = await this._db
-      .selectFrom('payments')
-      .selectAll()
-      .where('status', 'in', [PaymentStatus.Failed, PaymentStatus.Returned])
-      .where('case_opened_at', 'is', null)
-      .orderBy('created_at')
-      .limit(limit)
-      .execute()
-    return rows.map(toRecord)
-  }
-
-  public async markCaseOpened(paymentId: PaymentId): Promise<void> {
-    await this._db
-      .updateTable('payments')
-      .set({ case_opened_at: sql`now()` })
-      .where('id', '=', paymentId)
-      .where('case_opened_at', 'is', null)
-      .execute()
-  }
-
-  public async saveInboundEvent(event: RailEvent): Promise<void> {
-    await this._db
-      .insertInto('rail_event_inbox')
-      .values({ id: event.id, payment_id: event.paymentId, payload: serializeRailEvent(event) })
-      .onConflict((oc) => oc.column('id').doNothing())
-      .execute()
-  }
-
-  public async listPendingEvents(receivedBefore: Date, limit: number): Promise<PendingEventsPage> {
-    const heads = await this._db
-      .selectFrom('rail_event_inbox')
-      .select(['payment_id', 'attempts', 'seq'])
-      .distinctOn('payment_id')
-      .where('applied_at', 'is', null)
-      .where('discarded_at', 'is', null)
-      .where('received_at', '<', receivedBefore)
-      .orderBy('payment_id')
-      .orderBy('seq')
-      .execute()
-
-    const chosen = heads
-      .sort((a, b) => a.attempts - b.attempts || Number(BigInt(a.seq) - BigInt(b.seq)))
-      .slice(0, limit)
-      .map((head) => head.payment_id)
-
-    if (chosen.length === 0) return { events: [], malformed: [] }
-
-    const rows = await this._db
-      .selectFrom('rail_event_inbox')
-      .select(['id', 'payload', 'attempts', 'received_at'])
-      .where('payment_id', 'in', chosen)
-      .where('applied_at', 'is', null)
-      .where('discarded_at', 'is', null)
-      .orderBy('seq')
-      .execute()
-
-    return readPendingRows(rows)
-  }
-
-  public async recordReplayFailure(eventId: string, error: string): Promise<number> {
-    const row = await this._db
-      .updateTable('rail_event_inbox')
-      .set({ attempts: sql`attempts + 1`, last_error: error })
-      .where('id', '=', eventId)
-      .returning('attempts')
-      .executeTakeFirstOrThrow()
-    return row.attempts
-  }
-
-  public async discardInboundEvent(eventId: string, reason: string): Promise<void> {
-    await this._db
-      .updateTable('rail_event_inbox')
-      .set({ discarded_at: sql`now()`, discard_reason: reason })
-      .where('id', '=', eventId)
-      .where('applied_at', 'is', null)
-      .execute()
-  }
-
-  public transaction<T>(work: (tx: PaymentTransaction) => Promise<T>): Promise<T> {
-    return this._db
-      .transaction()
-      .execute((trx) => work(new PostgresPaymentTransaction(trx, this._ledger.withTransaction(trx))))
-  }
+  return { events, malformed }
 }
 
 class PostgresPaymentTransaction implements PaymentTransaction {
@@ -278,37 +203,112 @@ class PostgresPaymentTransaction implements PaymentTransaction {
   }
 }
 
-function toRecord(row: Selectable<Payments>): PaymentRecord {
-  return {
-    id: paymentIdSchema.parse(row.id),
-    idempotencyKey: row.idempotency_key,
-    rail: railNameSchema.parse(row.rail),
-    status: paymentStatusSchema.parse(row.status),
-    amount: toMinorUnits(BigInt(row.amount)),
-    currency: currencySchema.parse(row.currency),
-    debitAccountId: accountIdSchema.parse(row.debit_account_id),
-    ...partiesOf(row),
-    remittanceText: row.remittance_text,
-    ...(row.resends_payment_id === null ? {} : { resendsPaymentId: paymentIdSchema.parse(row.resends_payment_id) }),
-    createdAt: row.created_at.toISOString(),
-    ...(row.settled_at === null ? {} : { settledAt: row.settled_at.toISOString() }),
-    ...(row.case_opened_at === null ? {} : { caseOpenedAt: row.case_opened_at.toISOString() }),
-  }
-}
+/** Postgres payment store. Each `transaction` binds the ledger to the same database transaction. */
+export class PaymentRepository implements PaymentStore {
+  constructor(
+    private readonly _db: Database,
+    private readonly _ledger: LedgerWriter,
+  ) {}
 
-function readPendingRows(
-  rows: readonly { id: string; payload: unknown; attempts: number; received_at: Date }[],
-): PendingEventsPage {
-  const events: PendingInboundEvent[] = []
-  const malformed: MalformedInboundEvent[] = []
-
-  for (const row of rows) {
-    try {
-      events.push({ event: parseRailEvent(row.payload), attempts: row.attempts, receivedAt: row.received_at })
-    } catch (err) {
-      malformed.push({ id: row.id, error: err instanceof Error ? err.message : 'Unreadable payload' })
-    }
+  public async findPayment(paymentId: PaymentId): Promise<PaymentRecord | undefined> {
+    const row = await this._db.selectFrom('payments').selectAll().where('id', '=', paymentId).executeTakeFirst()
+    return row ? toRecord(row) : undefined
   }
 
-  return { events, malformed }
+  public async listCreatedBefore(cutoff: Date, limit: number): Promise<readonly PaymentRecord[]> {
+    const rows = await this._db
+      .selectFrom('payments')
+      .selectAll()
+      .where('status', '=', PaymentStatus.Created)
+      .where('created_at', '<', cutoff)
+      .orderBy('created_at')
+      .limit(limit)
+      .execute()
+    return rows.map(toRecord)
+  }
+
+  public async listAwaitingCase(limit: number): Promise<readonly PaymentRecord[]> {
+    const rows = await this._db
+      .selectFrom('payments')
+      .selectAll()
+      .where('status', 'in', [PaymentStatus.Failed, PaymentStatus.Returned])
+      .where('case_opened_at', 'is', null)
+      .orderBy('created_at')
+      .limit(limit)
+      .execute()
+    return rows.map(toRecord)
+  }
+
+  public async markCaseOpened(paymentId: PaymentId): Promise<void> {
+    await this._db
+      .updateTable('payments')
+      .set({ case_opened_at: sql`now()` })
+      .where('id', '=', paymentId)
+      .where('case_opened_at', 'is', null)
+      .execute()
+  }
+
+  public async saveInboundEvent(event: RailEvent): Promise<void> {
+    await this._db
+      .insertInto('rail_event_inbox')
+      .values({ id: event.id, payment_id: event.paymentId, payload: serializeRailEvent(event) })
+      .onConflict((oc) => oc.column('id').doNothing())
+      .execute()
+  }
+
+  public async listPendingEvents(receivedBefore: Date, limit: number): Promise<PendingEventsPage> {
+    const heads = await this._db
+      .selectFrom('rail_event_inbox')
+      .select(['payment_id', 'attempts', 'seq'])
+      .distinctOn('payment_id')
+      .where('applied_at', 'is', null)
+      .where('discarded_at', 'is', null)
+      .where('received_at', '<', receivedBefore)
+      .orderBy('payment_id')
+      .orderBy('seq')
+      .execute()
+
+    const chosen = heads
+      .sort((a, b) => a.attempts - b.attempts || Number(BigInt(a.seq) - BigInt(b.seq)))
+      .slice(0, limit)
+      .map((head) => head.payment_id)
+
+    if (chosen.length === 0) return { events: [], malformed: [] }
+
+    const rows = await this._db
+      .selectFrom('rail_event_inbox')
+      .select(['id', 'payload', 'attempts', 'received_at'])
+      .where('payment_id', 'in', chosen)
+      .where('applied_at', 'is', null)
+      .where('discarded_at', 'is', null)
+      .orderBy('seq')
+      .execute()
+
+    return readPendingRows(rows)
+  }
+
+  public async recordReplayFailure(eventId: string, error: string): Promise<number> {
+    const row = await this._db
+      .updateTable('rail_event_inbox')
+      .set({ attempts: sql`attempts + 1`, last_error: error })
+      .where('id', '=', eventId)
+      .returning('attempts')
+      .executeTakeFirstOrThrow()
+    return row.attempts
+  }
+
+  public async discardInboundEvent(eventId: string, reason: string): Promise<void> {
+    await this._db
+      .updateTable('rail_event_inbox')
+      .set({ discarded_at: sql`now()`, discard_reason: reason })
+      .where('id', '=', eventId)
+      .where('applied_at', 'is', null)
+      .execute()
+  }
+
+  public transaction<T>(work: (tx: PaymentTransaction) => Promise<T>): Promise<T> {
+    return this._db
+      .transaction()
+      .execute((trx) => work(new PostgresPaymentTransaction(trx, this._ledger.withTransaction(trx))))
+  }
 }

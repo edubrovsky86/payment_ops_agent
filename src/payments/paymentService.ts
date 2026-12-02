@@ -57,6 +57,17 @@ interface InternalEvent {
   readonly kind: string
 }
 
+function toInstruction(payment: PaymentRecord): RailInstruction {
+  return {
+    paymentId: payment.id,
+    amount: payment.amount,
+    currency: payment.currency,
+    debtor: payment.debtor,
+    creditor: payment.creditor,
+    remittanceText: payment.remittanceText,
+  }
+}
+
 /**
  * Creates payments: screens the parties, checks the open-case budget and the balance, holds the money, and sends the
  * payment to its rail.
@@ -273,15 +284,4 @@ export class PaymentService {
   private readonly _logger: Logger
   private readonly _railSubmitTimeoutMs: number
   private readonly _maxOpenCases: number
-}
-
-function toInstruction(payment: PaymentRecord): RailInstruction {
-  return {
-    paymentId: payment.id,
-    amount: payment.amount,
-    currency: payment.currency,
-    debtor: payment.debtor,
-    creditor: payment.creditor,
-    remittanceText: payment.remittanceText,
-  }
 }

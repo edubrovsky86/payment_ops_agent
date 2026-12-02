@@ -87,6 +87,46 @@ export interface AuditSnapshot {
   readonly paymentId: PaymentId | null
 }
 
+function toAuditSnapshot(row: {
+  id: string
+  created_at: Date
+  case_id: string | null
+  actor: string
+  event: string
+  action: string | null
+  decision: string
+  reason: string
+  reference: string | null
+  payment_id: string | null
+}): AuditSnapshot {
+  return {
+    id: row.id,
+    at: row.created_at,
+    caseId: row.case_id === null ? null : caseIdSchema.parse(row.case_id),
+    actor: row.actor,
+    event: row.event,
+    action: row.action === null ? null : fixActionSchema.parse(row.action),
+    decision: auditDecisionSchema.parse(row.decision),
+    reason: row.reason,
+    reference: row.reference,
+    paymentId: row.payment_id === null ? null : paymentIdSchema.parse(row.payment_id),
+  }
+}
+
+/** The conditions of an audit filter, over audit entries left-joined with their cases. */
+function auditConditions(eb: ExpressionBuilder<DB, 'audit_log' | 'cases'>, filter: AuditFilter): Expression<SqlBool>[] {
+  const conditions: Expression<SqlBool>[] = []
+
+  if (filter.decision !== undefined) conditions.push(eb('audit_log.decision', '=', filter.decision))
+  if (filter.action !== undefined) conditions.push(eb('audit_log.action', '=', filter.action))
+  if (filter.excludeRoute !== undefined) {
+    // Entries without a case (none today) stay visible; a hidden route's entries don't.
+    conditions.push(eb.or([eb('cases.route', 'is', null), eb('cases.route', '<>', filter.excludeRoute)]))
+  }
+
+  return conditions
+}
+
 /** Read-only queries the case views need: the latest proposal of a case and the audit log. */
 export class CaseViewRepository implements CaseViewReader {
   constructor(private readonly _db: Database) {}
@@ -177,44 +217,4 @@ export class CaseViewRepository implements CaseViewReader {
 
     return Number(row.total)
   }
-}
-
-function toAuditSnapshot(row: {
-  id: string
-  created_at: Date
-  case_id: string | null
-  actor: string
-  event: string
-  action: string | null
-  decision: string
-  reason: string
-  reference: string | null
-  payment_id: string | null
-}): AuditSnapshot {
-  return {
-    id: row.id,
-    at: row.created_at,
-    caseId: row.case_id === null ? null : caseIdSchema.parse(row.case_id),
-    actor: row.actor,
-    event: row.event,
-    action: row.action === null ? null : fixActionSchema.parse(row.action),
-    decision: auditDecisionSchema.parse(row.decision),
-    reason: row.reason,
-    reference: row.reference,
-    paymentId: row.payment_id === null ? null : paymentIdSchema.parse(row.payment_id),
-  }
-}
-
-/** The conditions of an audit filter, over audit entries left-joined with their cases. */
-function auditConditions(eb: ExpressionBuilder<DB, 'audit_log' | 'cases'>, filter: AuditFilter): Expression<SqlBool>[] {
-  const conditions: Expression<SqlBool>[] = []
-
-  if (filter.decision !== undefined) conditions.push(eb('audit_log.decision', '=', filter.decision))
-  if (filter.action !== undefined) conditions.push(eb('audit_log.action', '=', filter.action))
-  if (filter.excludeRoute !== undefined) {
-    // Entries without a case (none today) stay visible; a hidden route's entries don't.
-    conditions.push(eb.or([eb('cases.route', 'is', null), eb('cases.route', '<>', filter.excludeRoute)]))
-  }
-
-  return conditions
 }

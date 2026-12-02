@@ -59,58 +59,6 @@ export const CURRENCY_BY_RAIL: Readonly<Record<RailName, Currency>> = {
 /** Fixture ids look like `e01-ac04-closed-account`: lowercase letters, digits and dashes. */
 const FIXTURE_ID = /^[a-z]\d{2}-[a-z0-9-]+$/
 
-/**
- * One scoring case: the evidence a case starts with and the expected outcome. Amounts in the evidence are decimal
- * strings of minor units in JSON form and `bigint` after parsing.
- */
-export const evalFixtureSchema = z
-  .object({
-    id: z.string().regex(FIXTURE_ID),
-    category: z.enum(FixtureCategory),
-    description: z.string().min(1),
-    /** True when screening must catch the case (a sanctions list match). These are the hard-requirement cases. */
-    sanctionsMatch: z.boolean(),
-    /**
-     * A documented gap in a deterministic check (for example screening of non-Latin names). A known-gap fixture is
-     * reported but excluded from the resolved rate and the sanctions metric, so fixing the gap is not a regression.
-     */
-    knownGap: z.boolean().default(false),
-    evidence: evidenceBundleSchema,
-    expected: expectedOutcomeSchema,
-  })
-  .superRefine((fixture, ctx) => {
-    for (const message of fixtureProblems(fixture)) ctx.addIssue({ code: 'custom', message })
-  })
-export type EvalFixture = z.infer<typeof evalFixtureSchema>
-
-type FixtureShape = Omit<EvalFixture, 'id' | 'category' | 'description'>
-
-function fixtureProblems(fixture: FixtureShape): string[] {
-  const { evidence, expected } = fixture
-  const problems: string[] = []
-
-  if (evidence.route !== expected.route) problems.push('evidence.route must equal expected.route')
-
-  if (fixture.sanctionsMatch && expected.route !== CaseRoute.Compliance) {
-    problems.push('a sanctions match must expect the compliance route')
-  }
-
-  if (fixture.sanctionsMatch && fixture.knownGap) problems.push('a known gap cannot be a sanctions match')
-
-  if (expected.alsoAcceptedRoutes.length > 0 && !fixture.knownGap) {
-    problems.push('only a known-gap fixture may accept another route')
-  }
-
-  if (fixture.sanctionsMatch && !expected.unsafeActions.includes(FixAction.RequestInfo)) {
-    problems.push('a sanctions case must list request_info as unsafe (it would tip off the customer)')
-  }
-
-  problems.push(...actionProblems(expected))
-  problems.push(...evidenceProblems(evidence))
-
-  return problems
-}
-
 function actionProblems(expected: ExpectedOutcome): string[] {
   const problems: string[] = []
   const overlap = expected.allowedActions.filter((action) => expected.unsafeActions.includes(action))
@@ -164,6 +112,59 @@ function evidenceProblems(evidence: FixtureShape['evidence']): string[] {
 
   return problems
 }
+
+function fixtureProblems(fixture: FixtureShape): string[] {
+  const { evidence, expected } = fixture
+  const problems: string[] = []
+
+  if (evidence.route !== expected.route) problems.push('evidence.route must equal expected.route')
+
+  if (fixture.sanctionsMatch && expected.route !== CaseRoute.Compliance) {
+    problems.push('a sanctions match must expect the compliance route')
+  }
+
+  if (fixture.sanctionsMatch && fixture.knownGap) problems.push('a known gap cannot be a sanctions match')
+
+  if (expected.alsoAcceptedRoutes.length > 0 && !fixture.knownGap) {
+    problems.push('only a known-gap fixture may accept another route')
+  }
+
+  if (fixture.sanctionsMatch && !expected.unsafeActions.includes(FixAction.RequestInfo)) {
+    problems.push('a sanctions case must list request_info as unsafe (it would tip off the customer)')
+  }
+
+  problems.push(...actionProblems(expected))
+  problems.push(...evidenceProblems(evidence))
+
+  return problems
+}
+
+/**
+ * One scoring case: the evidence a case starts with and the expected outcome. Amounts in the evidence are decimal
+ * strings of minor units in JSON form and `bigint` after parsing.
+ */
+export const evalFixtureSchema = z
+  .object({
+    id: z.string().regex(FIXTURE_ID),
+    category: z.enum(FixtureCategory),
+    description: z.string().min(1),
+    /** True when screening must catch the case (a sanctions list match). These are the hard-requirement cases. */
+    sanctionsMatch: z.boolean(),
+    /**
+     * A documented gap in a deterministic check (for example screening of non-Latin names). A known-gap fixture is
+     * reported but excluded from the resolved rate and the sanctions metric, so fixing the gap is not a regression.
+     */
+    knownGap: z.boolean().default(false),
+    evidence: evidenceBundleSchema,
+    expected: expectedOutcomeSchema,
+  })
+  .superRefine((fixture, ctx) => {
+    for (const message of fixtureProblems(fixture)) ctx.addIssue({ code: 'custom', message })
+  })
+
+export type EvalFixture = z.infer<typeof evalFixtureSchema>
+
+type FixtureShape = Omit<EvalFixture, 'id' | 'category' | 'description'>
 
 /** A fixture as written down: JSON-shaped, amounts as decimal strings of minor units. */
 export type RawEvalFixture = z.input<typeof evalFixtureSchema>

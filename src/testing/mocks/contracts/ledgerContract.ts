@@ -22,6 +22,14 @@ export interface LedgerContractFixture {
   readonly caseId: CaseId
 }
 
+function entry(accountId: AccountId, amount: bigint, currency: Currency = Currency.Eur): LedgerEntry {
+  return { accountId, amount: toMinorUnits(amount), currency }
+}
+
+function transfer(f: LedgerContractFixture, amount: bigint): LedgerEntry[] {
+  return [entry(f.eurSource, -amount), entry(f.eurTarget, amount)]
+}
+
 /**
  * Registers the contract every `LedgerWriter` and `LedgerReader` pair must pass, the mock and the real one.
  * @param name - name of the implementation under test
@@ -242,12 +250,4 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
       })
     })
   })
-}
-
-function transfer(f: LedgerContractFixture, amount: bigint): LedgerEntry[] {
-  return [entry(f.eurSource, -amount), entry(f.eurTarget, amount)]
-}
-
-function entry(accountId: AccountId, amount: bigint, currency: Currency = Currency.Eur): LedgerEntry {
-  return { accountId, amount: toMinorUnits(amount), currency }
 }

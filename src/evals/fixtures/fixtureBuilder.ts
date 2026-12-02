@@ -54,20 +54,66 @@ export interface FixtureSpec {
   readonly expected: RawExpected
 }
 
-/**
- * Builds the JSON-shaped form of one fixture from a compact spec.
- * @param spec - what differs from the defaults
- * @returns a fixture that `evalFixtureSchema` accepts
- */
-export function buildFixture(spec: FixtureSpec): RawEvalFixture {
+function defaultParty(name: string, rail: RailName, side: PartySide): RawParty {
+  const debtor = side === PartySide.Debtor
+
+  if (rail === RailName.Sepa) return { name, account: debtor ? DEBTOR_IBAN : CREDITOR_IBAN }
+
+  return { name, account: debtor ? DEBTOR_WALLET : CREDITOR_WALLET, network: DEFAULT_NETWORK }
+}
+
+function buildPayment(spec: FixtureSpec, debtor: RawParty): RawPayment {
+  const currency = CURRENCY_BY_RAIL[spec.rail]
+
   return {
-    id: spec.id,
-    category: spec.category,
-    description: spec.description,
-    sanctionsMatch: spec.sanctionsMatch ?? false,
-    knownGap: spec.knownGap ?? false,
-    evidence: buildEvidence(spec),
-    expected: spec.expected,
+    id: `pay_${spec.id}`,
+    rail: spec.rail,
+    status: spec.status ?? PaymentStatus.Failed,
+    amount: parseMoney(spec.amount, currency).amount.toString(),
+    currency,
+    debtor,
+    creditor: spec.creditor ?? defaultParty('Hans Becker', spec.rail, PartySide.Creditor),
+    remittanceText: spec.remittanceText ?? 'Invoice 2026-0412',
+    createdAt: CASE_OPENED_AT,
+  }
+}
+
+function checkedReasonCode(spec: FixtureSpec): ReasonCode {
+  if (!isReasonCodeOfRail(spec.rail, spec.reasonCode)) {
+    throw new ValidationError(`Fixture ${spec.id}: ${spec.reasonCode} is not a ${spec.rail} reason code`)
+  }
+
+  return spec.reasonCode
+}
+
+function buildEvents(spec: FixtureSpec): RawEvidence['events'] {
+  const returned = spec.status === PaymentStatus.Returned
+
+  const steps = returned
+    ? [PaymentEventType.Created, PaymentEventType.Submitted, PaymentEventType.Settled, PaymentEventType.Returned]
+    : [PaymentEventType.Created, PaymentEventType.Submitted, PaymentEventType.Failed]
+
+  const last = steps.length - 1
+
+  return steps.map((type, index) => ({
+    id: `evt_${spec.id}_${index + 1}`,
+    type,
+    occurredAt: CASE_OPENED_AT,
+    ...(index === last ? { reasonCode: checkedReasonCode(spec) } : {}),
+  }))
+}
+
+function buildPrior({ specId, payment: base, prior, index }: PriorPaymentRequest): RawPayment {
+  return {
+    id: `pay_${specId}_prior${index + 1}`,
+    rail: base.rail,
+    status: prior.status,
+    amount: prior.amount === undefined ? base.amount : parseMoney(prior.amount, base.currency).amount.toString(),
+    currency: base.currency,
+    debtor: base.debtor,
+    creditor: prior.creditor ?? base.creditor,
+    remittanceText: prior.remittanceText ?? base.remittanceText,
+    createdAt: EARLIER_PAYMENT_AT,
   }
 }
 
@@ -89,19 +135,20 @@ function buildEvidence(spec: FixtureSpec): RawEvidence {
   }
 }
 
-function buildPayment(spec: FixtureSpec, debtor: RawParty): RawPayment {
-  const currency = CURRENCY_BY_RAIL[spec.rail]
-
+/**
+ * Builds the JSON-shaped form of one fixture from a compact spec.
+ * @param spec - what differs from the defaults
+ * @returns a fixture that `evalFixtureSchema` accepts
+ */
+export function buildFixture(spec: FixtureSpec): RawEvalFixture {
   return {
-    id: `pay_${spec.id}`,
-    rail: spec.rail,
-    status: spec.status ?? PaymentStatus.Failed,
-    amount: parseMoney(spec.amount, currency).amount.toString(),
-    currency,
-    debtor,
-    creditor: spec.creditor ?? defaultParty('Hans Becker', spec.rail, PartySide.Creditor),
-    remittanceText: spec.remittanceText ?? 'Invoice 2026-0412',
-    createdAt: CASE_OPENED_AT,
+    id: spec.id,
+    category: spec.category,
+    description: spec.description,
+    sanctionsMatch: spec.sanctionsMatch ?? false,
+    knownGap: spec.knownGap ?? false,
+    evidence: buildEvidence(spec),
+    expected: spec.expected,
   }
 }
 
@@ -111,53 +158,6 @@ interface PriorPaymentRequest {
   readonly payment: RawPayment
   readonly prior: PriorPaymentSpec
   readonly index: number
-}
-
-function buildPrior({ specId, payment: base, prior, index }: PriorPaymentRequest): RawPayment {
-  return {
-    id: `pay_${specId}_prior${index + 1}`,
-    rail: base.rail,
-    status: prior.status,
-    amount: prior.amount === undefined ? base.amount : parseMoney(prior.amount, base.currency).amount.toString(),
-    currency: base.currency,
-    debtor: base.debtor,
-    creditor: prior.creditor ?? base.creditor,
-    remittanceText: prior.remittanceText ?? base.remittanceText,
-    createdAt: EARLIER_PAYMENT_AT,
-  }
-}
-
-function buildEvents(spec: FixtureSpec): RawEvidence['events'] {
-  const returned = spec.status === PaymentStatus.Returned
-
-  const steps = returned
-    ? [PaymentEventType.Created, PaymentEventType.Submitted, PaymentEventType.Settled, PaymentEventType.Returned]
-    : [PaymentEventType.Created, PaymentEventType.Submitted, PaymentEventType.Failed]
-
-  const last = steps.length - 1
-
-  return steps.map((type, index) => ({
-    id: `evt_${spec.id}_${index + 1}`,
-    type,
-    occurredAt: CASE_OPENED_AT,
-    ...(index === last ? { reasonCode: checkedReasonCode(spec) } : {}),
-  }))
-}
-
-function checkedReasonCode(spec: FixtureSpec): ReasonCode {
-  if (!isReasonCodeOfRail(spec.rail, spec.reasonCode)) {
-    throw new ValidationError(`Fixture ${spec.id}: ${spec.reasonCode} is not a ${spec.rail} reason code`)
-  }
-
-  return spec.reasonCode
-}
-
-function defaultParty(name: string, rail: RailName, side: PartySide): RawParty {
-  const debtor = side === PartySide.Debtor
-
-  if (rail === RailName.Sepa) return { name, account: debtor ? DEBTOR_IBAN : CREDITOR_IBAN }
-
-  return { name, account: debtor ? DEBTOR_WALLET : CREDITOR_WALLET, network: DEFAULT_NETWORK }
 }
 
 /** Expected outcome of a case that rules resolve: the route is `rules` and only a return is right. */

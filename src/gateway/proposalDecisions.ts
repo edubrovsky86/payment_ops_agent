@@ -68,6 +68,11 @@ type Execution = Pick<ProposalExecuted, 'transactionId' | 'resentPaymentId'> & {
   readonly caseStatus: DecidedCaseStatus
 }
 
+/** The audit reason of an approval, with the reviewer's note so the trail shows it. */
+function withNote(reason: string, note: string | undefined): string {
+  return note === undefined ? reason : `${reason}. Note: ${note}`
+}
+
 /**
  * Approvals and rejections, inside the caller's database transaction. Every decision on a case runs under a lock
  * on the case row, so two reviewers deciding at once are handled one after the other. The decisions themselves
@@ -346,9 +351,4 @@ export class ProposalDecisions {
       throw new ConflictError('The case moved on while the decision was recorded')
     }
   }
-}
-
-/** The audit reason of an approval, with the reviewer's note so the trail shows it. */
-function withNote(reason: string, note: string | undefined): string {
-  return note === undefined ? reason : `${reason}. Note: ${note}`
 }

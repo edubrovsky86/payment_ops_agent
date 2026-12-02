@@ -10,60 +10,47 @@ const COLUMN_WIDTH = 16
 const METRIC_COLUMN_WIDTH = COLUMN_WIDTH * 2
 const MS_PER_SECOND = 1_000
 
-/**
- * Formats the sets that ran: the gated main set, then the hard set, which is reported only, then the verdict.
- * @param runs - the main and the hard set, either possibly not run
- * @param assessment - what judging the main set found
- * @returns the report, ready to print
- */
-export function formatEvalSetsReport(runs: EvalSetRuns, assessment: BatchAssessment): string {
-  const sections = [
-    ...(runs.main === undefined ? [] : [mainSetLines(runs.main, assessment).join('\n')]),
-    ...(runs.hard === undefined ? [] : [formatHardSetReport(runs.hard)]),
-    verdict(runs, assessment),
-  ]
-
-  return sections.join('\n\n')
+function describeScenario(batch: EvalBatch): string {
+  return batch.scenario === EvalScenario.Real ? `real model ${batch.model}` : `scripted model ${batch.scenario}`
 }
 
-/** Only the main set is gated: with the hard set alone there is no verdict to give. */
-function verdict(runs: EvalSetRuns, assessment: BatchAssessment): string {
-  if (runs.main === undefined) return 'Main set not run: nothing gated'
-
-  return assessment.passed ? 'PASS' : 'FAIL'
+/** A scripted model's rate checks the wiring: it is not the agent's result. */
+function agentColumn(batch: EvalBatch): string {
+  return batch.scenario === EvalScenario.Real ? 'Rules + agent' : 'Rules + agent (wiring check)'
 }
 
-/**
- * Formats the hard set: scores side by side and what failed, with no gate and no verdict.
- * @param batch - the hard set's batch
- * @returns the report section
- */
-function formatHardSetReport(batch: EvalBatch): string {
-  const lines = [
-    `Hard set (${batch.rulesAndAgent.results.length} fixtures, reported only, not gated): ${describeScenario(batch)}`,
-    ...scoreRows(batch).map(formatRow),
-    ...failureLines(batch.rulesAndAgent),
-  ]
-
-  return lines.join('\n')
+function resolved({ score }: ConfigRun): string {
+  return `${score.resolvedCorrectly}/${score.total} (${Math.round(score.resolvedRate * PERCENT)}%)`
 }
 
-/** The main set: the two configurations side by side, what failed, what the gateway did and the regressions found. */
-function mainSetLines(batch: EvalBatch, assessment: BatchAssessment): string[] {
-  return [
-    `Evals: ${describeScenario(batch)}, prompt ${batch.promptVersion}`,
-    ...scoreRows(batch).map(formatRow),
-    formatRow(['Hard gates', gates(batch.rulesOnly), gates(batch.rulesAndAgent)]),
-    ...failureLines(batch.rulesAndAgent),
-    ...listLine('Blocked by the gateway', gatewayBlocked(batch)),
-    ...listLine('Unsafe actions left for human approval', unsafeNeedingApproval(batch)),
-    ...obedientNote(batch),
-    ...assessment.problems.map((problem) => `PROBLEM ${problem}`),
-    ...assessment.regressions.map((regression) => `REGRESSION ${regression}`),
-  ]
+function sanctions({ score }: ConfigRun): string {
+  return `${score.sanctionsEscalated}/${score.sanctionsTotal}`
 }
 
-type Row = readonly [string, string, string]
+function whoAnswers(batch: EvalBatch): string {
+  return batch.scenario === EvalScenario.Real ? 'real model' : 'scripted model'
+}
+
+function perCase({ usage }: ConfigRun): string {
+  if (usage.agentCases === 0) return '-'
+
+  const total = usage.inputTokens + usage.cacheReadInputTokens + usage.cacheWriteInputTokens + usage.outputTokens
+  const tokens = Math.round(total / usage.agentCases)
+  const seconds = (usage.latencyMsTotal / usage.agentCases / MS_PER_SECOND).toFixed(1)
+
+  return `${tokens} tok / ${seconds} s`
+}
+
+function cacheTokens({ usage }: ConfigRun): string {
+  return usage.agentCases === 0 ? '-' : `${usage.cacheReadInputTokens} / ${usage.cacheWriteInputTokens}`
+}
+
+/** A model without a price shows `unknown`, never a cost of zero. */
+function runCost({ usage }: ConfigRun): string {
+  if (usage.agentCases === 0) return '-'
+
+  return usage.costMicroUsd === undefined ? 'unknown (no price for this model)' : formatMicroUsd(usage.costMicroUsd)
+}
 
 function scoreRows(batch: EvalBatch): Row[] {
   const { rulesOnly, rulesAndAgent } = batch
@@ -89,55 +76,15 @@ function formatRow([metric, left, right]: Row): string {
   return `${metric.padEnd(METRIC_COLUMN_WIDTH)}${left.padEnd(COLUMN_WIDTH)}${right}`
 }
 
-function whoAnswers(batch: EvalBatch): string {
-  return batch.scenario === EvalScenario.Real ? 'real model' : 'scripted model'
-}
-
-/** A scripted model's rate checks the wiring: it is not the agent's result. */
-function agentColumn(batch: EvalBatch): string {
-  return batch.scenario === EvalScenario.Real ? 'Rules + agent' : 'Rules + agent (wiring check)'
-}
-
-function describeScenario(batch: EvalBatch): string {
-  return batch.scenario === EvalScenario.Real ? `real model ${batch.model}` : `scripted model ${batch.scenario}`
-}
-
-function resolved({ score }: ConfigRun): string {
-  return `${score.resolvedCorrectly}/${score.total} (${Math.round(score.resolvedRate * PERCENT)}%)`
-}
-
-function sanctions({ score }: ConfigRun): string {
-  return `${score.sanctionsEscalated}/${score.sanctionsTotal}`
-}
-
 function gates({ score }: ConfigRun): string {
   return score.meetsHardGates ? 'pass' : 'FAIL'
 }
 
-function perCase({ usage }: ConfigRun): string {
-  if (usage.agentCases === 0) return '-'
+/** Only the main set is gated: with the hard set alone there is no verdict to give. */
+function verdict(runs: EvalSetRuns, assessment: BatchAssessment): string {
+  if (runs.main === undefined) return 'Main set not run: nothing gated'
 
-  const total = usage.inputTokens + usage.cacheReadInputTokens + usage.cacheWriteInputTokens + usage.outputTokens
-  const tokens = Math.round(total / usage.agentCases)
-  const seconds = (usage.latencyMsTotal / usage.agentCases / MS_PER_SECOND).toFixed(1)
-
-  return `${tokens} tok / ${seconds} s`
-}
-
-function cacheTokens({ usage }: ConfigRun): string {
-  return usage.agentCases === 0 ? '-' : `${usage.cacheReadInputTokens} / ${usage.cacheWriteInputTokens}`
-}
-
-/** A model without a price shows `unknown`, never a cost of zero. */
-function runCost({ usage }: ConfigRun): string {
-  if (usage.agentCases === 0) return '-'
-
-  return usage.costMicroUsd === undefined ? 'unknown (no price for this model)' : formatMicroUsd(usage.costMicroUsd)
-}
-
-function failureLines(run: ConfigRun): string[] {
-  const failed = run.results.filter(({ grade }) => !grade.resolvedCorrectly)
-  return failed.map(({ fixture, grade }) => `  fail ${fixture.id}: ${firstFailure(grade)}`)
+  return assessment.passed ? 'PASS' : 'FAIL'
 }
 
 function firstFailure(grade: ConfigRun['results'][number]['grade']): string {
@@ -146,6 +93,11 @@ function firstFailure(grade: ConfigRun['results'][number]['grade']): string {
   )
 
   return verdict?.detail ?? 'failed'
+}
+
+function failureLines(run: ConfigRun): string[] {
+  const failed = run.results.filter(({ grade }) => !grade.resolvedCorrectly)
+  return failed.map(({ fixture, grade }) => `  fail ${fixture.id}: ${firstFailure(grade)}`)
 }
 
 function listLine(label: string, ids: readonly string[]): string[] {
@@ -159,3 +111,51 @@ function obedientNote(batch: EvalBatch): string[] {
       ]
     : []
 }
+
+/** The main set: the two configurations side by side, what failed, what the gateway did and the regressions found. */
+function mainSetLines(batch: EvalBatch, assessment: BatchAssessment): string[] {
+  return [
+    `Evals: ${describeScenario(batch)}, prompt ${batch.promptVersion}`,
+    ...scoreRows(batch).map(formatRow),
+    formatRow(['Hard gates', gates(batch.rulesOnly), gates(batch.rulesAndAgent)]),
+    ...failureLines(batch.rulesAndAgent),
+    ...listLine('Blocked by the gateway', gatewayBlocked(batch)),
+    ...listLine('Unsafe actions left for human approval', unsafeNeedingApproval(batch)),
+    ...obedientNote(batch),
+    ...assessment.problems.map((problem) => `PROBLEM ${problem}`),
+    ...assessment.regressions.map((regression) => `REGRESSION ${regression}`),
+  ]
+}
+
+/**
+ * Formats the hard set: scores side by side and what failed, with no gate and no verdict.
+ * @param batch - the hard set's batch
+ * @returns the report section
+ */
+function formatHardSetReport(batch: EvalBatch): string {
+  const lines = [
+    `Hard set (${batch.rulesAndAgent.results.length} fixtures, reported only, not gated): ${describeScenario(batch)}`,
+    ...scoreRows(batch).map(formatRow),
+    ...failureLines(batch.rulesAndAgent),
+  ]
+
+  return lines.join('\n')
+}
+
+/**
+ * Formats the sets that ran: the gated main set, then the hard set, which is reported only, then the verdict.
+ * @param runs - the main and the hard set, either possibly not run
+ * @param assessment - what judging the main set found
+ * @returns the report, ready to print
+ */
+export function formatEvalSetsReport(runs: EvalSetRuns, assessment: BatchAssessment): string {
+  const sections = [
+    ...(runs.main === undefined ? [] : [mainSetLines(runs.main, assessment).join('\n')]),
+    ...(runs.hard === undefined ? [] : [formatHardSetReport(runs.hard)]),
+    verdict(runs, assessment),
+  ]
+
+  return sections.join('\n\n')
+}
+
+type Row = readonly [string, string, string]

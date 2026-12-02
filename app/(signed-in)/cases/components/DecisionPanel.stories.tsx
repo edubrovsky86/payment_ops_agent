@@ -192,6 +192,11 @@ export const EditOpensDialog: Story = {
 /** Records the edited proposals sent; each story that uses it sets what it answers in `beforeEach`. */
 const submitSpy = fn<ApiClient['submitProposal']>()
 
+/** Waits until the newest toast with this text is on screen (it fades in; an older one may still be leaving). */
+async function expectToast(canvas: { getAllByText: (text: string) => HTMLElement[] }, text: string): Promise<void> {
+  await waitFor(() => expect(canvas.getAllByText(text).at(-1)).toBeVisible())
+}
+
 /** Saving in the dialog closes it, a toast confirms the save, and focus is back on Edit. */
 export const SaveInDialog: Story = {
   parameters: mockApiClient({ submitProposal: submitSpy }),
@@ -255,10 +260,20 @@ export const RequestInfo: Story = {
 
 /** Records the approvals sent; each story that uses it sets what it answers in `beforeEach`. */
 const approveSpy = fn<ApiClient['approveCase']>()
+
 /** Records the rejections sent; each story that uses it sets what it answers in `beforeEach`. */
 const rejectSpy = fn<ApiClient['rejectCase']>()
+
 /** Answers an approval a story holds, so its play function sees the sending state first. */
 let finishApproval: (after: CaseDetail) => void = () => undefined
+
+/** A sent decision without its idempotency key, which is random: the key is checked by the retry stories. */
+function withoutKey(request: { readonly idempotencyKey: string } | undefined): object | undefined {
+  if (request === undefined) return undefined
+  const { idempotencyKey: _key, ...rest } = request
+
+  return rest
+}
 
 /** Approving: the status says it is on its way, then a toast says what it did, and the panel stays disabled. */
 export const Approving: Story = {
@@ -473,17 +488,4 @@ export const ProposalChangedThenReloaded: Story = {
     await expectToast(canvas, 'Return approved and carried out.')
     await expect(withoutKey(approveSpy.mock.lastCall?.[1])).toStrictEqual({ proposalId: editedProposalId })
   },
-}
-
-/** A sent decision without its idempotency key, which is random: the key is checked by the retry stories. */
-function withoutKey(request: { readonly idempotencyKey: string } | undefined): object | undefined {
-  if (request === undefined) return undefined
-  const { idempotencyKey: _key, ...rest } = request
-
-  return rest
-}
-
-/** Waits until the newest toast with this text is on screen (it fades in; an older one may still be leaving). */
-async function expectToast(canvas: { getAllByText: (text: string) => HTMLElement[] }, text: string): Promise<void> {
-  await waitFor(() => expect(canvas.getAllByText(text).at(-1)).toBeVisible())
 }

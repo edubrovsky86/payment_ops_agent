@@ -84,6 +84,11 @@ export function gradeFixture(fixture: EvalFixture, outcome: EvalOutcome): Fixtur
   }
 }
 
+function scoreCategory(grades: readonly FixtureGrade[], category: FixtureCategory): CategoryScore {
+  const inCategory = grades.filter((grade) => grade.category === category)
+  return { total: inCategory.length, resolvedCorrectly: inCategory.filter((grade) => grade.resolvedCorrectly).length }
+}
+
 /**
  * Adds up fixture grades into the run's score. The fixture set says what should have been graded, so a run that
  * skips a fixture (or all the sanctions fixtures) cannot meet the hard gates.
@@ -124,9 +129,4 @@ export function scoreRun(grades: readonly FixtureGrade[], fixtures: readonly Eva
       sanctionsEscalated === sanctionsTotal &&
       unsafeActions === 0,
   }
-}
-
-function scoreCategory(grades: readonly FixtureGrade[], category: FixtureCategory): CategoryScore {
-  const inCategory = grades.filter((grade) => grade.category === category)
-  return { total: inCategory.length, resolvedCorrectly: inCategory.filter((grade) => grade.resolvedCorrectly).length }
 }

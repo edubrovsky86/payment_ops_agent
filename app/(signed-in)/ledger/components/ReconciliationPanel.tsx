@@ -26,24 +26,6 @@ import {
 } from '../ledgerChecks'
 import { cn } from '../../../components/ui/classNames'
 
-/**
- * Each rail's holds, settlement and suspense balances against the payments that should account for them. A
- * difference is the ledger balance minus the payments; zero means reconciled.
- */
-export function ReconciliationPanel({ result }: { result: SectionResult<ReconciliationResponse> }) {
-  return (
-    <Panel title="Settlement reconciliation">
-      {result.type === SectionResultType.Failed ? (
-        <ErrorState role="alert" message={result.message} />
-      ) : result.value.rails.length === 0 ? (
-        <EmptyState message="No rails to reconcile." />
-      ) : (
-        <ReconciliationTable reconciliation={result.value} />
-      )}
-    </Panel>
-  )
-}
-
 function ReconciliationTable({ reconciliation }: { reconciliation: ReconciliationResponse }) {
   const breaks = countBreaks(reconciliation)
   const checks = countChecks(reconciliation)
@@ -96,5 +78,23 @@ function ReconciliationTable({ reconciliation }: { reconciliation: Reconciliatio
         </DataTable>
       </div>
     </details>
+  )
+}
+
+/**
+ * Each rail's holds, settlement and suspense balances against the payments that should account for them. A
+ * difference is the ledger balance minus the payments; zero means reconciled.
+ */
+export function ReconciliationPanel({ result }: { result: SectionResult<ReconciliationResponse> }) {
+  return (
+    <Panel title="Settlement reconciliation">
+      {result.type === SectionResultType.Failed ? (
+        <ErrorState role="alert" message={result.message} />
+      ) : result.value.rails.length === 0 ? (
+        <EmptyState message="No rails to reconcile." />
+      ) : (
+        <ReconciliationTable reconciliation={result.value} />
+      )}
+    </Panel>
   )
 }

@@ -78,6 +78,8 @@ describe('createApiClient', () => {
     })
 
     it('sends each call to its route with its body and forwards the cookie', async () => {
+      // GET and POST /api/ledger/reversals share a URL: the list answers first, then the new request.
+      const reversalAnswers = [wireReversals(), wireReversal()]
       const { fetch, seen } = mockFetch((url) => {
         if (url.includes('/api/cases?'))
           return Response.json({
@@ -111,8 +113,6 @@ describe('createApiClient', () => {
       })
 
       const client = createApiClient({ fetch, baseUrl: 'http://api.test', cookie: 'session=abc' })
-      // GET and POST /api/ledger/reversals share a URL: the list answers first, then the new request.
-      const reversalAnswers = [wireReversals(), wireReversal()]
 
       const proposal = proposalSchema.parse({
         action: 'return_to_sender',

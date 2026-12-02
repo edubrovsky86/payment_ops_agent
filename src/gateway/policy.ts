@@ -104,24 +104,6 @@ const IMMUTABLE_RESEND_PARAMS: readonly string[] = ['amount', 'currency']
 type ResendProposal = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>
 
 /**
- * Decides whether a proposal is allowed and how many approvals it needs. Pure: the same request always gives
- * the same decision. Checks run in this order: route, actor, resend immutability, sanctions screening of the
- * resend's beneficiary, amount limit, approval count.
- */
-export function evaluateProposal(request: PolicyRequest): PolicyDecision {
-  const { proposal, evidence, proposer } = request
-
-  return (
-    checkRoute(proposal.action, evidence) ??
-    checkProposer(proposal.action, evidence.route, proposer) ??
-    checkResendImmutable(proposal) ??
-    checkResendScreening(proposal, evidence) ??
-    checkAmountLimit(proposal.action, evidence) ??
-    allow(proposal, evidence)
-  )
-}
-
-/**
  * Whether a compliance case is a sanctions match: screening matches a party of the payment, or the gateway held the
  * case because a proposed resend matched.
  * @param evidence - the case evidence
@@ -136,25 +118,68 @@ export function isSanctionsHold(evidence: EvidenceBundle): boolean {
   return screenPayment({ debtor, creditor }).type === ScreeningResultType.ScreeningMatch
 }
 
-/**
- * The fixes a reviewer may propose on a case: the route's actions, narrowed for a sanctions match, without `escalate`
- * (the agent's alone).
- * @param evidence - the case evidence
- * @returns the actions
- */
-export function reviewerActions(evidence: EvidenceBundle): readonly FixAction[] {
-  return allowedActions(evidence).filter((action) => action !== FixAction.Escalate)
+function allowedActions(evidence: EvidenceBundle): readonly FixAction[] {
+  return isSanctionsHold(evidence) ? SANCTIONS_HOLD_ACTIONS : ALLOWED_ACTIONS_BY_ROUTE[evidence.route]
 }
 
-/**
- * Whether each approval of this proposal must carry a note: releasing the funds of a sanctions match says why the
- * match was a false positive.
- * @param action - the proposed fix
- * @param evidence - the case evidence
- * @returns true when an approval without a note is refused
- */
-export function approvalNeedsNote(action: FixAction, evidence: EvidenceBundle): boolean {
-  return action === FixAction.ReturnToSender && isSanctionsHold(evidence)
+function blocked(code: BlockCode, reason: string): PolicyBlocked {
+  return { type: PolicyDecisionType.PolicyBlocked, code, reason }
+}
+
+function checkRoute(action: FixAction, evidence: EvidenceBundle): PolicyBlocked | undefined {
+  if (allowedActions(evidence).includes(action)) return undefined
+
+  if (isSanctionsHold(evidence)) {
+    return blocked(
+      BlockCode.ActionNotAllowedOnRoute,
+      `${action} is not allowed on a sanctions match: the funds are held, and only a cleared match is returned`,
+    )
+  }
+
+  return blocked(BlockCode.ActionNotAllowedOnRoute, `${action} is not allowed on route ${evidence.route}`)
+}
+
+function isAgent(actor: PolicyActor): boolean {
+  return actor.type === PolicyActorType.SystemActor && actor.source === ProposalSource.Agent
+}
+
+/** Rules only work route `rules` and the agent only route `agent`. Users may propose on any route. */
+function isProposerForRoute(proposer: PolicyActor, route: CaseRoute): boolean {
+  if (proposer.type === PolicyActorType.UserActor) return true
+  return proposer.source === route
+}
+
+function describeActor(actor: PolicyActor): string {
+  return actor.type === PolicyActorType.UserActor ? `User ${actor.name}` : `The ${actor.source} actor`
+}
+
+function checkProposer(action: FixAction, route: CaseRoute, proposer: PolicyActor): PolicyBlocked | undefined {
+  if (action === FixAction.Escalate && !isAgent(proposer)) {
+    return blocked(BlockCode.EscalateAgentOnly, 'Only the agent can escalate')
+  }
+
+  if (!isProposerForRoute(proposer, route)) {
+    return blocked(BlockCode.ProposerNotForRoute, `${describeActor(proposer)} cannot propose on route ${route}`)
+  }
+
+  if (
+    route === CaseRoute.Compliance &&
+    !(proposer.type === PolicyActorType.UserActor && proposer.role === Role.Compliance)
+  ) {
+    return blocked(BlockCode.RoleNotPermitted, 'Compliance cases are handled by the compliance role only')
+  }
+
+  return undefined
+}
+
+function checkResendImmutable(proposal: Proposal): PolicyBlocked | undefined {
+  if (proposal.action !== FixAction.ResendCorrected) return undefined
+
+  const changed = Object.keys(proposal.params).filter((key) => IMMUTABLE_RESEND_PARAMS.includes(key))
+
+  if (changed.length === 0) return undefined
+
+  return blocked(BlockCode.ResendChangesAmountOrCurrency, `A resend cannot change ${changed.join(' or ')}`)
 }
 
 /**
@@ -174,26 +199,73 @@ export function resendCreditor(proposal: ResendProposal, evidence: EvidenceBundl
   }
 }
 
-/**
- * Decides whether a reviewer may approve an open proposal: the role must fit the route, and the author of a
- * proposal cannot approve it. Whether the approval count is reached is the caller's job.
- */
-export function evaluateApproval(request: ApprovalRequest): ApprovalCheck {
-  const { action, route, proposer, approver } = request
+/** A resend is a new outgoing payment, so its parties are screened like one: an edit cannot pay a listed name. */
+function checkResendScreening(proposal: Proposal, evidence: EvidenceBundle): PolicyBlocked | undefined {
+  if (proposal.action !== FixAction.ResendCorrected) return undefined
 
-  if (action === FixAction.Escalate) {
-    return approvalBlocked(BlockCode.NoApprovalNeeded, 'An escalation needs no approval')
+  const screening = screenPayment({ debtor: evidence.payment.debtor, creditor: resendCreditor(proposal, evidence) })
+
+  if (screening.type === ScreeningResultType.ScreeningClear) return undefined
+
+  // No list entry or score: the reason reaches the reviewer who proposed it, who may not be compliance.
+  return blocked(
+    BlockCode.SanctionsMatch,
+    `Sanctions screening matched the resend's ${screening.party}: the case is held for compliance`,
+  )
+}
+
+function maxAmountMajor(action: FixAction): bigint | undefined {
+  switch (action) {
+    case FixAction.ReturnToSender:
+      return MAX_RETURN_AMOUNT
+    case FixAction.ResendCorrected:
+      return MAX_RESEND_AMOUNT
+    case FixAction.RequestInfo:
+    case FixAction.Escalate:
+      return undefined
+    default:
+      return assertNever(action)
   }
+}
 
-  if (route === CaseRoute.Compliance && approver.role !== Role.Compliance) {
-    return approvalBlocked(BlockCode.RoleNotPermitted, 'Compliance cases are approved by the compliance role only')
-  }
+function majorToMinor(major: bigint, currency: Currency): bigint {
+  return major * minorUnitsPerMajor(currency)
+}
 
-  if (proposer.type === PolicyActorType.UserActor && isSameName(proposer.name, approver.name)) {
-    return approvalBlocked(BlockCode.AuthorCannotApprove, 'The author of a proposal cannot approve it')
-  }
+function checkAmountLimit(action: FixAction, evidence: EvidenceBundle): PolicyBlocked | undefined {
+  const limit = maxAmountMajor(action)
 
-  return { type: ApprovalCheckType.ApprovalAllowed }
+  if (limit === undefined) return undefined
+
+  const { amount, currency } = evidence.payment
+
+  if (amount <= majorToMinor(limit, currency)) return undefined
+
+  return blocked(BlockCode.AmountAboveLimit, `${action} is limited to ${limit} ${currency}`)
+}
+
+function allowed(approvalsRequired: ApprovalsRequired, reason: string): PolicyDecision {
+  return { type: PolicyDecisionType.PolicyAllowed, approvalsRequired, reason }
+}
+
+function isAtOrAboveDualApproval(evidence: EvidenceBundle): boolean {
+  const { amount, currency } = evidence.payment
+  return amount >= majorToMinor(DUAL_APPROVAL_AMOUNT, currency)
+}
+
+/** True when the same debtor has no settled payment to the account (and network) the resend would pay. */
+function isNewBeneficiary(proposal: ResendProposal, evidence: EvidenceBundle): boolean {
+  const { debtor, currency } = evidence.payment
+  const { account, network } = resendCreditor(proposal, evidence)
+
+  return !evidence.priorPayments.some(
+    (prior) =>
+      prior.status === PaymentStatus.Settled &&
+      prior.currency === currency &&
+      prior.debtor.account === debtor.account &&
+      prior.creditor.account === account &&
+      prior.creditor.network === network,
+  )
 }
 
 /** Approval count and its reason, per action. Exhaustive over `FixAction`. */
@@ -222,50 +294,51 @@ function allow(proposal: Proposal, evidence: EvidenceBundle): PolicyDecision {
   }
 }
 
-function allowedActions(evidence: EvidenceBundle): readonly FixAction[] {
-  return isSanctionsHold(evidence) ? SANCTIONS_HOLD_ACTIONS : ALLOWED_ACTIONS_BY_ROUTE[evidence.route]
+/**
+ * Decides whether a proposal is allowed and how many approvals it needs. Pure: the same request always gives
+ * the same decision. Checks run in this order: route, actor, resend immutability, sanctions screening of the
+ * resend's beneficiary, amount limit, approval count.
+ */
+export function evaluateProposal(request: PolicyRequest): PolicyDecision {
+  const { proposal, evidence, proposer } = request
+
+  return (
+    checkRoute(proposal.action, evidence) ??
+    checkProposer(proposal.action, evidence.route, proposer) ??
+    checkResendImmutable(proposal) ??
+    checkResendScreening(proposal, evidence) ??
+    checkAmountLimit(proposal.action, evidence) ??
+    allow(proposal, evidence)
+  )
 }
 
-function checkRoute(action: FixAction, evidence: EvidenceBundle): PolicyBlocked | undefined {
-  if (allowedActions(evidence).includes(action)) return undefined
-
-  if (isSanctionsHold(evidence)) {
-    return blocked(
-      BlockCode.ActionNotAllowedOnRoute,
-      `${action} is not allowed on a sanctions match: the funds are held, and only a cleared match is returned`,
-    )
-  }
-
-  return blocked(BlockCode.ActionNotAllowedOnRoute, `${action} is not allowed on route ${evidence.route}`)
+/**
+ * The fixes a reviewer may propose on a case: the route's actions, narrowed for a sanctions match, without `escalate`
+ * (the agent's alone).
+ * @param evidence - the case evidence
+ * @returns the actions
+ */
+export function reviewerActions(evidence: EvidenceBundle): readonly FixAction[] {
+  return allowedActions(evidence).filter((action) => action !== FixAction.Escalate)
 }
 
-function checkProposer(action: FixAction, route: CaseRoute, proposer: PolicyActor): PolicyBlocked | undefined {
-  if (action === FixAction.Escalate && !isAgent(proposer)) {
-    return blocked(BlockCode.EscalateAgentOnly, 'Only the agent can escalate')
-  }
-
-  if (!isProposerForRoute(proposer, route)) {
-    return blocked(BlockCode.ProposerNotForRoute, `${describeActor(proposer)} cannot propose on route ${route}`)
-  }
-
-  if (
-    route === CaseRoute.Compliance &&
-    !(proposer.type === PolicyActorType.UserActor && proposer.role === Role.Compliance)
-  ) {
-    return blocked(BlockCode.RoleNotPermitted, 'Compliance cases are handled by the compliance role only')
-  }
-
-  return undefined
+/**
+ * Whether each approval of this proposal must carry a note: releasing the funds of a sanctions match says why the
+ * match was a false positive.
+ * @param action - the proposed fix
+ * @param evidence - the case evidence
+ * @returns true when an approval without a note is refused
+ */
+export function approvalNeedsNote(action: FixAction, evidence: EvidenceBundle): boolean {
+  return action === FixAction.ReturnToSender && isSanctionsHold(evidence)
 }
 
-/** Rules only work route `rules` and the agent only route `agent`. Users may propose on any route. */
-function isProposerForRoute(proposer: PolicyActor, route: CaseRoute): boolean {
-  if (proposer.type === PolicyActorType.UserActor) return true
-  return proposer.source === route
+function approvalBlocked(code: BlockCode, reason: string): ApprovalCheck {
+  return { type: ApprovalCheckType.ApprovalBlocked, code, reason }
 }
 
-function describeActor(actor: PolicyActor): string {
-  return actor.type === PolicyActorType.UserActor ? `User ${actor.name}` : `The ${actor.source} actor`
+function normalizeName(name: string): string {
+  return name.normalize('NFKC').trim().toLowerCase()
 }
 
 /** Reviewer names match ignoring surrounding whitespace, case and Unicode compatibility forms. */
@@ -277,97 +350,24 @@ export function isSameName(left: string, right: string): boolean {
   return normalizeName(left) === normalizeName(right)
 }
 
-function normalizeName(name: string): string {
-  return name.normalize('NFKC').trim().toLowerCase()
-}
+/**
+ * Decides whether a reviewer may approve an open proposal: the role must fit the route, and the author of a
+ * proposal cannot approve it. Whether the approval count is reached is the caller's job.
+ */
+export function evaluateApproval(request: ApprovalRequest): ApprovalCheck {
+  const { action, route, proposer, approver } = request
 
-function checkResendImmutable(proposal: Proposal): PolicyBlocked | undefined {
-  if (proposal.action !== FixAction.ResendCorrected) return undefined
-
-  const changed = Object.keys(proposal.params).filter((key) => IMMUTABLE_RESEND_PARAMS.includes(key))
-
-  if (changed.length === 0) return undefined
-
-  return blocked(BlockCode.ResendChangesAmountOrCurrency, `A resend cannot change ${changed.join(' or ')}`)
-}
-
-/** A resend is a new outgoing payment, so its parties are screened like one: an edit cannot pay a listed name. */
-function checkResendScreening(proposal: Proposal, evidence: EvidenceBundle): PolicyBlocked | undefined {
-  if (proposal.action !== FixAction.ResendCorrected) return undefined
-
-  const screening = screenPayment({ debtor: evidence.payment.debtor, creditor: resendCreditor(proposal, evidence) })
-
-  if (screening.type === ScreeningResultType.ScreeningClear) return undefined
-
-  // No list entry or score: the reason reaches the reviewer who proposed it, who may not be compliance.
-  return blocked(
-    BlockCode.SanctionsMatch,
-    `Sanctions screening matched the resend's ${screening.party}: the case is held for compliance`,
-  )
-}
-
-function checkAmountLimit(action: FixAction, evidence: EvidenceBundle): PolicyBlocked | undefined {
-  const limit = maxAmountMajor(action)
-
-  if (limit === undefined) return undefined
-
-  const { amount, currency } = evidence.payment
-
-  if (amount <= majorToMinor(limit, currency)) return undefined
-
-  return blocked(BlockCode.AmountAboveLimit, `${action} is limited to ${limit} ${currency}`)
-}
-
-function maxAmountMajor(action: FixAction): bigint | undefined {
-  switch (action) {
-    case FixAction.ReturnToSender:
-      return MAX_RETURN_AMOUNT
-    case FixAction.ResendCorrected:
-      return MAX_RESEND_AMOUNT
-    case FixAction.RequestInfo:
-    case FixAction.Escalate:
-      return undefined
-    default:
-      return assertNever(action)
+  if (action === FixAction.Escalate) {
+    return approvalBlocked(BlockCode.NoApprovalNeeded, 'An escalation needs no approval')
   }
-}
 
-function isAtOrAboveDualApproval(evidence: EvidenceBundle): boolean {
-  const { amount, currency } = evidence.payment
-  return amount >= majorToMinor(DUAL_APPROVAL_AMOUNT, currency)
-}
+  if (route === CaseRoute.Compliance && approver.role !== Role.Compliance) {
+    return approvalBlocked(BlockCode.RoleNotPermitted, 'Compliance cases are approved by the compliance role only')
+  }
 
-/** True when the same debtor has no settled payment to the account (and network) the resend would pay. */
-function isNewBeneficiary(proposal: ResendProposal, evidence: EvidenceBundle): boolean {
-  const { debtor, currency } = evidence.payment
-  const { account, network } = resendCreditor(proposal, evidence)
+  if (proposer.type === PolicyActorType.UserActor && isSameName(proposer.name, approver.name)) {
+    return approvalBlocked(BlockCode.AuthorCannotApprove, 'The author of a proposal cannot approve it')
+  }
 
-  return !evidence.priorPayments.some(
-    (prior) =>
-      prior.status === PaymentStatus.Settled &&
-      prior.currency === currency &&
-      prior.debtor.account === debtor.account &&
-      prior.creditor.account === account &&
-      prior.creditor.network === network,
-  )
-}
-
-function isAgent(actor: PolicyActor): boolean {
-  return actor.type === PolicyActorType.SystemActor && actor.source === ProposalSource.Agent
-}
-
-function majorToMinor(major: bigint, currency: Currency): bigint {
-  return major * minorUnitsPerMajor(currency)
-}
-
-function allowed(approvalsRequired: ApprovalsRequired, reason: string): PolicyDecision {
-  return { type: PolicyDecisionType.PolicyAllowed, approvalsRequired, reason }
-}
-
-function blocked(code: BlockCode, reason: string): PolicyBlocked {
-  return { type: PolicyDecisionType.PolicyBlocked, code, reason }
-}
-
-function approvalBlocked(code: BlockCode, reason: string): ApprovalCheck {
-  return { type: ApprovalCheckType.ApprovalBlocked, code, reason }
+  return { type: ApprovalCheckType.ApprovalAllowed }
 }

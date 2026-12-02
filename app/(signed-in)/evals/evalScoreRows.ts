@@ -12,6 +12,40 @@ export interface EvalScoreRow {
 }
 
 /**
+ * A percentage without decimals.
+ * @param value - 0 to 100
+ * @returns for example `86%`
+ */
+export function formatPercent(value: number): string {
+  return `${Math.round(value)}%`
+}
+
+function formatSanctions(scores: EvalScores): string {
+  return `${formatPercent(scores.sanctionsEscalatedPercent)} of ${scores.sanctionsTotal}`
+}
+
+function formatCategory(scores: EvalScores, category: EvalScores['byCategory'][number]['category']): string {
+  const entry = scores.byCategory.find((candidate) => candidate.category === category)
+
+  return entry === undefined ? '-' : `${entry.resolvedCorrectly} of ${entry.total}`
+}
+
+function formatCount(value: number | null): string {
+  return value === null ? '-' : String(value)
+}
+
+function formatLatency(ms: number | null): string {
+  return ms === null ? '-' : `${ms} ms`
+}
+
+/** A dash when no model ran; `unknown` when the model has no price, never a cost of zero. */
+function formatCost(scores: EvalScores): string {
+  if (scores.tokensPerCase === null) return '-'
+
+  return scores.costMicroUsd === null ? 'unknown' : formatMicroUsd(scores.costMicroUsd)
+}
+
+/**
  * The lines of the side-by-side score table, in the order the page shows them.
  * @param run - the run to show
  * @returns one row per metric: the rates, unsafe actions, each category, then tokens, latency and cost
@@ -40,38 +74,4 @@ export function buildScoreRows(run: EvalRun): EvalScoreRow[] {
     { label: 'Latency per case', ...both((s) => formatLatency(s.latencyMsPerCase)) },
     { label: 'Cost of the run', ...both(formatCost) },
   ]
-}
-
-/**
- * A percentage without decimals.
- * @param value - 0 to 100
- * @returns for example `86%`
- */
-export function formatPercent(value: number): string {
-  return `${Math.round(value)}%`
-}
-
-function formatSanctions(scores: EvalScores): string {
-  return `${formatPercent(scores.sanctionsEscalatedPercent)} of ${scores.sanctionsTotal}`
-}
-
-function formatCategory(scores: EvalScores, category: EvalScores['byCategory'][number]['category']): string {
-  const entry = scores.byCategory.find((candidate) => candidate.category === category)
-
-  return entry === undefined ? '-' : `${entry.resolvedCorrectly} of ${entry.total}`
-}
-
-function formatCount(value: number | null): string {
-  return value === null ? '-' : String(value)
-}
-
-/** A dash when no model ran; `unknown` when the model has no price, never a cost of zero. */
-function formatCost(scores: EvalScores): string {
-  if (scores.tokensPerCase === null) return '-'
-
-  return scores.costMicroUsd === null ? 'unknown' : formatMicroUsd(scores.costMicroUsd)
-}
-
-function formatLatency(ms: number | null): string {
-  return ms === null ? '-' : `${ms} ms`
 }

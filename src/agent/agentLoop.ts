@@ -62,6 +62,77 @@ export interface AgentRunResult {
 }
 
 /**
+ * Tells the model it has no step left, so it answers instead of asking for another tool. Tools stay in the request:
+ * the Messages API refuses a conversation that holds tool calls when no tool is defined.
+ */
+function addLastStepNotice(messages: LlmMessage[]): void {
+  const last = messages.at(-1)
+
+  if (last?.role !== LlmRole.User) return
+
+  messages[messages.length - 1] = {
+    role: LlmRole.User,
+    content: [...last.content, { type: LlmContentBlockType.LlmText, text: LAST_STEP_NOTICE }],
+  }
+}
+
+/** Tags of `ModelCall`. */
+const ModelCallType = {
+  ModelAnswered: 'modelAnswered',
+  CallFailed: 'callFailed',
+} as const
+
+function fallbackResult(outcome: LlmCallOutcome, cause: FallbackCause, progress: Progress): AgentRunResult {
+  return {
+    proposal: escalateProposal(cause),
+    outcome,
+    model: progress.model,
+    steps: progress.steps,
+    ...(progress.error === undefined ? {} : { cause: progress.error }),
+  }
+}
+
+function isToolUse(block: LlmContentBlock): block is LlmToolUse {
+  return block.type === LlmContentBlockType.LlmToolUse
+}
+
+/** The model asked for at least one tool. Every call needs a result in the next message, whatever the stop reason. */
+function isToolTurn(response: LlmResponse): boolean {
+  return response.content.some(isToolUse)
+}
+
+/**
+ * The run ends on this response: the model called `submit_proposal`, was cut off by the output limit, or answered
+ * without a tool call on its last step.
+ */
+function isFinal(response: LlmResponse, lastStep: boolean): boolean {
+  if (findSubmission(response) !== undefined || response.stopReason === LlmStopReason.MaxTokens) return true
+
+  return lastStep && !isToolTurn(response)
+}
+
+/**
+ * The model's turn, unchanged, and a reminder to call `submit_proposal`. An empty turn is not sent back: the API
+ * refuses an assistant message without content.
+ */
+function reminderTurn(response: LlmResponse): readonly LlmMessage[] {
+  const reminder: LlmMessage = {
+    role: LlmRole.User,
+    content: [{ type: LlmContentBlockType.LlmText, text: SUBMIT_REMINDER }],
+  }
+
+  return response.content.length === 0 ? [reminder] : [{ role: LlmRole.Assistant, content: response.content }, reminder]
+}
+
+function elapsedSince(startedAt: number): number {
+  return Math.round(performance.now() - startedAt)
+}
+
+function outcomeOf(parsed: ProposalResult): LlmCallOutcome {
+  return parsed.type === ProposalResultType.ProposalParsed ? LlmCallOutcome.Proposal : parsed.reason
+}
+
+/**
  * The tool-use loop: asks the model, runs the tools it calls, and ends when the model calls `submit_proposal`, whose
  * input is validated as a proposal. A turn that ends without that call gets a reminder while steps remain. Each
  * assistant turn goes back unchanged, thinking blocks included, and the history is only appended to. Every failure
@@ -212,12 +283,6 @@ interface Conversation {
 
 type ModelCall = ModelAnswered | CallFailed
 
-/** Tags of `ModelCall`. */
-const ModelCallType = {
-  ModelAnswered: 'modelAnswered',
-  CallFailed: 'callFailed',
-} as const
-
 interface ModelAnswered {
   readonly type: typeof ModelCallType.ModelAnswered
   readonly response: LlmResponse
@@ -236,69 +301,4 @@ interface Progress {
   readonly model: string
   readonly steps: number
   readonly error?: unknown
-}
-
-/**
- * The run ends on this response: the model called `submit_proposal`, was cut off by the output limit, or answered
- * without a tool call on its last step.
- */
-function isFinal(response: LlmResponse, lastStep: boolean): boolean {
-  if (findSubmission(response) !== undefined || response.stopReason === LlmStopReason.MaxTokens) return true
-
-  return lastStep && !isToolTurn(response)
-}
-
-/** The model asked for at least one tool. Every call needs a result in the next message, whatever the stop reason. */
-function isToolTurn(response: LlmResponse): boolean {
-  return response.content.some(isToolUse)
-}
-
-/**
- * The model's turn, unchanged, and a reminder to call `submit_proposal`. An empty turn is not sent back: the API
- * refuses an assistant message without content.
- */
-function reminderTurn(response: LlmResponse): readonly LlmMessage[] {
-  const reminder: LlmMessage = {
-    role: LlmRole.User,
-    content: [{ type: LlmContentBlockType.LlmText, text: SUBMIT_REMINDER }],
-  }
-
-  return response.content.length === 0 ? [reminder] : [{ role: LlmRole.Assistant, content: response.content }, reminder]
-}
-
-function isToolUse(block: LlmContentBlock): block is LlmToolUse {
-  return block.type === LlmContentBlockType.LlmToolUse
-}
-
-function outcomeOf(parsed: ProposalResult): LlmCallOutcome {
-  return parsed.type === ProposalResultType.ProposalParsed ? LlmCallOutcome.Proposal : parsed.reason
-}
-
-function fallbackResult(outcome: LlmCallOutcome, cause: FallbackCause, progress: Progress): AgentRunResult {
-  return {
-    proposal: escalateProposal(cause),
-    outcome,
-    model: progress.model,
-    steps: progress.steps,
-    ...(progress.error === undefined ? {} : { cause: progress.error }),
-  }
-}
-
-function elapsedSince(startedAt: number): number {
-  return Math.round(performance.now() - startedAt)
-}
-
-/**
- * Tells the model it has no step left, so it answers instead of asking for another tool. Tools stay in the request:
- * the Messages API refuses a conversation that holds tool calls when no tool is defined.
- */
-function addLastStepNotice(messages: LlmMessage[]): void {
-  const last = messages.at(-1)
-
-  if (last?.role !== LlmRole.User) return
-
-  messages[messages.length - 1] = {
-    role: LlmRole.User,
-    content: [...last.content, { type: LlmContentBlockType.LlmText, text: LAST_STEP_NOTICE }],
-  }
 }

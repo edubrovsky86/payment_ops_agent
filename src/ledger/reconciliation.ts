@@ -62,6 +62,16 @@ export const RECONCILED_STATUSES: Readonly<Record<ReconciliationCheck, readonly 
 }
 
 /**
+ * The bucket of an age.
+ * @param ageMs - how long the money has been in suspense; a negative age counts as youngest
+ */
+export function suspenseAgeBucket(ageMs: number): SuspenseAgeBucket {
+  const match = SUSPENSE_AGE_LIMITS_MS.find(([, limit]) => ageMs < limit)
+
+  return match ? match[0] : SuspenseAgeBucket.OverSevenDays
+}
+
+/**
  * Sorts the open suspense of one account into age buckets.
  * @param holdings - the open suspense of one account, so one currency, with ages already measured from one `now`
  * @returns every bucket, youngest first, with its payment count and summed amount (zero when empty)
@@ -78,16 +88,6 @@ export function bucketSuspenseByAge(holdings: readonly SuspenseHolding[]): Suspe
   }
 
   return buckets.map((entry) => ({ bucket: entry.bucket, count: entry.count, amount: toMinorUnits(entry.amount) }))
-}
-
-/**
- * The bucket of an age.
- * @param ageMs - how long the money has been in suspense; a negative age counts as youngest
- */
-export function suspenseAgeBucket(ageMs: number): SuspenseAgeBucket {
-  const match = SUSPENSE_AGE_LIMITS_MS.find(([, limit]) => ageMs < limit)
-
-  return match ? match[0] : SuspenseAgeBucket.OverSevenDays
 }
 
 /**

@@ -46,6 +46,26 @@ export function neutralizeTokens(text: string): string {
   return text.replace(TOKEN_LIKE_PATTERN, (_match, inner: string) => `${SAFE_OPEN}${inner}${SAFE_CLOSE}`)
 }
 
+function normalizeValue(kind: TokenKind, value: string): string {
+  const folded = foldValue(value)
+
+  switch (kind) {
+    case TokenKind.Iban:
+    case TokenKind.Wallet:
+    case TokenKind.Account:
+    case TokenKind.Identifier:
+      return folded.replace(NON_LETTER_OR_DIGIT, '')
+    case TokenKind.Card:
+      return folded.replace(NON_DIGIT, '')
+    case TokenKind.Name:
+      return folded.replace(NON_LETTER_OR_DIGIT_RUNS, ' ').trim()
+    case TokenKind.Email:
+      return folded.trim()
+    default:
+      return assertNever(kind)
+  }
+}
+
 /**
  * Normalizes a value so the same entity written differently gets the same key.
  * @param kind - what the value is
@@ -74,26 +94,6 @@ export function canonicalValue(kind: TokenKind, written: string): string {
     case TokenKind.Account:
     case TokenKind.Identifier:
       return written
-    default:
-      return assertNever(kind)
-  }
-}
-
-function normalizeValue(kind: TokenKind, value: string): string {
-  const folded = foldValue(value)
-
-  switch (kind) {
-    case TokenKind.Iban:
-    case TokenKind.Wallet:
-    case TokenKind.Account:
-    case TokenKind.Identifier:
-      return folded.replace(NON_LETTER_OR_DIGIT, '')
-    case TokenKind.Card:
-      return folded.replace(NON_DIGIT, '')
-    case TokenKind.Name:
-      return folded.replace(NON_LETTER_OR_DIGIT_RUNS, ' ').trim()
-    case TokenKind.Email:
-      return folded.trim()
     default:
       return assertNever(kind)
   }

@@ -19,10 +19,18 @@ export const FUNDING_ACCOUNTS: Readonly<Record<CurrencyType, string>> = {
   [Currency.Usdc]: 'funding_stable',
 }
 
+function systemAccount(name: string, currency: CurrencyType): SeedAccount {
+  return { id: name, name, kind: AccountKind.System, currency }
+}
+
 const SYSTEM_ACCOUNTS: readonly SeedAccount[] = ['holds', 'suspense', 'rail_settlement', 'funding'].flatMap((role) => [
   systemAccount(`${role}_sepa`, Currency.Eur),
   systemAccount(`${role}_stable`, Currency.Usdc),
 ])
+
+function customerAccount(name: string, currency: CurrencyType): SeedAccount {
+  return { id: name, name, kind: AccountKind.Customer, currency }
+}
 
 /** The demo customers and their currency. */
 export const CUSTOMER_ACCOUNTS: readonly SeedAccount[] = [
@@ -44,12 +52,4 @@ export async function seedAccounts(db: Database): Promise<void> {
     .values([...SYSTEM_ACCOUNTS, ...CUSTOMER_ACCOUNTS])
     .onConflict((oc) => oc.column('id').doNothing())
     .execute()
-}
-
-function systemAccount(name: string, currency: CurrencyType): SeedAccount {
-  return { id: name, name, kind: AccountKind.System, currency }
-}
-
-function customerAccount(name: string, currency: CurrencyType): SeedAccount {
-  return { id: name, name, kind: AccountKind.Customer, currency }
 }

@@ -30,6 +30,34 @@ export class CaseNotOpenableError extends ConflictError {
   }
 }
 
+function toPayment(row: Selectable<Payments>): Payment {
+  return {
+    id: paymentIdSchema.parse(row.id),
+    rail: railNameSchema.parse(row.rail),
+    status: paymentStatusSchema.parse(row.status),
+    amount: toMinorUnits(BigInt(row.amount)),
+    currency: currencySchema.parse(row.currency),
+    ...partiesOf(row),
+    remittanceText: row.remittance_text,
+    ...(row.resends_payment_id === null ? {} : { resendsPaymentId: paymentIdSchema.parse(row.resends_payment_id) }),
+    createdAt: row.created_at.toISOString(),
+    ...(row.settled_at === null ? {} : { settledAt: row.settled_at.toISOString() }),
+  }
+}
+
+function toEvent(row: Selectable<PaymentEvents>): PaymentEvent {
+  return {
+    id: railEventIdSchema.parse(row.id),
+    type: paymentEventTypeSchema.parse(row.type),
+    ...(row.reason_code === null ? {} : { reasonCode: reasonCodeSchema.parse(row.reason_code) }),
+    occurredAt: row.occurred_at.toISOString(),
+  }
+}
+
+function newestFirst(a: Selectable<Payments>, b: Selectable<Payments>): number {
+  return b.created_at.getTime() - a.created_at.getTime() || a.id.localeCompare(b.id)
+}
+
 /** Reads what the payments tables know about a payment, for its evidence bundle. */
 export class CaseEvidenceRepository {
   constructor(private readonly _db: Database) {}
@@ -98,33 +126,5 @@ export class CaseEvidenceRepository {
     const byId = new Map([...recent, ...sameBeneficiary].map((payment) => [payment.id, payment]))
 
     return [...byId.values()].sort(newestFirst)
-  }
-}
-
-function newestFirst(a: Selectable<Payments>, b: Selectable<Payments>): number {
-  return b.created_at.getTime() - a.created_at.getTime() || a.id.localeCompare(b.id)
-}
-
-function toPayment(row: Selectable<Payments>): Payment {
-  return {
-    id: paymentIdSchema.parse(row.id),
-    rail: railNameSchema.parse(row.rail),
-    status: paymentStatusSchema.parse(row.status),
-    amount: toMinorUnits(BigInt(row.amount)),
-    currency: currencySchema.parse(row.currency),
-    ...partiesOf(row),
-    remittanceText: row.remittance_text,
-    ...(row.resends_payment_id === null ? {} : { resendsPaymentId: paymentIdSchema.parse(row.resends_payment_id) }),
-    createdAt: row.created_at.toISOString(),
-    ...(row.settled_at === null ? {} : { settledAt: row.settled_at.toISOString() }),
-  }
-}
-
-function toEvent(row: Selectable<PaymentEvents>): PaymentEvent {
-  return {
-    id: railEventIdSchema.parse(row.id),
-    type: paymentEventTypeSchema.parse(row.type),
-    ...(row.reason_code === null ? {} : { reasonCode: reasonCodeSchema.parse(row.reason_code) }),
-    occurredAt: row.occurred_at.toISOString(),
   }
 }

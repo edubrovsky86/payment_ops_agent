@@ -131,6 +131,77 @@ export interface ReversalDeskDependencies {
 /** Who the audit log names when the gateway closes a request on its own. */
 const GATEWAY_ACTOR = 'gateway'
 
+/** Writes the audit entries of one transaction's reversal, on its case when it has one, so `ops` never sees those of a compliance case. */
+function auditFor(
+  trx: Transaction<DB>,
+  target: ReversalTarget,
+  transactionId: TransactionId,
+): (entry: ReversalAuditEntry) => Promise<void> {
+  const log = new AuditLogRepository(trx)
+
+  return (entry) =>
+    log.record({
+      ...(target.caseId === undefined ? {} : { caseId: target.caseId }),
+      ...entry,
+      reference: entry.reference ?? transactionId,
+    })
+}
+
+function refused(refusal: ReversalRefusal): ReversalRefused {
+  return { type: ReversalOutcomeType.ReversalRefused, code: refusal.code, reason: refusal.reason }
+}
+
+/** The replay of this reviewer's earlier decision, or a conflict when they decided the other way. */
+function replayOf(
+  stored: StoredReversalRequest,
+  reviewer: UserActor,
+  decision: ApprovalDecision,
+): ReversalDecisionReplayed | undefined {
+  const previous = previousDecision(stored.decisions, reviewer.name)
+
+  if (previous === undefined) return undefined
+  if (previous !== decision) throw new ConflictError(`${reviewer.name} already decided on this reversal request`)
+
+  return { type: ReversalOutcomeType.ReversalDecisionReplayed, requestId: stored.id }
+}
+
+function assertOpen(stored: StoredReversalRequest): void {
+  if (stored.status !== ReversalRequestStatus.Open) {
+    throw new ConflictError(`The reversal request is already ${stored.status}`)
+  }
+}
+
+function decisionRow(
+  stored: StoredReversalRequest,
+  decision: DecideReversal,
+  made: ApprovalDecision,
+): NewReversalDecision {
+  const note = decision.note?.trim() || undefined
+
+  return {
+    requestId: stored.id,
+    reviewer: decision.reviewer.name,
+    decision: made,
+    ...(note === undefined ? {} : { note }),
+  }
+}
+
+/** The audit reason of an approval, with the reviewer's note so the trail shows it. */
+function withNote(reason: string, note: string | undefined): string {
+  const trimmed = note?.trim()
+
+  return trimmed ? `${reason}. Note: ${trimmed}` : reason
+}
+
+async function closeOrConflict(
+  repository: ReversalRequestRepository,
+  requestId: ReversalRequestId,
+  closing: Parameters<ReversalRequestRepository['close']>[1],
+): Promise<void> {
+  if (!(await repository.close(requestId, closing)))
+    throw new ConflictError('The reversal request was decided meanwhile')
+}
+
 /**
  * The operator reversal flow: a request, two approvals by other people, then the gateway posts the reversal with the
  * existing `LedgerWriter.reverse` under `reversal:<transaction id>`. Each call is one database transaction holding the
@@ -364,75 +435,4 @@ interface ReversalAuditEntry {
   readonly decision: AuditDecision
   readonly reason: string
   readonly reference?: string
-}
-
-/** Writes the audit entries of one transaction's reversal, on its case when it has one, so `ops` never sees those of a compliance case. */
-function auditFor(
-  trx: Transaction<DB>,
-  target: ReversalTarget,
-  transactionId: TransactionId,
-): (entry: ReversalAuditEntry) => Promise<void> {
-  const log = new AuditLogRepository(trx)
-
-  return (entry) =>
-    log.record({
-      ...(target.caseId === undefined ? {} : { caseId: target.caseId }),
-      ...entry,
-      reference: entry.reference ?? transactionId,
-    })
-}
-
-/** The replay of this reviewer's earlier decision, or a conflict when they decided the other way. */
-function replayOf(
-  stored: StoredReversalRequest,
-  reviewer: UserActor,
-  decision: ApprovalDecision,
-): ReversalDecisionReplayed | undefined {
-  const previous = previousDecision(stored.decisions, reviewer.name)
-
-  if (previous === undefined) return undefined
-  if (previous !== decision) throw new ConflictError(`${reviewer.name} already decided on this reversal request`)
-
-  return { type: ReversalOutcomeType.ReversalDecisionReplayed, requestId: stored.id }
-}
-
-function assertOpen(stored: StoredReversalRequest): void {
-  if (stored.status !== ReversalRequestStatus.Open) {
-    throw new ConflictError(`The reversal request is already ${stored.status}`)
-  }
-}
-
-async function closeOrConflict(
-  repository: ReversalRequestRepository,
-  requestId: ReversalRequestId,
-  closing: Parameters<ReversalRequestRepository['close']>[1],
-): Promise<void> {
-  if (!(await repository.close(requestId, closing)))
-    throw new ConflictError('The reversal request was decided meanwhile')
-}
-
-function decisionRow(
-  stored: StoredReversalRequest,
-  decision: DecideReversal,
-  made: ApprovalDecision,
-): NewReversalDecision {
-  const note = decision.note?.trim() || undefined
-
-  return {
-    requestId: stored.id,
-    reviewer: decision.reviewer.name,
-    decision: made,
-    ...(note === undefined ? {} : { note }),
-  }
-}
-
-function refused(refusal: ReversalRefusal): ReversalRefused {
-  return { type: ReversalOutcomeType.ReversalRefused, code: refusal.code, reason: refusal.reason }
-}
-
-/** The audit reason of an approval, with the reviewer's note so the trail shows it. */
-function withNote(reason: string, note: string | undefined): string {
-  const trimmed = note?.trim()
-
-  return trimmed ? `${reason}. Note: ${trimmed}` : reason
 }

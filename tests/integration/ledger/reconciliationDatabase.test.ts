@@ -352,6 +352,26 @@ describe('ReconciliationRepository', () => {
   })
 })
 
+/** Inserts a SEPA payment row in its final status and returns it as the payment service stores it. */
+async function storedPayment(db: Database, status: PaymentStatus, amount: bigint): Promise<PaymentRecord> {
+  const id = await insertPayment(db, { rail: RailName.Sepa, status, amount })
+  const names = RAIL_ACCOUNTS[RailName.Sepa]
+
+  return {
+    id: paymentIdSchema.parse(id),
+    rail: RailName.Sepa,
+    status,
+    amount: toMinorUnits(amount),
+    currency: names.currency,
+    debtor: { name: 'Acme GmbH', account: 'DE00000000000000000099' },
+    creditor: { name: 'Hans Becker', account: 'FR1420041010050500013M02606' },
+    remittanceText: 'Invoice 42',
+    createdAt: NOW.toISOString(),
+    idempotencyKey: id,
+    debitAccountId: accountIdSchema.parse(names.customer),
+  }
+}
+
 describe('reconciliation over the real posting paths', () => {
   it('ages open suspense and reconciles every line to zero after a fail, a return and a resend fix', async () => {
     const { db } = await databases.create()
@@ -431,23 +451,3 @@ describe('reconciliation over the real posting paths', () => {
     })
   })
 })
-
-/** Inserts a SEPA payment row in its final status and returns it as the payment service stores it. */
-async function storedPayment(db: Database, status: PaymentStatus, amount: bigint): Promise<PaymentRecord> {
-  const id = await insertPayment(db, { rail: RailName.Sepa, status, amount })
-  const names = RAIL_ACCOUNTS[RailName.Sepa]
-
-  return {
-    id: paymentIdSchema.parse(id),
-    rail: RailName.Sepa,
-    status,
-    amount: toMinorUnits(amount),
-    currency: names.currency,
-    debtor: { name: 'Acme GmbH', account: 'DE00000000000000000099' },
-    creditor: { name: 'Hans Becker', account: 'FR1420041010050500013M02606' },
-    remittanceText: 'Invoice 42',
-    createdAt: NOW.toISOString(),
-    idempotencyKey: id,
-    debitAccountId: accountIdSchema.parse(names.customer),
-  }
-}

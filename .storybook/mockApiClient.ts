@@ -19,6 +19,10 @@ export function mockApiClient(calls: MockApiClientCalls): MockApiClientParameter
   return { apiClient: calls }
 }
 
+function unmocked(method: keyof ApiClient): Promise<never> {
+  return Promise.reject(new Error(`The story did not mock apiClient.${method}; set it with mockApiClient()`))
+}
+
 /**
  * A client that answers only the calls the story set. Any other call rejects and names the method, so a story never
  * reaches the network and a missing mock is obvious.
@@ -52,6 +56,14 @@ export function createMockApiClient(calls: MockApiClientCalls): ApiClient {
   }
 }
 
+const API_CLIENT_METHODS: ReadonlySet<string> = new Set(Object.keys(createMockApiClient({})))
+
+function isMockApiClientCalls(value: unknown): value is MockApiClientCalls {
+  if (typeof value !== 'object' || value === null) return false
+
+  return Object.entries(value).every(([name, call]) => API_CLIENT_METHODS.has(name) && typeof call === 'function')
+}
+
 /**
  * Reads `parameters.apiClient`. Storybook types parameters as `any`, so this checks that every entry names an
  * `ApiClient` method and holds a function.
@@ -65,16 +77,4 @@ export function readMockApiClientCalls(value: unknown): MockApiClientCalls {
   }
 
   return value
-}
-
-const API_CLIENT_METHODS: ReadonlySet<string> = new Set(Object.keys(createMockApiClient({})))
-
-function isMockApiClientCalls(value: unknown): value is MockApiClientCalls {
-  if (typeof value !== 'object' || value === null) return false
-
-  return Object.entries(value).every(([name, call]) => API_CLIENT_METHODS.has(name) && typeof call === 'function')
-}
-
-function unmocked(method: keyof ApiClient): Promise<never> {
-  return Promise.reject(new Error(`The story did not mock apiClient.${method}; set it with mockApiClient()`))
 }

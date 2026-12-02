@@ -21,6 +21,25 @@ export const FAILURE_EVENT_TYPES: readonly PaymentEventType[] = [
   PaymentEventType.Returned,
 ]
 
+function transition(current: PaymentStatus, trigger: PaymentTrigger): PaymentStatus | undefined {
+  switch (trigger) {
+    case PaymentTrigger.Submit:
+      return current === PaymentStatus.Created ? PaymentStatus.Submitted : undefined
+    case PaymentTrigger.Refuse:
+      return current === PaymentStatus.Created ? PaymentStatus.Rejected : undefined
+    case PaymentTrigger.Settle:
+      return current === PaymentStatus.Submitted ? PaymentStatus.Settled : undefined
+    case PaymentTrigger.Fail:
+      return current === PaymentStatus.Submitted ? PaymentStatus.Failed : undefined
+    case PaymentTrigger.Return:
+      return current === PaymentStatus.Settled ? PaymentStatus.Returned : undefined
+    case PaymentTrigger.Resolve:
+      return current === PaymentStatus.Failed || current === PaymentStatus.Returned ? PaymentStatus.Resolved : undefined
+    default:
+      return assertNever(trigger)
+  }
+}
+
 /**
  * The payment lifecycle of docs/domain.md as a pure function. `created` becomes `submitted` or `rejected`,
  * `submitted` becomes `settled` or `failed`, `settled` becomes `returned` (SEPA only), and `failed` or
@@ -39,23 +58,4 @@ export function nextStatus(current: PaymentStatus, trigger: PaymentTrigger, rail
   }
 
   return next
-}
-
-function transition(current: PaymentStatus, trigger: PaymentTrigger): PaymentStatus | undefined {
-  switch (trigger) {
-    case PaymentTrigger.Submit:
-      return current === PaymentStatus.Created ? PaymentStatus.Submitted : undefined
-    case PaymentTrigger.Refuse:
-      return current === PaymentStatus.Created ? PaymentStatus.Rejected : undefined
-    case PaymentTrigger.Settle:
-      return current === PaymentStatus.Submitted ? PaymentStatus.Settled : undefined
-    case PaymentTrigger.Fail:
-      return current === PaymentStatus.Submitted ? PaymentStatus.Failed : undefined
-    case PaymentTrigger.Return:
-      return current === PaymentStatus.Settled ? PaymentStatus.Returned : undefined
-    case PaymentTrigger.Resolve:
-      return current === PaymentStatus.Failed || current === PaymentStatus.Returned ? PaymentStatus.Resolved : undefined
-    default:
-      return assertNever(trigger)
-  }
 }

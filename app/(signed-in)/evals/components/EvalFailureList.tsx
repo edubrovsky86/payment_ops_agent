@@ -9,6 +9,9 @@ interface EvalFailureListProps {
   readonly failures: readonly EvalFailure[]
 }
 
+/** A long list stays closed so the page stays short. */
+const OPEN_LIMIT = 10
+
 /** The fixtures a configuration did not resolve, each with the fixture id and the grader's reason. */
 export function EvalFailureList({ title, failures }: EvalFailureListProps) {
   return (
@@ -34,6 +37,3 @@ export function EvalFailureList({ title, failures }: EvalFailureListProps) {
     </details>
   )
 }
-
-/** A long list stays closed so the page stays short. */
-const OPEN_LIMIT = 10

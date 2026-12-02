@@ -11,6 +11,14 @@ const minorUnitsBigint = z.bigint().brand<'MinorUnits'>()
 /** An amount in the smallest unit of its currency. Never mix currencies: pair it with a `Currency`. */
 export type MinorUnits = z.infer<typeof minorUnitsBigint>
 
+function isInt64(text: string): boolean {
+  if (!WIRE_INTEGER.test(text)) return true
+
+  const value = BigInt(text)
+
+  return value >= INT64_MIN && value <= INT64_MAX
+}
+
 /** JSON form of `MinorUnits`: a decimal string decoded to a branded `bigint` (and encoded back with `z.encode`). */
 export const minorUnitsSchema = z.codec(
   z.string().regex(WIRE_INTEGER).refine(isInt64, 'Amount is outside the signed 64-bit range'),
@@ -31,12 +39,4 @@ export const positiveMinorUnitsSchema = minorUnitsSchema.refine((amount) => amou
  */
 export function toMinorUnits(value: bigint): MinorUnits {
   return minorUnitsBigint.parse(value)
-}
-
-function isInt64(text: string): boolean {
-  if (!WIRE_INTEGER.test(text)) return true
-
-  const value = BigInt(text)
-
-  return value >= INT64_MIN && value <= INT64_MAX
 }

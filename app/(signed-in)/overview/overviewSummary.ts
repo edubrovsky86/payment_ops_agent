@@ -26,6 +26,20 @@ export type SuspenseSummary =
   | { readonly type: typeof SuspenseSummaryType.SuspenseHeld; readonly openCases: number }
   | { readonly type: typeof SuspenseSummaryType.SuspenseUnexplained }
 
+function countOpenCases(overview: OverviewResponse): number {
+  return OPEN_STATUSES.reduce((total, status) => total + (overview.caseCounts[status] ?? 0), 0)
+}
+
+/**
+ * How many compliance cases the role may not see.
+ * @param overview - the overview from the API
+ * @param role - the signed-in role
+ * @returns the count for `ops`, zero for `compliance`
+ */
+export function hiddenComplianceCases(overview: OverviewResponse, role: Role): number {
+  return role === Role.Ops ? overview.complianceCaseCount : 0
+}
+
 /**
  * Compares the suspense balances with the cases that can still hold money. A role that cannot see compliance
  * cases cannot tell whether they hold the money, so it is not called unexplained while some exist.
@@ -47,18 +61,4 @@ export function summarizeSuspense(overview: OverviewResponse, role: Role): Suspe
   if (openCases === 0 && hiddenCases === 0) return { type: SuspenseSummaryType.SuspenseUnexplained }
 
   return { type: SuspenseSummaryType.SuspenseHeld, openCases }
-}
-
-/**
- * How many compliance cases the role may not see.
- * @param overview - the overview from the API
- * @param role - the signed-in role
- * @returns the count for `ops`, zero for `compliance`
- */
-export function hiddenComplianceCases(overview: OverviewResponse, role: Role): number {
-  return role === Role.Ops ? overview.complianceCaseCount : 0
-}
-
-function countOpenCases(overview: OverviewResponse): number {
-  return OPEN_STATUSES.reduce((total, status) => total + (overview.caseCounts[status] ?? 0), 0)
 }

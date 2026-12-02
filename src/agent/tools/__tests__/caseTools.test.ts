@@ -31,6 +31,15 @@ async function call(toolbox: AgentToolbox, name: string, input: unknown): Promis
   return { isError: result.isError, body: result.isError ? result.content : JSON.parse(result.content) }
 }
 
+/** Whole values, plus each word of a name that is long enough not to match ordinary words of a result. */
+function fragmentsOf(kind: string, value: string): string[] {
+  const whole = value.toLowerCase()
+
+  if (kind !== 'NAME') return [whole]
+
+  return [whole, ...whole.split(/[^a-z]+/).filter((word) => word.length >= MIN_NAME_WORD_LENGTH)]
+}
+
 describe('case tools', () => {
   describe('the tool list', () => {
     it('holds a small set of read-only tools, none of which writes', () => {
@@ -307,12 +316,3 @@ describe('case tools', () => {
     })
   })
 })
-
-/** Whole values, plus each word of a name that is long enough not to match ordinary words of a result. */
-function fragmentsOf(kind: string, value: string): string[] {
-  const whole = value.toLowerCase()
-
-  if (kind !== 'NAME') return [whole]
-
-  return [whole, ...whole.split(/[^a-z]+/).filter((word) => word.length >= MIN_NAME_WORD_LENGTH)]
-}
