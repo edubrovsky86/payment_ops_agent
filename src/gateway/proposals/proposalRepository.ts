@@ -2,17 +2,17 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
 
-import { ApprovalDecision, ProposalSource, ProposalStatus, proposalSchema } from '../../contract/gateway/proposal'
-import { CaseStatus } from '../../contract/cases/caseEnums'
-import { caseIdSchema, proposalIdSchema } from '../../contract/ids/entityIds'
-import { authorNameOf, sourceOf, ProposalAuthorType } from './proposalAuthors'
+import { ApprovalDecision, ProposalSource, ProposalStatus, proposalSchema } from '../../../contract/gateway/proposal'
+import { CaseStatus } from '../../../contract/cases/caseEnums'
+import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
+import { authorNameOf, sourceOf, ProposalAuthorType } from '../proposalAuthors'
 
 import type { Selectable } from 'kysely'
-import type { Database } from '../db/database'
-import type { Proposals } from '../db/schema'
-import type { CaseId, ProposalId } from '../../contract/ids/entityIds'
-import type { Proposal } from '../../contract/gateway/proposal'
-import type { ProposalAuthor, StoredAuthor } from './proposalAuthors'
+import type { Database } from '../../db/database'
+import type { Proposals } from '../../db/schema'
+import type { CaseId, ProposalId } from '../../../contract/ids/entityIds'
+import type { Proposal } from '../../../contract/gateway/proposal'
+import type { ProposalAuthor, StoredAuthor } from '../proposalAuthors'
 
 const proposalSourceSchema = z.enum(ProposalSource)
 const proposalStatusSchema = z.enum(ProposalStatus)

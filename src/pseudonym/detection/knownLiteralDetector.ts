@@ -1,6 +1,6 @@
 import { foldText, NON_ALPHANUMERIC_ALL } from './textFolding'
 import { findAll, GAP } from './spanSearch'
-import { entryKey, TokenKind } from './tokenFormat'
+import { entryKey, TokenKind } from '../tokenFormat'
 
 import type { FoldedSpan } from './spanSearch'
 

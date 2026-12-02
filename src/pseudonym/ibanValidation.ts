@@ -1,4 +1,4 @@
-import { DIGIT, foldText, NON_ALPHANUMERIC_ALL } from './textFolding'
+import { DIGIT, foldText, NON_ALPHANUMERIC_ALL } from './detection/textFolding'
 
 /** An IBAN starts with a two-letter country code. */
 export const COUNTRY_CODE_LENGTH = 2

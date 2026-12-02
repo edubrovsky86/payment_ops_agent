@@ -7,7 +7,7 @@ import { ConflictError, ForbiddenError, NotFoundError } from '../../../../contra
 import { Role } from '../../../../contract/auth/session'
 import { MAX_REVIEW_NOTE_LENGTH } from '../../../../contract/api/caseActionApi'
 import { ProposalStatus } from '../../../../contract/gateway/proposal'
-import { ProposalChangedError } from '../../../gateway/gatewayDecisions'
+import { ProposalChangedError } from '../../../gateway/proposals/gatewayDecisions'
 
 import type { RequestHandler } from 'express'
 

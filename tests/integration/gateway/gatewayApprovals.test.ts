@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/appErrors'
-import { ProposalChangedError } from '../../../src/gateway/gatewayDecisions'
+import { ProposalChangedError } from '../../../src/gateway/proposals/gatewayDecisions'
 import { buildTokenMap } from '../../../src/pseudonym/tokenMap'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctionsList'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'

@@ -54,7 +54,7 @@ export default defineConfig({
         // The gateway's lock-read-write orchestration: no rules of their own, covered by tests/integration/gateway.
         'src/gateway/gatewayService.ts',
         'src/gateway/proposalDecisions.ts',
-        'src/gateway/proposalSubmission.ts',
+        'src/gateway/proposals/proposalSubmission.ts',
         'src/gateway/reversalDesk.ts',
         'src/evals/evalsMain.ts',
       ],

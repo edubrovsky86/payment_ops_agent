@@ -2,11 +2,11 @@ import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Party } from '../../contract/rails/railTypes'
 
 import { ValidationError } from '../../contract/errors/appErrors'
-import { detectSpans } from './detectSpans'
+import { detectSpans } from './detection/detectSpans'
 import { isValidIban } from './ibanValidation'
 import { canonicalValue, entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN, TokenKind } from './tokenFormat'
 import { isWalletAddress } from './walletAddress'
-import type { KnownLiteral } from './knownLiteralDetector'
+import type { KnownLiteral } from './detection/knownLiteralDetector'
 
 /** Label of tokens found in free text: `[IBAN:message#1]`. */
 const FREE_TEXT_LABEL = 'message'

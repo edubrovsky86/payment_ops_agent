@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { caseRecordFixture, evidenceFixture, storedProposalFixture } from './evidenceFixture'
+import { caseRecordFixture, evidenceFixture, storedProposalFixture } from '../../__tests__/evidenceFixture'
 import { buildResendRequest, planFix, planFixPosting, previewFix } from '../fixPlan'
-import { GatewayDecisionType } from '../gatewayDecisions'
-import { UnreachableError } from '../../../contract/errors/appErrors'
-import { FixAction } from '../../../contract/cases/caseEnums'
-import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
-import { toMinorUnits } from '../../../contract/money/minorUnits'
-import { RailName } from '../../../contract/rails/railTypes'
-import { accountIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
-import { ProposalSource, proposalSchema } from '../../../contract/gateway/proposal'
+import { GatewayDecisionType } from '../../proposals/gatewayDecisions'
+import { UnreachableError } from '../../../../contract/errors/appErrors'
+import { FixAction } from '../../../../contract/cases/caseEnums'
+import { LedgerReason } from '../../../../contract/ledger/ledgerEnums'
+import { toMinorUnits } from '../../../../contract/money/minorUnits'
+import { RailName } from '../../../../contract/rails/railTypes'
+import { accountIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
+import { ProposalSource, proposalSchema } from '../../../../contract/gateway/proposal'
 
-import type { OpenProposal } from '../gatewayDecisions'
-import type { Proposal } from '../../../contract/gateway/proposal'
+import type { OpenProposal } from '../../proposals/gatewayDecisions'
+import type { Proposal } from '../../../../contract/gateway/proposal'
 
 const RAIL_ACCOUNTS = { suspense: accountIdSchema.parse('suspense_sepa'), holds: accountIdSchema.parse('holds_sepa') }
 const AMOUNT = toMinorUnits(10_000n)

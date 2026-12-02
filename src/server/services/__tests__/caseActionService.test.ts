@@ -8,7 +8,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { createLogger } from '../../../logger/logger'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
 import { MockGateway } from '../../../testing/mocks/mockGateway'
-import { ProposalChangedError } from '../../../gateway/gatewayDecisions'
+import { ProposalChangedError } from '../../../gateway/proposals/gatewayDecisions'
 import { CaseRoute, CaseStatus } from '../../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
 import { ProposalStatus, proposalSchema } from '../../../../contract/gateway/proposal'

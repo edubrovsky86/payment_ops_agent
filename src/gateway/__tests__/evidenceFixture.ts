@@ -10,7 +10,7 @@ import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { CaseRecord } from '../../cases/caseStore'
 import type { StoredAuthor } from '../proposalAuthors'
-import type { StoredProposal } from '../proposalRepository'
+import type { StoredProposal } from '../proposals/proposalRepository'
 
 export const CREDITOR_IBAN = 'FR1420041010050500013M02606'
 export const DEBTOR_IBAN = 'DE89370400440532013000'

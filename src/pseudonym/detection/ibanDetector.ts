@@ -5,10 +5,10 @@ import {
   IBAN_MIN_LENGTH,
   IBAN_PREFIX_LENGTH,
   isValidIban,
-} from './ibanValidation'
+} from '../ibanValidation'
 import { GAP } from './spanSearch'
 import { ALPHANUMERIC, NON_ALPHANUMERIC } from './textFolding'
-import { entryKey, TokenKind } from './tokenFormat'
+import { entryKey, TokenKind } from '../tokenFormat'
 
 import type { FoldedSpan } from './spanSearch'
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { caseRecordFixture, evidenceFixture, storedProposalFixture } from './evidenceFixture'
+import { caseRecordFixture, evidenceFixture, storedProposalFixture } from '../../__tests__/evidenceFixture'
 import {
   checkCaseTakesProposal,
   decideSubmission,
@@ -10,17 +10,17 @@ import {
   reviewerRefusal,
   GatewayDecisionType,
 } from '../gatewayDecisions'
-import { ConflictError } from '../../../contract/errors/appErrors'
-import { CaseRoute, CaseStatus, FixAction } from '../../../contract/cases/caseEnums'
-import { ApprovalDecision, ProposalSource, ProposalStatus, proposalSchema } from '../../../contract/gateway/proposal'
-import { BlockCode } from '../../../contract/gateway/policyDecision'
-import { Role } from '../../../contract/auth/session'
+import { ConflictError } from '../../../../contract/errors/appErrors'
+import { CaseRoute, CaseStatus, FixAction } from '../../../../contract/cases/caseEnums'
+import { ApprovalDecision, ProposalSource, ProposalStatus, proposalSchema } from '../../../../contract/gateway/proposal'
+import { BlockCode } from '../../../../contract/gateway/policyDecision'
+import { Role } from '../../../../contract/auth/session'
 
 import type { OpenProposal } from '../gatewayDecisions'
-import type { ProposalAuthor, StoredAuthor } from '../proposalAuthors'
-import type { UserActor } from '../policy'
-import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
-import type { Proposal } from '../../../contract/gateway/proposal'
+import type { ProposalAuthor, StoredAuthor } from '../../proposalAuthors'
+import type { UserActor } from '../../policy'
+import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle'
+import type { Proposal } from '../../../../contract/gateway/proposal'
 
 const RULES: ProposalAuthor = { type: 'rulesAuthor' }
 const AGENT: ProposalAuthor = { type: 'agentAuthor', model: 'm', promptVersion: 'v1' }
