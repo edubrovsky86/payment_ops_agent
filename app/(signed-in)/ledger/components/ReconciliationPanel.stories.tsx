@@ -17,7 +17,9 @@ type Story = StoryObj<typeof meta>
 /** Every account matches its payments. */
 export const Reconciled: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/Every check reconciles/)).toBeVisible()
+    await expect(canvas.getByText(/All \d+ checks reconcile/)).toBeVisible()
+    // Everything reconciles, so the checks start folded.
+    await expect(canvas.getByRole('table', { hidden: true })).not.toBeVisible()
     await expect(canvas.getAllByText('Reconciled')).toHaveLength(6)
     await expect(canvas.queryByText('Difference', { selector: 'span' })).toBeNull()
   },
@@ -28,6 +30,8 @@ export const WithDifference: Story = {
   args: { result: { type: SectionResultType.Loaded, value: RECONCILIATION_WITH_DIFFERENCE } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('1 check shows a difference as of 2026-03-10 12:00 UTC.')).toBeVisible()
+    // A difference opens the checks.
+    await expect(canvas.getByRole('table')).toBeVisible()
 
     const row = canvas.getByRole('row', { name: /Holds vs in-flight payments SEPA/ })
 

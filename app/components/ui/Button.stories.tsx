@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn } from 'storybook/test'
 
-import { Button } from './Button'
+import { Button, LinkButton } from './Button'
 
 const meta = {
   component: Button,
@@ -67,6 +67,21 @@ export const DisabledSubmit: Story = {
 }
 
 /** Every variant in the dark scheme, so the axe scan checks their contrast there too. */
+/** A link that looks like the main button, for an action that goes to another page. It is still a link. */
+export const PrimaryLink: Story = {
+  render: () => (
+    <LinkButton href="/cases?status=needs_review" variant="primary">
+      Review cases
+    </LinkButton>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Review cases' })).toHaveAttribute(
+      'href',
+      '/cases?status=needs_review',
+    )
+  },
+}
+
 export const DarkScheme: Story = {
   globals: { colorScheme: 'dark' },
   render: (args) => (

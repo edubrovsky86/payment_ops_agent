@@ -7,7 +7,7 @@ import { currencySchema } from '../../contract/money/currency'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 import { assertValidEntries, isSameRequest, negateEntries } from './ledgerEntries'
 
-import type { Kysely, Selectable, Transaction } from 'kysely'
+import type { Expression, ExpressionBuilder, Kysely, Selectable, SqlBool, Transaction } from 'kysely'
 import type { DB, LedgerEntries, LedgerTransactions, Accounts } from '../db/schema'
 import type { AccountId, TransactionId } from '../../contract/ids/entityIds'
 import type { Money } from '../../contract/money/money'
@@ -18,6 +18,7 @@ import type {
   LedgerReference,
   LedgerTransaction,
   ListTransactionsOptions,
+  TransactionFilter,
   PostTransactionRequest,
   ReverseTransactionRequest,
   LedgerWriter,
@@ -90,33 +91,26 @@ export class LedgerRepository implements LedgerWriter, LedgerReader {
   }
 
   public async listTransactions(options: ListTransactionsOptions): Promise<readonly LedgerTransaction[]> {
-    let query = this._db.selectFrom('ledger_transactions').selectAll()
-    if (options.caseId !== undefined) query = query.where('case_id', '=', options.caseId)
-
-    const hiddenRoute = options.excludeCaseRoute
-
-    if (hiddenRoute !== undefined) {
-      query = query.where((eb) =>
-        eb.not(
-          eb.exists(
-            eb
-              .selectFrom('cases')
-              .select('cases.id')
-              .where('cases.route', '=', hiddenRoute)
-              .where((inner) =>
-                inner.or([
-                  inner('cases.id', '=', inner.ref('ledger_transactions.case_id')),
-                  inner('cases.payment_id', '=', inner.ref('ledger_transactions.payment_id')),
-                ]),
-              ),
-          ),
-        ),
-      )
-    }
-
-    const rows = await query.orderBy('seq', 'desc').limit(options.limit).execute()
+    const rows = await this._db
+      .selectFrom('ledger_transactions')
+      .selectAll()
+      .where((eb) => eb.and(transactionConditions(eb, options)))
+      .orderBy('seq', 'desc')
+      .limit(options.limit)
+      .offset(options.offset ?? 0)
+      .execute()
 
     return hydrate(this._db, rows)
+  }
+
+  public async countTransactions(options: TransactionFilter): Promise<number> {
+    const row = await this._db
+      .selectFrom('ledger_transactions')
+      .select((eb) => eb.fn.countAll<string>().as('total'))
+      .where((eb) => eb.and(transactionConditions(eb, options)))
+      .executeTakeFirstOrThrow()
+
+    return Number(row.total)
   }
 
   private _inTransaction<T>(work: (trx: Transaction<DB>) => Promise<T>): Promise<T> {
@@ -327,4 +321,38 @@ function toEntry(row: Selectable<LedgerEntries>): LedgerEntry {
     amount: toMinorUnits(BigInt(row.amount)),
     currency: currencySchema.parse(row.currency),
   }
+}
+
+/**
+ * The conditions of a transaction filter. A hidden route leaves out the transactions of its cases, whether they
+ * reference the case or only its payment (hold and failure postings).
+ */
+function transactionConditions(
+  eb: ExpressionBuilder<DB, 'ledger_transactions'>,
+  filter: TransactionFilter,
+): Expression<SqlBool>[] {
+  const conditions: Expression<SqlBool>[] = []
+  const hiddenRoute = filter.excludeCaseRoute
+
+  if (filter.caseId !== undefined) conditions.push(eb('case_id', '=', filter.caseId))
+  if (hiddenRoute !== undefined) {
+    conditions.push(
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('cases')
+            .select('cases.id')
+            .where('cases.route', '=', hiddenRoute)
+            .where((inner) =>
+              inner.or([
+                inner('cases.id', '=', inner.ref('ledger_transactions.case_id')),
+                inner('cases.payment_id', '=', inner.ref('ledger_transactions.payment_id')),
+              ]),
+            ),
+        ),
+      ),
+    )
+  }
+
+  return conditions
 }

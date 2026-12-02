@@ -128,7 +128,7 @@ export function mockAppServices(overrides: Partial<AppServices> = {}): AppServic
     }),
     ledger: mockService<LedgerViewService>({
       accounts: vi.fn(() => Promise.resolve({ accounts: [] })),
-      transactions: vi.fn(() => Promise.resolve({ transactions: [] })),
+      transactions: vi.fn(() => Promise.resolve({ transactions: [], total: 0, page: 1, pageSize: 50 })),
     }),
     reconciliation: mockService<LedgerReconciliationService>({
       suspenseAging: vi.fn(() => Promise.resolve({ asOf: '2026-01-01T10:00:00.000Z', rails: [] })),

@@ -1,4 +1,4 @@
-import type { z } from 'zod'
+import { z } from 'zod'
 
 /** Query parameters of a Next.js page. */
 export type SearchParams = Record<string, string | string[] | undefined>
@@ -66,4 +66,18 @@ export function pageRange(list: { readonly page: number; readonly pageSize: numb
  */
 export function lastPage(list: { readonly pageSize: number; readonly total: number }): number {
   return Math.max(1, Math.ceil(list.total / list.pageSize))
+}
+
+/** A page number from a query string: a whole number from 1. */
+const pageQuerySchema = z.object({ page: z.coerce.number().int().positive() })
+
+/**
+ * Reads the page of a list from a page's query string.
+ * @param searchParams - the page's search params
+ * @returns the page, or 1 when it is missing or not a page number
+ */
+export function parsePage(searchParams: SearchParams): number {
+  const parsed = parseSearchFilters(pageQuerySchema, searchParams)
+
+  return 'page' in parsed ? parsed.page : 1
 }

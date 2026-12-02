@@ -12,4 +12,7 @@ export class MockLedgerReader implements LedgerReader {
   public readonly listAccounts = vi.fn<LedgerReader['listAccounts']>(notMocked('LedgerReader.listAccounts'))
   public readonly getTransaction = vi.fn<LedgerReader['getTransaction']>(notMocked('LedgerReader.getTransaction'))
   public readonly listTransactions = vi.fn<LedgerReader['listTransactions']>(notMocked('LedgerReader.listTransactions'))
+  public readonly countTransactions = vi.fn<LedgerReader['countTransactions']>(
+    notMocked('LedgerReader.countTransactions'),
+  )
 }

@@ -62,7 +62,7 @@ export interface ApiClient {
   getOverview(): Promise<OverviewResponse>
   getAccounts(): Promise<AccountsResponse>
   /** The newest ledger transactions, or only those a case posted. */
-  getTransactions(query: { readonly caseId?: CaseId }): Promise<TransactionsResponse>
+  getTransactions(query: { readonly caseId?: CaseId; readonly page?: number }): Promise<TransactionsResponse>
   /** Each rail's open suspense by age. */
   getSuspenseAging(): Promise<SuspenseAgingResponse>
   /** Each rail's system account balances against its payments. */

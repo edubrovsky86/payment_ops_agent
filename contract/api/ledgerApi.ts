@@ -35,12 +35,18 @@ export const transactionViewSchema = z.object({
   reversesId: transactionIdSchema.nullable(),
   caseId: caseIdSchema.nullable(),
   createdAt: isoDateSchema,
-  entries: z.array(previewEntrySchema),
+  /** Each entry also carries its account's id, so the page can name system accounts in words. */
+  entries: z.array(previewEntrySchema.extend({ accountId: accountIdSchema })),
 })
 export type TransactionView = z.infer<typeof transactionViewSchema>
 
-/** Response of `GET /api/ledger/transactions`. */
-export const transactionsResponseSchema = z.object({ transactions: z.array(transactionViewSchema) })
+/** Response of `GET /api/ledger/transactions`: one page, newest first, and how many there are in all. */
+export const transactionsResponseSchema = z.object({
+  transactions: z.array(transactionViewSchema),
+  total: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+})
 export type TransactionsResponse = z.infer<typeof transactionsResponseSchema>
 
 /** How long money has sat in a rail's suspense account. The bounds live with the bucketing in `src/ledger`. */

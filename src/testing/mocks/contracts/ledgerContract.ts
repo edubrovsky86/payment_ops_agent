@@ -223,6 +223,12 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
         ])
 
         expect(await f.reader.listTransactions({ limit: 1 })).toHaveLength(1)
+        expect((await f.reader.listTransactions({ limit: 2, offset: 1 })).map((tx) => tx.id)).toStrictEqual([
+          newer.id,
+          older.id,
+        ])
+        expect(await f.reader.countTransactions({})).toBeGreaterThanOrEqual(3)
+        expect(await f.reader.countTransactions({ caseId: f.caseId })).toBe(1)
 
         expect((await f.reader.listTransactions({ limit: 10, caseId: f.caseId })).map((tx) => tx.id)).toStrictEqual([
           forCase.id,

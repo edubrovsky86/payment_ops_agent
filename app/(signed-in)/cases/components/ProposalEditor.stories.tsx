@@ -1,3 +1,4 @@
+import { RailName } from '../../../../contract/rails/railTypes'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, within } from 'storybook/test'
 
@@ -23,7 +24,13 @@ const sanctions = buildCaseDetail({
 
 const meta = {
   component: ProposalEditor,
-  args: { caseId: open.summary.id, route: open.summary.route, actions: open.reviewerActions, current: open.proposal },
+  args: {
+    caseId: open.summary.id,
+    route: open.summary.route,
+    actions: open.reviewerActions,
+    current: open.proposal,
+    rail: open.summary.rail,
+  },
 } satisfies Meta<typeof ProposalEditor>
 
 export default meta
@@ -41,11 +48,32 @@ export const FieldsFollowTheAction: Story = {
     await userEvent.selectOptions(action, 'Resend with corrections')
     await expect(canvas.getByRole('textbox', { name: 'Corrected beneficiary name' })).toBeVisible()
     await expect(canvas.getByRole('textbox', { name: 'Corrected IBAN or wallet address' })).toBeVisible()
-    await expect(canvas.getByRole('textbox', { name: 'Network (stablecoin)' })).toBeVisible()
+    // A SEPA payment has no network to correct.
+    await expect(canvas.queryByRole('textbox', { name: 'Network' })).toBeNull()
 
     await userEvent.selectOptions(action, 'Request information')
     await expect(canvas.getByRole('textbox', { name: 'Message to the customer' })).toBeVisible()
     await expect(canvas.queryByRole('textbox', { name: 'Corrected beneficiary name' })).toBeNull()
+  },
+}
+
+/** A stablecoin payment: a resend can also correct the network. */
+export const StablecoinResend: Story = {
+  args: { rail: RailName.Stablecoin },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Action' }), 'Resend with corrections')
+    await expect(canvas.getByRole('textbox', { name: 'Network' })).toBeVisible()
+  },
+}
+
+/** A new fix starts with nothing chosen, and saving asks for the fix first. */
+export const NothingChosenYet: Story = {
+  args: { current: null },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole('combobox', { name: 'Action' })).toHaveValue('')
+    await expect(canvas.getByRole('combobox', { name: 'Confidence' })).toHaveValue('')
+    await userEvent.click(canvas.getByRole('button', { name: 'Save proposal' }))
+    await expect(canvas.getByRole('alert')).toHaveTextContent('Choose a fix.')
   },
 }
 
@@ -69,6 +97,7 @@ export const ProposeForRegulatoryCase: Story = {
     route: regulatory.summary.route,
     actions: regulatory.reviewerActions,
     current: null,
+    rail: RailName.Sepa,
   },
   parameters: mockApiClient({ submitProposal }),
   beforeEach: () => {
@@ -80,10 +109,11 @@ export const ProposeForRegulatoryCase: Story = {
 
     await expect(canvas.getByRole('form', { name: 'Propose a fix' })).toBeVisible()
     await expect(canvas.getByText(/asks the customer for documents/)).toBeVisible()
-    await expect(actionOptions(canvas)).toStrictEqual(['Return to sender', 'Request information'])
+    await expect(actionOptions(canvas)).toStrictEqual(['Choose a fix', 'Return to sender', 'Request information'])
 
     await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Action' }), 'Request information')
     await userEvent.type(canvas.getByRole('textbox', { name: 'Message to the customer' }), 'Source of funds, please')
+    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Confidence' }), 'High')
     await userEvent.click(canvas.getByRole('button', { name: 'Save proposal' }))
     await expect(alert).toHaveTextContent('Say why this fix is right.')
     await expect(submitProposal).not.toHaveBeenCalled()
@@ -91,7 +121,7 @@ export const ProposeForRegulatoryCase: Story = {
     await userEvent.type(canvas.getByRole('textbox', { name: 'Reasoning' }), 'RR04: documents needed')
     await userEvent.click(canvas.getByRole('button', { name: 'Save proposal' }))
 
-    await expect(await canvas.findByText('Proposal saved. Approvals start again.')).toBe(canvas.getByRole('status'))
+    await expect(await canvas.findByText('Fix proposed. It now needs approval.')).toBe(canvas.getByRole('status'))
     await expect(alert).toBeEmptyDOMElement()
     await expect(submitProposal.mock.lastCall?.[0]).toBe(args.caseId)
     await expect(submitProposal.mock.lastCall?.[1].proposal).toMatchObject({
@@ -109,10 +139,11 @@ export const ProposeForSanctionsHold: Story = {
     route: sanctions.summary.route,
     actions: sanctions.reviewerActions,
     current: null,
+    rail: RailName.Sepa,
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/Sanctions match: the funds stay held in suspense/)).toBeVisible()
-    await expect(actionOptions(canvas)).toStrictEqual(['Return to sender'])
+    await expect(actionOptions(canvas)).toStrictEqual(['Choose a fix', 'Return to sender'])
     await expect(canvas.queryByRole('textbox', { name: 'Message to the customer' })).toBeNull()
   },
 }

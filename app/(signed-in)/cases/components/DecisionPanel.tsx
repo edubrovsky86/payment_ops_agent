@@ -22,6 +22,7 @@ import { ProposalEditor } from './ProposalEditor'
 import type { ProposalView } from '../../../../contract/api'
 import type { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums'
 import type { CaseId } from '../../../../contract/ids/entityIds'
+import type { RailName } from '../../../../contract/rails/railTypes'
 
 /** Visible lines of the optional note and of the required reason. */
 const NOTE_ROWS = 2
@@ -57,7 +58,7 @@ export interface DecisionPanelProps {
   /** The reader wrote the proposal, so rejecting it withdraws it. */
   readonly ownProposal: boolean
   /** What the editor behind Edit needs: anyone who can decide a proposal may also change it. */
-  readonly edit: { readonly route: CaseRoute; readonly actions: readonly FixAction[] }
+  readonly edit: { readonly route: CaseRoute; readonly actions: readonly FixAction[]; readonly rail: RailName }
 }
 
 /**
@@ -92,6 +93,7 @@ export function DecisionPanel({
             route={edit.route}
             actions={edit.actions}
             current={proposal}
+            rail={edit.rail}
             onSaved={() => setEditing(false)}
           />
         </Dialog>

@@ -133,7 +133,7 @@ function CasePanel({ detail, viewer, nextHref }: CasePanelProps) {
         }}
         approveBlockedReason={availability.approveBlockedReason}
         ownProposal={availability.ownProposal}
-        edit={{ route: summary.route, actions: detail.reviewerActions }}
+        edit={{ route: summary.route, actions: detail.reviewerActions, rail: summary.rail }}
       />
     )
   }
@@ -148,6 +148,7 @@ function CasePanel({ detail, viewer, nextHref }: CasePanelProps) {
           route={summary.route}
           actions={detail.reviewerActions}
           current={proposal}
+          rail={summary.rail}
         />
       ) : null}
       {summary.status === CaseStatus.AwaitingInfo ? <CustomerReplyForm caseId={summary.id} /> : null}

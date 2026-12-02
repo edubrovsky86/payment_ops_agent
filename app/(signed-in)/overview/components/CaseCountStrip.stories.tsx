@@ -19,6 +19,9 @@ export const WithCases: Story = {
 
     await expect(canvas.getByLabelText('Cases by status')).toBeVisible()
     await expect(escalated.getByRole('definition')).toHaveTextContent('13')
+    // A status the queue has a tab for links to it; processing passes quickly and has none.
+    await expect(canvas.getByRole('link', { name: '13 Escalated' })).toHaveAttribute('href', '/cases?status=escalated')
+    await expect(canvas.queryByRole('link', { name: '2 Processing' })).toBeNull()
   },
 }
 

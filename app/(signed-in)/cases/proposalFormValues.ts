@@ -1,14 +1,17 @@
 import { assertNever } from '../../../contract/errors/appErrors'
 import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
-import { Confidence } from '../../../contract/gateway/proposal'
 import { type ProposalView } from '../../../contract/api'
 
+import type { Confidence } from '../../../contract/gateway/proposal'
 import type { EditableAction } from './proposalFormSchemas'
 
-/** What the proposal form holds. Every field is text, as typed. */
+/**
+ * What the proposal form holds. Every field is text, as typed. A new fix starts with no action and no confidence
+ * chosen (null), so the reviewer picks both instead of accepting a default.
+ */
 export interface ProposalFormValues {
-  readonly action: EditableAction
-  readonly confidence: Confidence
+  readonly action: EditableAction | null
+  readonly confidence: Confidence | null
   readonly reasoning: string
   readonly creditorName: string
   readonly creditorAccount: string
@@ -56,16 +59,16 @@ export function complianceHint(route: CaseRoute, allowed: readonly FixAction[]):
 }
 
 /**
- * Starting values of the form: the open proposal's, or the first allowed action, empty, when there is none or its
- * action is no longer allowed.
+ * Starting values of the form: the open proposal's, or nothing chosen when there is none or its action is no longer
+ * allowed.
  * @param view - the case's open proposal, if any
  * @param allowed - the case's reviewer actions
  * @returns the form values
  */
 export function initialFormValues(view: ProposalView | null, allowed: readonly FixAction[]): ProposalFormValues {
   const empty: ProposalFormValues = {
-    action: editableActions(allowed)[0] ?? FixAction.ReturnToSender,
-    confidence: Confidence.High,
+    action: null,
+    confidence: null,
     reasoning: '',
     creditorName: '',
     creditorAccount: '',

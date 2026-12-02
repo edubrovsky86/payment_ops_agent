@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import type { TransactionView } from '../../../../contract/api'
 import { formatTimestamp } from '../../../components/formatTime'
-import { LEDGER_REASON_LABEL } from '../../../components/ledgerLabels'
+import { LEDGER_REASON_LABEL, ledgerAccountName } from '../../../components/ledgerLabels'
 import { MoneyText } from '../../../components/MoneyText'
 import { SURFACE_CLASS } from '../../../components/ui/Panel'
 
@@ -36,7 +36,7 @@ export function TransactionList({
             {/* Entries have no id; a posted transaction's entries never change or reorder, so the position is stable. */}
             {transaction.entries.map((entry, index) => (
               <li key={`${entry.accountName}-${index}`} className="flex max-w-md flex-wrap justify-between gap-x-4">
-                <span className="min-w-0 wrap-anywhere">{entry.accountName}</span>
+                <span className="min-w-0 wrap-anywhere">{ledgerAccountName(entry.accountId, entry.accountName)}</span>
                 <span className="ms-auto">
                   <MoneyText money={{ amount: entry.amount, currency: entry.currency }} />
                 </span>

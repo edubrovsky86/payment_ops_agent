@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { AuditViewService } from '../auditViewService'
-import { LEDGER_TRANSACTION_LIMIT, LedgerViewService } from '../ledgerViewService'
+import { LedgerViewService } from '../ledgerViewService'
 import { OverviewService } from '../overviewService'
 import { toCaseSummary } from '../caseQueryService'
 import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
@@ -140,6 +140,7 @@ describe('LedgerViewService', () => {
     Promise.resolve({ amount: toMinorUnits(id === SUSPENSE ? 100n : 0n), currency: 'EUR' }),
   )
   const listTransactions = ledger.listTransactions.mockResolvedValue([tx('tx-1', 'case-1'), tx('tx-2', undefined)])
+  ledger.countTransactions.mockResolvedValue(2)
 
   const cases = new MockCaseStore()
   cases.findCase.mockImplementation((caseId: CaseId) =>
@@ -176,16 +177,25 @@ describe('LedgerViewService', () => {
         ['tx-2', null, ['suspense_sepa', 'Acme']],
       ])
 
-      expect(listTransactions).toHaveBeenLastCalledWith({
-        limit: LEDGER_TRANSACTION_LIMIT,
-        excludeCaseRoute: 'compliance',
-      })
+      expect(listTransactions).toHaveBeenLastCalledWith({ limit: 50, offset: 0, excludeCaseRoute: 'compliance' })
+      expect(ledger.countTransactions).toHaveBeenLastCalledWith({ excludeCaseRoute: 'compliance' })
     })
 
     it('asks the ledger for one case and hides nothing from compliance', async () => {
       await service.transactions({ caseId: caseIdSchema.parse('case-1') }, COMPLIANCE)
 
-      expect(listTransactions).toHaveBeenLastCalledWith({ limit: LEDGER_TRANSACTION_LIMIT, caseId: 'case-1' })
+      expect(listTransactions).toHaveBeenLastCalledWith({ limit: 50, offset: 0, caseId: 'case-1' })
+    })
+
+    it('pages: page 3 skips the first 100, and says how many there are', async () => {
+      const result = await service.transactions({ page: 3 }, COMPLIANCE)
+
+      expect({ total: result.total, page: result.page, pageSize: result.pageSize }).toStrictEqual({
+        total: 2,
+        page: 3,
+        pageSize: 50,
+      })
+      expect(listTransactions).toHaveBeenLastCalledWith({ limit: 50, offset: 100 })
     })
 
     it.each(['hidden', 'missing'])('is not found for the %s case seen by ops', async (caseId) => {

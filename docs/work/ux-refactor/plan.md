@@ -1,6 +1,6 @@
 # UX refactor plan
 
-Started 2026-12-01. Status: steps 1–5 done; step 6 (the other pages) and 7 (close) are left. Goal: an operations specialist can find the next case, understand it and decide it without scrolling, translating internal names or guessing what a button does to the money. Source: the `ux-review` skill's report (local, `docs/_ux-review.md`), with the design direction made with Anthropic's `frontend-design` skill and agreed with the product owner as the mockup in this folder.
+Started 2026-12-01. Status: steps 1–6 done; step 7 (close) is left. Goal: an operations specialist can find the next case, understand it and decide it without scrolling, translating internal names or guessing what a button does to the money. Source: the `ux-review` skill's report (local, `docs/_ux-review.md`), with the design direction made with Anthropic's `frontend-design` skill and agreed with the product owner as the mockup in this folder.
 
 ## Target design
 
@@ -51,7 +51,7 @@ Sequential. Step 1 changes the shared look that every later step builds on, and 
    - The screening match (listed name, list, score) in the case evidence, so a compliance specialist sees what matched. `ScreeningMatch` exists in `src/screening/`; it needs a place in `evidenceBundleSchema` and the evidence builder.
    - The audit row gets the actor. The audit page shows the payment reference, not the case id, and pages its rows.
    - The ledger preview's entries carry the account id, so the decision panel names accounts by id instead of relying on `name` equal to `id` (`accountDisplayName` in `app/components/ledgerLabels.ts`).
-6. **The other pages.**
+6. ✅ **The other pages.**
    - Overview: counts link to their list; *Needs review* is the main action; *Load demo batch* becomes a secondary button.
    - Ledger: "All 6 checks reconcile" as one line that expands; transactions paged; account names in words. This page belongs to T3.2 until it merges.
 7. **Close.**
@@ -64,9 +64,12 @@ Sequential. Step 1 changes the shared look that every later step builds on, and 
 
 - **The queue opens on Needs review**, oldest first, 50 a page, with tabs for Needs review, Escalated, Awaiting info and Closed (new and processing cases pass quickly and have none). The tabs are links, not an ARIA tab widget, so they work without JavaScript.
 - **The desk shows from `xl:` up**: the queue tab the case was opened from beside it. The page content may be 90rem wide (it was 72rem) so the queue, the facts and the decision panel fit side by side.
+- **A new fix starts with no action and no confidence chosen**, so a reviewer picks both rather than accepting a default (it used to preselect the first action and "High"). Editing an existing proposal starts from its values. The network field shows only for stablecoin payments.
 - **The sanctions match is screened again when a compliance case is read**, not stored in the evidence: screening is a pure function of the parties and the sample list is fixed, so this is what routed the case, without a change to stored data. A list that changes would need the match stored at routing time.
 
 ## Known limits
+
+- On the paged ledger, a funding posting whose reversal is on an earlier page still offers "Request reversal"; the gateway refuses a second reversal, so nothing posts twice.
 
 - A list's rows and its counts are two reads that run side by side, so a case that changes between them can make "of 107" off by one for that one page view. Both are read-only, and the next view is right.
 

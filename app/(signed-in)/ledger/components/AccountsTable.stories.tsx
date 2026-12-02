@@ -24,7 +24,7 @@ const ACCOUNTS: readonly AccountView[] = [
     balance: toMinorUnits(2_500_000_001n),
   },
   {
-    id: accountIdSchema.parse('acc_funding_sepa'),
+    id: accountIdSchema.parse('funding_sepa'),
     name: 'funding_sepa',
     kind: AccountKind.System,
     currency: Currency.Eur,
@@ -46,7 +46,7 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('table', { name: 'Accounts' })).toBeVisible()
     await expect(canvas.getByRole('cell', { name: '2,500.000001 USDC' })).toBeVisible()
-    await expect(canvas.getByRole('rowheader', { name: 'Demo funding (opening balances): funding_sepa' })).toBeVisible()
+    await expect(canvas.getByRole('rowheader', { name: 'Demo funding (EUR)' })).toBeVisible()
   },
 }
 

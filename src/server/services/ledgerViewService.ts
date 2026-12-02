@@ -7,8 +7,8 @@ import type { LedgerReader, LedgerTransaction } from '../../ledger/ledger'
 import type { AccountsResponse, TransactionsResponse, TransactionView } from '../../../contract/api/ledgerApi'
 import type { CaseId } from '../../../contract/ids/entityIds'
 
-/** The most transactions the explorer shows, newest first. */
-export const LEDGER_TRANSACTION_LIMIT = 200
+/** Transactions on one page of the explorer: a screenful, small enough to load at once. */
+const LEDGER_PAGE_SIZE = 50
 
 /**
  * Reads the ledger explorer. Accounts and their balances are aggregates (system accounts such as suspense include
@@ -39,26 +39,37 @@ export class LedgerViewService {
   }
 
   /**
-   * The newest transactions, or only those a case posted.
+   * One page of the transactions, newest first, or only those a case posted, with how many there are in all.
    * @throws NotFoundError when `caseId` names a case that does not exist or the role may not see
    */
-  public async transactions(filter: { readonly caseId?: CaseId }, session: Session): Promise<TransactionsResponse> {
+  public async transactions(
+    filter: { readonly caseId?: CaseId; readonly page?: number },
+    session: Session,
+  ): Promise<TransactionsResponse> {
     const excludeCaseRoute = hiddenRouteFor(session.role)
 
     if (filter.caseId !== undefined) await this._assertVisible(filter.caseId, session)
 
-    const [accounts, transactions] = await Promise.all([
+    const page = filter.page ?? 1
+    const which = {
+      ...(filter.caseId === undefined ? {} : { caseId: filter.caseId }),
+      ...(excludeCaseRoute === undefined ? {} : { excludeCaseRoute }),
+    }
+
+    const [accounts, transactions, total] = await Promise.all([
       this._ledger.listAccounts(),
-      this._ledger.listTransactions({
-        limit: LEDGER_TRANSACTION_LIMIT,
-        ...(filter.caseId === undefined ? {} : { caseId: filter.caseId }),
-        ...(excludeCaseRoute === undefined ? {} : { excludeCaseRoute }),
-      }),
+      this._ledger.listTransactions({ ...which, limit: LEDGER_PAGE_SIZE, offset: (page - 1) * LEDGER_PAGE_SIZE }),
+      this._ledger.countTransactions(which),
     ])
 
     const names = new Map(accounts.map((account) => [account.id, account.name]))
 
-    return { transactions: transactions.map((tx) => toTransactionView(tx, names)) }
+    return {
+      transactions: transactions.map((tx) => toTransactionView(tx, names)),
+      total,
+      page,
+      pageSize: LEDGER_PAGE_SIZE,
+    }
   }
 
   private async _assertVisible(caseId: CaseId, session: Session): Promise<void> {
@@ -78,6 +89,7 @@ function toTransactionView(tx: LedgerTransaction, names: ReadonlyMap<string, str
     caseId: tx.reference.caseId ?? null,
     createdAt: tx.createdAt.toISOString(),
     entries: tx.entries.map((entry) => ({
+      accountId: entry.accountId,
       accountName: names.get(entry.accountId) ?? entry.accountId,
       amount: entry.amount,
       currency: entry.currency,

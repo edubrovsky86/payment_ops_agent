@@ -15,7 +15,7 @@ export function DemoBatchControl() {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button type="button" variant="primary" disabled={disabled} onClick={load}>
+      <Button type="button" disabled={disabled} onClick={load}>
         {isLoading ? 'Loading demo batch…' : 'Load demo batch'}
       </Button>
       <p className="text-sm text-muted">Demo environment: rails and data are simulated.</p>

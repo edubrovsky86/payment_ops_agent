@@ -50,14 +50,13 @@ describe('initialFormValues', () => {
     })
   })
 
-  it('starts empty for an escalated case, with the first allowed action', () => {
-    expect([
-      initialFormValues(null, ['return_to_sender']),
-      initialFormValues(null, ['request_info', 'resend_corrected']),
-    ]).toStrictEqual([
-      { ...BLANK, reasoning: '' },
-      { ...BLANK, action: 'resend_corrected', reasoning: '' },
-    ])
+  it('starts with nothing chosen for an escalated case, so the reviewer picks the fix and how sure they are', () => {
+    expect(initialFormValues(null, ['request_info', 'resend_corrected'])).toStrictEqual({
+      ...BLANK,
+      action: null,
+      confidence: null,
+      reasoning: '',
+    })
   })
 
   it('starts empty when the open proposal is no longer allowed on the case', () => {
@@ -72,6 +71,11 @@ describe('initialFormValues', () => {
       },
     })
 
-    expect(initialFormValues(detail.proposal, ['return_to_sender'])).toStrictEqual({ ...BLANK, reasoning: '' })
+    expect(initialFormValues(detail.proposal, ['return_to_sender'])).toStrictEqual({
+      ...BLANK,
+      action: null,
+      confidence: null,
+      reasoning: '',
+    })
   })
 })

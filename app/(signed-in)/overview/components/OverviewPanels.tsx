@@ -1,3 +1,6 @@
+import { CaseStatus } from '../../../../contract/cases/caseEnums'
+import { LinkButton } from '../../../components/ui/Button'
+import { listHref } from '../../../components/searchFilters'
 import type { OverviewResponse } from '../../../../contract/api'
 import type { Role } from '../../../../contract/auth/session'
 import { Panel } from '../../../components/ui/Panel'
@@ -7,12 +10,32 @@ import { DemoBatchControl } from './DemoBatchControl'
 import { SuspenseBalanceCard } from './SuspenseBalanceCard'
 import { SuspenseIndicator } from './SuspenseIndicator'
 
-/** The overview as the role sees it: suspense balances, case counts and the demo controls. */
+/** The overview as the role sees it: the work waiting first, then suspense balances and the demo controls. */
 export function OverviewPanels({ overview, role }: { overview: OverviewResponse; role: Role }) {
   const hidden = hiddenComplianceCases(overview, role)
 
+  const needsReview = overview.caseCounts[CaseStatus.NeedsReview]
+
   return (
     <>
+      <Panel title="Cases">
+        <div className="flex flex-wrap items-center gap-4">
+          <p className="text-lg">
+            {needsReview === 0
+              ? 'No cases need review.'
+              : `${needsReview} ${needsReview === 1 ? 'case needs' : 'cases need'} review.`}
+          </p>
+          {needsReview > 0 ? (
+            <LinkButton href={listHref('/cases', { status: CaseStatus.NeedsReview })} variant="primary">
+              Review cases
+            </LinkButton>
+          ) : null}
+        </div>
+        <CaseCountStrip counts={overview.caseCounts} />
+        {hidden > 0 ? (
+          <p className="text-sm text-muted">{hidden} cases with compliance are not shown for your role.</p>
+        ) : null}
+      </Panel>
       <Panel title="Suspense balance">
         <div className="flex flex-wrap gap-4">
           {overview.suspense.map((entry) => (
@@ -20,12 +43,6 @@ export function OverviewPanels({ overview, role }: { overview: OverviewResponse;
           ))}
         </div>
         <SuspenseIndicator summary={summarizeSuspense(overview, role)} />
-      </Panel>
-      <Panel title="Cases">
-        <CaseCountStrip counts={overview.caseCounts} />
-        {hidden > 0 ? (
-          <p className="text-sm text-muted">{hidden} cases with compliance are not shown for your role.</p>
-        ) : null}
       </Panel>
       <Panel title="Demo">
         <DemoBatchControl />

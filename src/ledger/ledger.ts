@@ -67,10 +67,17 @@ export interface LedgerReader {
 
   /**
    * Lists transactions, newest first.
-   * @param options - `limit` caps the number returned
+   * @param options - `limit` caps the number returned, `offset` skips that many first
    * @returns the transactions with their entries
    */
   listTransactions(options: ListTransactionsOptions): Promise<readonly LedgerTransaction[]>
+
+  /**
+   * Counts the transactions `listTransactions` would page through with the same filters.
+   * @param options - the filters (no limit or offset)
+   * @returns how many there are
+   */
+  countTransactions(options: TransactionFilter): Promise<number>
 }
 
 /** Input of `LedgerWriter.post`. */
@@ -87,9 +94,15 @@ export interface ReverseTransactionRequest {
   readonly idempotencyKey: string
 }
 
-/** Options of `LedgerReader.listTransactions`. */
-export interface ListTransactionsOptions {
+/** Options of `LedgerReader.listTransactions`: the filters, and which page. */
+export interface ListTransactionsOptions extends TransactionFilter {
   readonly limit: number
+  /** How many of the newest to skip, for a later page. */
+  readonly offset?: number
+}
+
+/** Which transactions a list or count covers. */
+export interface TransactionFilter {
   /** Only the transactions that belong to this case. */
   readonly caseId?: CaseId
   /**

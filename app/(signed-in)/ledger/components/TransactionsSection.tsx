@@ -1,3 +1,7 @@
+import Link from 'next/link'
+
+import { Pager } from '../../../components/Pager'
+import { lastPage, listHref, pageRange } from '../../../components/searchFilters'
 import { getServerApiClient } from '../../../api-client/serverApiClient'
 import { settleCall, SectionResultType } from '../../../api-client/settleCall'
 import { EmptyState } from '../../../components/EmptyState'
@@ -7,7 +11,7 @@ import { RequestReversalForm } from './RequestReversalForm'
 import { TransactionList } from './TransactionList'
 import { LedgerReason } from '../../../../contract/ledger/ledgerEnums'
 
-import type { TransactionView } from '../../../../contract/api'
+import type { TransactionsResponse, TransactionView } from '../../../../contract/api'
 
 import type { ReactNode } from 'react'
 import type { CaseId } from '../../../../contract/ids/entityIds'
@@ -20,34 +24,68 @@ interface TransactionsSectionProps {
   readonly title: string
   readonly caseId?: CaseId
   readonly offerReversal?: boolean
+  /** Which page of the whole ledger to show (not used with `caseId`, whose few transactions fit one page). */
+  readonly page?: number
 }
 
 /** Loads ledger transactions with their entries: all of them, or only those a case posted. */
-export async function TransactionsSection({ title, caseId, offerReversal = false }: TransactionsSectionProps) {
+export async function TransactionsSection({
+  title,
+  caseId,
+  offerReversal = false,
+  page = 1,
+}: TransactionsSectionProps) {
   const result = await settleCall(async () =>
-    (await getServerApiClient()).getTransactions(caseId === undefined ? {} : { caseId }),
+    (await getServerApiClient()).getTransactions(caseId === undefined ? { page } : { caseId }),
   )
 
   return (
     <Panel title={title}>
       {result.type === SectionResultType.Failed ? (
         <ErrorState role="alert" message={result.message} />
-      ) : result.value.transactions.length === 0 ? (
+      ) : result.value.total === 0 ? (
         <EmptyState message="No transactions." />
+      ) : result.value.transactions.length === 0 ? (
+        <>
+          <EmptyState message="This page is past the end of the ledger." />
+          <Link href={listHref('/ledger', { page: lastPage(result.value) })} className="self-start">
+            Go to the last page
+          </Link>
+        </>
       ) : (
-        <TransactionList
-          transactions={result.value.transactions}
-          {...(offerReversal ? { renderAction: reversalAction(result.value.transactions) } : {})}
-        />
+        <>
+          <TransactionList
+            transactions={result.value.transactions}
+            {...(offerReversal ? { renderAction: reversalAction(result.value.transactions) } : {})}
+          />
+          {caseId === undefined ? <TransactionsPager list={result.value} /> : null}
+        </>
       )}
     </Panel>
   )
 }
 
+/** Where this page of the ledger sits, with links to the pages around it. */
+function TransactionsPager({ list }: { list: TransactionsResponse }) {
+  const range = pageRange(list)
+
+  if (range.first === 0) return null
+
+  return (
+    <Pager
+      first={range.first}
+      last={range.last}
+      total={list.total}
+      previousHref={list.page > 1 ? listHref('/ledger', { page: list.page - 1 }) : null}
+      nextHref={range.last < list.total ? listHref('/ledger', { page: list.page + 1 }) : null}
+    />
+  )
+}
+
 /**
  * The reversal control of each manual (funding) posting: only those are reversible (docs/domain.md, Reversals). A
- * reversal is newer than what it reverses, so a reversed posting in the list has its reversal in the list too; the
- * gateway refuses any other case anyway.
+ * reversal is newer than what it reverses, so a reversed posting on this page has its reversal on this page or an
+ * earlier one. When it is on an earlier page the control still shows, and the gateway refuses a second reversal.
  */
 function reversalAction(transactions: readonly TransactionView[]): (transaction: TransactionView) => ReactNode {
   const reversed = new Set(transactions.map((transaction) => transaction.reversesId))

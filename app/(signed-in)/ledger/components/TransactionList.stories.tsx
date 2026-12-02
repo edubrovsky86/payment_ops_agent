@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
 import type { TransactionView } from '../../../../contract/api'
-import { caseIdSchema, transactionIdSchema } from '../../../../contract/ids/entityIds'
+import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../../../../contract/ids/entityIds'
 import { LedgerReason } from '../../../../contract/ledger/ledgerEnums'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
@@ -17,8 +17,18 @@ const HOLD: TransactionView = {
   caseId: null,
   createdAt: '2026-01-01T09:00:00.000Z',
   entries: [
-    { accountName: 'customer_ana_eur', amount: toMinorUnits(-120_050n), currency: Currency.Eur },
-    { accountName: 'suspense_sepa', amount: toMinorUnits(120_050n), currency: Currency.Eur },
+    {
+      accountId: accountIdSchema.parse('customer_ana_eur'),
+      accountName: 'customer_ana_eur',
+      amount: toMinorUnits(-120_050n),
+      currency: Currency.Eur,
+    },
+    {
+      accountId: accountIdSchema.parse('suspense_sepa'),
+      accountName: 'suspense_sepa',
+      amount: toMinorUnits(120_050n),
+      currency: Currency.Eur,
+    },
   ],
 }
 
@@ -30,8 +40,18 @@ const RETURN: TransactionView = {
   caseId: caseIdSchema.parse('case_1'),
   createdAt: '2026-01-01T10:00:00.000Z',
   entries: [
-    { accountName: 'suspense_sepa', amount: toMinorUnits(-120_050n), currency: Currency.Eur },
-    { accountName: 'customer_ana_eur', amount: toMinorUnits(120_050n), currency: Currency.Eur },
+    {
+      accountId: accountIdSchema.parse('suspense_sepa'),
+      accountName: 'suspense_sepa',
+      amount: toMinorUnits(-120_050n),
+      currency: Currency.Eur,
+    },
+    {
+      accountId: accountIdSchema.parse('customer_ana_eur'),
+      accountName: 'customer_ana_eur',
+      amount: toMinorUnits(120_050n),
+      currency: Currency.Eur,
+    },
   ],
 }
 

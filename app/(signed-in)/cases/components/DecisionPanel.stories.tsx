@@ -47,7 +47,7 @@ function panelProps(caseDetail: CaseDetail, viewer = 'Rhea'): DecisionPanelProps
     },
     approveBlockedReason: null,
     ownProposal: false,
-    edit: { route: caseDetail.summary.route, actions: caseDetail.reviewerActions },
+    edit: { route: caseDetail.summary.route, actions: caseDetail.reviewerActions, rail: caseDetail.summary.rail },
   }
 }
 

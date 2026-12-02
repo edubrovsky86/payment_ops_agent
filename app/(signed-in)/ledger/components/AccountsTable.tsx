@@ -1,5 +1,5 @@
 import type { AccountView } from '../../../../contract/api'
-import { ACCOUNT_KIND_LABEL } from '../../../components/ledgerLabels'
+import { ACCOUNT_KIND_LABEL, ledgerAccountName } from '../../../components/ledgerLabels'
 import { MoneyText } from '../../../components/MoneyText'
 import {
   Cell,
@@ -10,7 +10,6 @@ import {
   TableHead,
   TableRow,
 } from '../../../components/ui/DataTable'
-import { accountDisplayName } from '../accountLabels'
 
 /** Every account with its balance, summed from the ledger entries. */
 export function AccountsTable({ accounts }: { accounts: readonly AccountView[] }) {
@@ -25,7 +24,7 @@ export function AccountsTable({ accounts }: { accounts: readonly AccountView[] }
       <TableBody>
         {accounts.map((account) => (
           <TableRow key={account.id}>
-            <RowHeader>{accountDisplayName(account.name)}</RowHeader>
+            <RowHeader>{ledgerAccountName(account.id, account.name)}</RowHeader>
             <Cell>{ACCOUNT_KIND_LABEL[account.kind]}</Cell>
             <Cell>{account.currency}</Cell>
             <Cell align="end">

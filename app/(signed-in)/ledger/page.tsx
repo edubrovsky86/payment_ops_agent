@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { parsePage, type SearchParams } from '../../components/searchFilters'
 import { Suspense } from 'react'
 
 import { LoadingState } from '../../components/LoadingState'
@@ -11,7 +12,10 @@ import { TransactionsSection } from './components/TransactionsSection'
 
 export const metadata: Metadata = { title: 'Ledger' }
 
-export default function LedgerPage() {
+/** The ledger: checks first, then accounts, open reversal requests, and the transactions a page at a time. */
+export default async function LedgerPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const page = parsePage(await searchParams)
+
   return (
     <>
       <PageHeader title="Ledger" />
@@ -30,7 +34,7 @@ export default function LedgerPage() {
           <ReversalRequestsSection />
         </Suspense>
         <Suspense fallback={<LoadingState label="Loading transactions" />}>
-          <TransactionsSection title="Transactions" offerReversal />
+          <TransactionsSection title="Transactions" offerReversal page={page} />
         </Suspense>
       </div>
     </>

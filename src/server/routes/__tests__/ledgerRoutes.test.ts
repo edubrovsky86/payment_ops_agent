@@ -54,9 +54,19 @@ describe('/api/ledger', () => {
             reversesId: null,
             caseId: CASE_ID,
             createdAt: '2026-01-01T10:00:00.000Z',
-            entries: [{ accountName: 'suspense_sepa', amount: toMinorUnits(-100n), currency: 'EUR' }],
+            entries: [
+              {
+                accountId: accountIdSchema.parse('suspense_sepa'),
+                accountName: 'suspense_sepa',
+                amount: toMinorUnits(-100n),
+                currency: 'EUR',
+              },
+            ],
           },
         ],
+        total: 1,
+        page: 1,
+        pageSize: 50,
       })
 
       const res = await request(createApp(services, nextHandler))

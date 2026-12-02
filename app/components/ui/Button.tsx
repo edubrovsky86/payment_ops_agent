@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+
 import type { ComponentProps, MouseEvent } from 'react'
 
 import { cn } from './classNames'
@@ -48,6 +50,22 @@ export function Button({ type, variant = 'plain', disabled = false, onClick, cla
         BUTTON_VARIANT_CLASS[variant],
         className,
       )}
+    />
+  )
+}
+
+/** Props of `LinkButton`: a Next link's props, with the look of a `Button` variant. */
+type LinkButtonProps = ComponentProps<typeof Link> & { readonly variant?: ButtonVariant }
+
+/**
+ * A link that looks like a button, for an action that goes to another page ("Review cases"). It stays a link, so it
+ * opens in a new tab, shows its address and is announced as a link.
+ */
+export function LinkButton({ variant = 'plain', className, ...native }: LinkButtonProps) {
+  return (
+    <Link
+      {...native}
+      className={cn('inline-block rounded-sm border px-4 py-2 no-underline', BUTTON_VARIANT_CLASS[variant], className)}
     />
   )
 }

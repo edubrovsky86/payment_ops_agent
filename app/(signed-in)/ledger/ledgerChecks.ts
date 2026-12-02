@@ -58,6 +58,11 @@ export function isReconciled(line: ReconciliationLine): boolean {
   return line.difference === 0n
 }
 
+/** How many checks there are, over every rail. */
+export function countChecks(response: ReconciliationResponse): number {
+  return response.rails.reduce((sum, rail) => sum + rail.lines.length, 0)
+}
+
 /** How many checks, over every rail, show a difference. */
 export function countBreaks(response: ReconciliationResponse): number {
   return response.rails.reduce((sum, rail) => sum + rail.lines.filter((line) => !isReconciled(line)).length, 0)
@@ -68,9 +73,9 @@ export function paymentCountText(count: number): string {
   return count === 1 ? '1 payment' : `${count} payments`
 }
 
-/** `Every check reconciles`, `1 check shows a difference` or `3 checks show a difference`. */
-export function breakSummary(breaks: number): string {
-  if (breaks === 0) return 'Every check reconciles'
+/** `All 6 checks reconcile`, `1 check shows a difference` or `3 checks show a difference`. */
+export function breakSummary(breaks: number, checks: number): string {
+  if (breaks === 0) return `All ${checks} checks reconcile`
 
   return breaks === 1 ? '1 check shows a difference' : `${breaks} checks show a difference`
 }

@@ -6,6 +6,7 @@ import type {
   LedgerTransaction,
   LedgerWriter,
   ListTransactionsOptions,
+  TransactionFilter,
   PostTransactionRequest,
   ReverseTransactionRequest,
 } from '../../ledger/ledger'
@@ -94,12 +95,20 @@ export class MockLedger implements LedgerWriter, LedgerReader {
   }
 
   public listTransactions(options: ListTransactionsOptions): Promise<readonly LedgerTransaction[]> {
-    return attempt(() =>
-      [...this._transactions]
-        .reverse()
-        .filter((tx) => options.caseId === undefined || tx.reference.caseId === options.caseId)
-        .slice(0, options.limit),
-    )
+    const offset = options.offset ?? 0
+
+    return attempt(() => this._matching(options).slice(offset, offset + options.limit))
+  }
+
+  public countTransactions(options: TransactionFilter): Promise<number> {
+    return attempt(() => this._matching(options).length)
+  }
+
+  /** The transactions that match, newest first. The mock knows no cases, so it ignores `excludeCaseRoute`. */
+  private _matching(filter: TransactionFilter): LedgerTransaction[] {
+    return [...this._transactions]
+      .reverse()
+      .filter((tx) => filter.caseId === undefined || tx.reference.caseId === filter.caseId)
   }
 
   private _post(request: PostTransactionRequest, reversesId: TransactionId | null): LedgerTransaction {

@@ -57,7 +57,7 @@ test.describe('demo path', () => {
     const transactions = ops.getByRole('region', { name: 'Ledger transactions of this case' })
 
     await expect(transactions.getByText('Fix: return to sender')).toBeVisible()
-    await expect(transactions.getByText('suspense_sepa')).toBeVisible()
+    await expect(transactions.getByText('SEPA suspense')).toBeVisible()
     await expect(transactions.getByText(`-${RULES_CASE_AMOUNT}`)).toBeVisible()
     await expect(transactions.getByText(RULES_CASE_AMOUNT, { exact: true })).toBeVisible()
     await expectNoAxeViolations(ops)
@@ -130,6 +130,7 @@ test.describe('demo path', () => {
     await compliance.goto(complianceHref ?? '/cases/none')
     await expect(compliance.getByText(/asks the customer for documents/)).toBeVisible()
     await expect(compliance.getByRole('combobox', { name: 'Action' }).getByRole('option')).toHaveText([
+      'Choose a fix',
       'Return to sender',
       'Request information',
     ])

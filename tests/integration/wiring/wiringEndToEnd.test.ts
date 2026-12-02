@@ -536,12 +536,17 @@ describe('the system wired end to end', () => {
 
         return res.status === 200 ? (body.transactions ?? []).map((tx) => tx.reason) : [`status ${res.status}`]
       }
+      const total = async (session: Session): Promise<unknown> =>
+        ((await h.api.get('/api/ledger/transactions').set('cookie', cookieOf(session))).body as { total?: number })
+          .total
 
       const opsAll = await reasons('/api/ledger/transactions', OPS_ANA)
       const opsCase = await reasons(`/api/ledger/transactions?caseId=${caseId}`, OPS_ANA)
       const complianceAll = await reasons('/api/ledger/transactions', COMPLIANCE_DANA)
       const complianceCase = await reasons(`/api/ledger/transactions?caseId=${caseId}`, COMPLIANCE_DANA)
 
+      // The count is filtered like the rows, so ops can't learn how many compliance postings exist.
+      expect([await total(OPS_ANA), await total(COMPLIANCE_DANA)]).toStrictEqual([4, 6])
       expect({ opsAll: opsAll.sort(), opsCase, complianceAll: complianceAll.length, complianceCase }).toStrictEqual({
         // the two funding postings and the control payment's hold and failure
         opsAll: ['payment_fail', 'payment_hold', 'payment_release', 'payment_release'],
@@ -552,7 +557,7 @@ describe('the system wired end to end', () => {
       })
     })
 
-    it('finds the transactions of a case that is older than the newest 200 transactions', async () => {
+    it('finds the transactions of a case that is older than the first page of the ledger', async () => {
       const h = await start()
       const { id: caseId } = await openCaseOf(h, CLOSED_ACCOUNT, SMALL_AMOUNT)
 

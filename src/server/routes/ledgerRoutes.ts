@@ -25,7 +25,10 @@ import type { LedgerReconciliationService } from '../services/ledgerReconciliati
 import type { LedgerViewService } from '../services/ledgerViewService'
 import type { ReversalService } from '../services/reversalService'
 
-const transactionsQuerySchema = z.object({ caseId: caseIdSchema.optional() })
+const transactionsQuerySchema = z.object({
+  caseId: caseIdSchema.optional(),
+  page: z.coerce.number().int().positive().optional(),
+})
 
 /** The services behind `/api/ledger`. */
 export interface LedgerRouteServices {
@@ -50,7 +53,10 @@ export function createLedgerRoutes(services: LedgerRouteServices): Router {
 
   router.get('/transactions', async (req, res) => {
     const query = parseInput(transactionsQuerySchema, req.query)
-    const filter = query.caseId === undefined ? {} : { caseId: query.caseId }
+    const filter = {
+      ...(query.caseId === undefined ? {} : { caseId: query.caseId }),
+      ...(query.page === undefined ? {} : { page: query.page }),
+    }
 
     res.json(z.encode(transactionsResponseSchema, await services.view.transactions(filter, sessionOf(req))))
   })

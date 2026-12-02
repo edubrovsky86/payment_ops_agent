@@ -29,11 +29,11 @@ const SYSTEM_ACCOUNT_LABEL: Readonly<Record<string, string>> = {
   holds_sepa: 'SEPA holds',
   suspense_sepa: 'SEPA suspense',
   rail_settlement_sepa: 'SEPA settlement',
-  funding_sepa: 'EUR funding',
+  funding_sepa: 'Demo funding (EUR)',
   holds_stable: 'USDC holds',
   suspense_stable: 'USDC suspense',
   rail_settlement_stable: 'USDC settlement',
-  funding_stable: 'USDC funding',
+  funding_stable: 'Demo funding (USDC)',
 }
 
 /**
@@ -51,5 +51,16 @@ export function accountDisplayName(
 ): string {
   if (accountId === customer.accountId) return customer.holderName
 
+  return ledgerAccountName(accountId, accountName)
+}
+
+/**
+ * The name to show for a ledger account where no case says whose it is: a system account's label, or the account's
+ * own name.
+ * @param accountId - the account id
+ * @param accountName - the account's name in the ledger
+ * @returns for example `SEPA suspense`
+ */
+export function ledgerAccountName(accountId: string, accountName: string): string {
   return SYSTEM_ACCOUNT_LABEL[accountId] ?? accountName
 }
