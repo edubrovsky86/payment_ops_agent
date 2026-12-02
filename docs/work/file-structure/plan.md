@@ -24,21 +24,15 @@ Rewrite about 200 barrel imports to the defining file, then delete `src/{payment
 
 ### 2. Boundary lint rule
 
-Add a dependency-cruiser rule: a file in `src/<a>/` may import from `src/<b>/` (b ≠ a) only top-level files (`src/<b>/<file>.ts`, not `src/<b>/<sub>/…`). Allowed to reach in: `*Wiring.ts`, `*Main.ts`, `__tests__/`, `src/testing/`. Start it with `severity: 'warn'` so steps 3–7 can land one at a time, and switch it to `error` in step 8.
+Add a dependency-cruiser rule: a file in `src/<a>/` may import from `src/<b>/` (b ≠ a) only top-level files (`src/<b>/<file>.ts`, not `src/<b>/<sub>/…`). Allowed to reach in: `*Wiring.ts`, `*Main.ts`, `__tests__/`, `src/testing/`, `src/evals/`. `src/evals/` is exempt too: it is a harness of other modules, and "Run mock evals" uses the mocks on purpose. Start it with `severity: 'warn'` so steps 3–7 can land one at a time, and switch it to `error` in step 8.
 
 Also change `no-folder-cycles`. Today any folder counts, so a top-level entry point importing `payments/rail-events/` while that folder imports `payments/paymentRecord.ts` would fail as a folder cycle. Cycles should count between top-level modules (`src/<module>`), not between a module and its own subfolders. Check that dependency-cruiser can express this before changing the rule.
 
-### 3. Fix the leaks the rule reports
+### 3. Fix the leaks the rule reports (done)
 
-Each leak means a file sits in the wrong module or the wrong level:
-
-| Leak | Fix |
-|---|---|
-| `evals/runner/agentProvider.ts` imports `testing/mocks` (`mockLlmClient`, `mockChainReader`) | The scripted provider needs real scripted implementations: move them into `evals/runner/`, and have the mocks reuse them or stay test-only |
-| `server/services/evalService.ts` imports `payments/boundedAsync` | Move `boundedAsync.ts` to `src/async/` (generic timeout, retry, concurrency) |
-| `cases/caseDraft.ts`, `rules/evaluateRules.ts` import `FAILURE_EVENT_TYPES` from `payments/paymentLifecycle` | Stays top level in `payments/` (shared lifecycle), or moves to `contract/payments/payment.ts` beside `PaymentEventType` |
-| `server/services` uses `AccountRole`, `RAIL_ACCOUNT_SUFFIX` from `payments/paymentPostings`, and `gateway/railAccounts.ts` overlaps | Put the chart of accounts (roles, rail account names) in `ledger/`, once |
-| `evals` imports `agent/llm/modelCost` and `agent/llm/proposalParser` | Keep at `agent/` top level, since evals use them |
+- **evals:** the command, runner, verdict, regression, report and stored-run files moved to the `evals/` top level, `agentProvider`, `fixturePipeline` and `scriptedModel` to `evals/pipeline/`, and `evalRunMapper` from `server/services/` into `evals/` (it reads fixtures and graders). The server now imports only top-level evals files.
+- **agent:** `llmClient`, `llmCallLog` and `llmCallRepository` joined `agent/llm/`, which is now the one folder for talking to the model. Its outside importers are wiring, mocks and evals, all exempt.
+- **`boundedAsync`** moved from `payments/` to `src/async/`.
 
 ### 4. `src/payments/`
 
@@ -57,7 +51,7 @@ payments/
 
 `recovery/` and `postings/` end up with one file each, which the rule discourages. If nothing else joins them, keep those files at the top level.
 
-### 5. `src/gateway/`, `src/agent/`, `src/pseudonym/`, `src/cases/`
+### 5. `src/gateway/`, `src/pseudonym/`, `src/cases/`
 
 ```
 gateway/
@@ -66,12 +60,6 @@ gateway/
   proposals/   proposalSubmission, proposalDecisions, proposalDetokenization, proposalRepository, gatewayDecisions
   fixes/       fixPlan, paymentResolutionRepository, railAccounts (or ledger, see step 3)
   reversals/   reversalPolicy, reversalRequestRepository
-
-agent/
-  caseAgent.ts  agentLoop.ts  agentPrompts.ts  llmClient.ts  modelCost.ts  proposalParser.ts
-  llm/     anthropicLlmClient, llmCallLog, llmCallRepository
-  tools/   (as now)
-  proposalTokenCheck.ts → tools/ or top level, by importer
 
 pseudonym/
   tokenizeEvidence.ts  tokenMap.ts  tokenFormat.ts  ibanValidation.ts  walletAddress.ts
@@ -90,7 +78,7 @@ server/
   middleware/   (as now)
   cases/        caseRoutes, caseActionService, caseQueryService, caseViewRepository
   ledger/       ledgerRoutes, ledgerViewService, ledgerReconciliationService, reversalService
-  evals/        evalRoutes, evalService, evalRunMapper
+  evals/        evalRoutes, evalService
   overview/     overviewRoutes, overviewService
   audit/        auditRoutes, auditViewService
   demo/         demoRoutes, demoBatchService, demoBatchPayments
