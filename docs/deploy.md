@@ -2,18 +2,9 @@
 
 **Status: on hold** (the owner asked not to deploy yet). Decided so far: app `payment-ops-agent` in `eu`, the agent on with Haiku, the API key set by the owner. Still open: the account and dyno tier.
 
-Manual steps for a demo deployment: one `web` dyno, one `case-processor` dyno and Heroku Postgres. These steps have been checked against `Procfile`, `app.json`, `package.json` and `src/config/env.ts`, but **not run on Heroku**, because the author did not deploy. Check each step as you go and treat a surprise as a gap in this file.
+One `web` dyno, one `case-processor` dyno and Heroku Postgres. Checked against `Procfile`, `app.json`, `package.json` and `src/config/env.ts` but **never run on Heroku**: treat a surprise as a gap in this file. Needs the Heroku CLI (logged in), git and a clean `main` with CI green.
 
-You need the Heroku CLI (`heroku login` done), git, and a clean checkout of `main` with CI green.
-
-## What the repository sets up
-
-- `Procfile`:
-  - `release: npm run db:migrate && npm run db:seed` runs before each new release. Migrations are applied once (a migration table records them) and the seed is safe to repeat (accounts use `ON CONFLICT DO NOTHING`, opening balances use fixed idempotency keys).
-  - `web: npm start` runs the Express server, which serves the API and the built Next.js UI.
-  - `case-processor: npm run case-processor` runs the case processor.
-- `package.json`: `"engines": { "node": "24.x" }` selects Node 24. The Heroku Node.js buildpack runs `npm run build` (`next build`) during the build, with dev dependencies installed. `tsx` is a production dependency because `start`, `case-processor` and the release scripts run TypeScript through it.
-- `app.json` describes the add-on (`heroku-postgresql:essential-0`), the two dynos and the config vars. It is used by review apps and the Deploy button. A manual `heroku create` does not read it, so the steps below set everything by hand.
+The `Procfile` release phase runs `npm run db:migrate && npm run db:seed` before each release; both are safe to repeat. A failed release keeps the previous one running. `app.json` (add-on, dynos, config vars) serves review apps and the Deploy button only; `heroku create` ignores it, so the steps below set everything by hand.
 
 ## 1. Create the app and the database
 
@@ -22,11 +13,11 @@ heroku create <your-app-name>
 heroku addons:create heroku-postgresql:essential-0
 ```
 
-This sets `DATABASE_URL`. Check with `heroku config:get DATABASE_URL`.
+This sets `DATABASE_URL` (`heroku config:get DATABASE_URL`).
 
 ## 2. Set config vars
 
-Set them before the first deploy, because the release phase loads the full configuration (`SESSION_SECRET` is required even for migrations).
+Before the first deploy: the release phase loads the full config, so `SESSION_SECRET` is required even for migrations.
 
 ```bash
 heroku config:set NODE_ENV=production
@@ -38,27 +29,21 @@ heroku config:set LLM_AGENT_MODEL=claude-haiku-5-5 LLM_EVAL_MODEL=claude-haiku-5
 heroku config:set ANTHROPIC_API_KEY=<your key>
 ```
 
-Notes:
-
-- `SESSION_SECRET` must be at least 32 characters. `openssl rand -hex 32` gives 64. It signs the mock-login cookie. Changing it signs everyone out.
-- The `essential-0` Postgres plan allows 20 connections. Each process (web and case processor) opens a pool of up to 10 (`DB_POOL_MAX`, default 10), and a release or reset command opens another, so the limit is tight while a release runs next to the two dynos. Setting `DB_POOL_MAX=5` leaves room. Run `demo:reset` while traffic is idle, and do not scale the dynos beyond one each on this plan.
-- `PGSSLMODE=no-verify` is needed because Heroku Postgres requires TLS with a certificate that Node does not verify by default, and `createPool` sets no `ssl` option. The `pg` driver reads `PGSSLMODE` (checked in `node_modules/pg/lib/connection-parameters.js`). `app.json` lists it too.
-- `PORT` is set by Heroku. The server reads it from `src/config/env.ts`.
-- Without `ANTHROPIC_API_KEY` the agent is off: rules still work and agent-route cases are escalated with the reason "agent not configured". With a key, every agent-route case calls the model, and `MAX_OPEN_CASES` (see [domain.md](domain.md)) caps the spend. `POST /api/evals/run` never calls the real model and allows one run a minute per process.
-- `DEMO_RESET_ALLOWED` stays `false`. `npm run demo:reset` refuses to run unless it is `true`, so set it only for the reset (see Reset below).
+- `SESSION_SECRET`: at least 32 characters. It signs the mock-login cookie; changing it signs everyone out.
+- Connections: `essential-0` allows 20. Each process pools up to `DB_POOL_MAX` (default 10) and a release or reset opens another, so set `DB_POOL_MAX=5`, run `demo:reset` while idle, and keep one dyno of each.
+- `PGSSLMODE=no-verify`: Heroku Postgres requires TLS with a certificate Node doesn't verify, and `createPool` sets no `ssl` option; `pg` reads `PGSSLMODE`.
+- `PORT` is set by Heroku.
+- Without `ANTHROPIC_API_KEY` the agent is off: agent-route cases are escalated ("agent not configured"). With it, every agent-route case calls the model, capped by `MAX_OPEN_CASES` ([domain.md](domain.md)). `POST /api/evals/run` never calls the real model and allows one run a minute per process.
+- `DEMO_RESET_ALLOWED` stays `false`; set it only for a reset.
 
 ## 3. Deploy
-
-Either push from your clone:
 
 ```bash
 heroku git:remote -a <your-app-name>
 git push heroku main
 ```
 
-or connect the app to the GitHub repository in the Heroku dashboard (Deploy tab) and enable "Wait for CI to pass before deploy", then deploy the `main` branch. CI must be green first.
-
-The build installs dependencies, runs `npm run build`, then the release phase runs the migrations and the seed. Watch it in the push output. If the release phase fails, the release is not created and the previous one keeps running.
+Or connect the GitHub repository in the dashboard (Deploy tab), enable "Wait for CI to pass before deploy" and deploy `main`.
 
 ## 4. Scale the processes
 
@@ -67,7 +52,7 @@ heroku ps:scale web=1 case-processor=1
 heroku ps
 ```
 
-Both dynos must be `up`. Without the `case-processor` dyno, cases are opened but never get a proposal. The Basic dyno size (as in `app.json`) is enough: `heroku ps:type basic`.
+Both must be `up`; without `case-processor`, cases never get a proposal. Basic size is enough: `heroku ps:type basic`.
 
 ## 5. Verify
 
@@ -77,14 +62,12 @@ curl -s https://<your-app-name>.herokuapp.com/api/health
 heroku logs --tail
 ```
 
-In the logs, look for the web process starting and a `Case processor started` line from the `case-processor` dyno. Then in the browser:
+Look for a `Case processor started` line. Then, over https (the session cookie is `Secure`):
 
-1. Open `https://<your-app-name>.herokuapp.com`, which sends you to the mock login. Pick `ops`, type a name, sign in.
-2. Click **Load demo batch**. Within about a minute cases appear in **Cases** (the simulated rails take a few seconds and the processor polls every 2 s).
-3. Open a case with a rules proposal (for example an `AC04` return), check the ledger preview, and approve. The case closes and the ledger shows the entries.
-4. Open **Evals** and click **Run scripted evals** to store a run. It uses the scripted model, never the real one.
-
-The session cookie is `Secure`, so the app must be opened over https (the `herokuapp.com` domain is).
+1. Open `https://<your-app-name>.herokuapp.com`, sign in as `ops` with any name.
+2. **Load demo batch**; cases appear in **Cases** within about a minute.
+3. Approve a rules proposal (say an `AC04` return); the case closes and the ledger shows the entries.
+4. **Evals** → **Run scripted evals** (scripted model, never the real one).
 
 ## Logs and operations
 
@@ -95,11 +78,11 @@ heroku ps:restart case-processor
 heroku pg:psql        # a SQL shell, read-only use recommended: ledger tables reject edits anyway
 ```
 
-Logs are JSON from Pino. Every line from a request carries a request id.
+Logs are Pino JSON; request lines carry a request id.
 
 ## Reset the demo data
 
-`npm run demo:reset` drops the whole schema, runs the migrations and loads the seed (accounts and opening balances). The ledger tables reject `UPDATE`, `DELETE` and `TRUNCATE`, so a reset always starts from an empty schema. It refuses to run unless `DEMO_RESET_ALLOWED=true`, so it cannot run against a real database by mistake. Set the variable only for the reset:
+`npm run demo:reset` drops the schema, migrates and seeds (the ledger rejects `DELETE` and `TRUNCATE`, so a reset starts from an empty schema). It refuses to run unless `DEMO_RESET_ALLOWED=true`:
 
 ```bash
 heroku ps:scale web=0 case-processor=0
@@ -107,14 +90,12 @@ heroku run -e DEMO_RESET_ALLOWED=true npm run demo:reset
 heroku ps:scale web=1 case-processor=1
 ```
 
-The demo does not need a reset to run again, because **Load demo batch** only adds new payments. Reset when you want the queue and the ledger empty.
+Only needed to empty the queue and ledger; **Load demo batch** just adds payments. Without the script: `heroku pg:reset DATABASE_URL --confirm <your-app-name>`, then `heroku run npm run db:migrate` and `heroku run npm run db:seed`.
 
-Alternative without the script: `heroku pg:reset DATABASE_URL --confirm <your-app-name>`, then `heroku run npm run db:migrate` and `heroku run npm run db:seed`.
+## Cost
 
-## Cost notes
-
-Prices change, so check the Heroku pricing page before you start. At the time of writing, one Basic dyno is about 7 USD per month and Heroku Postgres Essential-0 is about 5 USD per month, billed by the second and capped at the monthly price. This setup uses two Basic dynos (`web` and `case-processor`) and the database, so about 19 USD per month if left running. Scale both dynos to 0 when you are not demoing (`heroku ps:scale web=0 case-processor=0`). The database keeps costing. Model spend is separate: with an API key set, each agent-route case calls the model (tokens per case are in the `llm_calls` table). One demo batch sends about 19 cases to the case processor, and only those the rules cannot resolve call the model.
+Check current Heroku pricing. Last checked: Basic dyno about 7 USD/month, Postgres Essential-0 about 5 USD/month, so about 19 USD/month for two dynos and the database. Scale both dynos to 0 between demos (`heroku ps:scale web=0 case-processor=0`); the database keeps costing. With an API key, a demo batch sends about 19 cases to the processor and those the rules can't resolve call the model (tokens per case in `llm_calls`).
 
 ## Known gaps
 
-- No general rate limiting and a mock login: do not leave a public deployment with a real `ANTHROPIC_API_KEY` unattended. `MAX_OPEN_CASES` bounds spend but anyone with a mock session can keep refilling the budget as cases close.
+- No general rate limiting and a mock login: don't leave a public deployment with a real `ANTHROPIC_API_KEY` unattended. `MAX_OPEN_CASES` bounds spend, but any mock session can refill it as cases close.

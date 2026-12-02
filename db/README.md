@@ -1,10 +1,10 @@
 # db
 
-The Postgres schema: numbered SQL migrations in `migrations/` (applied by `npm run db:migrate`, never edited once merged), the demo seed and reset. `src/db/schema.ts` is generated from the database by `npm run db:types`. What each table means and the rules it enforces are in [docs/domain.md](../docs/domain.md) (Data model).
+Numbered SQL migrations in `migrations/` (`npm run db:migrate`, never edited once merged), the demo seed and reset. `npm run db:types` generates `src/db/schema.ts`. Table meanings: [docs/domain.md](../docs/domain.md) (Data model).
 
 ## Tables
 
-Tables and foreign keys, drawn from `migrations/`. Only keys and the columns that explain a table are shown; timestamps and counters are left out.
+Keys and the columns that explain each table; timestamps and counters left out.
 
 [Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/database-tables.html)
 
@@ -121,12 +121,19 @@ erDiagram
   cases ||--o{ llm_calls : "case_id"
 ```
 
-What the diagram can't show, enforced in SQL:
-- A ledger transaction's entries sum to zero, in one currency that matches their accounts (checked at commit).
-- `ledger_transactions`, `ledger_entries`, `payment_events`, `approvals`, `reversal_approvals`, `audit_log` and `llm_calls` are append-only: triggers reject `UPDATE`, `DELETE` and `TRUNCATE`. Balances are `SUM(amount)`, never stored.
-- A reversal negates the original account by account and is never itself reversed. Only a `reversal` has a `reverses_id`, and it always has one (`reversal_has_target`, `target_only_on_reversal`).
-- A `reversal_requests` row names a `funding` posting, is never deleted and only closes (`open` to `posted` with a reversal of its own transaction, or to `rejected`). Its requester cannot approve it, and a rejection has a note.
-- `payments.status` changes only along the lifecycle in [src/payments/README.md](../src/payments/README.md) (a trigger).
-- `currency_code` is a domain: `EUR` or `USDC`.
 
-The eval tables stand alone: `eval_runs` (one row per run, with its scores) has many `eval_results` (one per fixture, `run_id` foreign key). Both are append-only.
+Enforced in SQL, beyond the diagram:
+
+- Ledger entries sum to zero per transaction, in one currency matching their accounts (at commit).
+- `ledger_transactions`, `ledger_entries`, `payment_events`, `approvals`, `reversal_approvals`, `audit_log` and `llm_calls` reject `UPDATE`, `DELETE` and `TRUNCATE`. Balances are `SUM(amount)`.
+- A reversal negates the original account by account and is never reversed; only a `reversal` has a `reverses_id`, always (`reversal_has_target`, `target_only_on_reversal`).
+- A `reversal_requests` row names a `funding` posting, is never deleted and only closes (`open` → `posted` with a reversal of its own transaction, or `rejected`). The requester can't approve it (a trigger compares names as the gateway does); a rejection has a note.
+- `payments.status` follows the lifecycle in [src/payments/README.md](../src/payments/README.md) (a trigger, migration 020, checked against `nextStatus` by an integration test).
+- `currency_code` is a domain: `EUR` or `USDC`.
+- No zero entries; unique idempotency keys; a referenced payment or case must exist.
+- A payment's currency fits its rail (SEPA EUR, stablecoin USDC) and it debits a customer account in that currency. Debtor and creditor have a non-empty name and account; a network matches `partySchema`.
+- A rejection in `approvals` has a non-blank note; a discarded inbox event has a reason.
+
+Case statuses have no trigger: every case change is one conditional `UPDATE … WHERE status = $from`, and no money state depends on a case alone.
+
+`eval_runs` (one per run, with scores) has many `eval_results` (one per fixture, `run_id`); both append-only and unlinked to the rest.
