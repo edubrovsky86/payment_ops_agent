@@ -13,7 +13,7 @@ import { RailAccountDirectory } from '../ledger/systemAccounts'
 
 import type { Database } from '../db/database'
 import type { LedgerReader, LedgerWriter } from '../ledger/ledger'
-import type { ResendPaymentRepository } from '../payments/resendPaymentRepository'
+import type { ResendPaymentRepository } from '../payments/store/resendPaymentRepository'
 import type { CaseId, ProposalId } from '../../contract/ids/entityIds'
 import type { Proposal } from '../../contract/gateway/proposal'
 import type { Transaction } from 'kysely'

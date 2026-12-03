@@ -1,7 +1,7 @@
-import { partySchema } from '../../contract/rails/railTypes'
+import { partySchema } from '../../../contract/rails/railTypes'
 
-import type { Party } from '../../contract/rails/railTypes'
-import type { Payments } from '../db/schema'
+import type { Party } from '../../../contract/rails/railTypes'
+import type { Payments } from '../../db/schema'
 
 /** The columns of `payments` that hold the debtor and the creditor. */
 export type PaymentPartyColumns = Pick<

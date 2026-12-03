@@ -1,5 +1,5 @@
 import type { Logger } from '../logger/logger'
-import type { PaymentRecovery } from '../payments/paymentRecovery'
+import type { PaymentRecovery } from '../payments/recovery/paymentRecovery'
 import type { DeliversDue } from '../rails/rail'
 
 /** `Promise.allSettled` status of a promise that failed. */

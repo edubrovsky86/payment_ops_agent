@@ -21,7 +21,7 @@ import type { ApproveRequest, RejectRequest } from '../../../contract/api/caseAc
 import type { CaseId, PaymentId } from '../../../contract/ids/entityIds'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { Session } from '../../../contract/auth/session'
-import type { PaymentService } from '../../payments/paymentService'
+import type { PaymentService } from '../../payments/creation/paymentService'
 import type { PaymentStore } from '../../payments/paymentStore'
 import type { CaseQueryService } from './caseQueryService'
 

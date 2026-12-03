@@ -13,7 +13,7 @@ import { CaseRoutingService } from '../../../src/case-processor/caseRoutingServi
 import { GatewayService } from '../../../src/gateway/gatewayService'
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
 import { createLogger } from '../../../src/logger/logger'
-import { ResendPaymentRepository } from '../../../src/payments/resendPaymentRepository'
+import { ResendPaymentRepository } from '../../../src/payments/store/resendPaymentRepository'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { parseScenario } from '../../../src/rails/sepa-sim/sepaScenario'
 import { parseStablecoinScenario } from '../../../src/rails/stablecoin-sim/stablecoinScenario'

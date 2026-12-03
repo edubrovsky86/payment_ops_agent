@@ -1,7 +1,7 @@
 import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment'
 import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../paymentErrors'
 import { PaymentTrigger } from '../paymentLifecycle'
-import { PostingStep } from '../paymentPostings'
+import { PostingStep } from '../postings/paymentPostings'
 import { RailEventType } from '../../rails/railEvent'
 import { assertNever } from '../../../contract/errors/appErrors'
 

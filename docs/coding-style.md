@@ -4,7 +4,7 @@ What is specific to this codebase. The rules are in `AGENTS.md`. The general Typ
 
 ## Layout
 
-No `index.ts` barrels, and a module's top level holds what other modules import, with sub-topics in folders (global guide, Directories). Here `no-deep-imports` (dependency-cruiser) enforces it in `src/`: composition roots (`*Wiring.ts`, `*Main.ts`), tests, `src/testing/` and `src/evals/` may reach into another module's sub-folders. `app/components/` is a shared library: every file in it, sub-folders included, may be imported.
+No `index.ts` barrels. A module with several flows is organised by flow: its top level holds the shared model (records, store interface, errors, state machine), each flow gets a folder with its entry point and the files only it uses (`payments/creation/`), and parts the flows share get a topic folder (`payments/postings/`, `payments/store/`). For such modules this replaces the global guide's "top level shows its entry points"; a module with one flow keeps its entry points at the top and its sub-topics in folders. `no-deep-imports` (dependency-cruiser) lets other `src/` modules import a top-level file or a file listed in `PUBLIC_SUBFOLDER_FILES` in `.dependency-cruiser.mjs`; composition roots (`*Wiring.ts`, `*Main.ts`), tests, `src/testing/` and `src/evals/` may reach anywhere. `app/components/` is a shared library: every file in it, sub-folders included, may be imported.
 
 ## Discriminated unions
 

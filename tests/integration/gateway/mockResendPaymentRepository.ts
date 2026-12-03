@@ -1,4 +1,4 @@
-import { ResendPaymentRepository } from '../../../src/payments/resendPaymentRepository'
+import { ResendPaymentRepository } from '../../../src/payments/store/resendPaymentRepository'
 
 import type { Transaction } from 'kysely'
 import type { DB } from '../../../src/db/schema'

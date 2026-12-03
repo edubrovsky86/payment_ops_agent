@@ -14,7 +14,7 @@ import { DEMO_PAYMENTS } from '../demoBatchPayments'
 import { DemoBatchService } from '../demoBatchService'
 
 import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/paymentRecord'
-import type { PaymentService } from '../../../payments/paymentService'
+import type { PaymentService } from '../../../payments/creation/paymentService'
 import type { RailInstruction } from '../../../rails/rail'
 
 const SCENARIOS_DIR = path.join(import.meta.dirname, '../../../../scenarios')

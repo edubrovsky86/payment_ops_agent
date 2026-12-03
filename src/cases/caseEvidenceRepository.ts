@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { ConflictError, NotFoundError } from '../../contract/errors/appErrors'
 import { RailName } from '../../contract/rails/railTypes'
-import { partiesOf } from '../payments/paymentPartyColumns'
+import { partiesOf } from '../payments/store/paymentPartyColumns'
 import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import { reasonCodeSchema } from '../../contract/rails/reasonCodes'
 import { accountIdSchema, paymentIdSchema, railEventIdSchema } from '../../contract/ids/entityIds'

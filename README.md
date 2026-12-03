@@ -193,7 +193,7 @@ Built with Claude Code agents: I set the direction and the rules, agents wrote m
 
 | Path | Purpose |
 |---|---|
-| `src/` | Server modules (`ledger`, `gateway`, `agent`, …), each with its unit tests. A module's top level is what other modules use; its sub-folders are internal topics. `server/` (by feature) and `case-processor/` are the two processes |
+| `src/` | Server modules (`ledger`, `gateway`, `agent`, …), each with its unit tests. A module with several flows keeps its shared model at the top and gives each flow a folder holding its entry point ([coding style](docs/coding-style.md#layout)). `server/` (by feature) and `case-processor/` are the two processes |
 | `contract/` | `/api` schemas, money and ids, shared by `src/` and `app/` and importing neither |
 | `app/` | The Next.js UI; `app/components/ui/` is the UI kit |
 | `db/` | SQL migrations and seed data |

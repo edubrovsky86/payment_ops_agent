@@ -6,8 +6,8 @@ import { PaymentEventType, PaymentStatus } from '../../../../contract/payments/p
 import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entityIds'
 import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../../paymentErrors'
 import { PaymentTrigger } from '../../paymentLifecycle'
-import { PostingStep } from '../../paymentPostings'
-import { parseRailEvent, serializeRailEvent } from '../railEventPayload'
+import { PostingStep } from '../../postings/paymentPostings'
+import { parseRailEvent, serializeRailEvent } from '../../store/railEventPayload'
 import { isPermanentEventFailure, opensCase, railEventEffect } from '../railEvents'
 
 import type { RailEvent } from '../../../rails/railEvent'

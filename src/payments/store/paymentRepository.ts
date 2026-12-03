@@ -3,24 +3,24 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
 
-import { PaymentStatus } from '../../contract/payments/payment'
-import { CaseStatus } from '../../contract/cases/caseEnums'
-import { RailName } from '../../contract/rails/railTypes'
+import { PaymentStatus } from '../../../contract/payments/payment'
+import { CaseStatus } from '../../../contract/cases/caseEnums'
+import { RailName } from '../../../contract/rails/railTypes'
 import { partiesOf, toPartyColumns } from './paymentPartyColumns'
-import { accountIdSchema, paymentIdSchema } from '../../contract/ids/entityIds'
-import { currencySchema } from '../../contract/money/currency'
-import { toMinorUnits } from '../../contract/money/minorUnits'
-import { PaymentNotFoundError } from './paymentErrors'
-import { parseRailEvent, serializeRailEvent } from './rail-events/railEventPayload'
+import { accountIdSchema, paymentIdSchema } from '../../../contract/ids/entityIds'
+import { currencySchema } from '../../../contract/money/currency'
+import { toMinorUnits } from '../../../contract/money/minorUnits'
+import { PaymentNotFoundError } from '../paymentErrors'
+import { parseRailEvent, serializeRailEvent } from './railEventPayload'
 
 import type { Selectable, Transaction } from 'kysely'
-import type { DB, Payments } from '../db/schema'
-import type { Database } from '../db/database'
-import type { LedgerWriter } from '../ledger/ledger'
-import type { RailEvent } from '../rails/railEvent'
-import type { AccountId, PaymentId, RailEventId } from '../../contract/ids/entityIds'
-import type { MinorUnits } from '../../contract/money/minorUnits'
-import type { CreatePaymentRequest, PaymentRecord } from './paymentRecord'
+import type { DB, Payments } from '../../db/schema'
+import type { Database } from '../../db/database'
+import type { LedgerWriter } from '../../ledger/ledger'
+import type { RailEvent } from '../../rails/railEvent'
+import type { AccountId, PaymentId, RailEventId } from '../../../contract/ids/entityIds'
+import type { MinorUnits } from '../../../contract/money/minorUnits'
+import type { CreatePaymentRequest, PaymentRecord } from '../paymentRecord'
 import type {
   MalformedInboundEvent,
   NewPaymentEvent,
@@ -29,7 +29,7 @@ import type {
   PendingEventsPage,
   PendingInboundEvent,
   StatusChange,
-} from './paymentStore'
+} from '../paymentStore'
 
 const paymentStatusSchema = z.enum(PaymentStatus)
 /** Advisory lock that serializes open-case budget checks. Any number no other lock uses (migrations use 7_420_001). */

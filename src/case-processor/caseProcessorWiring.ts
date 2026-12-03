@@ -11,7 +11,7 @@ import { CaseRepository } from '../cases/caseRepository'
 import { CaseRoutingService } from './caseRoutingService'
 import { GatewayService } from '../gateway/gatewayService'
 import { LedgerRepository } from '../ledger/ledgerRepository'
-import { ResendPaymentRepository } from '../payments/resendPaymentRepository'
+import { ResendPaymentRepository } from '../payments/store/resendPaymentRepository'
 import { parseStablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
 
 import type { LlmClient } from '../agent/llm/llmClient'

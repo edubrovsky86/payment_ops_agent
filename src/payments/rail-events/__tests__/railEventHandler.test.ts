@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest'
 
 import pino from 'pino'
 
-import { createLogger } from '../../logger/logger'
-import { PaymentPoster } from '../paymentPostings'
+import { createLogger } from '../../../logger/logger'
+import { PaymentPoster } from '../../postings/paymentPostings'
 import { RailEventHandler } from '../railEventHandler'
-import { InvalidPaymentTransitionError } from '../paymentErrors'
-import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
-import { PaymentStatus, PaymentEventType } from '../../../contract/payments/payment'
-import { paymentIdSchema, railEventIdSchema } from '../../../contract/ids/entityIds'
-import { FUNDED_MINOR_UNITS, balances, buildHarness, sepaRequest } from './paymentTestHarness'
+import { InvalidPaymentTransitionError } from '../../paymentErrors'
+import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
+import { PaymentStatus, PaymentEventType } from '../../../../contract/payments/payment'
+import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entityIds'
+import { FUNDED_MINOR_UNITS, balances, buildHarness, sepaRequest } from '../../__tests__/paymentTestHarness'
 
-import type { RailEvent } from '../../rails/railEvent'
-import type { MockRailOutcome } from '../../testing/mocks/mockRail'
+import type { RailEvent } from '../../../rails/railEvent'
+import type { MockRailOutcome } from '../../../testing/mocks/mockRail'
 
 const AMOUNT = 10_000n
 
