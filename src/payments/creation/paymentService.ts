@@ -90,8 +90,8 @@ export class PaymentService {
    * @param request - the payment instruction
    * @returns the payment as it stands: `submitted`, `rejected` when sanctions screening matched a party (no hold,
    *   never sent) or the rail refused it before sending, or `created` when the rail did not answer. A `created`
-   *   payment has its hold and is sent again by the same key or by `PaymentRecovery`, so the caller must not treat it
-   *   as an error
+   *   payment has its hold and is sent again by the same key or by `PaymentRecoveryService`, so the caller must not
+   *   treat it as an error
    * @throws ValidationError when the amount, currency or paying account is wrong
    * @throws InsufficientFundsError when the account cannot cover the amount
    * @throws ConflictError when the key was used for a different request, or a new key finds the open-case budget

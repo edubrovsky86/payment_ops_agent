@@ -6,10 +6,10 @@ import { createLogger } from '../../../src/logger/logger'
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import { PaymentPoster } from '../../../src/payments/postings/paymentPostings'
-import { PaymentRecovery, STUCK_CREATED_AFTER_MS } from '../../../src/payments/recovery/paymentRecovery'
+import { PaymentRecoveryService, STUCK_CREATED_AFTER_MS } from '../../../src/payments/recovery/paymentRecoveryService'
 import { PaymentRepository } from '../../../src/payments/store/paymentRepository'
 import { PaymentService } from '../../../src/payments/creation/paymentService'
-import { RailEventHandler } from '../../../src/payments/rail-events/railEventHandler'
+import { RailEventService } from '../../../src/payments/rail-events/railEventService'
 import { InsufficientFundsError } from '../../../src/payments/paymentErrors'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { RefusalReason } from '../../../src/rails/rail'
@@ -102,8 +102,15 @@ async function setup(): Promise<Setup> {
   const rails = [sepa, stablecoin]
   const service = new PaymentService({ store, poster, accounts: ledger, rails, clock, logger: createLogger('silent') })
   const logger = createLogger('silent')
-  const handler = new RailEventHandler({ store, poster, caseOpener, rails, logger, delay: () => Promise.resolve() })
-  const recovery = new PaymentRecovery({ store, submitter: service, replayer: handler, caseOpener, clock, logger })
+  const handler = new RailEventService({ store, poster, caseOpener, rails, logger, delay: () => Promise.resolve() })
+  const recovery = new PaymentRecoveryService({
+    store,
+    submitter: service,
+    replayer: handler,
+    caseOpener,
+    clock,
+    logger,
+  })
 
   await fund(ledger, FUNDING, CUSTOMER, Currency.Eur)
   await fund(ledger, FUNDING_USDC, CUSTOMER_USDC, Currency.Usdc)
@@ -161,8 +168,8 @@ interface Setup {
   readonly sepa: SepaSimRail
   readonly stablecoin: MockRail
   readonly service: PaymentService
-  readonly handler: RailEventHandler
-  readonly recovery: PaymentRecovery
+  readonly handler: RailEventService
+  readonly recovery: PaymentRecoveryService
   readonly caseOpener: MockCaseOpener
   readonly events: RailEvent[]
 }
@@ -406,7 +413,7 @@ describe('payments under load and failure', () => {
       signalFailed = resolve
     })
 
-    const handler = new RailEventHandler({
+    const handler = new RailEventService({
       store: new PaymentRepository(env.db, env.ledger),
       poster: new PaymentPoster(env.ledger),
       caseOpener: env.caseOpener,

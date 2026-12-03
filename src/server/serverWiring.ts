@@ -15,10 +15,10 @@ import { ReversalRequestRepository } from '../gateway/reversalRequestRepository'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import { ReconciliationRepository } from '../ledger/reconciliationRepository'
 import { PaymentPoster } from '../payments/postings/paymentPostings'
-import { PaymentRecovery } from '../payments/recovery/paymentRecovery'
+import { PaymentRecoveryService } from '../payments/recovery/paymentRecoveryService'
 import { PaymentRepository } from '../payments/store/paymentRepository'
 import { PaymentService } from '../payments/creation/paymentService'
-import { RailEventHandler } from '../payments/rail-events/railEventHandler'
+import { RailEventService } from '../payments/rail-events/railEventService'
 import { ResendPaymentRepository } from '../payments/store/resendPaymentRepository'
 import { loadScenarioFile } from '../rails/sepa-sim/sepaScenario'
 import { SepaSimRail } from '../rails/sepa-sim/sepaSimRail'
@@ -70,7 +70,7 @@ export interface ServerWiring {
   /** Delivers the simulators' due events and runs recovery on request, like the timer does. */
   readonly ticker: DeliveryTicker
   /** Waits for the rail events being applied. */
-  readonly railEvents: RailEventHandler
+  readonly railEvents: RailEventService
   /** Subscribes to the rails and starts the delivery ticker. */
   start(): void
   /** Stops the ticker, stops listening to the rails and waits for the events being applied. */
@@ -86,7 +86,7 @@ async function loadDemoScenarios(): Promise<NonNullable<ServerWiringOptions['sce
 
 /**
  * Builds the web process: the ledger, the payment service over the simulated rails (scenarios from `scenarios/`),
- * the rail event handler that opens a case for each failed payment, the gateway reviewer, payment recovery and the
+ * the rail event service that opens a case for each failed payment, the gateway reviewer, payment recovery and the
  * ticker that delivers the simulators' events.
  * @param options - the database, the logger and the auth config
  * @returns the app services, and `start` and `stop` for the background work
@@ -103,9 +103,9 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
   const rails = [sepa, stablecoin]
   const caseOpener = new CaseOpenerRepository(db, clock, decideRoute)
   const payments = new PaymentService({ store, poster, accounts: ledger, rails, clock, logger })
-  const handler = new RailEventHandler({ store, poster, caseOpener, rails, logger })
+  const handler = new RailEventService({ store, poster, caseOpener, rails, logger })
 
-  const recovery = new PaymentRecovery({
+  const recovery = new PaymentRecoveryService({
     store,
     submitter: payments,
     replayer: handler,

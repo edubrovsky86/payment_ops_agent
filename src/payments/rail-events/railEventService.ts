@@ -19,7 +19,7 @@ import type { PaymentStore, PaymentTransaction } from '../paymentStore'
 /**
  * The fast path: a failed event is tried again right away, up to 6 attempts, waiting 100 ms and doubling (about
  * 3 s in all). It covers short gaps, such as a settlement that arrives just before the service marks the payment
- * `submitted`. It is not a guarantee: the event is already in the inbox, and `PaymentRecovery` replays it from
+ * `submitted`. It is not a guarantee: the event is already in the inbox, and `PaymentRecoveryService` replays it from
  * there once the payment can take it.
  */
 const EVENT_MAX_ATTEMPTS = 6
@@ -33,8 +33,8 @@ const EVENT_RETRY_BASE_DELAY_MS = 100
 const INBOX_SAVE_MAX_ATTEMPTS = 8
 const INBOX_SAVE_BASE_DELAY_MS = 200
 
-/** What the rail event handler is built from. */
-export interface RailEventHandlerDependencies {
+/** What the rail event service is built from. */
+export interface RailEventServiceDependencies {
   readonly store: PaymentStore
   readonly poster: PaymentPoster
   readonly caseOpener: CaseOpener
@@ -57,8 +57,8 @@ function needsCase(event: RailEvent, payment: PaymentRecord): boolean {
  * again, and marked applied in the transaction that posts its entries, so a replayed event changes nothing and
  * posts nothing. A failure or return leaves money in suspense and opens one case.
  */
-export class RailEventHandler {
-  constructor(private readonly _deps: RailEventHandlerDependencies) {}
+export class RailEventService {
+  constructor(private readonly _deps: RailEventServiceDependencies) {}
 
   /**
    * Subscribes to every rail.
@@ -76,7 +76,7 @@ export class RailEventHandler {
    * posts its entries and marks it applied. Then opens the case of a failed or returned payment that has none
    * yet, unless the payment is already `resolved`. An event that can never be applied (unknown payment, or a
    * lifecycle step that cannot follow) is discarded and logged once, without an error. One attempt only: the
-   * subscription retries, and `PaymentRecovery` replays what is left.
+   * subscription retries, and `PaymentRecoveryService` replays what is left.
    * @param event - the rail event
    * @throws PaymentTimeoutError when the case opener does not answer in time
    * @throws Error when the database fails or an earlier event of the payment is still missing
@@ -146,7 +146,10 @@ export class RailEventHandler {
         onFailure: (err, attempt) => this._deps.logger.warn({ err, attempt, ...context }, 'Rail event attempt failed'),
       })
     } catch (err) {
-      this._deps.logger.error({ err, ...context }, 'Rail event kept in the inbox, PaymentRecovery will replay it')
+      this._deps.logger.error(
+        { err, ...context },
+        'Rail event kept in the inbox, PaymentRecoveryService will replay it',
+      )
     }
   }
 

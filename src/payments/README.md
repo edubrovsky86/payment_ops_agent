@@ -2,7 +2,7 @@
 
 Creates payments, moves them through their lifecycle on rail events, and repairs what got stuck. Tables: `payments`, `rail_event_inbox`, `payment_events`, all behind `PaymentStore` (Postgres implementation in `store/`).
 
-The top level is the model the flows and other modules share: `PaymentRecord`, `PaymentStore`, the errors, the lifecycle and the `CaseOpener` port. Each flow below is a folder holding its entry point; `postings/` and `store/` are shared by the flows.
+The top level is the model the flows and other modules share: `PaymentRecord`, `PaymentStore`, the errors, the lifecycle and the `CaseOpener` port. Each flow below is a folder whose entry point ends in `Service.ts`; `postings/` and `store/` are shared by the flows.
 
 - **Creating a payment** (`creation/`) is idempotent on its key. One transaction screens both parties, checks the open-case budget and the balance, and posts the hold. A sanctions hit is stored as `rejected`, with no hold and no rail call. The rail is called after the commit: a refusal releases the hold, and a timeout leaves the payment `created` for recovery to resend.
 - **The open-case budget** caps LLM spend: new payments are refused once `MAX_OPEN_CASES` cases are open. It is checked under an advisory lock, so two creations can't take the last place.

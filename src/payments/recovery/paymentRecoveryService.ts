@@ -6,7 +6,7 @@ import type { Logger } from '../../logger/logger'
 import type { Clock } from '../../clock/clock'
 import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { PaymentService } from '../creation/paymentService'
-import type { RailEventHandler } from '../rail-events/railEventHandler'
+import type { RailEventService } from '../rail-events/railEventService'
 import type { MalformedInboundEvent, PaymentStore, PendingInboundEvent } from '../paymentStore'
 
 /**
@@ -52,12 +52,12 @@ export interface PaymentRecoveryResult {
 }
 
 /** What the recovery needs. */
-export interface PaymentRecoveryDependencies {
+export interface PaymentRecoveryServiceDependencies {
   readonly store: PaymentStore
   /** Sends payments stuck in `created` again. */
   readonly submitter: PaymentService
   /** Applies the inbox events being replayed. */
-  readonly replayer: RailEventHandler
+  readonly replayer: RailEventService
   readonly caseOpener: CaseOpener
   readonly clock: Clock
   readonly logger: Logger
@@ -73,8 +73,8 @@ const SKIPPED: PaymentRecoveryResult = { skipped: true, resubmitted: 0, eventsRe
  * returned payments without a known case get their case. Every step is idempotent, so a ticker can call it
  * often.
  */
-export class PaymentRecovery {
-  constructor(private readonly _deps: PaymentRecoveryDependencies) {}
+export class PaymentRecoveryService {
+  constructor(private readonly _deps: PaymentRecoveryServiceDependencies) {}
 
   /**
    * Runs the repair steps once. A run in progress makes the next call return at once. One failing payment is

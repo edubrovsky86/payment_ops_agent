@@ -1,11 +1,14 @@
 /**
- * Sub-folder files that other `src/` modules may import. List a file only when a module other than a composition
+ * The entry point of a flow folder ends in `Service.ts` (`payments/creation/paymentService.ts`); other `src/` modules
+ * may import it. `src/server/` is excluded: it is the web process, and its route services are not for other modules.
+ */
+const FLOW_ENTRY_POINT = '^src/(?!server/)[^/]+/[^/]+/[^/]+Service\\.ts$'
+
+/**
+ * Other sub-folder files that other `src/` modules may import. List a file only when a module other than a composition
  * root imports it. A module's top-level files are public without being listed.
  */
 const PUBLIC_SUBFOLDER_FILES = [
-  // payments: flow entry points the server calls
-  'src/payments/creation/paymentService.ts',
-  'src/payments/recovery/paymentRecovery.ts',
   // payments: the gateway stores an approved resend in its own transaction
   'src/payments/store/resendPaymentRepository.ts',
   // payments: cases reads payment parties for evidence
@@ -41,12 +44,12 @@ const config = {
     {
       name: 'no-deep-imports',
       comment:
-        'Another src/ module is imported only through its top-level files and the files in PUBLIC_SUBFOLDER_FILES; the rest of its sub-folders is internal. Composition roots (*Wiring.ts, *Main.ts), src/testing/ and src/evals/ (harnesses of other modules) may reach in. Tests are excluded from all rules.',
+        'Another src/ module is imported only through its top-level files, its flow entry points (*Service.ts one folder down, not in src/server/) and the files in PUBLIC_SUBFOLDER_FILES; the rest of its sub-folders is internal. Composition roots (*Wiring.ts, *Main.ts), src/testing/ and src/evals/ (harnesses of other modules) may reach in. Tests are excluded from all rules.',
       severity: 'error',
       from: { path: '^src/([^/]+)/', pathNot: '(Wiring|Main)\\.ts$|^src/(testing|evals)/' },
       to: {
         path: '^src/[^/]+/[^/]+/',
-        pathNot: ['^src/$1/', ...PUBLIC_SUBFOLDER_FILES.map((file) => `^${escapeRegex(file)}$`)],
+        pathNot: ['^src/$1/', FLOW_ENTRY_POINT, ...PUBLIC_SUBFOLDER_FILES.map((file) => `^${escapeRegex(file)}$`)],
       },
     },
   ],

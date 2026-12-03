@@ -4,7 +4,7 @@ import pino from 'pino'
 
 import { createLogger } from '../../../logger/logger'
 import { PaymentPoster } from '../../postings/paymentPostings'
-import { RailEventHandler } from '../railEventHandler'
+import { RailEventService } from '../railEventService'
 import { InvalidPaymentTransitionError } from '../../paymentErrors'
 import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
 import { PaymentStatus, PaymentEventType } from '../../../../contract/payments/payment'
@@ -27,7 +27,7 @@ async function runPayment(outcome: MockRailOutcome): ReturnType<typeof buildHarn
   return harness
 }
 
-describe('RailEventHandler', () => {
+describe('RailEventService', () => {
   describe('when the rail settles the payment', () => {
     it('moves the hold to rail settlement and opens no case', async () => {
       const { ledger, store, caseOpener } = await runPayment({ type: 'mockSettle' })
@@ -154,7 +154,7 @@ describe('RailEventHandler', () => {
         signalFailed = resolve
       })
 
-      const handler = new RailEventHandler({
+      const handler = new RailEventService({
         store,
         poster: new PaymentPoster(ledger),
         caseOpener: harness.caseOpener,
@@ -194,7 +194,7 @@ describe('RailEventHandler', () => {
       const harness = await buildHarness()
       const delays: number[] = []
 
-      const handler = new RailEventHandler({
+      const handler = new RailEventService({
         store: harness.store,
         poster: new PaymentPoster(harness.ledger),
         caseOpener: harness.caseOpener,
@@ -337,12 +337,12 @@ describe('RailEventHandler', () => {
       harness: Awaited<ReturnType<typeof buildHarness>>,
       lines: string[],
     ): {
-      handler: RailEventHandler
+      handler: RailEventService
       delays: number[]
     } {
       const delays: number[] = []
 
-      const handler = new RailEventHandler({
+      const handler = new RailEventService({
         store: harness.store,
         poster: new PaymentPoster(harness.ledger),
         caseOpener: harness.caseOpener,

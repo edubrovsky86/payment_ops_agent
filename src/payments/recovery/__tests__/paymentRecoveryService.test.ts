@@ -4,7 +4,7 @@ import { createLogger } from '../../../logger/logger'
 import { RefusalReason } from '../../../rails/rail'
 import { railEventIdSchema } from '../../../../contract/ids/entityIds'
 import { PaymentPoster } from '../../postings/paymentPostings'
-import { RailEventHandler } from '../../rail-events/railEventHandler'
+import { RailEventService } from '../../rail-events/railEventService'
 import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
 import { PaymentStatus } from '../../../../contract/payments/payment'
 import type { RailEvent } from '../../../rails/railEvent'
@@ -13,7 +13,7 @@ import {
   MAX_PENDING_AGE_MS,
   MAX_REPLAY_ATTEMPTS,
   STUCK_CREATED_AFTER_MS,
-} from '../paymentRecovery'
+} from '../paymentRecoveryService'
 import { balances, buildHarness, sepaRequest } from '../../__tests__/paymentTestHarness'
 
 import type { Harness } from '../../__tests__/paymentTestHarness'
@@ -28,7 +28,7 @@ async function leavePendingEvents(harness: Harness, key = 'k1'): Promise<void> {
   const submit = harness.rail.submit.bind(harness.rail)
   let first = true
 
-  const handler = new RailEventHandler({
+  const handler = new RailEventService({
     store: harness.store,
     poster: new PaymentPoster(harness.ledger),
     caseOpener: harness.caseOpener,
@@ -66,7 +66,7 @@ async function stuckPayment(harness: Harness): Promise<void> {
   await harness.service.createPayment(sepaRequest('k1'))
 }
 
-describe('PaymentRecovery', () => {
+describe('PaymentRecoveryService', () => {
   describe('recoverStuckPayments', () => {
     describe('when a payment has been created for too long', () => {
       it('sends it to the rail again', async () => {

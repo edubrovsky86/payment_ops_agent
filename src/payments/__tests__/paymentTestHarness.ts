@@ -10,8 +10,8 @@ import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { createLogger } from '../../logger/logger'
 import { PaymentPoster } from '../postings/paymentPostings'
 import { PaymentService } from '../creation/paymentService'
-import { PaymentRecovery } from '../recovery/paymentRecovery'
-import { RailEventHandler } from '../rail-events/railEventHandler'
+import { PaymentRecoveryService } from '../recovery/paymentRecoveryService'
+import { RailEventService } from '../rail-events/railEventService'
 import { MockPaymentStore } from './mockPaymentStore'
 
 import type { MockRailOptions } from '../../testing/mocks/mockRail'
@@ -74,7 +74,7 @@ export async function buildHarness(
     ...(maxOpenCases === undefined ? {} : { maxOpenCases }),
   })
 
-  const handler = new RailEventHandler({
+  const handler = new RailEventService({
     store,
     poster,
     caseOpener,
@@ -84,7 +84,7 @@ export async function buildHarness(
     ...(caseOpenTimeoutMs === undefined ? {} : { caseOpenTimeoutMs }),
   })
 
-  const recovery = new PaymentRecovery({
+  const recovery = new PaymentRecoveryService({
     store,
     submitter: service,
     replayer: handler,
@@ -103,8 +103,8 @@ export interface Harness {
   readonly store: MockPaymentStore
   readonly caseOpener: MockCaseOpener
   readonly service: PaymentService
-  readonly handler: RailEventHandler
-  readonly recovery: PaymentRecovery
+  readonly handler: RailEventService
+  readonly recovery: PaymentRecoveryService
   readonly clock: MockClock
 }
 

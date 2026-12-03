@@ -1,5 +1,5 @@
 import type { Logger } from '../logger/logger'
-import type { PaymentRecovery } from '../payments/recovery/paymentRecovery'
+import type { PaymentRecoveryService } from '../payments/recovery/paymentRecoveryService'
 import type { DeliversDue } from '../rails/rail'
 
 /** `Promise.allSettled` status of a promise that failed. */
@@ -9,15 +9,15 @@ const SETTLED_REJECTED = 'rejected'
 export const DELIVERY_INTERVAL_MS = 1_000
 
 /**
- * Recovery runs every this many ticks (10 s). Its own age limits are 15 s and 30 s (`paymentRecovery.ts`), so a faster
- * run would only find nothing to do.
+ * Recovery runs every this many ticks (10 s). Its own age limits are 15 s and 30 s (`paymentRecoveryService.ts`), so
+ * a faster run would only find nothing to do.
  */
 export const RECOVERY_EVERY_TICKS = 10
 
 /** What the ticker is built from. */
 export interface DeliveryTickerDependencies {
   readonly rails: readonly DeliversDue[]
-  readonly recovery: PaymentRecovery
+  readonly recovery: PaymentRecoveryService
   readonly logger: Logger
 }
 

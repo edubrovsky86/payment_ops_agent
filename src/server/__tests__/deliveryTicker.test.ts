@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELIVERY_INTERVAL_MS, DeliveryTicker, RECOVERY_EVERY_TICKS } from '../deliveryTicker'
 import { createLogger } from '../../logger/logger'
 
-import type { PaymentRecovery, PaymentRecoveryResult } from '../../payments/recovery/paymentRecovery'
+import type { PaymentRecoveryService, PaymentRecoveryResult } from '../../payments/recovery/paymentRecoveryService'
 
 const NOTHING_RECOVERED: PaymentRecoveryResult = {
   skipped: false,
@@ -13,18 +13,18 @@ const NOTHING_RECOVERED: PaymentRecoveryResult = {
 }
 
 function build(
-  overrides: { deliverDue?: () => Promise<void>; recover?: PaymentRecovery['recoverStuckPayments'] } = {},
+  overrides: { deliverDue?: () => Promise<void>; recover?: PaymentRecoveryService['recoverStuckPayments'] } = {},
 ) {
   const deliverSepa = vi.fn(overrides.deliverDue ?? (() => Promise.resolve()))
   const deliverStable = vi.fn(() => Promise.resolve())
   const recover = vi.fn(overrides.recover ?? (() => Promise.resolve(NOTHING_RECOVERED)))
-  const recovery: Pick<PaymentRecovery, 'recoverStuckPayments'> = { recoverStuckPayments: recover }
+  const recovery: Pick<PaymentRecoveryService, 'recoverStuckPayments'> = { recoverStuckPayments: recover }
   const logger = createLogger('silent')
   const error = vi.spyOn(logger, 'error')
 
   const ticker = new DeliveryTicker({
     rails: [{ deliverDue: deliverSepa }, { deliverDue: deliverStable }],
-    recovery: recovery as PaymentRecovery,
+    recovery: recovery as PaymentRecoveryService,
     logger,
   })
 
