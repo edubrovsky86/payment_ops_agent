@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
-import { ReversalDesk } from '../../../src/gateway/reversalDesk'
-import { ReversalRequestRepository } from '../../../src/gateway/reversalRequestRepository'
+import { ReversalDeskService } from '../../../src/gateway/reversals/reversalDeskService'
+import { ReversalRequestRepository } from '../../../src/gateway/reversals/reversalRequestRepository'
 import { accountIdSchema, reversalRequestIdSchema } from '../../../contract/ids/entityIds'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import { Currency } from '../../../contract/money/currency'
@@ -10,7 +10,7 @@ import { createHarness } from './gatewayHarness'
 
 import type { Harness } from './gatewayHarness'
 import type { UserActor } from '../../../src/gateway/policy'
-import type { ReversalRequestOutcome } from '../../../src/gateway/reversalDesk'
+import type { ReversalRequestOutcome } from '../../../src/gateway/reversals/reversalDeskService'
 import type { ReversalRequestId, TransactionId } from '../../../contract/ids/entityIds'
 
 export const CUSTOMER = 'acme_gmbh_eur'
@@ -19,7 +19,7 @@ export const FUNDING = 'funding_sepa'
 export const FUNDED = 100_000n
 
 export interface ReversalHarness extends Harness {
-  readonly desk: ReversalDesk
+  readonly desk: ReversalDeskService
   readonly requests: ReversalRequestRepository
 }
 
@@ -28,7 +28,7 @@ export async function createReversalHarness(): Promise<ReversalHarness> {
 
   return {
     ...harness,
-    desk: new ReversalDesk({ db: harness.db, ledger: harness.ledger }),
+    desk: new ReversalDeskService({ db: harness.db, ledger: harness.ledger }),
     requests: new ReversalRequestRepository(harness.db),
   }
 }

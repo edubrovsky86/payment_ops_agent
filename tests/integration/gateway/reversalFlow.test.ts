@@ -65,7 +65,7 @@ async function resolvedCase(harness: ReversalHarness) {
   return { ...opened, fixId: outcome.transactionId }
 }
 
-describe('ReversalDesk', () => {
+describe('ReversalDeskService', () => {
   describe('when a request gets two approvals from other people', () => {
     it('posts the reversal under reversal:<id>, restores the balances and audits every step', async () => {
       const h = await createReversalHarness()

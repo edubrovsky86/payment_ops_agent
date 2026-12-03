@@ -1,13 +1,14 @@
-import { assertNever, ConflictError, NotFoundError, ValidationError } from '../../contract/errors/appErrors'
-import { LedgerKey } from '../ledger/ledger'
-import { ApprovalDecision, ProposalStatus } from '../../contract/gateway/proposal'
-import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
-import { BlockCode, PolicyDecisionType } from '../../contract/gateway/policyDecision'
-import { approvalNeedsNote } from './policy'
-import { approvalPolicy, heldForSanctions, openProposal, reviewerRefusal } from './proposals/gatewayDecisions'
-import { FixPlanType, planFix, previewFix } from './fixes/fixPlan'
-import { RealValuesType } from './proposalDetokenization'
-import { GatewayEvent, ProposalOutcomeType } from './proposalOutcomes'
+import { assertNever, ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/appErrors'
+import { LedgerKey } from '../../ledger/ledger'
+import { ApprovalDecision, ProposalStatus } from '../../../contract/gateway/proposal'
+import { AuditDecision, CaseStatus } from '../../../contract/cases/caseEnums'
+import { BlockCode, PolicyDecisionType } from '../../../contract/gateway/policyDecision'
+import { approvalNeedsNote } from '../policy'
+import { approvalPolicy, heldForSanctions, openProposal, reviewerRefusal } from './gatewayDecisions'
+import { FixPlanType, planFix, previewFix } from './fixPlan'
+import { RealValuesType } from '../proposalDetokenization'
+import { GatewayEvent, ProposalOutcomeType } from '../proposalOutcomes'
+import { INVALIDATION_ACTOR } from '../proposalAuthors'
 
 import type {
   ApprovalRecorded,
@@ -17,23 +18,23 @@ import type {
   ProposalInvalidated,
   ApprovalOutcome,
   RejectionOutcome,
-} from './proposalOutcomes'
+} from '../proposalOutcomes'
 import type { Transaction } from 'kysely'
-import type { AuditLogRepository } from '../cases/auditLogRepository'
-import type { CaseRecord } from '../cases/caseStore'
-import type { CaseRepository } from '../cases/caseRepository'
-import type { DB } from '../db/schema'
-import type { LedgerWriter } from '../ledger/ledger'
-import type { ResendPaymentRepository } from '../payments/store/resendPaymentRepository'
-import type { CaseId, PaymentId, ProposalId, TransactionId } from '../../contract/ids/entityIds'
-import type { OpenProposal } from './proposals/gatewayDecisions'
-import type { FixPosting } from './fixes/fixPlan'
-import type { UserActor } from './policy'
-import type { PolicyBlocked } from '../../contract/gateway/policyDecision'
+import type { AuditLogRepository } from '../../cases/auditLogRepository'
+import type { CaseRecord } from '../../cases/caseStore'
+import type { CaseRepository } from '../../cases/caseRepository'
+import type { DB } from '../../db/schema'
+import type { LedgerWriter } from '../../ledger/ledger'
+import type { ResendPaymentRepository } from '../../payments/store/resendPaymentRepository'
+import type { CaseId, PaymentId, ProposalId, TransactionId } from '../../../contract/ids/entityIds'
+import type { OpenProposal } from './gatewayDecisions'
+import type { FixPosting } from './fixPlan'
+import type { UserActor } from '../policy'
+import type { PolicyBlocked } from '../../../contract/gateway/policyDecision'
 import type { ApproveProposalRequest, RejectProposalRequest } from './gatewayService'
-import type { PaymentResolutionRepository } from './fixes/paymentResolutionRepository'
-import type { RailAccountDirectory } from '../ledger/systemAccounts'
-import type { ProposalRepository } from './proposals/proposalRepository'
+import type { PaymentResolutionRepository } from './paymentResolutionRepository'
+import type { RailAccountDirectory } from '../../ledger/systemAccounts'
+import type { ProposalRepository } from './proposalRepository'
 
 /** Case statuses a decision on a proposal can lead to. */
 type DecidedCaseStatus = Exclude<CaseStatus, typeof CaseStatus.Processing>
@@ -50,9 +51,6 @@ export interface ProposalDecisionDependencies {
   readonly resendPayments: ResendPaymentRepository
   readonly railAccounts: RailAccountDirectory
 }
-
-/** Who the audit log names when the gateway acts on its own. */
-export const INVALIDATION_ACTOR = 'gateway'
 
 /** A proposal and its case, read under the case lock. */
 type LockedProposal = Pick<OpenProposal, 'stored' | 'record'>

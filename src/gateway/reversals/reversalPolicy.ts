@@ -1,13 +1,13 @@
-import { AccountKind, LedgerReason } from '../../contract/ledger/ledgerEnums'
-import { ApprovalDecision } from '../../contract/gateway/proposal'
-import { CaseRoute } from '../../contract/cases/caseEnums'
-import { Role } from '../../contract/auth/session'
-import { isSameName } from './policy'
+import { AccountKind, LedgerReason } from '../../../contract/ledger/ledgerEnums'
+import { ApprovalDecision } from '../../../contract/gateway/proposal'
+import { CaseRoute } from '../../../contract/cases/caseEnums'
+import { Role } from '../../../contract/auth/session'
+import { isSameName } from '../policy'
 
-import type { AccountId, TransactionId } from '../../contract/ids/entityIds'
-import type { MinorUnits } from '../../contract/money/minorUnits'
-import type { LedgerEntry } from '../ledger/ledger'
-import type { UserActor } from './policy'
+import type { AccountId, TransactionId } from '../../../contract/ids/entityIds'
+import type { MinorUnits } from '../../../contract/money/minorUnits'
+import type { LedgerEntry } from '../../ledger/ledger'
+import type { UserActor } from '../policy'
 
 /**
  * Approvals a reversal needs, from two people other than the requester. A reversal moves money outside every fix

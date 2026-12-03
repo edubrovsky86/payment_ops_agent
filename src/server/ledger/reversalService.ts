@@ -1,13 +1,16 @@
 import { assertNever, ConflictError, ForbiddenError, NotFoundError } from '../../../contract/errors/appErrors'
 import { negateEntries } from '../../ledger/ledgerEntries'
 import { PolicyActorType } from '../../gateway/policy'
-import { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from '../../gateway/reversalPolicy'
-import { ReversalOutcomeType } from '../../gateway/reversalDesk'
+import { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from '../../gateway/reversals/reversalPolicy'
+import { ReversalOutcomeType } from '../../gateway/reversals/reversalDeskService'
 import { hiddenRouteFor } from '../roleAccess'
 
 import type { UserActor } from '../../gateway/policy'
-import type { ReversalDesk, ReversalRefused } from '../../gateway/reversalDesk'
-import type { ReversalRequestDetail, ReversalRequestRepository } from '../../gateway/reversalRequestRepository'
+import type { ReversalDeskService, ReversalRefused } from '../../gateway/reversals/reversalDeskService'
+import type {
+  ReversalRequestDetail,
+  ReversalRequestRepository,
+} from '../../gateway/reversals/reversalRequestRepository'
 import type { LedgerReader } from '../../ledger/ledger'
 import type { Session } from '../../../contract/auth/session'
 import type { ReversalRequestId } from '../../../contract/ids/entityIds'
@@ -21,7 +24,7 @@ import type {
 
 /** What the reversal service is built from. */
 export interface ReversalServiceDependencies {
-  readonly desk: ReversalDesk
+  readonly desk: ReversalDeskService
   readonly requests: ReversalRequestRepository
   /** Names the accounts in the views. */
   readonly accounts: LedgerReader
@@ -39,7 +42,7 @@ function toError(refusal: ReversalRefused): Error {
 }
 
 /**
- * The reversal requests of the ledger page, over the gateway's `ReversalDesk`. The user is the signed-in reviewer;
+ * The reversal requests of the ledger page, over the gateway's `ReversalDeskService`. The user is the signed-in reviewer;
  * the desk decides who may act, and a posting of a compliance case does not exist for `ops`. Each change returns the
  * request as it stands afterwards.
  */

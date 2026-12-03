@@ -9,7 +9,7 @@ import { ProposalAuthorType } from '../gateway/proposalAuthors'
 
 import type { AgentLoop } from './agentLoop'
 import type { Logger } from '../logger/logger'
-import type { SubmitProposalRequest } from '../gateway/gatewayService'
+import type { SubmitProposalRequest } from '../gateway/proposals/gatewayService'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { ChainReader } from './tools/chainReader'
 

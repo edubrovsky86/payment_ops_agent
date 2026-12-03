@@ -9,9 +9,9 @@ import { CustomerReplyRepository } from '../cases/customerReplyRepository'
 import { createScriptedAgentProvider } from '../evals/pipeline/agentProvider'
 import { EvalRunRepository } from '../evals/evalRunRepository'
 import { runEvalSets } from '../evals/evalRunner'
-import { GatewayService } from '../gateway/gatewayService'
-import { ReversalDesk } from '../gateway/reversalDesk'
-import { ReversalRequestRepository } from '../gateway/reversalRequestRepository'
+import { GatewayService } from '../gateway/proposals/gatewayService'
+import { ReversalDeskService } from '../gateway/reversals/reversalDeskService'
+import { ReversalRequestRepository } from '../gateway/reversals/reversalRequestRepository'
 import { LedgerRepository } from '../ledger/ledgerRepository'
 import { ReconciliationRepository } from '../ledger/reconciliationRepository'
 import { PaymentPoster } from '../payments/postings/paymentPostings'
@@ -145,7 +145,7 @@ export async function createServerWiring(options: ServerWiringOptions): Promise<
         clock,
       }),
       reversals: new ReversalService({
-        desk: new ReversalDesk({ db, ledger }),
+        desk: new ReversalDeskService({ db, ledger }),
         requests: new ReversalRequestRepository(db),
         accounts: ledger,
       }),

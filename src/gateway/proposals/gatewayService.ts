@@ -1,32 +1,32 @@
-import { CaseRepository } from '../cases/caseRepository'
-import { AuditLogRepository } from '../cases/auditLogRepository'
-import { NotFoundError } from '../../contract/errors/appErrors'
-import { RealValuesType } from './proposalDetokenization'
-import { openProposal } from './proposals/gatewayDecisions'
-import { previewFix } from './fixes/fixPlan'
-import { PaymentResolutionRepository } from './fixes/paymentResolutionRepository'
+import { CaseRepository } from '../../cases/caseRepository'
+import { AuditLogRepository } from '../../cases/auditLogRepository'
+import { NotFoundError } from '../../../contract/errors/appErrors'
+import { RealValuesType } from '../proposalDetokenization'
+import { openProposal } from './gatewayDecisions'
+import { previewFix } from './fixPlan'
+import { PaymentResolutionRepository } from './paymentResolutionRepository'
 import { ProposalDecisions } from './proposalDecisions'
-import { ProposalOutcomeType } from './proposalOutcomes'
-import { ProposalRepository } from './proposals/proposalRepository'
-import { ProposalSubmission } from './proposals/proposalSubmission'
-import { RailAccountDirectory } from '../ledger/systemAccounts'
+import { ProposalOutcomeType } from '../proposalOutcomes'
+import { ProposalRepository } from './proposalRepository'
+import { ProposalSubmission } from './proposalSubmission'
+import { RailAccountDirectory } from '../../ledger/systemAccounts'
 
-import type { Database } from '../db/database'
-import type { LedgerReader, LedgerWriter } from '../ledger/ledger'
-import type { ResendPaymentRepository } from '../payments/store/resendPaymentRepository'
-import type { CaseId, ProposalId } from '../../contract/ids/entityIds'
-import type { Proposal } from '../../contract/gateway/proposal'
+import type { Database } from '../../db/database'
+import type { LedgerReader, LedgerWriter } from '../../ledger/ledger'
+import type { ResendPaymentRepository } from '../../payments/store/resendPaymentRepository'
+import type { CaseId, ProposalId } from '../../../contract/ids/entityIds'
+import type { Proposal } from '../../../contract/gateway/proposal'
 import type { Transaction } from 'kysely'
-import type { DB } from '../db/schema'
-import type { UserActor } from './policy'
-import type { ProposalAuthor } from './proposalAuthors'
+import type { DB } from '../../db/schema'
+import type { UserActor } from '../policy'
+import type { ProposalAuthor } from '../proposalAuthors'
 import type {
   ApprovalOutcome,
   FixPreview,
   ProposalInvalidated,
   RejectionOutcome,
   SubmittedProposal,
-} from './proposalOutcomes'
+} from '../proposalOutcomes'
 
 /**
  * The gateway as its callers see it: the only door through which a proposal enters the system, and the only way

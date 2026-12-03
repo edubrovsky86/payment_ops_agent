@@ -52,10 +52,10 @@ export default defineConfig({
         'src/case-processor/caseProcessorMain.ts',
         'src/case-processor/caseQueue.ts',
         // The gateway's lock-read-write orchestration: no rules of their own, covered by tests/integration/gateway.
-        'src/gateway/gatewayService.ts',
-        'src/gateway/proposalDecisions.ts',
+        'src/gateway/proposals/gatewayService.ts',
+        'src/gateway/proposals/proposalDecisions.ts',
         'src/gateway/proposals/proposalSubmission.ts',
-        'src/gateway/reversalDesk.ts',
+        'src/gateway/reversals/reversalDeskService.ts',
         'src/evals/evalsMain.ts',
       ],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },

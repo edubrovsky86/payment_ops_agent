@@ -87,3 +87,6 @@ export function storedPolicyActor(author: StoredAuthor, route: CaseRoute): Polic
 
   return systemActor(author.source)
 }
+
+/** Who the audit log names when the gateway acts on its own. */
+export const INVALIDATION_ACTOR = 'gateway'

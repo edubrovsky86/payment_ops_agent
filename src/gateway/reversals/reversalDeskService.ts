@@ -1,9 +1,9 @@
-import { AuditLogRepository } from '../cases/auditLogRepository'
-import { ConflictError, NotFoundError, ValidationError } from '../../contract/errors/appErrors'
-import { LedgerKey } from '../ledger/ledger'
-import { AuditDecision } from '../../contract/cases/caseEnums'
-import { ApprovalDecision } from '../../contract/gateway/proposal'
-import { ReversalRequestStatus } from '../../contract/ledger/ledgerEnums'
+import { AuditLogRepository } from '../../cases/auditLogRepository'
+import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/appErrors'
+import { LedgerKey } from '../../ledger/ledger'
+import { AuditDecision } from '../../../contract/cases/caseEnums'
+import { ApprovalDecision } from '../../../contract/gateway/proposal'
+import { ReversalRequestStatus } from '../../../contract/ledger/ledgerEnums'
 import {
   REVERSAL_APPROVALS_REQUIRED,
   mayHandleReversal,
@@ -14,11 +14,11 @@ import {
 import { ReversalRequestRepository } from './reversalRequestRepository'
 
 import type { Transaction } from 'kysely'
-import type { Database } from '../db/database'
-import type { DB } from '../db/schema'
-import type { LedgerWriter } from '../ledger/ledger'
-import type { ReversalRequestId, TransactionId } from '../../contract/ids/entityIds'
-import type { UserActor } from './policy'
+import type { Database } from '../../db/database'
+import type { DB } from '../../db/schema'
+import type { LedgerWriter } from '../../ledger/ledger'
+import type { ReversalRequestId, TransactionId } from '../../../contract/ids/entityIds'
+import type { UserActor } from '../policy'
 import type { ReversalRefusal, ReversalRefusalCode } from './reversalPolicy'
 import type { NewReversalDecision, ReversalTarget, StoredReversalRequest } from './reversalRequestRepository'
 
@@ -123,7 +123,7 @@ export interface DecideReversal {
 }
 
 /** What the desk is built from. */
-export interface ReversalDeskDependencies {
+export interface ReversalDeskServiceDependencies {
   readonly db: Database
   readonly ledger: LedgerWriter
 }
@@ -209,8 +209,8 @@ async function closeOrConflict(
  * entry) commit together and two concurrent calls are decided one after the other. The rules are the pure functions
  * in `reversalPolicy.ts`; this class reads and writes around them.
  */
-export class ReversalDesk {
-  constructor(private readonly _deps: ReversalDeskDependencies) {}
+export class ReversalDeskService {
+  constructor(private readonly _deps: ReversalDeskServiceDependencies) {}
 
   /**
    * Opens a request to reverse a funding posting, or audits why the transaction may not be reversed.

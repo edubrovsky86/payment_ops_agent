@@ -10,7 +10,7 @@ import type { CreatePaymentRequest } from '../../payments/paymentRecord'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { ProposalId } from '../../../contract/ids/entityIds'
 import type { Proposal } from '../../../contract/gateway/proposal'
-import type { OpenProposal } from '../proposals/gatewayDecisions'
+import type { OpenProposal } from './gatewayDecisions'
 import type { FixPreview } from '../proposalOutcomes'
 import type { SuspenseAndHoldAccounts } from '../../ledger/systemAccounts'
 

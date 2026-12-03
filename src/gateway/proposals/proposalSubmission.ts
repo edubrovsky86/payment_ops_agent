@@ -15,7 +15,7 @@ import type { CaseRecord, CaseStatusChange } from '../../cases/caseStore'
 import type { CaseRepository } from '../../cases/caseRepository'
 import type { PolicyAllowed } from '../../../contract/gateway/policyDecision'
 import type { SubmissionBlocked } from './gatewayDecisions'
-import type { SubmitProposalRequest } from '../gatewayService'
+import type { SubmitProposalRequest } from './gatewayService'
 import type { CaseEscalatedByProposal, ProposalBlocked, ProposalStored, SubmittedProposal } from '../proposalOutcomes'
 import type { ProposalRepository } from './proposalRepository'
 

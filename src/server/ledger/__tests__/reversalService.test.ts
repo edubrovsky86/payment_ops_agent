@@ -11,8 +11,11 @@ import { accountIdSchema, reversalRequestIdSchema, transactionIdSchema } from '.
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 
-import type { ReversalDesk } from '../../../gateway/reversalDesk'
-import type { ReversalRequestDetail, ReversalRequestRepository } from '../../../gateway/reversalRequestRepository'
+import type { ReversalDeskService } from '../../../gateway/reversals/reversalDeskService'
+import type {
+  ReversalRequestDetail,
+  ReversalRequestRepository,
+} from '../../../gateway/reversals/reversalRequestRepository'
 import type { Session } from '../../../../contract/auth/session'
 
 const REQUEST_ID = reversalRequestIdSchema.parse('request-1')
@@ -41,7 +44,7 @@ const DETAIL: ReversalRequestDetail = {
   ],
 }
 
-function setup(desk: Partial<ReversalDesk> = {}) {
+function setup(desk: Partial<ReversalDeskService> = {}) {
   const requests = mockService<ReversalRequestRepository>({
     listOpen: vi.fn(() => Promise.resolve([DETAIL])),
     findDetail: vi.fn(() => Promise.resolve(DETAIL)),
@@ -52,7 +55,10 @@ function setup(desk: Partial<ReversalDesk> = {}) {
     { id: CUSTOMER, name: 'acme_gmbh_eur', kind: AccountKind.Customer, currency: Currency.Eur },
   ])
 
-  return { requests, service: new ReversalService({ desk: mockService<ReversalDesk>(desk), requests, accounts }) }
+  return {
+    requests,
+    service: new ReversalService({ desk: mockService<ReversalDeskService>(desk), requests, accounts }),
+  }
 }
 
 describe('ReversalService', () => {
@@ -100,7 +106,7 @@ describe('ReversalService', () => {
     const input = { idempotencyKey: 'key-1', transactionId: TRANSACTION_ID, reason: 'Wrong account' }
 
     it('passes the signed-in user as requester and answers with the request', async () => {
-      const request = vi.fn<ReversalDesk['request']>(() =>
+      const request = vi.fn<ReversalDeskService['request']>(() =>
         Promise.resolve({ type: 'reversalRequested', requestId: REQUEST_ID }),
       )
       const { service } = setup({ request })
@@ -128,7 +134,7 @@ describe('ReversalService', () => {
     it.each(['reversalApprovalRecorded', 'reversalDecisionReplayed'] as const)(
       'answers %s with the request',
       async (type) => {
-        const approve = vi.fn<ReversalDesk['approve']>(() =>
+        const approve = vi.fn<ReversalDeskService['approve']>(() =>
           Promise.resolve(
             type === 'reversalApprovalRecorded'
               ? { type, requestId: REQUEST_ID, approvals: 1, approvalsRequired: 2 }
@@ -172,7 +178,7 @@ describe('ReversalService', () => {
 
   describe('reject', () => {
     it('rejects with the note and answers with the request', async () => {
-      const reject = vi.fn<ReversalDesk['reject']>(() =>
+      const reject = vi.fn<ReversalDeskService['reject']>(() =>
         Promise.resolve({ type: 'reversalRejected', requestId: REQUEST_ID }),
       )
       const { service } = setup({ reject })

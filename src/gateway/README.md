@@ -2,6 +2,8 @@
 
 The only code that turns a proposal into ledger entries. Rules, the agent and reviewers submit through it; policy decides, humans approve, then money moves.
 
+Two flows, each a folder whose entry point ends in `Service.ts`: `proposals/` (submit, approve, reject, and carry out the fix) and `reversals/`. The top level holds what the flows share with each other or with other modules: `policy`, proposal authors, outcomes and detokenization.
+
 - **Pure decisions, thin orchestration.** Policy, approval counts and the fix plan are pure; the orchestration only locks, reads and writes, so a new rule goes into the decisions. The dry run and the posting share the fix plan, so they match.
 - **One lock per case.** Every call is one transaction under `SELECT ... FOR UPDATE` on the case row.
 - **Tokens only where they belong.** Agent proposals are stored with their tokens, allowed only in `creditorName` and `creditorAccount`. A token that is unknown, misplaced or no longer resolves blocks the proposal and escalates the case.

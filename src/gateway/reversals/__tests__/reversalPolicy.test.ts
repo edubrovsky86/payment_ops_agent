@@ -7,17 +7,17 @@ import {
   reversalRefusal,
   reversalReviewerRefusal,
 } from '../reversalPolicy'
-import { PolicyActorType } from '../policy'
-import { AccountKind, LedgerReason } from '../../../contract/ledger/ledgerEnums'
-import { ApprovalDecision } from '../../../contract/gateway/proposal'
-import { CaseRoute } from '../../../contract/cases/caseEnums'
-import { Role } from '../../../contract/auth/session'
-import { Currency } from '../../../contract/money/currency'
-import { accountIdSchema, transactionIdSchema } from '../../../contract/ids/entityIds'
-import { toMinorUnits } from '../../../contract/money/minorUnits'
+import { PolicyActorType } from '../../policy'
+import { AccountKind, LedgerReason } from '../../../../contract/ledger/ledgerEnums'
+import { ApprovalDecision } from '../../../../contract/gateway/proposal'
+import { CaseRoute } from '../../../../contract/cases/caseEnums'
+import { Role } from '../../../../contract/auth/session'
+import { Currency } from '../../../../contract/money/currency'
+import { accountIdSchema, transactionIdSchema } from '../../../../contract/ids/entityIds'
+import { toMinorUnits } from '../../../../contract/money/minorUnits'
 
 import type { ReversalFacts } from '../reversalPolicy'
-import type { UserActor } from '../policy'
+import type { UserActor } from '../../policy'
 
 const CUSTOMER = accountIdSchema.parse('acme_gmbh_eur')
 const FUNDING = accountIdSchema.parse('funding_sepa')

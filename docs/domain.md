@@ -111,7 +111,7 @@ Two read-only checks per rail on the ledger page, from one snapshot of the ledge
 
 ## Reversals
 
-Undoes a mistaken manual posting: a `funding` opening balance on the wrong account or amount. An operator flow on the ledger page, decided by the gateway (`ReversalDesk`):
+Undoes a mistaken manual posting: a `funding` opening balance on the wrong account or amount. An operator flow on the ledger page, decided by the gateway (`ReversalDeskService`):
 
 1. **Request.** An `ops` or `compliance` user names a `funding` posting and a reason (required).
 2. **Approve.** Two people other than the requester approve (`REVERSAL_APPROVALS_REQUIRED`); one rejection with a note closes it. The requester may reject (withdraw), never approve. A repeated decision returns the request as it stands and writes nothing.

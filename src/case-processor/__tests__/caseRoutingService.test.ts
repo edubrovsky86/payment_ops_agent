@@ -9,7 +9,7 @@ import { MockGateway } from '../../testing/mocks/mockGateway'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 
-import type { SubmitProposalRequest } from '../../gateway/gatewayService'
+import type { SubmitProposalRequest } from '../../gateway/proposals/gatewayService'
 import type { SubmittedProposal } from '../../gateway/proposalOutcomes'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { CaseRecord } from '../../cases/caseStore'

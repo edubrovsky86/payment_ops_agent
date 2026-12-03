@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 
 import { notMocked } from './notMocked'
 
-import type { Gateway } from '../../gateway/gatewayService'
+import type { Gateway } from '../../gateway/proposals/gatewayService'
 
 /** `Gateway` whose methods are `vi.fn` mocks. Each throws until the test sets it up (`mockResolvedValue`, `mockImplementation`). */
 export class MockGateway implements Gateway {

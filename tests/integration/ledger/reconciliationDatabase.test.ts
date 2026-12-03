@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { planFixPosting } from '../../../src/gateway/fixes/fixPlan'
+import { planFixPosting } from '../../../src/gateway/proposals/fixPlan'
 import { evidenceFixture } from '../../../src/gateway/__tests__/evidenceFixture'
 import { LedgerKey } from '../../../src/ledger/ledger'
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository'

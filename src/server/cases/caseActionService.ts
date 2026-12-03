@@ -14,7 +14,7 @@ import { ProposalOutcomeType, SubmittedProposalType } from '../../gateway/propos
 import type { UserActor } from '../../gateway/policy'
 import type { CaseStore } from '../../cases/caseStore'
 import type { CustomerReplyRepository } from '../../cases/customerReplyRepository'
-import type { Gateway } from '../../gateway/gatewayService'
+import type { Gateway } from '../../gateway/proposals/gatewayService'
 import type { Logger } from '../../logger/logger'
 import type { CaseDetail } from '../../../contract/api/caseDetailApi'
 import type { ApproveRequest, RejectRequest } from '../../../contract/api/caseActionApi'

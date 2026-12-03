@@ -5,7 +5,7 @@ import { CaseRouteOutcomeType } from '../cases/caseRouter'
 import { SubmittedProposalType } from '../gateway/proposalOutcomes'
 
 import type { Logger } from '../logger/logger'
-import type { Gateway, SubmitProposalRequest } from '../gateway/gatewayService'
+import type { Gateway, SubmitProposalRequest } from '../gateway/proposals/gatewayService'
 import type { SubmittedProposal } from '../gateway/proposalOutcomes'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { CaseStore } from '../cases/caseStore'

@@ -13,6 +13,9 @@ const PUBLIC_SUBFOLDER_FILES = [
   'src/payments/store/resendPaymentRepository.ts',
   // payments: cases reads payment parties for evidence
   'src/payments/store/paymentPartyColumns.ts',
+  // gateway: the ledger page shows reversal requests, their refusal codes and the approvals required
+  'src/gateway/reversals/reversalRequestRepository.ts',
+  'src/gateway/reversals/reversalPolicy.ts',
 ]
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
