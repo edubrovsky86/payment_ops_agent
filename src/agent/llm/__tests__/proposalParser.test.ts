@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { mockTextResponse } from '../../../testing/mocks/mockLlmClient'
+import { mockTextResponse } from '../../../testing/mocks/mockTextResponse'
 import { LlmContentBlockType, LlmStopReason } from '../llmClient'
 import { Confidence } from '../../../../contract/gateway/proposal'
 import { FixAction } from '../../../../contract/cases/caseEnums'

@@ -9,8 +9,8 @@ import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { createHarness } from './gatewayHarness'
 
 import type { Harness } from './gatewayHarness'
-import type { UserActor } from '../../../src/gateway/policy'
-import type { ReversalRequestOutcome } from '../../../src/gateway/reversals/reversalDeskService'
+import type { UserActor } from '../../../src/gateway/policy/policyActor'
+import type { ReversalRequestOutcome } from '../../../src/gateway/reversals/reversalOutcome.types'
 import type { ReversalRequestId, TransactionId } from '../../../contract/ids/entityIds'
 
 export const CUSTOMER = 'acme_gmbh_eur'

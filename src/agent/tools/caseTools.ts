@@ -1,11 +1,12 @@
 import { z } from 'zod'
 
-import { describeIban } from '../../pseudonym/ibanValidation'
-import { TokenKind } from '../../pseudonym/tokenFormat'
-import { nameSimilarity } from '../../screening/screenPayment'
+import { describeIban } from '../../pseudonym'
+import { TokenKind } from '../../pseudonym'
+import { nameSimilarity } from '../../screening'
 import { paymentSchema } from '../../../contract/payments/payment'
 import { STABLECOIN_CONFIRMATIONS } from '../../../contract/rails/railTypes'
-import { defineTool, resolveToken, ToolInputError } from './agentTool'
+import { defineTool, resolveToken } from './agentTool'
+import { ToolInputError } from './tools.errors'
 
 import type { AgentTool, CaseToolContext } from './agentTool'
 import type { ChainReader } from './chainReader'

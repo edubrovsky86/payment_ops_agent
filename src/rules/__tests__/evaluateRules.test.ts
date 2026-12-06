@@ -11,10 +11,6 @@ import type { ReasonCode } from '../../../contract/rails/reasonCodes'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { RulesOutcome } from '../evaluateRules'
 
-const NOW = Date.parse('2026-03-10T12:00:00.000Z')
-const DAY_MS = MS_PER_DAY
-const EVENT_ID = 'evt-1'
-
 interface PaymentOverrides {
   readonly id?: string
   readonly status?: string
@@ -25,6 +21,10 @@ interface PaymentOverrides {
   readonly creditorName?: string
   readonly debtorName?: string
 }
+
+const NOW = Date.parse('2026-03-10T12:00:00.000Z')
+const DAY_MS = MS_PER_DAY
+const EVENT_ID = 'evt-1'
 
 function wirePayment(o: PaymentOverrides = {}): unknown {
   return {

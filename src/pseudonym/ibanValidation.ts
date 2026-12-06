@@ -32,6 +32,15 @@ export const IBAN_LENGTH_BY_COUNTRY: ReadonlyMap<string, number> = new Map(
   IBAN_LENGTH_REGISTRY.split(' ').map((entry) => [entry.slice(0, 2).toLowerCase(), Number(entry.slice(2))]),
 )
 
+/** What can be said about an IBAN without naming it: its country, its length and whether its check digits hold. */
+export interface IbanStructure {
+  readonly countryCode: string | null
+  readonly expectedLength: number | null
+  readonly actualLength: number
+  readonly lengthMatchesCountry: boolean
+  readonly checksumValid: boolean
+}
+
 /**
  * Tells whether an account string is an IBAN with valid check digits.
  * @param account - the account as written
@@ -50,15 +59,6 @@ export function isValidIban(account: string): boolean {
     .join('')
 
   return BigInt(digits) % IBAN_MODULUS === 1n
-}
-
-/** What can be said about an IBAN without naming it: its country, its length and whether its check digits hold. */
-export interface IbanStructure {
-  readonly countryCode: string | null
-  readonly expectedLength: number | null
-  readonly actualLength: number
-  readonly lengthMatchesCountry: boolean
-  readonly checksumValid: boolean
 }
 
 /**

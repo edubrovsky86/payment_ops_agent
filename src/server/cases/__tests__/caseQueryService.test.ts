@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CaseQueryService } from '../caseQueryService'
 import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
-import { NotFoundError } from '../../../../contract/errors/appErrors'
+import { NotFoundError } from '../../../../contract/errors/app.errors'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
 import { MockCaseViewReader } from './mockCaseViewReader'
 import { MockLedgerReader } from '../../../testing/mocks/mockLedgerReader'
@@ -15,14 +15,17 @@ import { proposalSchema, ProposalStatus } from '../../../../contract/gateway/pro
 import type { CaseRecord } from '../../../cases/caseStore'
 import { EscalationKind } from '../../../../contract/api/caseDetailApi'
 import type { AuditSnapshot, ProposalSnapshot } from '../caseViewRepository'
-import type { FixPreview, ProposalInvalidated } from '../../../gateway/proposalOutcomes'
+import type { FixPreview } from '../../../gateway/proposals/fixPlan'
+import type { ProposalInvalidated } from '../../../gateway/proposals/decisions/decisionOutcome.types'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle'
+
+const OPS = { role: 'ops', displayName: 'Ada' } as const
+
+const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const
 
 const CASE_ID = caseIdSchema.parse('case-1')
 const PROPOSAL_ID = proposalIdSchema.parse('proposal-1')
 const SUSPENSE = accountIdSchema.parse('suspense_sepa')
-const OPS = { role: 'ops', displayName: 'Ada' } as const
-const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const
 const CREDITOR_TOKEN_PROPOSAL = proposalSchema.parse({
   action: 'resend_corrected',
   params: { creditorAccount: '[IBAN:creditor]' },

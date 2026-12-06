@@ -1,17 +1,17 @@
 import { z } from 'zod'
-
-import { ConflictError, NotFoundError } from '../../contract/errors/appErrors'
+import { NotFoundError } from '../../contract/errors/app.errors'
 import { RailName } from '../../contract/rails/railTypes'
-import { partiesOf } from '../payments/store/paymentPartyColumns'
+import { partiesOf } from '../payments'
 import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import { reasonCodeSchema } from '../../contract/rails/reasonCodes'
 import { accountIdSchema, paymentIdSchema, railEventIdSchema } from '../../contract/ids/entityIds'
 import { currencySchema } from '../../contract/money/currency'
 import { toMinorUnits } from '../../contract/money/minorUnits'
+import { CaseNotOpenableError } from './case.errors'
 
 import type { SelectQueryBuilder, Selectable } from 'kysely'
-import type { Database } from '../db/database'
-import type { DB, PaymentEvents, Payments } from '../db/schema'
+import type { Database } from '../db'
+import type { DB, PaymentEvents, Payments } from '../db'
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds'
 import type { Payment, PaymentEvent } from '../../contract/payments/payment'
 import type { CaseSource } from './caseDraft'
@@ -22,13 +22,6 @@ const PRIOR_PAYMENTS_LIMIT = 20
 const paymentStatusSchema = z.enum(PaymentStatus)
 const railNameSchema = z.enum(RailName)
 const paymentEventTypeSchema = z.enum(PaymentEventType)
-
-/** A case was requested for a payment that has not failed and was not returned. */
-export class CaseNotOpenableError extends ConflictError {
-  constructor(paymentId: PaymentId, status: string) {
-    super(`Payment ${paymentId} is ${status}: only a failed or returned payment gets a case`)
-  }
-}
 
 function toPayment(row: Selectable<Payments>): Payment {
   return {

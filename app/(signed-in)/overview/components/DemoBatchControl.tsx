@@ -1,6 +1,6 @@
 'use client'
 
-import { assertNever } from '../../../../contract/errors/appErrors'
+import { assertNever } from '../../../../contract/errors/assertNever'
 import { Button } from '../../../components/ui/Button'
 import { AlertRegion } from '../../../components/ui/AlertRegion'
 import { StatusRegion } from '../../../components/ui/StatusRegion'

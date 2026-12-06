@@ -4,25 +4,35 @@ import { describe, expect, it, vi } from 'vitest'
 import { CaseActionService } from '../caseActionService'
 import { caseDetail, mockService } from '../../__tests__/mockAppServices'
 import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../contract/errors/appErrors'
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../contract/errors/app.errors'
 import { createLogger } from '../../../logger/logger'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
 import { MockGateway } from '../../../testing/mocks/mockGateway'
-import { ProposalChangedError } from '../../../gateway/proposals/gatewayDecisions'
+import { ProposalChangedError } from '../../../gateway/proposals/decisions/openProposal.errors'
 import { CaseRoute, CaseStatus } from '../../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
 import { ProposalStatus, proposalSchema } from '../../../../contract/gateway/proposal'
 
 import type { CaseRecord } from '../../../cases/caseStore'
 import type { CustomerReplyRepository } from '../../../cases/customerReplyRepository'
-import type { StoredPaymentSender } from '../caseActionService'
+import type { StoredPaymentSender } from '../storedPaymentSender'
 import type { CaseQueryService } from '../caseQueryService'
-import type { ApprovalOutcome, RejectionOutcome, SubmittedProposal } from '../../../gateway/proposalOutcomes'
+import type { ApprovalOutcome, RejectionOutcome } from '../../../gateway/proposals/decisions/decisionOutcome.types'
+import type { SubmittedProposal } from '../../../gateway/proposals/submission/proposalSubmission'
+
+const OPS = { role: 'ops', displayName: 'Ada' } as const
+
+const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const
+
+interface Options {
+  readonly route?: CaseRoute
+  readonly approval?: ApprovalOutcome
+  readonly rejection?: RejectionOutcome
+  readonly submission?: SubmittedProposal
+}
 
 const CASE_ID = caseIdSchema.parse('case-1')
 const PROPOSAL_ID = proposalIdSchema.parse('proposal-1')
-const OPS = { role: 'ops', displayName: 'Ada' } as const
-const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const
 const PROPOSAL = proposalSchema.parse({
   action: 'return_to_sender',
   params: {},
@@ -42,13 +52,6 @@ function caseRecord(route: CaseRoute): CaseRecord {
     createdAt: new Date(),
     updatedAt: new Date(),
   }
-}
-
-interface Options {
-  readonly route?: CaseRoute
-  readonly approval?: ApprovalOutcome
-  readonly rejection?: RejectionOutcome
-  readonly submission?: SubmittedProposal
 }
 
 function setup(options: Options = {}) {

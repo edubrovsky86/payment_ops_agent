@@ -1,4 +1,4 @@
-import { FAILURE_EVENT_TYPES } from '../payments/paymentLifecycle'
+import { FAILURE_EVENT_TYPES } from '../payments'
 import { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums'
 
 import type { CaseId } from '../../contract/ids/entityIds'

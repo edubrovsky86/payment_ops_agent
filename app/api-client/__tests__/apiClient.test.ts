@@ -12,14 +12,10 @@ import { reversalRequestViewSchema } from '../../../contract/api/reversalApi'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { proposalSchema } from '../../../contract/gateway/proposal'
 import { buildCaseDetail } from '../../(signed-in)/cases/components/detail/caseDetailData'
-import { ApiError, describeError, isProposalChanged } from '../ApiError'
+import { describeError, isProposalChanged } from '../failedCall'
+import { ApiError } from '../api.errors'
 import { createApiClient, type FetchLike } from '../apiClient'
 import { settleCall } from '../settleCall'
-
-const CASE_ID = caseIdSchema.parse('case-1')
-const PROPOSAL_ID = proposalIdSchema.parse('proposal-1')
-const REVERSAL_ID = reversalRequestIdSchema.parse('reversal-request-1')
-const TRANSACTION_ID = transactionIdSchema.parse('txn-funding-1')
 
 interface SeenRequest {
   readonly url: string
@@ -27,6 +23,11 @@ interface SeenRequest {
   readonly cookie: string | null
   readonly body: unknown
 }
+
+const CASE_ID = caseIdSchema.parse('case-1')
+const PROPOSAL_ID = proposalIdSchema.parse('proposal-1')
+const REVERSAL_ID = reversalRequestIdSchema.parse('reversal-request-1')
+const TRANSACTION_ID = transactionIdSchema.parse('txn-funding-1')
 
 /** A mock `fetch` that answers every request with `respond` and records what it was asked. */
 function mockFetch(respond: (url: string) => Response): { fetch: FetchLike; seen: SeenRequest[] } {

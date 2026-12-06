@@ -6,7 +6,7 @@ import { PaymentStatus } from '../../contract/payments/payment'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 
 import type { Kysely } from 'kysely'
-import type { DB } from '../db/schema'
+import type { DB } from '../db'
 import type { AccountId } from '../../contract/ids/entityIds'
 import type { MinorUnits } from '../../contract/money/minorUnits'
 import type { RailName } from '../../contract/rails/railTypes'

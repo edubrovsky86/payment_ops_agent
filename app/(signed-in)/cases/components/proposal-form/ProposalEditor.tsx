@@ -19,12 +19,6 @@ import { complianceHint, editableActions, initialFormValues, type ProposalFormVa
 import { useProposalEdit } from './useProposalEdit'
 import { CaseChangeStateType } from '../caseChangeState'
 
-/** Visible lines of the reasoning field. */
-const REASONING_ROWS = 3
-/** Visible lines of the message to the customer. */
-const MESSAGE_ROWS = 2
-/** Every confidence level, as select choices. */
-const CONFIDENCE_OPTIONS = Object.values(Confidence).map((level) => ({ value: level, label: CONFIDENCE_LABEL[level] }))
 /**
  * Props of `ProposalEditor`. `current` is the open proposal to edit, or `null` to propose a fix for an escalated case.
  * `actions` are the case's reviewer actions from the case detail.
@@ -39,6 +33,21 @@ interface ProposalEditorProps {
   /** Runs once the proposal is saved, for a dialog to close. */
   readonly onSaved?: () => void
 }
+
+/** Props of `ProposalParams`. `onValueChange` gets the fields that changed. */
+interface ProposalParamsProps {
+  readonly values: ProposalFormValues
+  readonly rail: RailName
+  readonly disabled: boolean
+  readonly onValueChange: (patch: Partial<ProposalFormValues>) => void
+}
+
+/** Visible lines of the reasoning field. */
+const REASONING_ROWS = 3
+/** Visible lines of the message to the customer. */
+const MESSAGE_ROWS = 2
+/** Every confidence level, as select choices. */
+const CONFIDENCE_OPTIONS = Object.values(Confidence).map((level) => ({ value: level, label: CONFIDENCE_LABEL[level] }))
 
 /** The fields of the chosen action's parameters. */
 function ProposalParams({ values, rail, disabled, onValueChange }: ProposalParamsProps) {
@@ -166,12 +175,4 @@ export function ProposalEditor({ caseId, route, actions, current, rail, onSaved 
       <AlertRegion>{problem ?? (state.type === CaseChangeStateType.Failed ? state.message : '')}</AlertRegion>
     </form>
   )
-}
-
-/** Props of `ProposalParams`. `onValueChange` gets the fields that changed. */
-interface ProposalParamsProps {
-  readonly values: ProposalFormValues
-  readonly rail: RailName
-  readonly disabled: boolean
-  readonly onValueChange: (patch: Partial<ProposalFormValues>) => void
 }

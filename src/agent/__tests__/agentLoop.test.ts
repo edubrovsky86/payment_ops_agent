@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { LlmResponseError } from '../llm/anthropicLlmClient'
+import { LlmResponseError } from '../llm/anthropicLlmClient.errors'
 import { escalateProposal, FallbackCause } from '../llm/proposalParser'
 import { LlmContentBlockType, LlmRole, LlmStopReason } from '../llm/llmClient'
 import { FailSafeLlmCallLog, LlmCallOutcome } from '../llm/llmCallLog'
-import { AgentLoop, MAX_AGENT_STEPS, MAX_TOOL_CALLS_PER_RUN } from '../agentLoop'
+import { AgentLoop, MAX_AGENT_STEPS, MAX_TOOL_CALLS_PER_RUN } from '../agent-loop/agentLoop'
 import { MockLlmCallLog } from '../../testing/mocks/mockLlmCallLog'
-import { MockLlmClient, mockTextResponse } from '../../testing/mocks/mockLlmClient'
+import { MockLlmClient } from '../../testing/mocks/mockLlmClient'
+import { mockTextResponse } from '../../testing/mocks/mockTextResponse'
 import {
   buildRun,
   fixtureEvidence,

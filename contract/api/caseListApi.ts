@@ -8,6 +8,11 @@ import { positiveMinorUnitsSchema } from '../money/minorUnits'
 import { RailName } from '../rails/railTypes'
 import { reasonCodeSchema } from '../rails/reasonCodes'
 
+/** Tags of `CaseListSort`: the order of the queue. Oldest first is the default, so the longest wait comes first. */
+export const CaseListSort = { Oldest: 'oldest', Newest: 'newest' } as const
+
+export type CaseListSort = (typeof CaseListSort)[keyof typeof CaseListSort]
+
 /** One row of the case queue. */
 export const caseSummarySchema = z.object({
   id: caseIdSchema,
@@ -22,10 +27,6 @@ export const caseSummarySchema = z.object({
   createdAt: isoDateSchema,
 })
 export type CaseSummary = z.infer<typeof caseSummarySchema>
-
-/** Tags of `CaseListSort`: the order of the queue. Oldest first is the default, so the longest wait comes first. */
-export const CaseListSort = { Oldest: 'oldest', Newest: 'newest' } as const
-export type CaseListSort = (typeof CaseListSort)[keyof typeof CaseListSort]
 
 /** Query of `GET /api/cases`. `page` counts from 1. */
 export const caseListQuerySchema = z.object({

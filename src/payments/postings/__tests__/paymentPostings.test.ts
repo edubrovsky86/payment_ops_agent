@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { LedgerReason } from '../../../../contract/ledger/ledgerEnums'
 import { paymentIdSchema } from '../../../../contract/ids/entityIds'
-import { AccountRole } from '../../../ledger/systemAccounts'
+import { AccountRole } from '../../../ledger/accountRole'
 import { POSTING_PLANS, PostingStep } from '../paymentPostings'
 
 describe('POSTING_PLANS', () => {
-  it('follows the postings table of docs/domain.md', () => {
+  it('follows the postings table of src/ledger/README.md', () => {
     const id = paymentIdSchema.parse('p1')
 
     const summary = Object.entries(POSTING_PLANS).map(([step, plan]) => [

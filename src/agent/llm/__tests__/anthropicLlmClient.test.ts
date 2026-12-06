@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { LlmRole, LlmStopReason } from '../llmClient'
 import type { LlmRequest } from '../llmClient'
-import { AGENT_EFFORT, AnthropicLlmClient, LlmResponseError, MAX_OUTPUT_TOKENS } from '../anthropicLlmClient'
+import { AGENT_EFFORT, AnthropicLlmClient, MAX_OUTPUT_TOKENS } from '../anthropicLlmClient'
+import { LlmResponseError } from '../anthropicLlmClient.errors'
 import { SUBMIT_PROPOSAL_TOOL } from '../proposalParser'
 
 const MODEL = 'claude-test'

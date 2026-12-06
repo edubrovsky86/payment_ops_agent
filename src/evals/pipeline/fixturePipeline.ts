@@ -1,14 +1,14 @@
 import { withRealValues, RealValuesType } from '../../gateway/proposalDetokenization'
-import { evaluateProposal } from '../../gateway/policy'
+import { evaluateProposal } from '../../gateway/policy/proposalPolicy'
 import { decideRoute, evaluateRules, RulesOutcomeType } from '../../rules/evaluateRules'
 import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { EvalGatewayDecision } from '../../../contract/api/evalApi'
 import { ProposalSource } from '../../../contract/gateway/proposal'
-import { assertNever } from '../../../contract/errors/appErrors'
-import { PolicyActorType } from '../../gateway/policy'
+import { assertNever } from '../../../contract/errors/assertNever'
+import { PolicyActorType } from '../../gateway/policy/policyActor'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 
-import type { PolicyActor } from '../../gateway/policy'
+import type { PolicyActor } from '../../gateway/policy/policyActor'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { EvalFixture } from '../fixtures/evalFixture'
@@ -52,6 +52,21 @@ const ProposalAttemptType = {
   ProposalMade: 'proposalMade',
   NoProposal: 'noProposal',
 } as const
+
+type ProposalAttempt = ProposalMade | NoProposal
+
+interface ProposalMade {
+  readonly type: typeof ProposalAttemptType.ProposalMade
+  readonly proposal: Proposal
+  readonly actor: PolicyActor
+  readonly usage: AgentUsage | null
+}
+
+interface NoProposal {
+  readonly type: typeof ProposalAttemptType.NoProposal
+  readonly reason: string
+  readonly usage: AgentUsage | null
+}
 
 function noProposal(reason: string): GatewayVerdict {
   return { decision: EvalGatewayDecision.NoProposal, approvalsRequired: null, reason }
@@ -142,19 +157,4 @@ export class FixturePipeline {
       reason: decision.reason,
     }
   }
-}
-
-type ProposalAttempt = ProposalMade | NoProposal
-
-interface ProposalMade {
-  readonly type: typeof ProposalAttemptType.ProposalMade
-  readonly proposal: Proposal
-  readonly actor: PolicyActor
-  readonly usage: AgentUsage | null
-}
-
-interface NoProposal {
-  readonly type: typeof ProposalAttemptType.NoProposal
-  readonly reason: string
-  readonly usage: AgentUsage | null
 }

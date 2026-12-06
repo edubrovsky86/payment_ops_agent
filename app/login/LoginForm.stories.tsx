@@ -4,7 +4,7 @@ import { expect, fn, waitFor } from 'storybook/test'
 import { mockApiClient } from '../../.storybook/mockApiClient'
 import { HttpStatus } from '../../contract/api/httpStatus'
 import { Role, type LoginRequest, type Session } from '../../contract/auth/session'
-import { ApiError } from '../api-client/ApiError'
+import { ApiError } from '../api-client/api.errors'
 import { LoginForm } from './LoginForm'
 
 const meta = {

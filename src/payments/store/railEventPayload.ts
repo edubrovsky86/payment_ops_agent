@@ -2,9 +2,9 @@ import { z } from 'zod'
 
 import { reasonCodeSchema } from '../../../contract/rails/reasonCodes'
 import { paymentIdSchema, railEventIdSchema } from '../../../contract/ids/entityIds'
-import { RailEventType } from '../../rails/railEvent'
+import { RailEventType } from '../../rails'
 
-import type { RailEvent } from '../../rails/railEvent'
+import type { RailEvent } from '../../rails'
 
 const baseFields = {
   id: railEventIdSchema,

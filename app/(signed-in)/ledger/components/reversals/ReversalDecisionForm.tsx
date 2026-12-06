@@ -14,14 +14,14 @@ import { useReversalCall } from './useReversalCall'
 
 import type { ReversalRequestId } from '../../../../../contract/ids/entityIds'
 
-/** Visible lines of the note. */
-const NOTE_ROWS = 2
-
 /** Props of `ReversalDecisionForm`. `subject` names what is decided, so each form on the page has its own name. */
 interface ReversalDecisionFormProps {
   readonly requestId: ReversalRequestId
   readonly subject: string
 }
+
+/** Visible lines of the note. */
+const NOTE_ROWS = 2
 
 /**
  * Approve or reject one reversal request. The note is optional to approve and required to reject. The gateway refuses

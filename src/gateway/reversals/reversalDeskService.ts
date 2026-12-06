@@ -1,26 +1,32 @@
-import { AuditLogRepository } from '../../cases/auditLogRepository'
-import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/appErrors'
-import { LedgerKey } from '../../ledger/ledger'
+import { ReversalOutcomeType } from './reversalOutcome.types'
+import type {
+  ReversalRequested,
+  ReversalRequestOutcome,
+  ReversalApprovalOutcome,
+  ReversalRejectionOutcome,
+} from './reversalOutcome.types'
+import { AuditLogRepository } from '../../cases'
+import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
+import { LedgerKey } from '../../ledger'
 import { AuditDecision } from '../../../contract/cases/caseEnums'
 import { ApprovalDecision } from '../../../contract/gateway/proposal'
 import { ReversalRequestStatus } from '../../../contract/ledger/ledgerEnums'
+import { assertOpen, countApproval, decisionRow, refused, replayOf, withNote } from './reversalDeskService.helpers'
 import {
   REVERSAL_APPROVALS_REQUIRED,
   mayHandleReversal,
-  previousDecision,
   reversalRefusal,
   reversalReviewerRefusal,
 } from './reversalPolicy'
 import { ReversalRequestRepository } from './reversalRequestRepository'
 
 import type { Transaction } from 'kysely'
-import type { Database } from '../../db/database'
-import type { DB } from '../../db/schema'
-import type { LedgerWriter } from '../../ledger/ledger'
+import type { Database } from '../../db'
+import type { DB } from '../../db'
+import type { LedgerWriter } from '../../ledger'
 import type { ReversalRequestId, TransactionId } from '../../../contract/ids/entityIds'
-import type { UserActor } from '../policy'
-import type { ReversalRefusal, ReversalRefusalCode } from './reversalPolicy'
-import type { NewReversalDecision, ReversalTarget, StoredReversalRequest } from './reversalRequestRepository'
+import type { UserActor } from '../policy/policyActor'
+import type { ReversalTarget, StoredReversalRequest } from './reversalRequestRepository'
 
 /** The `event` values a reversal writes to the audit log. Stored values never change. */
 export const ReversalEvent = {
@@ -32,77 +38,6 @@ export const ReversalEvent = {
   Rejected: 'reversal_rejected',
   Invalidated: 'reversal_invalidated',
 } as const
-
-/** Tags of the reversal outcomes. */
-export const ReversalOutcomeType = {
-  ReversalRequested: 'reversalRequested',
-  ReversalRefused: 'reversalRefused',
-  ReversalApprovalRecorded: 'reversalApprovalRecorded',
-  ReversalPosted: 'reversalPosted',
-  ReversalRejected: 'reversalRejected',
-  ReversalInvalidated: 'reversalInvalidated',
-  ReversalDecisionReplayed: 'reversalDecisionReplayed',
-} as const
-
-/** The request is open (or was already, for a replayed idempotency key). */
-export interface ReversalRequested {
-  readonly type: typeof ReversalOutcomeType.ReversalRequested
-  readonly requestId: ReversalRequestId
-}
-
-/** The gateway refused the request or the decision. The refusal is audited and nothing else changed. */
-export interface ReversalRefused {
-  readonly type: typeof ReversalOutcomeType.ReversalRefused
-  readonly code: ReversalRefusalCode
-  readonly reason: string
-}
-
-/** The approval is stored and the request needs another one. */
-export interface ReversalApprovalRecorded {
-  readonly type: typeof ReversalOutcomeType.ReversalApprovalRecorded
-  readonly requestId: ReversalRequestId
-  readonly approvals: number
-  readonly approvalsRequired: number
-}
-
-/** The last approval arrived and the reversal is posted. */
-export interface ReversalPosted {
-  readonly type: typeof ReversalOutcomeType.ReversalPosted
-  readonly requestId: ReversalRequestId
-  readonly reversalId: TransactionId
-}
-
-/** An approver rejected the request (or the requester withdrew it). */
-export interface ReversalRejected {
-  readonly type: typeof ReversalOutcomeType.ReversalRejected
-  readonly requestId: ReversalRequestId
-}
-
-/**
- * On the last approval the reversal was no longer allowed (a customer spent the money meanwhile): the gateway closed
- * the request as rejected, audited why, and posted nothing.
- */
-export interface ReversalInvalidated {
-  readonly type: typeof ReversalOutcomeType.ReversalInvalidated
-  readonly requestId: ReversalRequestId
-  readonly reason: string
-}
-
-/** This reviewer already made this decision: a retry after a lost response. Nothing was written. */
-export interface ReversalDecisionReplayed {
-  readonly type: typeof ReversalOutcomeType.ReversalDecisionReplayed
-  readonly requestId: ReversalRequestId
-}
-
-/** What came of a reversal request. */
-export type ReversalRequestOutcome = ReversalRequested | ReversalRefused
-
-/** What came of an approval. */
-export type ReversalApprovalOutcome =
-  ReversalApprovalRecorded | ReversalPosted | ReversalRefused | ReversalInvalidated | ReversalDecisionReplayed
-
-/** What came of a rejection. */
-export type ReversalRejectionOutcome = ReversalRejected | ReversalDecisionReplayed
 
 /** A request to reverse a posted transaction. */
 export interface RequestReversal {
@@ -131,6 +66,15 @@ export interface ReversalDeskServiceDependencies {
 /** Who the audit log names when the gateway closes a request on its own. */
 const GATEWAY_ACTOR = 'gateway'
 
+/** One audit entry of a reversal. `reference` defaults to the transaction being reversed. */
+interface ReversalAuditEntry {
+  readonly actor: string
+  readonly event: (typeof ReversalEvent)[keyof typeof ReversalEvent]
+  readonly decision: AuditDecision
+  readonly reason: string
+  readonly reference?: string
+}
+
 /** Writes the audit entries of one transaction's reversal, on its case when it has one, so `ops` never sees those of a compliance case. */
 function auditFor(
   trx: Transaction<DB>,
@@ -145,52 +89,6 @@ function auditFor(
       ...entry,
       reference: entry.reference ?? transactionId,
     })
-}
-
-function refused(refusal: ReversalRefusal): ReversalRefused {
-  return { type: ReversalOutcomeType.ReversalRefused, code: refusal.code, reason: refusal.reason }
-}
-
-/** The replay of this reviewer's earlier decision, or a conflict when they decided the other way. */
-function replayOf(
-  stored: StoredReversalRequest,
-  reviewer: UserActor,
-  decision: ApprovalDecision,
-): ReversalDecisionReplayed | undefined {
-  const previous = previousDecision(stored.decisions, reviewer.name)
-
-  if (previous === undefined) return undefined
-  if (previous !== decision) throw new ConflictError(`${reviewer.name} already decided on this reversal request`)
-
-  return { type: ReversalOutcomeType.ReversalDecisionReplayed, requestId: stored.id }
-}
-
-function assertOpen(stored: StoredReversalRequest): void {
-  if (stored.status !== ReversalRequestStatus.Open) {
-    throw new ConflictError(`The reversal request is already ${stored.status}`)
-  }
-}
-
-function decisionRow(
-  stored: StoredReversalRequest,
-  decision: DecideReversal,
-  made: ApprovalDecision,
-): NewReversalDecision {
-  const note = decision.note?.trim() || undefined
-
-  return {
-    requestId: stored.id,
-    reviewer: decision.reviewer.name,
-    decision: made,
-    ...(note === undefined ? {} : { note }),
-  }
-}
-
-/** The audit reason of an approval, with the reviewer's note so the trail shows it. */
-function withNote(reason: string, note: string | undefined): string {
-  const trimmed = note?.trim()
-
-  return trimmed ? `${reason}. Note: ${trimmed}` : reason
 }
 
 async function closeOrConflict(
@@ -287,9 +185,9 @@ export class ReversalDeskService {
         return refused(refusal)
       }
 
-      const approvals = stored.decisions.filter((made) => made.decision === ApprovalDecision.Approve).length + 1
+      const { approvals, isLast } = countApproval(stored)
 
-      if (approvals < REVERSAL_APPROVALS_REQUIRED) {
+      if (!isLast) {
         await repository.recordDecision(decisionRow(stored, decision, ApprovalDecision.Approve))
         await audit({
           actor: decision.reviewer.name,
@@ -426,13 +324,4 @@ export class ReversalDeskService {
 
     return { type: ReversalOutcomeType.ReversalRequested, requestId: existing.id }
   }
-}
-
-/** One audit entry of a reversal. `reference` defaults to the transaction being reversed. */
-interface ReversalAuditEntry {
-  readonly actor: string
-  readonly event: (typeof ReversalEvent)[keyof typeof ReversalEvent]
-  readonly decision: AuditDecision
-  readonly reason: string
-  readonly reference?: string
 }

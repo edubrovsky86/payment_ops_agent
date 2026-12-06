@@ -1,6 +1,6 @@
 import type { Transaction } from 'kysely'
 
-import type { DB } from '../db/schema'
+import type { DB } from '../db'
 import type { AccountKind, LedgerReason } from '../../contract/ledger/ledgerEnums'
 import type { AccountId, CaseId, PaymentId, ProposalId, TransactionId } from '../../contract/ids/entityIds'
 import type { Currency } from '../../contract/money/currency'
@@ -144,7 +144,7 @@ export interface LedgerAccount {
   readonly currency: Currency
 }
 
-/** Builds the idempotency keys of docs/domain.md, so every module derives them the same way. */
+/** Builds the idempotency keys of src/ledger/README.md, so every module derives them the same way. */
 export const LedgerKey = {
   hold: (paymentId: PaymentId): string => `payment:${paymentId}:hold`,
   release: (paymentId: PaymentId): string => `payment:${paymentId}:release`,

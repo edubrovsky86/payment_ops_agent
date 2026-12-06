@@ -71,4 +71,4 @@ A component's tests are its stories. Each story renders in a real browser, runs 
 
 ## Coverage
 
-At least 80% unit coverage (`npm run test:coverage`). Excluded: test files, `src/db/schema.ts`, `src/testing/mocks/`, entry points (`*Main.ts`), and code integration tests cover: repositories (`*Repository.ts`), `CaseQueue` (SQL only) and the gateway's orchestration classes (`GatewayService`, `ProposalSubmission`, `ProposalDecisions`). Those classes only lock, read and write around pure decisions; a new rule goes into the pure decisions.
+At least 80% unit coverage (`npm run test:coverage`). The exclusions are listed in `vitest.config.ts`: tests, mocks, generated code, entry points, and code that only integration tests can check (repositories, `CaseQueue`, the gateway's orchestration classes). Those classes only lock, read and write around pure decisions; a new rule goes into the pure decisions, not onto that list.

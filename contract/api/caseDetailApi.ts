@@ -11,6 +11,11 @@ import { FixAction } from '../cases/caseEnums'
 import { auditRowSchema } from './auditApi'
 import { screeningMatchViewSchema } from '../cases/screeningMatch'
 
+/** Tags of `EscalationKind`: how a case came to be escalated. A rejection escalates it as a side effect. */
+export const EscalationKind = { Escalated: 'escalated', Rejected: 'rejected' } as const
+
+export type EscalationKind = (typeof EscalationKind)[keyof typeof EscalationKind]
+
 const approvalSchema = z.object({
   reviewer: z.string().min(1),
   decision: z.enum(ApprovalDecision),
@@ -57,10 +62,6 @@ const caseAuditEntrySchema = auditRowSchema.pick({
   decision: true,
   reason: true,
 })
-
-/** Tags of `EscalationKind`: how a case came to be escalated. A rejection escalates it as a side effect. */
-export const EscalationKind = { Escalated: 'escalated', Rejected: 'rejected' } as const
-export type EscalationKind = (typeof EscalationKind)[keyof typeof EscalationKind]
 
 /** Response of `GET /api/cases/:id` and of every mutation on a case. */
 export const caseDetailSchema = z.object({

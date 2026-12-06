@@ -2,15 +2,6 @@ import type { LedgerReader } from './ledger'
 import type { AccountId } from '../../contract/ids/entityIds'
 import type { RailName } from '../../contract/rails/railTypes'
 
-/** The account roles postings move money between: the customer's account and each rail's system accounts. */
-export const AccountRole = {
-  Customer: 'customer',
-  Holds: 'holds',
-  Suspense: 'suspense',
-  RailSettlement: 'rail_settlement',
-} as const
-export type AccountRole = (typeof AccountRole)[keyof typeof AccountRole]
-
 /** The suffix of each rail's system accounts, as seeded (`holds_sepa`, `holds_stable`). */
 export const RAIL_ACCOUNT_SUFFIX: Readonly<Record<RailName, string>> = {
   sepa: 'sepa',

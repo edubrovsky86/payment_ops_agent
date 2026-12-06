@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { caseIdSchema } from '../../../../contract/ids/entityIds'
-import { ApiError } from '../../../api-client/ApiError'
+import { ApiError } from '../../../api-client/api.errors'
 import { getCaseDetail } from '../../../api-client/serverApiClient'
 import { LoadingState } from '../../../components/states/LoadingState'
 import { CaseDetailSection } from '../components/CaseDetailSection'

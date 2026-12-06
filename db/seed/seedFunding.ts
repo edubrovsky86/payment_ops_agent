@@ -1,4 +1,4 @@
-import { LedgerRepository } from '../../src/ledger/ledgerRepository'
+import { LedgerRepository } from '../../src/ledger/ledger-repository/ledgerRepository'
 import { accountIdSchema } from '../../contract/ids/entityIds'
 import { LedgerReason } from '../../contract/ledger/ledgerEnums'
 import { Currency } from '../../contract/money/currency'

@@ -10,6 +10,11 @@ import { seedAccounts } from '../../../db/seed/seedAccounts'
 
 import type { Database } from '../../../src/db/database'
 
+/** A throwaway database with every migration applied and the seed accounts created. */
+export interface TestDatabase {
+  readonly db: Database
+}
+
 const MIGRATIONS_DIR = path.join(import.meta.dirname, '../../../db/migrations')
 /**
  * A file keeps every database it creates open until it ends, often one per test. With pg's 10 s idle timeout their
@@ -17,11 +22,6 @@ const MIGRATIONS_DIR = path.join(import.meta.dirname, '../../../db/migrations')
  * closing idle connections quickly keeps the total near what the running test uses.
  */
 const IDLE_TIMEOUT_MS = 200
-
-/** A throwaway database with every migration applied and the seed accounts created. */
-export interface TestDatabase {
-  readonly db: Database
-}
 
 /** Creates and drops throwaway databases on the server `DATABASE_URL` points to, so each test starts with an empty ledger. */
 export class TestDatabases {

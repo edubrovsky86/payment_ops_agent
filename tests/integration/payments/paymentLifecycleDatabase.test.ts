@@ -10,11 +10,13 @@ import type { Database } from '../../../src/db/database'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const databases = new TestDatabases(databaseUrl)
-afterAll(() => databases.dropAll())
 
 /** The seeded customer account each rail's payments debit. */
 const DEBIT_ACCOUNT = { [RailName.Sepa]: 'acme_gmbh_eur', [RailName.Stablecoin]: 'acme_gmbh_usdc' } as const
+
 const CURRENCY = { [RailName.Sepa]: Currency.Eur, [RailName.Stablecoin]: Currency.Usdc } as const
+
+afterAll(() => databases.dropAll())
 
 /** Whether the code's lifecycle takes a payment on this rail from one status to the other in one step. */
 function codeAllows(from: PaymentStatus, to: PaymentStatus, rail: RailName): boolean {

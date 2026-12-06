@@ -1,4 +1,4 @@
-import { AppError, ValidationError } from '../../../contract/errors/appErrors'
+import { AppError, ValidationError } from '../../../contract/errors/app.errors'
 import { HttpStatus } from '../../../contract/api/httpStatus'
 
 import type { ErrorRequestHandler } from 'express'

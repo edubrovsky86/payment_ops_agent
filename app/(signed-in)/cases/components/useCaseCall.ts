@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useActionState, useRef } from 'react'
 
-import { describeError, isProposalChanged } from '../../../api-client/ApiError'
+import { describeError, isProposalChanged } from '../../../api-client/failedCall'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../../../api-client/idempotencyKeys'
 import {
   IDLE_CASE_CHANGE,

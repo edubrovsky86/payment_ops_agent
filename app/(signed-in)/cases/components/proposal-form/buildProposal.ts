@@ -1,4 +1,4 @@
-import { assertNever } from '../../../../../contract/errors/appErrors'
+import { assertNever } from '../../../../../contract/errors/assertNever'
 import { FixAction } from '../../../../../contract/cases/caseEnums'
 import { RailName } from '../../../../../contract/rails/railTypes'
 import { proposalSchema, type Proposal } from '../../../../../contract/gateway/proposal'

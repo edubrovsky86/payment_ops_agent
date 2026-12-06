@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ReversalService } from '../reversalService'
 import { mockService } from '../../__tests__/mockAppServices'
-import { ConflictError, ForbiddenError, NotFoundError } from '../../../../contract/errors/appErrors'
+import { ConflictError, ForbiddenError, NotFoundError } from '../../../../contract/errors/app.errors'
 import { MockLedgerReader } from '../../../testing/mocks/mockLedgerReader'
 import { ApprovalDecision } from '../../../../contract/gateway/proposal'
 import { CaseRoute } from '../../../../contract/cases/caseEnums'

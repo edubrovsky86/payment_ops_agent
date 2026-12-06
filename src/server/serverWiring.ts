@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { CaseOpenerRepository } from '../cases/caseOpenerRepository'
 import { pingDatabase } from '../db/database'
-import { ServiceUnavailableError } from '../../contract/errors/appErrors'
+import { ServiceUnavailableError } from '../../contract/errors/app.errors'
 import { decideRoute } from '../rules/evaluateRules'
 import { CaseRepository } from '../cases/caseRepository'
 import { CustomerReplyRepository } from '../cases/customerReplyRepository'
@@ -12,7 +12,7 @@ import { runEvalSets } from '../evals/evalRunner'
 import { GatewayService } from '../gateway/proposals/gatewayService'
 import { ReversalDeskService } from '../gateway/reversals/reversalDeskService'
 import { ReversalRequestRepository } from '../gateway/reversals/reversalRequestRepository'
-import { LedgerRepository } from '../ledger/ledgerRepository'
+import { LedgerRepository } from '../ledger/ledger-repository/ledgerRepository'
 import { ReconciliationRepository } from '../ledger/reconciliationRepository'
 import { PaymentPoster } from '../payments/postings/paymentPostings'
 import { PaymentRecoveryService } from '../payments/recovery/paymentRecoveryService'
@@ -26,7 +26,8 @@ import { loadStablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenar
 import { StablecoinSim } from '../rails/stablecoin-sim/stablecoinSim'
 import { createSystemClock } from '../clock/clock'
 import { DeliveryTicker } from './deliveryTicker'
-import { CaseActionService, StoredPaymentSender } from './cases/caseActionService'
+import { CaseActionService } from './cases/caseActionService'
+import { StoredPaymentSender } from './cases/storedPaymentSender'
 import { EvalService } from './evals/evalService'
 import { CaseQueryService } from './cases/caseQueryService'
 import { CaseViewRepository } from './cases/caseViewRepository'
@@ -44,11 +45,6 @@ import type { SepaScenario } from '../rails/sepa-sim/sepaScenario'
 import type { StablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
 import type { Clock } from '../clock/clock'
 import type { AppServices } from './createApp'
-
-const SCENARIOS_DIR = path.join(import.meta.dirname, '../../scenarios')
-/** The SEPA scenario the demo runs: every reason code, a cut-off refusal and a return (docs/domain.md). */
-const SEPA_SCENARIO_FILE = path.join(SCENARIOS_DIR, 'sepa', 'demo.json')
-const STABLECOIN_SCENARIO_FILE = path.join(SCENARIOS_DIR, 'stablecoin', 'default.json')
 
 /** What the web process is built from. */
 export interface ServerWiringOptions {
@@ -76,6 +72,11 @@ export interface ServerWiring {
   /** Stops the ticker, stops listening to the rails and waits for the events being applied. */
   stop(): Promise<void>
 }
+
+const SCENARIOS_DIR = path.join(import.meta.dirname, '../../scenarios')
+/** The SEPA scenario the demo runs: every reason code, a cut-off refusal and a return (src/rules/README.md). */
+const SEPA_SCENARIO_FILE = path.join(SCENARIOS_DIR, 'sepa', 'demo.json')
+const STABLECOIN_SCENARIO_FILE = path.join(SCENARIOS_DIR, 'stablecoin', 'default.json')
 
 async function loadDemoScenarios(): Promise<NonNullable<ServerWiringOptions['scenarios']>> {
   return {

@@ -44,7 +44,10 @@ import {
 } from '../../contract/api/caseActionApi'
 import { sessionSchema, type LoginRequest, type Session } from '../../contract/auth/session'
 import { type CaseId, type ReversalRequestId } from '../../contract/ids/entityIds'
-import { ApiError, UNKNOWN_ERROR_CODE } from './ApiError'
+import { ApiError } from './api.errors'
+
+/** Code used when the response is not a well-formed error body. */
+const UNKNOWN_ERROR_CODE = 'unknown_error'
 
 /** The `fetch` the client calls. Injected so tests can replace it. */
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>
@@ -100,19 +103,19 @@ type HttpMethod = (typeof HttpMethod)[keyof typeof HttpMethod]
 /** No call may wait forever. */
 const REQUEST_TIMEOUT_MS = 10_000
 
+interface RequestSpec<T> {
+  readonly method: HttpMethod
+  readonly path: string
+  readonly schema: z.ZodType<T>
+  readonly body?: unknown
+}
+
 function casePath(id: CaseId): string {
   return `/api/cases/${encodeURIComponent(id)}`
 }
 
 function reversalPath(id: ReversalRequestId): string {
   return `/api/ledger/reversals/${encodeURIComponent(id)}`
-}
-
-interface RequestSpec<T> {
-  readonly method: HttpMethod
-  readonly path: string
-  readonly schema: z.ZodType<T>
-  readonly body?: unknown
 }
 
 function toApiError(status: number, payload: unknown): ApiError {

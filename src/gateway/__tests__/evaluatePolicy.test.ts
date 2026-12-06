@@ -6,21 +6,21 @@ import {
   MAX_RESEND_AMOUNT,
   MAX_RETURN_AMOUNT,
   approvalNeedsNote,
-  evaluateApproval,
   evaluateProposal,
-  isSanctionsHold,
   reviewerActions,
-} from '../policy'
+} from '../policy/proposalPolicy'
+import { evaluateApproval, previousDecision } from '../policy/approvalPolicy'
+import { isSanctionsHold } from '../policy/sanctionsHold'
 import { ApprovalsRequired, BlockCode } from '../../../contract/gateway/policyDecision'
 import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums'
-import { Confidence, ProposalSource, proposalSchema } from '../../../contract/gateway/proposal'
+import { ApprovalDecision, Confidence, ProposalSource, proposalSchema } from '../../../contract/gateway/proposal'
 import { PaymentStatus } from '../../../contract/payments/payment'
 import { RailName } from '../../../contract/rails/railTypes'
 import { Role } from '../../../contract/auth/session'
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle'
 import { CURRENCY_SCALE, Currency } from '../../../contract/money/currency'
 
-import type { PolicyActor, SystemActor, UserActor } from '../policy'
+import type { PolicyActor, SystemActor, UserActor } from '../policy/policyActor'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../../contract/gateway/proposal'
 
@@ -33,6 +33,13 @@ const AGENT: SystemActor = { type: 'systemActor', source: ProposalSource.Agent }
 const ANA_OPS: UserActor = { type: 'userActor', name: 'Ana', role: Role.Ops }
 const BEN_OPS: UserActor = { type: 'userActor', name: 'Ben', role: Role.Ops }
 const CY_COMPLIANCE: UserActor = { type: 'userActor', name: 'Cy', role: Role.Compliance }
+
+interface EvidenceOptions {
+  readonly route?: CaseRoute
+  readonly amount?: bigint
+  readonly currency?: Currency
+  readonly prior?: readonly unknown[]
+}
 
 function major(amount: bigint, currency: Currency): bigint {
   return amount * 10n ** BigInt(CURRENCY_SCALE[currency])
@@ -58,13 +65,6 @@ function payment(
     remittanceText: 'Invoice 42',
     createdAt: AT,
   }
-}
-
-interface EvidenceOptions {
-  readonly route?: CaseRoute
-  readonly amount?: bigint
-  readonly currency?: Currency
-  readonly prior?: readonly unknown[]
 }
 
 function evidence(options: EvidenceOptions = {}): EvidenceBundle {
@@ -501,5 +501,16 @@ describe('evaluateApproval', () => {
       type: 'approvalBlocked',
       code: BlockCode.NoApprovalNeeded,
     })
+  })
+})
+
+describe('previousDecision', () => {
+  it('finds the reviewer decision by name, ignoring case and spaces', () => {
+    const decisions = [{ reviewer: 'Ben', decision: ApprovalDecision.Approve }]
+
+    expect([previousDecision(decisions, ' ben'), previousDecision(decisions, 'Cy')]).toStrictEqual([
+      ApprovalDecision.Approve,
+      undefined,
+    ])
   })
 })

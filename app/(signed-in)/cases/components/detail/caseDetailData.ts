@@ -23,20 +23,6 @@ import type { ScreeningMatchView } from '../../../../../contract/cases/screening
 // `bigint` minor units), so a fixture that drifts from the API fails to compile.
 
 const CREATED_AT = '2026-03-02T10:00:00.000Z'
-const CASE_ID = caseIdSchema.parse('case-1')
-const PAYMENT_ID = paymentIdSchema.parse('pay-1')
-/** 310.50 EUR, and the same amount out of suspense. */
-const PAYMENT_AMOUNT = toMinorUnits(31_050n)
-const SUSPENSE_AMOUNT = toMinorUnits(-31_050n)
-
-/** The rule's proposal for a closed account: send the money back. */
-export const RETURN_TO_SENDER: Proposal = {
-  action: FixAction.ReturnToSender,
-  params: {},
-  confidence: Confidence.High,
-  reasoning: 'The beneficiary account is closed (AC04), so the funds go back to the sender.',
-  evidenceRefs: ['event:1'],
-}
 
 /** Parts of a case a story or test may change. Everything else is the failed SEPA payment. */
 export interface CaseDetailParts {
@@ -55,6 +41,21 @@ export interface CaseDetailParts {
   readonly screeningMatch?: ScreeningMatchView | null
   /** Who escalated the case and why, for an escalated case. */
   readonly escalation?: CaseDetail['escalation']
+}
+
+const CASE_ID = caseIdSchema.parse('case-1')
+const PAYMENT_ID = paymentIdSchema.parse('pay-1')
+/** 310.50 EUR, and the same amount out of suspense. */
+const PAYMENT_AMOUNT = toMinorUnits(31_050n)
+const SUSPENSE_AMOUNT = toMinorUnits(-31_050n)
+
+/** The rule's proposal for a closed account: send the money back. */
+export const RETURN_TO_SENDER: Proposal = {
+  action: FixAction.ReturnToSender,
+  params: {},
+  confidence: Confidence.High,
+  reasoning: 'The beneficiary account is closed (AC04), so the funds go back to the sender.',
+  evidenceRefs: ['event:1'],
 }
 
 /** What gateway policy lets a reviewer propose on each route, for a case that is not a sanctions match. */

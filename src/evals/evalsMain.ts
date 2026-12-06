@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { createAnthropicLlmClient } from '../agent/llm/anthropicLlmClient'
+import { createAnthropicLlmClient } from '../agent/llm/createAnthropicLlmClient'
 import { loadEnv } from '../config/env'
 import { createDatabase } from '../db/database'
 import { createPool } from '../db/createPool'

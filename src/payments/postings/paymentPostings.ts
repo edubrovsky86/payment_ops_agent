@@ -1,13 +1,14 @@
-import { LedgerKey } from '../../ledger/ledger'
-import { transferEntries } from '../../ledger/ledgerEntries'
-import { AccountRole, RAIL_ACCOUNT_SUFFIX } from '../../ledger/systemAccounts'
+import { LedgerKey } from '../../ledger'
+import { transferEntries } from '../../ledger'
+import { AccountRole } from '../../ledger'
+import { RAIL_ACCOUNT_SUFFIX } from '../../ledger'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
 
-import type { LedgerReader, LedgerTransaction, LedgerWriter } from '../../ledger/ledger'
+import type { LedgerReader, LedgerTransaction, LedgerWriter } from '../../ledger'
 import type { AccountId, PaymentId } from '../../../contract/ids/entityIds'
 import type { PaymentRecord } from '../paymentRecord'
 
-/** The postings of a payment's lifecycle (docs/domain.md, Postings). */
+/** The postings of a payment's lifecycle (src/ledger/README.md, Postings). */
 export const PostingStep = {
   Hold: 'hold',
   Release: 'release',
@@ -25,7 +26,7 @@ export interface PostingPlan {
   readonly key: (paymentId: PaymentId) => string
 }
 
-/** One plan per step, as in the Postings table of docs/domain.md. */
+/** One plan per step, as in the Postings table of src/ledger/README.md. */
 export const POSTING_PLANS: Readonly<Record<PostingStep, PostingPlan>> = {
   [PostingStep.Hold]: {
     from: AccountRole.Customer,

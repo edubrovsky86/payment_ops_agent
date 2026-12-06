@@ -2,7 +2,7 @@
 
 The case agent investigates a case the rules could not resolve and returns a proposal for the gateway. It is advisory only and never calls the gateway itself.
 
-- **Never throws.** Any failure (timeout, step or output limit, provider error, refusal, missing or invalid proposal) becomes an `escalate` proposal. Limits are in docs/domain.md.
+- **Never throws.** Any failure (timeout, step or output limit, provider error, refusal, missing or invalid proposal) becomes an `escalate` proposal. `MAX_AGENT_STEPS` is 8 (enough tool calls for the messiest fixture, with room to spare) and `AGENT_TIMEOUT_MS` 60,000 (one case should never hold a case processor longer than a minute).
 - **The answer is a tool call.** The model submits through the strict `submit_proposal` tool, validated with the `Proposal` Zod schema; its text is never parsed. Tool choice stays `auto` (current models refuse a forced tool), so a turn without the call gets a reminder while steps remain.
 - **History is append-only.** Each assistant turn goes back unchanged, thinking blocks included, because the API requires them in the conversation they were made in.
 - **Every model call is logged** to `llm_calls`, failed ones included. A failing log write never stops a run.

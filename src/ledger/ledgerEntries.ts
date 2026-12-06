@@ -1,4 +1,4 @@
-import { ValidationError } from '../../contract/errors/appErrors'
+import { ValidationError } from '../../contract/errors/app.errors'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 
 import type { AccountId } from '../../contract/ids/entityIds'

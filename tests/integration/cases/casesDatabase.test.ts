@@ -5,13 +5,13 @@ import { sql } from 'kysely'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { AuditLogRepository } from '../../../src/cases/auditLogRepository'
-import { CaseNotOpenableError } from '../../../src/cases/caseEvidenceRepository'
+import { CaseNotOpenableError } from '../../../src/cases/case.errors'
 import { CaseOpenerRepository } from '../../../src/cases/caseOpenerRepository'
 import { decideRoute } from '../../../src/rules/evaluateRules'
 import { CaseRepository } from '../../../src/cases/caseRepository'
 import { CaseViewRepository } from '../../../src/server/cases/caseViewRepository'
-import { InvalidCaseTransitionError } from '../../../src/cases/caseTransitions'
-import { NotFoundError, ValidationError } from '../../../contract/errors/appErrors'
+import { InvalidCaseTransitionError } from '../../../src/cases/case.errors'
+import { NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctionsList'
 import { describeCaseOpenerContract } from '../../../src/testing/mocks/contracts/caseOpenerContract'
@@ -60,6 +60,15 @@ interface NewPayment {
 }
 
 const databases = new TestDatabases(databaseUrl)
+
+/** Five opened cases, read by the queue and audit read tests. */
+interface SharedQueue {
+  readonly db: Database
+  readonly cases: CaseRepository
+  readonly ids: readonly CaseId[]
+  readonly payments: readonly PaymentId[]
+}
+
 afterAll(() => databases.dropAll())
 
 async function setup(): Promise<Setup> {
@@ -440,14 +449,6 @@ describe('CaseRepository', () => {
     })
   })
 })
-
-/** Five opened cases, read by the queue and audit read tests. */
-interface SharedQueue {
-  readonly db: Database
-  readonly cases: CaseRepository
-  readonly ids: readonly CaseId[]
-  readonly payments: readonly PaymentId[]
-}
 
 /** One database for both reads (each test database holds connections until the file ends). */
 let shared: Promise<SharedQueue> | undefined

@@ -24,16 +24,6 @@ import type { CaseRoute, FixAction } from '../../../../../contract/cases/caseEnu
 import type { CaseId } from '../../../../../contract/ids/entityIds'
 import type { RailName } from '../../../../../contract/rails/railTypes'
 
-/** Visible lines of the optional note and of the required reason. */
-const NOTE_ROWS = 2
-const REASON_ROWS = 3
-
-/** Words for each side of a posting. */
-const DIRECTION_LABEL: Record<PostingDirection, string> = {
-  [PostingDirection.Leaves]: 'Leaves',
-  [PostingDirection.Enters]: 'Enters',
-}
-
 /** The words that describe the proposal, from `decisionSummary`. */
 export interface DecisionWording {
   /** The fix as a sentence: `Return 18,500.00 EUR to Bluebird SAS`. */
@@ -59,6 +49,47 @@ export interface DecisionPanelProps {
   readonly ownProposal: boolean
   /** What the editor behind Edit needs: anyone who can decide a proposal may also change it. */
   readonly edit: { readonly route: CaseRoute; readonly actions: readonly FixAction[]; readonly rail: RailName }
+}
+
+/** Which question the form asks: approve (with an optional note), or why the reader rejects. */
+const Step = { Approve: 'approve', Reject: 'reject' } as const
+
+type Step = (typeof Step)[keyof typeof Step]
+
+/** Props of `DecisionForm`. */
+interface DecisionFormProps {
+  readonly caseId: CaseId
+  readonly proposal: ProposalView
+  readonly approveBlockedReason: string | null
+  readonly ownProposal: boolean
+}
+
+/** Props of `ApproveStep`. */
+interface ApproveStepProps {
+  readonly label: string
+  readonly rejectLabel: string
+  readonly blockedReason: string | null
+  readonly busy: boolean
+  readonly onApprove: (note: string) => void
+  readonly onReject: () => void
+}
+
+/** Props of `RejectStep`. */
+interface RejectStepProps {
+  readonly ownProposal: boolean
+  readonly busy: boolean
+  readonly onReject: (reason: string) => void
+  readonly onCancel: () => void
+}
+
+/** Visible lines of the optional note and of the required reason. */
+const NOTE_ROWS = 2
+const REASON_ROWS = 3
+
+/** Words for each side of a posting. */
+const DIRECTION_LABEL: Record<PostingDirection, string> = {
+  [PostingDirection.Leaves]: 'Leaves',
+  [PostingDirection.Enters]: 'Enters',
 }
 
 /** What leaves which account and what enters which. */
@@ -112,9 +143,6 @@ function Changes({ changes }: { changes: readonly FixChange[] }) {
     </dl>
   )
 }
-
-/** Which question the form asks: approve (with an optional note), or why the reader rejects. */
-const Step = { Approve: 'approve', Reject: 'reject' } as const
 
 /** The first step: an optional note, Reject (which asks why next) and Approve. */
 function ApproveStep({ label, rejectLabel, blockedReason, busy, onApprove, onReject }: ApproveStepProps) {
@@ -288,32 +316,4 @@ export function DecisionPanel({
       />
     </ActionPanel>
   )
-}
-
-type Step = (typeof Step)[keyof typeof Step]
-
-/** Props of `DecisionForm`. */
-interface DecisionFormProps {
-  readonly caseId: CaseId
-  readonly proposal: ProposalView
-  readonly approveBlockedReason: string | null
-  readonly ownProposal: boolean
-}
-
-/** Props of `ApproveStep`. */
-interface ApproveStepProps {
-  readonly label: string
-  readonly rejectLabel: string
-  readonly blockedReason: string | null
-  readonly busy: boolean
-  readonly onApprove: (note: string) => void
-  readonly onReject: () => void
-}
-
-/** Props of `RejectStep`. */
-interface RejectStepProps {
-  readonly ownProposal: boolean
-  readonly busy: boolean
-  readonly onReject: (reason: string) => void
-  readonly onCancel: () => void
 }

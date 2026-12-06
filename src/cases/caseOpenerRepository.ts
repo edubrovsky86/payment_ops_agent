@@ -5,14 +5,14 @@ import { CaseEvidenceRepository } from './caseEvidenceRepository'
 import { CaseRepository } from './caseRepository'
 import { describeOpening, draftCase } from './caseDraft'
 import type { RouteDecider } from './caseDraft'
-import { UnreachableError } from '../../contract/errors/appErrors'
+import { UnreachableError } from '../../contract/errors/app.errors'
 import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums'
 import { caseIdSchema } from '../../contract/ids/entityIds'
 
-import type { Database } from '../db/database'
-import type { Clock } from '../clock/clock'
+import type { Database } from '../db'
+import type { Clock } from '../clock'
 import type { PaymentId } from '../../contract/ids/entityIds'
-import type { CaseOpener, OpenedCase } from '../payments/caseOpener'
+import type { CaseOpener, OpenedCase } from '../payments'
 
 /** Actor and event of the audit entry written when a case is opened. */
 const OPEN_ACTOR = 'system'

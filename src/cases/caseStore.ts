@@ -6,10 +6,10 @@ import type { CaseListSort } from '../../contract/api/caseListApi'
 import type { CaseDraft } from './caseDraft'
 import type { ClaimedCase } from './caseRouter'
 
-/** Longer than the agent timeout plus margin, so a healthy case processor never loses its lease (docs/domain.md). */
+/** Longer than the agent timeout plus margin, so a healthy case processor never loses its lease (src/case-processor/README.md). */
 export const CASE_LEASE_MS = 180_000
 
-/** Two crashes on the same case means something is wrong with the case, not the process (docs/domain.md). */
+/** Two crashes on the same case means something is wrong with the case, not the process (src/case-processor/README.md). */
 export const MAX_ATTEMPTS = 3
 
 /** The case queue. `CaseRepository` implements it on Postgres. */

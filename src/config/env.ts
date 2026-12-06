@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { DEFAULT_POOL_MAX } from '../db/createPool'
+import { DEFAULT_POOL_MAX } from '../db'
 
 /** The values of `NODE_ENV`. */
 export const NodeEnv = { Development: 'development', Test: 'test', Production: 'production' } as const

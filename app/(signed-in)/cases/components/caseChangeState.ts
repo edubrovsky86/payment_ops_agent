@@ -1,4 +1,4 @@
-import { assertNever } from '../../../../contract/errors/appErrors'
+import { assertNever } from '../../../../contract/errors/assertNever'
 
 import type { CaseDetail } from '../../../../contract/api/caseDetailApi'
 import type { ProposalId } from '../../../../contract/ids/entityIds'

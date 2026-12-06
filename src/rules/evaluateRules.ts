@@ -1,11 +1,11 @@
-import { assertNever } from '../../contract/errors/appErrors'
-import { FAILURE_EVENT_TYPES } from '../payments/paymentLifecycle'
-import { screenPayment } from '../screening/screenPayment'
+import { assertNever } from '../../contract/errors/assertNever'
+import { FAILURE_EVENT_TYPES } from '../payments'
+import { screenPayment } from '../screening'
 import { SepaReasonCode, StablecoinReasonCode } from '../../contract/rails/reasonCodes'
 import { CaseRoute, FixAction } from '../../contract/cases/caseEnums'
 import { Confidence, ProposalSource } from '../../contract/gateway/proposal'
 import { PaymentStatus } from '../../contract/payments/payment'
-import { ScreeningResultType } from '../screening/screenPayment'
+import { ScreeningResultType } from '../screening'
 
 import type { ReasonCode } from '../../contract/rails/reasonCodes'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
@@ -69,6 +69,14 @@ const RETURN_REASONING = {
   [StablecoinReasonCode.Unconfirmed]:
     'The transaction was dropped before finality (SC_UNCONFIRMED) and no money moved on chain, so it goes back to the sender.',
 } as const
+
+type ReturnReasonCode = keyof typeof RETURN_REASONING
+
+interface Failure {
+  readonly code: ReasonCode
+  /** Evidence references: the failing event when it is found, else the payment. */
+  readonly refs: readonly string[]
+}
 
 function compareNewestFirst(a: PaymentEvent, b: PaymentEvent): number {
   return Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || a.id.localeCompare(b.id)
@@ -169,7 +177,7 @@ function evaluateReasonCode(code: ReasonCode, refs: readonly string[], evidence:
 }
 
 /**
- * Decides a case with the rules table of docs/domain.md. Pure and deterministic.
+ * Decides a case with the rules table of src/rules/README.md. Pure and deterministic.
  * A case that screening matches, or that is on the compliance route, never gets a rule proposal.
  */
 export function evaluateRules(evidence: EvidenceBundle): RulesOutcome {
@@ -205,12 +213,4 @@ export function decideRoute(evidence: EvidenceBundle): CaseRoute {
     default:
       return assertNever(outcome)
   }
-}
-
-type ReturnReasonCode = keyof typeof RETURN_REASONING
-
-interface Failure {
-  readonly code: ReasonCode
-  /** Evidence references: the failing event when it is found, else the payment. */
-  readonly refs: readonly string[]
 }

@@ -1,5 +1,6 @@
 import { HttpStatus } from '../../../contract/api/httpStatus'
-import { ApiError, describeError } from '../../api-client/ApiError'
+import { describeError } from '../../api-client/failedCall'
+import { ApiError } from '../../api-client/api.errors'
 
 import type { LoadDemoBatchResponse } from '../../../contract/api/demoApi'
 

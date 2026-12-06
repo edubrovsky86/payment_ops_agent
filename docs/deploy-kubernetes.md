@@ -1,6 +1,6 @@
 # Deploying to Kubernetes
 
-Manifests are in [deploy/k8s/](../deploy/k8s/). No cluster runs them in production (the live demo is a single host, [deploy.md](deploy.md)); CI deploys them to a throwaway kind cluster and smoke-tests on every push. Why: [decisions.md](decisions.md) §20.
+Manifests are in [deploy/k8s/](../deploy/k8s/). No cluster runs them in production (the planned demo host is Heroku, [deploy.md](deploy.md)); CI deploys them to a throwaway kind cluster and smoke-tests on every push. Why: [decisions.md](decisions.md) §20.
 
 ## Layout
 

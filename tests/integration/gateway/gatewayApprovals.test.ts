@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/appErrors'
-import { ProposalChangedError } from '../../../src/gateway/proposals/gatewayDecisions'
-import { buildTokenMap } from '../../../src/pseudonym/tokenMap'
+import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
+import { ProposalChangedError } from '../../../src/gateway/proposals/decisions/openProposal.errors'
+import { buildTokenMap } from '../../../src/pseudonym/buildTokenMap'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctionsList'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { AuditDecision, CaseStatus } from '../../../contract/cases/caseEnums'
@@ -193,6 +193,32 @@ describe('GatewayService.approve', () => {
       expect(stateAfterFirst).toStrictEqual([CaseStatus.NeedsReview, 0])
       expect(second).toMatchObject({ type: 'proposalExecuted', caseStatus: CaseStatus.Closed })
       expect(await balanceOf(h, 'suspense_sepa')).toBe(0n)
+    })
+
+    it('counts one reviewer once, however the name is spelled', async () => {
+      const h = await createHarness()
+
+      const { caseId } = await openClaimedCase(h, {
+        reasonCode: SepaReasonCode.ClosedAccount,
+        amountMajor: DUAL_APPROVAL_MAJOR,
+      })
+
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+      const respelled = { ...ANA, name: ` ${ANA.name.toUpperCase()} ` }
+
+      await h.gateway.approve({ caseId, proposalId, approver: ANA })
+
+      const afterFirst = await snapshotOf(h, caseId)
+      const again = await h.gateway.approve({ caseId, proposalId, approver: respelled })
+      const reject = h.gateway.reject({ caseId, proposalId, reviewer: respelled, note: 'changed my mind' })
+
+      await expect(reject).rejects.toThrow(ConflictError)
+
+      expect({ again, after: await snapshotOf(h, caseId) }).toStrictEqual({
+        again: { type: 'decisionReplayed' },
+        after: afterFirst,
+      })
+      expect((await transactionsOf(h, LedgerReason.FixReturnToSender)).length).toBe(0)
     })
   })
 

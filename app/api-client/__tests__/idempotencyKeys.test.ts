@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ApiError } from '../ApiError'
+import { ApiError } from '../api.errors'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../idempotencyKeys'
 
 let counter = 0

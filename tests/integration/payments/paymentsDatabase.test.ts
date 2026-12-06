@@ -3,14 +3,14 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { createLogger } from '../../../src/logger/logger'
-import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
+import { LedgerRepository } from '../../../src/ledger/ledger-repository/ledgerRepository'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import { PaymentPoster } from '../../../src/payments/postings/paymentPostings'
 import { PaymentRecoveryService, STUCK_CREATED_AFTER_MS } from '../../../src/payments/recovery/paymentRecoveryService'
 import { PaymentRepository } from '../../../src/payments/store/paymentRepository'
 import { PaymentService } from '../../../src/payments/creation/paymentService'
 import { RailEventService } from '../../../src/payments/rail-events/railEventService'
-import { InsufficientFundsError } from '../../../src/payments/paymentErrors'
+import { InsufficientFundsError } from '../../../src/payments/payment.errors'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { RefusalReason } from '../../../src/rails/rail'
 import { parseScenario } from '../../../src/rails/sepa-sim/sepaScenario'
@@ -31,6 +31,20 @@ import type { CreatePaymentRequest } from '../../../src/payments/paymentRecord'
 import type { RailEvent } from '../../../src/rails/railEvent'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
+
+interface Setup {
+  readonly db: Database
+  readonly ledger: LedgerRepository
+  readonly clock: MockClock
+  readonly sepa: SepaSimRail
+  readonly stablecoin: MockRail
+  readonly service: PaymentService
+  readonly handler: RailEventService
+  readonly recovery: PaymentRecoveryService
+  readonly caseOpener: MockCaseOpener
+  readonly events: RailEvent[]
+}
+
 const CUSTOMER = accountIdSchema.parse('acme_gmbh_eur')
 const CUSTOMER_USDC = accountIdSchema.parse('acme_gmbh_usdc')
 const FUNDING = accountIdSchema.parse('cobalt_bv_eur')
@@ -159,19 +173,6 @@ async function statusOf(db: Database, paymentId: string): Promise<string> {
   const row = await db.selectFrom('payments').select('status').where('id', '=', paymentId).executeTakeFirstOrThrow()
 
   return row.status
-}
-
-interface Setup {
-  readonly db: Database
-  readonly ledger: LedgerRepository
-  readonly clock: MockClock
-  readonly sepa: SepaSimRail
-  readonly stablecoin: MockRail
-  readonly service: PaymentService
-  readonly handler: RailEventService
-  readonly recovery: PaymentRecoveryService
-  readonly caseOpener: MockCaseOpener
-  readonly events: RailEvent[]
 }
 
 describe('payments', () => {

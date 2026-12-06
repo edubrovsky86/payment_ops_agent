@@ -1,4 +1,4 @@
-import { assertNever } from '../../../../contract/errors/appErrors'
+import { assertNever } from '../../../../contract/errors/assertNever'
 import { SuspenseSummaryType } from '../overviewSummary'
 
 import type { SuspenseSummary } from '../overviewSummary'

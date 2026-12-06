@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createLogger } from '../../logger/logger'
 import { signSession } from '../../auth/sessionCookie'
-import { NotFoundError, ServiceUnavailableError } from '../../../contract/errors/appErrors'
+import { NotFoundError, ServiceUnavailableError } from '../../../contract/errors/app.errors'
 import { createApp } from '../createApp'
 import { mockAppServices } from './mockAppServices'
 

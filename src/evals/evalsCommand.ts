@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 
-import { ValidationError } from '../../contract/errors/appErrors'
+import { ValidationError } from '../../contract/errors/app.errors'
 import { EvalScenario } from '../../contract/api/evalApi'
 import { createScriptedAgentProvider } from './pipeline/agentProvider'
 import { formatEvalSetsReport } from './evalReport'
@@ -40,6 +40,17 @@ export interface EvalsCommand {
   readonly write: (text: string) => void
   /** Writes the report to a file, for a CI artifact. */
   readonly writeFile: (path: string, text: string) => Promise<void>
+}
+
+/** What `npm run evals` was asked to do. */
+export interface EvalsArgs {
+  readonly scenario: EvalScenario
+  /** Use `LLM_EVAL_MODEL` (cheaper, for iteration) instead of `LLM_AGENT_MODEL` (the CI gate). */
+  readonly useEvalModel: boolean
+  /** Which fixture sets to run: `main` (gated), `hard` (reported only) or `both`. */
+  readonly sets: EvalSetChoice
+  /** Also write the report to this file. */
+  readonly reportFile?: string
 }
 
 function pickAgent(command: EvalsCommand, args: EvalsArgs): AgentProvider | undefined {
@@ -86,17 +97,6 @@ export async function runEvalsCommand(command: EvalsCommand, args: EvalsArgs): P
 
 function reportFile(path: string | undefined): { reportFile?: string } {
   return path === undefined ? {} : { reportFile: path }
-}
-
-/** What `npm run evals` was asked to do. */
-export interface EvalsArgs {
-  readonly scenario: EvalScenario
-  /** Use `LLM_EVAL_MODEL` (cheaper, for iteration) instead of `LLM_AGENT_MODEL` (the CI gate). */
-  readonly useEvalModel: boolean
-  /** Which fixture sets to run: `main` (gated), `hard` (reported only) or `both`. */
-  readonly sets: EvalSetChoice
-  /** Also write the report to this file. */
-  readonly reportFile?: string
 }
 
 /**

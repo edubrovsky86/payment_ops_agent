@@ -4,7 +4,7 @@ import { paymentIdSchema, proposalIdSchema, transactionIdSchema } from '../../..
 import { LedgerKey } from '../ledger'
 
 describe('LedgerKey', () => {
-  it('builds the idempotency keys of docs/domain.md', () => {
+  it('builds the idempotency keys of src/ledger/README.md', () => {
     const paymentId = paymentIdSchema.parse('p1')
 
     expect([

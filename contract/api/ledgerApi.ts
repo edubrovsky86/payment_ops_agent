@@ -7,6 +7,25 @@ import { currencySchema } from '../money/currency'
 import { minorUnitsSchema } from '../money/minorUnits'
 import { RailName } from '../rails/railTypes'
 
+/** How long money has sat in a rail's suspense account. The bounds live with the bucketing in `src/ledger`. */
+export const SuspenseAgeBucket = {
+  UnderOneHour: 'under_1h',
+  OneHourToOneDay: '1h_to_24h',
+  OneDayToSevenDays: '1d_to_7d',
+  OverSevenDays: 'over_7d',
+} as const
+
+export type SuspenseAgeBucket = (typeof SuspenseAgeBucket)[keyof typeof SuspenseAgeBucket]
+
+/** A rail system account checked against the payments whose money it should hold. */
+export const ReconciliationCheck = {
+  Holds: 'holds',
+  RailSettlement: 'rail_settlement',
+  Suspense: 'suspense',
+} as const
+
+export type ReconciliationCheck = (typeof ReconciliationCheck)[keyof typeof ReconciliationCheck]
+
 /** One entry of a ledger transaction or of a dry run, with the account named instead of identified. */
 export const previewEntrySchema = z.object({
   accountName: z.string().min(1),
@@ -49,15 +68,6 @@ export const transactionsResponseSchema = z.object({
 })
 export type TransactionsResponse = z.infer<typeof transactionsResponseSchema>
 
-/** How long money has sat in a rail's suspense account. The bounds live with the bucketing in `src/ledger`. */
-export const SuspenseAgeBucket = {
-  UnderOneHour: 'under_1h',
-  OneHourToOneDay: '1h_to_24h',
-  OneDayToSevenDays: '1d_to_7d',
-  OverSevenDays: 'over_7d',
-} as const
-export type SuspenseAgeBucket = (typeof SuspenseAgeBucket)[keyof typeof SuspenseAgeBucket]
-
 /** The open suspense of one age bucket: how many payments' money sits there and how much. */
 export const suspenseAgeBucketViewSchema = z.object({
   bucket: z.enum(SuspenseAgeBucket),
@@ -77,14 +87,6 @@ export type RailSuspenseAging = z.infer<typeof railSuspenseAgingSchema>
 /** Response of `GET /api/ledger/suspense-aging`. `asOf` is the time the ages were measured from. */
 export const suspenseAgingResponseSchema = z.object({ asOf: isoDateSchema, rails: z.array(railSuspenseAgingSchema) })
 export type SuspenseAgingResponse = z.infer<typeof suspenseAgingResponseSchema>
-
-/** A rail system account checked against the payments whose money it should hold. */
-export const ReconciliationCheck = {
-  Holds: 'holds',
-  RailSettlement: 'rail_settlement',
-  Suspense: 'suspense',
-} as const
-export type ReconciliationCheck = (typeof ReconciliationCheck)[keyof typeof ReconciliationCheck]
 
 /**
  * One check: the account's ledger balance (actual) against the sum of the payments in the matching states

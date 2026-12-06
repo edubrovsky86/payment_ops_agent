@@ -5,7 +5,7 @@ import { PaymentStatus } from '../../../contract/payments/payment'
 import { toPartyColumns } from './paymentPartyColumns'
 
 import type { Transaction } from 'kysely'
-import type { DB } from '../../db/schema'
+import type { DB } from '../../db'
 import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { CreatePaymentRequest } from '../paymentRecord'
 

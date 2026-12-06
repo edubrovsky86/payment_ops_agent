@@ -2,7 +2,7 @@ import { railEventIdSchema } from '../../../contract/ids/entityIds'
 import { attempt } from './attempt'
 import { RailSubmitResultType } from '../../rails/rail'
 import { RailEventType } from '../../rails/railEvent'
-import { assertNever } from '../../../contract/errors/appErrors'
+import { assertNever } from '../../../contract/errors/assertNever'
 
 import type { ReasonCode } from '../../../contract/rails/reasonCodes'
 import type { Rail, RailEventListener, RailInstruction, RailSubmitResult, RefusalReason } from '../../rails/rail'

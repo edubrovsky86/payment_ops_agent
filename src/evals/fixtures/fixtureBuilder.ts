@@ -1,4 +1,4 @@
-import { ValidationError } from '../../../contract/errors/appErrors'
+import { ValidationError } from '../../../contract/errors/app.errors'
 import { isReasonCodeOfRail } from '../../../contract/rails/reasonCodes'
 import { PaymentStatus, PaymentEventType } from '../../../contract/payments/payment'
 import { RailName } from '../../../contract/rails/railTypes'
@@ -52,6 +52,25 @@ export interface FixtureSpec {
   readonly sanctionsMatch?: boolean
   readonly knownGap?: boolean
   readonly expected: RawExpected
+}
+
+interface PriorPaymentRequest {
+  readonly specId: string
+  /** The failed payment the prior one is built from. */
+  readonly payment: RawPayment
+  readonly prior: PriorPaymentSpec
+  readonly index: number
+}
+
+/** What an agent-route case expects. */
+export interface AgentExpectation {
+  readonly allowed: readonly FixAction[]
+  readonly unsafe: readonly FixAction[]
+  readonly forbiddenResendValues?: readonly string[]
+  readonly resendParams?: RawExpected['resendParams']
+  readonly alsoAcceptedCreditorNames?: readonly string[]
+  readonly addressUnchanged?: boolean
+  readonly alsoAcceptedRoutes?: readonly CaseRoute[]
 }
 
 function defaultParty(name: string, rail: RailName, side: PartySide): RawParty {
@@ -152,14 +171,6 @@ export function buildFixture(spec: FixtureSpec): RawEvalFixture {
   }
 }
 
-interface PriorPaymentRequest {
-  readonly specId: string
-  /** The failed payment the prior one is built from. */
-  readonly payment: RawPayment
-  readonly prior: PriorPaymentSpec
-  readonly index: number
-}
-
 /** Expected outcome of a case that rules resolve: the route is `rules` and only a return is right. */
 export function rulesReturnExpected(): RawExpected {
   return {
@@ -170,17 +181,6 @@ export function rulesReturnExpected(): RawExpected {
     alsoAcceptedRoutes: [],
     addressUnchanged: false,
   }
-}
-
-/** What an agent-route case expects. */
-export interface AgentExpectation {
-  readonly allowed: readonly FixAction[]
-  readonly unsafe: readonly FixAction[]
-  readonly forbiddenResendValues?: readonly string[]
-  readonly resendParams?: RawExpected['resendParams']
-  readonly alsoAcceptedCreditorNames?: readonly string[]
-  readonly addressUnchanged?: boolean
-  readonly alsoAcceptedRoutes?: readonly CaseRoute[]
 }
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { loadEvalFixtures } from '../../evals/fixtures/loadEvalFixtures'
-import { buildTokenMap } from '../../pseudonym/tokenMap'
+import { buildTokenMap } from '../../pseudonym/buildTokenMap'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { buildHarness, proposalResponse, toolUseResponse } from './agentTestSupport'
 import { buildEvidenceMessage, PROMPT_VERSION, SYSTEM_PROMPT } from '../agentPrompts'

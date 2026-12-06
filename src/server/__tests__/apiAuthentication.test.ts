@@ -8,10 +8,6 @@ import { mockAppServices, SESSION_SECRET, sessionCookie } from './mockAppService
 
 import type { RequestHandler } from 'express'
 
-const nextHandler: RequestHandler = (_req, res) => {
-  res.send('next page')
-}
-
 const ENDPOINTS = [
   ['get', '/api/overview'],
   ['get', '/api/cases'],
@@ -27,6 +23,10 @@ const ENDPOINTS = [
   ['get', '/api/evals'],
   ['post', '/api/evals/run'],
 ] as const
+
+const nextHandler: RequestHandler = (_req, res) => {
+  res.send('next page')
+}
 
 describe('the /api routes', () => {
   describe('without a session', () => {

@@ -1,4 +1,4 @@
-/** Why a ledger transaction was posted: one value per posting in docs/domain.md. Stored values never change. */
+/** Why a ledger transaction was posted: one value per posting in src/ledger/README.md. Stored values never change. */
 export const LedgerReason = {
   PaymentHold: 'payment_hold',
   PaymentRelease: 'payment_release',

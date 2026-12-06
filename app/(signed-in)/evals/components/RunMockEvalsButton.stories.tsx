@@ -3,7 +3,7 @@ import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
 import { expect, fn, waitFor } from 'storybook/test'
 
 import { mockApiClient } from '../../../../.storybook/mockApiClient'
-import { ApiError } from '../../../api-client/ApiError'
+import { ApiError } from '../../../api-client/api.errors'
 import { EvalScenario, type EvalRun } from '../../../../contract/api/evalApi'
 import { evalRunFixture } from '../../../../contract/api/__tests__/evalRunFixture'
 import { RunMockEvalsButton } from './RunMockEvalsButton'

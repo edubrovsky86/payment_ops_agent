@@ -1,18 +1,28 @@
-import { assertNever, UnreachableError } from '../../../contract/errors/appErrors'
-import { transferEntries } from '../../ledger/ledgerEntries'
+import { UnreachableError } from '../../../contract/errors/app.errors'
+import { assertNever } from '../../../contract/errors/assertNever'
+import { transferEntries } from '../../ledger'
 import { CaseStatus, FixAction } from '../../../contract/cases/caseEnums'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
-import { ProposalOutcomeType } from '../proposalOutcomes'
-import { resendCreditor } from '../policy'
+import { resendCreditor } from '../policy/proposalPolicy'
 
-import type { LedgerEntry } from '../../ledger/ledger'
-import type { CreatePaymentRequest } from '../../payments/paymentRecord'
+import type { LedgerEntry } from '../../ledger'
+import type { CreatePaymentRequest } from '../../payments'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { ProposalId } from '../../../contract/ids/entityIds'
 import type { Proposal } from '../../../contract/gateway/proposal'
-import type { OpenProposal } from './gatewayDecisions'
-import type { FixPreview } from '../proposalOutcomes'
-import type { SuspenseAndHoldAccounts } from '../../ledger/systemAccounts'
+import type { OpenProposal } from './decisions/openProposal'
+import type { SuspenseAndHoldAccounts } from '../../ledger'
+
+/** Tag of `FixPreview`. */
+export const FixPreviewType = {
+  FixPreview: 'fixPreview',
+} as const
+
+/** The dry run of a proposal. */
+export interface FixPreview {
+  readonly type: typeof FixPreviewType.FixPreview
+  readonly entries: readonly LedgerEntry[]
+}
 
 type ResendProposal = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>
 
@@ -54,7 +64,7 @@ export interface InfoRequestFix {
 }
 
 /**
- * Works out what a fix posts (docs/domain.md, Postings). The dry run shows this result and the approval posts
+ * Works out what a fix posts (src/ledger/README.md, Postings). The dry run shows this result and the approval posts
  * it, so what a reviewer sees is what is posted.
  * @param action - the fix
  * @param evidence - the case evidence: the failed payment and the customer account that paid
@@ -168,5 +178,5 @@ export function planFix(open: OpenProposal, railAccounts: SuspenseAndHoldAccount
 export function previewFix(open: OpenProposal, railAccounts: SuspenseAndHoldAccounts): FixPreview {
   const posting = planFixPosting(open.real.action, open.record.evidence, railAccounts)
 
-  return { type: ProposalOutcomeType.FixPreview, entries: posting?.entries ?? [] }
+  return { type: FixPreviewType.FixPreview, entries: posting?.entries ?? [] }
 }

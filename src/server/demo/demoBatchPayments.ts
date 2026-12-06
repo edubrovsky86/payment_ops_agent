@@ -3,7 +3,7 @@ import { Currency } from '../../../contract/money/currency'
 import { parseMoney } from '../../../contract/money/money'
 import { RailName } from '../../../contract/rails/railTypes'
 
-import type { CreatePaymentRequest } from '../../payments/paymentRecord'
+import type { CreatePaymentRequest } from '../../payments'
 import type { AccountId } from '../../../contract/ids/entityIds'
 import type { Party } from '../../../contract/rails/railTypes'
 
@@ -264,6 +264,13 @@ const SCREENED_STABLECOIN_SPECS: readonly StablecoinSpec[] = [
   },
 ]
 
+interface PaymentParts {
+  readonly spec: SepaSpec | StablecoinSpec
+  readonly creditor: Party
+  readonly rail: RailName
+  readonly currency: Currency
+}
+
 function toPayment({ spec, creditor, rail, currency }: PaymentParts): DemoPayment {
   const payer = PAYERS[spec.payer]
   const debitAccountId: AccountId = accountIdSchema.parse(payer.account)
@@ -300,10 +307,3 @@ export const DEMO_PAYMENTS: readonly DemoPayment[] = [
   ...SCREENED_SEPA_SPECS.map(toSepaPayment),
   ...SCREENED_STABLECOIN_SPECS.map(toStablecoinPayment),
 ]
-
-interface PaymentParts {
-  readonly spec: SepaSpec | StablecoinSpec
-  readonly creditor: Party
-  readonly rail: RailName
-  readonly currency: Currency
-}

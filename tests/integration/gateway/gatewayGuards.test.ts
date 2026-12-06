@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { ConflictError, LeaseLostError, ValidationError } from '../../../contract/errors/appErrors'
-import { buildTokenMap } from '../../../src/pseudonym/tokenMap'
+import { ConflictError, LeaseLostError, ValidationError } from '../../../contract/errors/app.errors'
+import { buildTokenMap } from '../../../src/pseudonym/buildTokenMap'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { AuditDecision, CaseStatus } from '../../../contract/cases/caseEnums'
 import { accountIdSchema } from '../../../contract/ids/entityIds'

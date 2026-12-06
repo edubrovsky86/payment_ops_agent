@@ -1,4 +1,4 @@
-import { requireRole } from '../auth/authMiddleware'
+import { requireRole } from '../auth'
 import { CaseRoute } from '../../contract/cases/caseEnums'
 import { Role } from '../../contract/auth/session'
 

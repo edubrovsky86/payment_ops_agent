@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  ReversalRefusalCode,
-  mayHandleReversal,
-  previousDecision,
-  reversalRefusal,
-  reversalReviewerRefusal,
-} from '../reversalPolicy'
-import { PolicyActorType } from '../../policy'
+import { ReversalRefusalCode, mayHandleReversal, reversalRefusal, reversalReviewerRefusal } from '../reversalPolicy'
+import { PolicyActorType } from '../../policy/policyActor'
 import { AccountKind, LedgerReason } from '../../../../contract/ledger/ledgerEnums'
 import { ApprovalDecision } from '../../../../contract/gateway/proposal'
 import { CaseRoute } from '../../../../contract/cases/caseEnums'
@@ -17,7 +11,7 @@ import { accountIdSchema, transactionIdSchema } from '../../../../contract/ids/e
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 
 import type { ReversalFacts } from '../reversalPolicy'
-import type { UserActor } from '../../policy'
+import type { UserActor } from '../../policy/policyActor'
 
 const CUSTOMER = accountIdSchema.parse('acme_gmbh_eur')
 const FUNDING = accountIdSchema.parse('funding_sepa')
@@ -129,16 +123,5 @@ describe('mayHandleReversal', () => {
       mayHandleReversal(Role.Ops, CaseRoute.Agent),
       mayHandleReversal(Role.Ops, undefined),
     ]).toStrictEqual([false, true, true, true])
-  })
-})
-
-describe('previousDecision', () => {
-  it('finds the reviewer decision by name, ignoring case and spaces', () => {
-    const decisions = [{ reviewer: 'Ben', decision: ApprovalDecision.Approve }]
-
-    expect([previousDecision(decisions, ' ben'), previousDecision(decisions, 'Cy')]).toStrictEqual([
-      ApprovalDecision.Approve,
-      undefined,
-    ])
   })
 })

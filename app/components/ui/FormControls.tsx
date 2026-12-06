@@ -5,9 +5,6 @@ import type { ComponentProps } from 'react'
 import { cn } from './classNames'
 import { useFieldDescribedBy } from './Field'
 
-/** The look of a text control or select. It inherits the font of the `Field` label around it, at normal weight. */
-const CONTROL_CLASS = 'rounded-sm border border-border bg-surface p-2 font-normal text-fg'
-
 /** Called with the control's new value. The native `onChange`, which gets the event, still works too. */
 type ValueChange = (value: string) => void
 
@@ -25,6 +22,18 @@ type SelectProps = Omit<ComponentProps<'select'>, 'children'> & {
   readonly options: readonly SelectOption[]
   readonly onValueChange?: ValueChange
 }
+
+/** Props of `TextInput`: the native input props for one line of text. `onValueChange` gets the new value. */
+type TextInputProps = Omit<ComponentProps<'input'>, 'type'> & { readonly onValueChange?: ValueChange }
+
+/** Props of `TextArea`: the native textarea props. `rows` is the visible height in lines; `onValueChange` gets the value. */
+type TextAreaProps = ComponentProps<'textarea'> & { readonly onValueChange?: ValueChange }
+
+/** Props of `Radio`: the native input props of one radio button, with its visible label. */
+type RadioProps = Omit<ComponentProps<'input'>, 'type'> & { readonly label: string }
+
+/** The look of a text control or select. It inherits the font of the `Field` label around it, at normal weight. */
+const CONTROL_CLASS = 'rounded-sm border border-border bg-surface p-2 font-normal text-fg'
 
 /** A drop-down choice. Put it in a `Field` for its label. */
 export function Select({
@@ -55,9 +64,6 @@ export function Select({
   )
 }
 
-/** Props of `TextInput`: the native input props for one line of text. `onValueChange` gets the new value. */
-type TextInputProps = Omit<ComponentProps<'input'>, 'type'> & { readonly onValueChange?: ValueChange }
-
 /** A single line of text. Put it in a `Field` for its label. */
 export function TextInput({
   onChange,
@@ -80,9 +86,6 @@ export function TextInput({
   )
 }
 
-/** Props of `TextArea`: the native textarea props. `rows` is the visible height in lines; `onValueChange` gets the value. */
-type TextAreaProps = ComponentProps<'textarea'> & { readonly onValueChange?: ValueChange }
-
 /** Several lines of text. Put it in a `Field` for its label. */
 export function TextArea({
   onChange,
@@ -103,9 +106,6 @@ export function TextArea({
     />
   )
 }
-
-/** Props of `Radio`: the native input props of one radio button, with its visible label. */
-type RadioProps = Omit<ComponentProps<'input'>, 'type'> & { readonly label: string }
 
 /** One radio button with its label. Group several in a `Fieldset`. Native props go to the input. */
 export function Radio({ label, className, ...native }: RadioProps) {

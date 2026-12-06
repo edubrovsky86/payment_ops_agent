@@ -1,7 +1,7 @@
 import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
 import { RailName } from '../../contract/rails/railTypes'
-import { InvalidPaymentTransitionError } from './paymentErrors'
-import { assertNever } from '../../contract/errors/appErrors'
+import { InvalidPaymentTransitionError } from './payment.errors'
+import { assertNever } from '../../contract/errors/assertNever'
 
 /** What can happen to a payment. */
 export const PaymentTrigger = {
@@ -41,7 +41,7 @@ function transition(current: PaymentStatus, trigger: PaymentTrigger): PaymentSta
 }
 
 /**
- * The payment lifecycle of docs/domain.md as a pure function. `created` becomes `submitted` or `rejected`,
+ * The payment lifecycle of src/payments/README.md as a pure function. `created` becomes `submitted` or `rejected`,
  * `submitted` becomes `settled` or `failed`, `settled` becomes `returned` (SEPA only), and `failed` or
  * `returned` become `resolved`.
  * @param current - the payment's status

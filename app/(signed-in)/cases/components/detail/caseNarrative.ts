@@ -1,6 +1,6 @@
 import { CaseRoute, CaseStatus, FixAction } from '../../../../../contract/cases/caseEnums'
 import { ApprovalDecision, ProposalStatus } from '../../../../../contract/gateway/proposal'
-import { assertNever } from '../../../../../contract/errors/appErrors'
+import { assertNever } from '../../../../../contract/errors/assertNever'
 import { formatMoney } from '../../../../../contract/money/money'
 import { PaymentEventType } from '../../../../../contract/payments/payment'
 import { auditActorText, reasonCodeText } from '../../../../components/labels/caseLabels'
@@ -39,6 +39,9 @@ const WHY_HEADING: Record<FixAction, string> = {
   [FixAction.RequestInfo]: 'Why ask the customer',
   [FixAction.Escalate]: 'Why a person should decide',
 }
+
+/** What `withAPersonText` reads from the case. */
+type WithAPersonCase = Pick<CaseDetail, 'summary' | 'evidence' | 'proposal' | 'screeningMatch' | 'escalation'>
 
 /**
  * The sentence under the case heading: what happened to the payment, how long ago and when, and why.
@@ -115,9 +118,6 @@ export function caseTimeline(evidence: EvidenceBundle): readonly TimelineEntry[]
   // true one. The case's history comes after the payment's events, as the case opens after the failure.
   return [...events, ...history]
 }
-
-/** What `withAPersonText` reads from the case. */
-type WithAPersonCase = Pick<CaseDetail, 'summary' | 'evidence' | 'proposal' | 'screeningMatch' | 'escalation'>
 
 /** The fix a closed case carried out, in the past tense, and who approved it. */
 function closedText({ evidence, proposal }: WithAPersonCase): string {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { NotFoundError } from '../../../../contract/errors/appErrors'
+import { NotFoundError } from '../../../../contract/errors/app.errors'
 import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
 import { PaymentEventType, PaymentStatus } from '../../../../contract/payments/payment'
 import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entityIds'
-import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../../paymentErrors'
+import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../../payment.errors'
 import { PaymentTrigger } from '../../paymentLifecycle'
 import { PostingStep } from '../../postings/paymentPostings'
 import { parseRailEvent, serializeRailEvent } from '../../store/railEventPayload'

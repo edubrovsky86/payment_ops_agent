@@ -1,12 +1,12 @@
 import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment'
-import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../paymentErrors'
+import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../payment.errors'
 import { PaymentTrigger } from '../paymentLifecycle'
 import { PostingStep } from '../postings/paymentPostings'
-import { RailEventType } from '../../rails/railEvent'
-import { assertNever } from '../../../contract/errors/appErrors'
+import { RailEventType } from '../../rails'
+import { assertNever } from '../../../contract/errors/assertNever'
 
 import type { ReasonCode } from '../../../contract/rails/reasonCodes'
-import type { RailEvent } from '../../rails/railEvent'
+import type { RailEvent } from '../../rails'
 
 /** What a rail event does to a payment. */
 export interface RailEventEffect {

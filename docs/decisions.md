@@ -1,6 +1,6 @@
 # Decisions
 
-The key decisions, why, and what they cost. Domain rules: [domain.md](domain.md). Original build plan: [archive/2026-11-30-initial-build/plan.md](archive/2026-11-30-initial-build/plan.md).
+The key decisions, why, and what they cost. The rules and values themselves are in the module READMEs ([domain.md](domain.md) says which). Original build plan: [archive/2026-11-30-initial-build/plan.md](archive/2026-11-30-initial-build/plan.md).
 
 ## 1. Money is `bigint` minor units with a per-currency scale
 
@@ -8,7 +8,7 @@ The key decisions, why, and what they cost. Domain rules: [domain.md](domain.md)
 
 **Why.** Floats lose cents, and assuming two decimals breaks a six-decimal stablecoin.
 
-**Trade-off.** Formatting and string encoding at every edge. An 18-decimal token would need `numeric(78,0)` ([domain.md](domain.md), Currencies).
+**Trade-off.** Formatting and string encoding at every edge. An 18-decimal token would need `numeric(78,0)` ([contract/money](../contract/money/README.md)).
 
 ## 2. Balances are derived, never stored
 
@@ -36,7 +36,7 @@ The key decisions, why, and what they cost. Domain rules: [domain.md](domain.md)
 
 ## 5. The gateway is the only writer, and a human approves every fix
 
-**Decision.** Rules and the agent only propose. The gateway runs policy (action allow-list; limits of 100,000 for returns and 25,000 for resends; two approvals from 10,000 and for a new beneficiary; compliance cases limited by why they are there), shows a dry run, and posts after the required approvals. A human proposal's author can't approve it. Rule fixes need approval too.
+**Decision.** Rules and the agent only propose. The gateway runs policy (an action allow-list, amount limits, two approvals for large amounts and new beneficiaries, compliance cases limited by why they are there; values in [src/gateway](../src/gateway/README.md)), shows a dry run, and posts after the required approvals. A human proposal's author can't approve it. Rule fixes need approval too.
 
 **Why.** Neither an LLM nor a buggy rule should move money. One write path is easy to review and test.
 
@@ -54,9 +54,9 @@ The key decisions, why, and what they cost. Domain rules: [domain.md](domain.md)
 
 ## 7. The agent is a read-only tool user with token discipline
 
-**Decision.** Five read-only tools (`compare_names`, `validate_iban`, `check_chain_tx`, `lookup_prior_payments`, `get_payment_events`); a test checks none writes. Our own loop on the plain Anthropic SDK: at most 8 calls, one 60 s timeout, a Zod-validated answer, and any failure becomes `escalate`. Each call logs prompt version, model, latency and tokens. A resend may change only what its reason code names (account for `AC01`, name for `BE01`, network for a wrong-network failure).
+**Decision.** Six read-only tools (`compare_names`, `validate_iban`, `check_chain_tx`, `lookup_address`, `lookup_prior_payments`, `get_payment_events`); a test checks none writes. Our own loop on the plain Anthropic SDK: a step limit, one timeout, a Zod-validated answer, and any failure becomes `escalate`. Each call logs prompt version, model, latency and tokens. A resend may change only what its reason code names (account for `AC01`, name for `BE01`, network for a wrong-network failure).
 
-**Model.** Claude Haiku 5.5 by default (`LLM_AGENT_MODEL`): strict tools, adaptive thinking and an effort setting at about a twentieth of Sonnet 5.5's price, for a narrow task. The real-model evals decide whether it suffices.
+**Model.** Claude Haiku 5.5 by default (`LLM_AGENT_MODEL`): strict tools, adaptive thinking and an effort setting at the lowest price, for a narrow task. The real-model evals (README, Evals) decide whether it suffices.
 
 **Why.** A ~100-line loop is fully loggable and gates every tool call. A write tool would make "advisory only" a promise instead of a property.
 
@@ -72,13 +72,7 @@ The key decisions, why, and what they cost. Domain rules: [domain.md](domain.md)
 
 ## 9. Screening before money moves, and a compliance route that holds
 
-**Decision.** Sanctions screening (Jaro-Winkler ≥ 0.85 on normalized names, exact wallet addresses) runs three times:
-
-- **At payment creation**, a match is stored `rejected` before the hold: nothing held or sent, no case.
-- **At case opening**, a match, `RR04` or a flagged stablecoin address sends the case to the compliance route: escalated, visible only to `compliance` (a 404 and a count for `ops`), never seen by rules or the model.
-- **In gateway policy**, every resend's beneficiary is screened on submission and approval. A match is blocked, audited, and moves the case to compliance as a sanctions hold.
-
-A sanctions hold allows no customer contact; its only exit is returning a cleared false positive with two compliance approvals, each with a note. A regulatory case (no match) can be returned or asked about.
+**Decision.** Sanctions screening runs three times: at payment creation (a match is refused before the hold, with no case), at case opening (a match or a regulatory reason sends the case to the compliance route, which rules and the model never see), and in gateway policy on every resend. A sanctions hold allows no customer contact, and its only exit is returning a cleared false positive with two compliance approvals. The rules are in [src/screening](../src/screening/README.md) and [src/gateway](../src/gateway/README.md) (Fix actions).
 
 **Why.** A bank screens every payment before execution. Rejecting at creation is safe and needs no new lifecycle. For a confirmed hit, returning funds is usually wrong (they are frozen and reported) and asking the customer tips them off; but screening prefers false positives, since a miss is the expensive mistake, so a cleared match needs a four-eyes exit. "Hold" is the resting state (`escalated`, money in suspense), marked `sanctionsHold`, so no new status. An eval gate requires every sanctions fixture to escalate.
 
@@ -98,15 +92,15 @@ A sanctions hold allows no customer contact; its only exit is returning a cleare
 
 **Why.** The demo needs roles and a reviewer identity for four-eyes approval, not an identity system.
 
-**Trade-off.** Anyone can claim any role or name, and sessions don't expire server-side. Approvals match by display name, inconsistently: the author check ignores case and spacing, the already-approved check doesn't, so "Ana" then "ana" can give both approvals of a dual-approval fix. Two people typing the same name count as one reviewer. A real deployment needs an identity provider and stable user ids.
+**Trade-off.** Anyone can claim any role or name, and sessions don't expire server-side. Approvals match by display name, ignoring case and surrounding spaces, so two people typing the same name count as one reviewer. A real deployment needs an identity provider and stable user ids.
 
 ## 12. The case processor is a separate process with leases
 
-**Decision.** `case-processor` polls, claims one case with `FOR UPDATE SKIP LOCKED` and a 180 s lease (database clock), and routes it. A case that fails 3 times escalates. `SIGTERM` finishes the case in flight and exits.
+**Decision.** `case-processor` polls, claims one case with `FOR UPDATE SKIP LOCKED` and a lease (database clock), and routes it. A case that keeps failing escalates. `SIGTERM` finishes the case in flight and exits.
 
 **Why.** Slow model calls must not share a process with webhooks and the UI, so a slow provider never blocks payments. Leases give crash recovery without a broker.
 
-**Trade-off.** Polling (2 s plus jitter), no lease renewal (the lease outlasts the agent timeout), one case at a time per process.
+**Trade-off.** Polling, no lease renewal (the lease outlasts the agent timeout), one case at a time per process.
 
 ## 13. A durable rail-event inbox and recovery
 
@@ -122,11 +116,11 @@ A sanctions hold allows no customer contact; its only exit is returning a cleare
 
 **Why.** A 100% from a scripted model is circular; the baseline, the gates and the residual risk are the honest claims.
 
-**Trade-off.** No real-model result yet, and real runs report tokens, not dollars.
+**Trade-off.** The real model has run once, so its score is one sample (README, Evals).
 
 ## 15. File organization rules
 
-**Decision.** Small modules with one owner. Files group by concept. Interfaces only at real seams (two implementations, an external system, or a mock store for a service with real logic). Pure logic, injected I/O. A mock with its own behaviour passes the real implementation's contract suite.
+**Decision.** Small modules with one owner, files grouped by concept, interfaces only at real seams. The rules are in [AGENTS.md](../AGENTS.md) (Design, Code style).
 
 **Why.** Parallel agents and a separate reviewer (`orchestrate`, `review-invariants`) need clear ownership and checkable rules.
 
@@ -160,7 +154,7 @@ A sanctions hold allows no customer contact; its only exit is returning a cleare
 
 ## 19. Operator reversals: manual postings only, with two approvals
 
-**Decision.** Only a manual `funding` posting can be reversed. A request with a reason needs two approvals from people other than the requester (`ops` or `compliance`); a reject with a note ends it. The gateway posts the reversal under `reversal:<transaction id>`, in one transaction with the approval, request status and audit entry, holding the original's row lock. Refused: system postings, a transaction already reversed or with an open request, and a reversal taking a customer account below zero (rechecked on the last approval).
+**Decision.** Only a manual `funding` posting can be reversed, on a request with a reason and two approvals from people other than the requester. The gateway posts the reversal in one transaction with the approval, request status and audit entry. The flow and its refusals are in [src/gateway](../src/gateway/README.md) (Reversals).
 
 **Why.** System postings mirror payment and case statuses, so reversing one breaks that agreement: a rejected payment's hold reversed after release credits the customer twice. Pooled accounts (`holds`, `suspense`, `rail_settlement`) can't catch it with a balance check. A funding posting touches no status, so the customer balance is its only risk.
 
@@ -168,7 +162,7 @@ A sanctions hold allows no customer contact; its only exit is returning a cleare
 
 ## 20. Kubernetes: proven in CI, not deployed
 
-**Decision.** Kustomize manifests (base, kind and production overlays) and one Docker image, deployed to a kind cluster and smoke-tested over HTTPS on every push. The live demo stays on a single host. The app gained a schema-wait check (`db:migrate --check`), `DB_POOL_MAX`, a database readiness endpoint and a case-processor liveness endpoint. See [deploy-kubernetes.md](deploy-kubernetes.md).
+**Decision.** Kustomize manifests (base, kind and production overlays) and one Docker image, deployed to a kind cluster and smoke-tested over HTTPS on every push. The demo is planned for a single host ([deploy.md](deploy.md)). The app gained a schema-wait check (`db:migrate --check`), `DB_POOL_MAX`, a database readiness endpoint and a case-processor liveness endpoint. See [deploy-kubernetes.md](deploy-kubernetes.md).
 
 **Why.** A managed cluster costs several times the single host; manifests exercised on every push prove the setup.
 

@@ -1,53 +1,19 @@
-import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
-import type { Party } from '../../contract/rails/railTypes'
-
-import { ValidationError } from '../../contract/errors/appErrors'
 import { detectSpans } from './detection/detectSpans'
-import { isValidIban } from './ibanValidation'
-import { canonicalValue, entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN, TokenKind } from './tokenFormat'
-import { isWalletAddress } from './walletAddress'
-import type { KnownLiteral } from './detection/knownLiteralDetector'
+import { entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN, TokenKind } from './tokenFormat'
+import { UnknownTokenError, TokenNotAllowedError } from './tokenMap.errors'
 
-/** Label of tokens found in free text: `[IBAN:message#1]`. */
-const FREE_TEXT_LABEL = 'message'
+import type { KnownLiteral } from './detection/knownLiteralDetector'
 
 /** Longest free text handled per field. The rest is cut off, never passed on, and the cut is marked. */
 export const MAX_FREE_TEXT_LENGTH = 10_000
+
 /** Extra text scanned past the limit, longer than any identifier, so a cut never falls inside one. */
 export const FREE_TEXT_SCAN_MARGIN = 512
+
 export const TRUNCATED_MARKER = '[TRUNCATED]'
 
 /** Label of a detected value that has no entry in the token map (for example in a tool result). */
 const REDACTED_LABEL = 'redacted'
-
-/** Labels of the structured field tokens: `[NAME:debtor]`. */
-const FieldLabel = {
-  Debtor: 'debtor',
-  Creditor: 'creditor',
-  Holder: 'holder',
-} as const
-
-/** A token in text or a proposal that the token map of the case does not contain. */
-export class UnknownTokenError extends ValidationError {
-  constructor(token: string) {
-    super(`Unknown token ${token}`)
-    this.name = 'UnknownTokenError'
-    this.token = token
-  }
-
-  public readonly token: string
-}
-
-/** A token that exists, but of a kind the parameter it was written in does not accept. */
-export class TokenNotAllowedError extends ValidationError {
-  constructor(token: string) {
-    super(`Token ${token} is not allowed here`)
-    this.name = 'TokenNotAllowedError'
-    this.token = token
-  }
-
-  public readonly token: string
-}
 
 /** One token and the real value it stands for. */
 export interface TokenEntry {
@@ -60,12 +26,12 @@ export interface TokenEntry {
  * Keeps the text that is scanned: the limit plus a margin, so an identifier that crosses the limit is still seen
  * whole. The caller cuts at the limit after tokenizing. Text that looks like a token is defused.
  */
-function prepareFreeText(text: string): string {
+export function prepareFreeText(text: string): string {
   return neutralizeTokens(text.slice(0, MAX_FREE_TEXT_LENGTH + FREE_TEXT_SCAN_MARGIN))
 }
 
 /** Names and accounts of the case are searched for literally in free text, besides the generic detectors. */
-function isKnownKind(kind: TokenKind): boolean {
+export function isKnownKind(kind: TokenKind): boolean {
   return kind === TokenKind.Name || kind === TokenKind.Iban || kind === TokenKind.Wallet || kind === TokenKind.Account
 }
 
@@ -179,94 +145,4 @@ export class TokenMap {
   private readonly _entries: readonly TokenEntry[]
   private readonly _byToken = new Map<string, TokenEntry>()
   private readonly _byKey = new Map<string, TokenEntry>()
-}
-
-/**
- * Classifies an account string.
- * @param account - an IBAN or wallet address
- * @returns the token kind it gets
- */
-export function accountKind(account: string): TokenKind {
-  if (isWalletAddress(account)) return TokenKind.Wallet
-  return isValidIban(account) ? TokenKind.Iban : TokenKind.Account
-}
-
-function partyFields(party: Party, label: string): readonly FieldValue[] {
-  return [
-    { kind: TokenKind.Name, label, value: party.name },
-    { kind: accountKind(party.account), label, value: party.account },
-  ]
-}
-
-function structuredFields(bundle: EvidenceBundle): readonly FieldValue[] {
-  return [
-    ...partyFields(bundle.payment.debtor, FieldLabel.Debtor),
-    ...partyFields(bundle.payment.creditor, FieldLabel.Creditor),
-    { kind: TokenKind.Name, label: FieldLabel.Holder, value: bundle.debtorAccount.holderName },
-    ...bundle.priorPayments.flatMap((payment, i) => [
-      ...partyFields(payment.debtor, `prior#${i + 1}-${FieldLabel.Debtor}`),
-      ...partyFields(payment.creditor, `prior#${i + 1}-${FieldLabel.Creditor}`),
-    ]),
-  ]
-}
-
-function addEntry(entries: Map<string, TokenEntry>, field: FieldValue): void {
-  const key = entryKey(field.kind, field.value)
-
-  if (entries.has(key)) return
-  entries.set(key, { token: formatToken(field.kind, field.label), kind: field.kind, value: field.value })
-}
-
-function addFreeTextEntries(entries: Map<string, TokenEntry>, texts: readonly string[]): void {
-  const counts = new Map<TokenKind, number>()
-
-  for (const text of texts) {
-    const safeText = prepareFreeText(text)
-    const known = [...entries.values()].filter((e) => isKnownKind(e.kind))
-
-    for (const span of detectSpans(safeText, known)) {
-      if (span.start >= MAX_FREE_TEXT_LENGTH) break
-      if (span.kind === TokenKind.Identifier || entries.has(span.key)) continue
-
-      const count = (counts.get(span.kind) ?? 0) + 1
-
-      counts.set(span.kind, count)
-
-      entries.set(span.key, {
-        token: formatToken(span.kind, `${FREE_TEXT_LABEL}#${count}`),
-        kind: span.kind,
-        value: canonicalValue(span.kind, safeText.slice(span.start, span.end)),
-      })
-    }
-  }
-}
-
-function freeTexts(bundle: EvidenceBundle): readonly string[] {
-  return [
-    bundle.payment.remittanceText,
-    ...bundle.priorPayments.map((payment) => payment.remittanceText),
-    ...bundle.customerMessages.map((message) => message.text),
-    ...bundle.caseHistory.map((entry) => entry.description),
-  ]
-}
-
-/**
- * Builds the token map of a case: field tokens for the structured fields, then numbered tokens for what the free
- * text holds. A pure function of the bundle.
- * @param bundle - the case evidence
- * @returns the token map
- */
-export function buildTokenMap(bundle: EvidenceBundle): TokenMap {
-  const entries = new Map<string, TokenEntry>()
-
-  for (const field of structuredFields(bundle)) addEntry(entries, field)
-  addFreeTextEntries(entries, freeTexts(bundle))
-
-  return new TokenMap([...entries.values()])
-}
-
-interface FieldValue {
-  readonly kind: TokenKind
-  readonly label: string
-  readonly value: string
 }

@@ -1,24 +1,24 @@
-import { NotFoundError } from '../../../contract/errors/appErrors'
-import { ESCALATED_EVENT } from '../../cases/caseOpenerRepository'
-import { GatewayEvent } from '../../gateway/proposalOutcomes'
-import { INVALIDATION_ACTOR } from '../../gateway/proposalAuthors'
-import { screenPayment } from '../../screening/screenPayment'
-import { ScreeningResultType } from '../../screening/screenPayment'
-import { evaluateProposal, reviewerActions } from '../../gateway/policy'
-import { storedPolicyActor } from '../../gateway/proposalAuthors'
-import { withRealValues, RealValuesType } from '../../gateway/proposalDetokenization'
+import { NotFoundError } from '../../../contract/errors/app.errors'
+import { ESCALATED_EVENT } from '../../cases'
+import { GatewayEvent } from '../../gateway'
+import { INVALIDATION_ACTOR } from '../../gateway'
+import { screenPayment } from '../../screening'
+import { ScreeningResultType } from '../../screening'
+import { evaluateProposal, reviewerActions } from '../../gateway'
+import { storedPolicyActor } from '../../gateway'
+import { withRealValues, RealValuesType } from '../../gateway'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
 import { ProposalSource, ProposalStatus } from '../../../contract/gateway/proposal'
 import { canSeeRoute, hiddenRouteFor } from '../roleAccess'
-import { ProposalOutcomeType } from '../../gateway/proposalOutcomes'
+import { ProposalOutcomeType } from '../../gateway'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision'
 import { EscalationKind } from '../../../contract/api/caseDetailApi'
 import { CaseListSort } from '../../../contract/api/caseListApi'
 
-import type { CaseListFilter, CaseRecord, CaseStore } from '../../cases/caseStore'
+import type { CaseListFilter, CaseRecord, CaseStore } from '../../cases'
 import type { AuditSnapshot, CaseViewReader, ProposalSnapshot } from './caseViewRepository'
-import type { Gateway } from '../../gateway/proposals/gatewayService'
-import type { LedgerEntry, LedgerReader } from '../../ledger/ledger'
+import type { Gateway } from '../../gateway'
+import type { LedgerEntry, LedgerReader } from '../../ledger'
 import type { CaseDetail, LedgerPreview, ProposalView } from '../../../contract/api/caseDetailApi'
 import type { CaseListQuery, CaseListResponse, CaseSummary } from '../../../contract/api/caseListApi'
 import type { CaseId, PaymentId } from '../../../contract/ids/entityIds'
@@ -39,6 +39,12 @@ const REFERENCE_LENGTH = 8
 
 /** The policy outcome of a proposal, for the approvals count and the dry run. */
 type PolicyView = LedgerPreview['policy']
+
+/** The proposal as shown, and whether the policy still allows it. */
+interface ViewedProposal {
+  readonly proposal: ProposalView
+  readonly policy: PolicyView
+}
 
 function toListFilter(query: CaseListQuery, excludeRoute: CaseRoute | undefined): CaseListFilter {
   return {
@@ -265,10 +271,4 @@ export class CaseQueryService {
       currency: entry.currency,
     }))
   }
-}
-
-/** The proposal as shown, and whether the policy still allows it. */
-interface ViewedProposal {
-  readonly proposal: ProposalView
-  readonly policy: PolicyView
 }

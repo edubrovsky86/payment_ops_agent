@@ -12,7 +12,7 @@ Don't edit committed code. Design mockups are standalone HTML files under `docs/
 
 ## 1. Understand the users and their tasks
 
-- Read `docs/product.md` (who uses it and why), `docs/domain.md` (the case and payment states the screens show) and `app/AGENTS.md`.
+- Read `docs/product.md` (who uses it and why), the lifecycle sections of `src/payments/README.md` and `src/cases/README.md` (the payment and case states the screens show) and `app/AGENTS.md`.
 - Read `docs/_role.md` if present, for what an evaluator of this demo will look at first. It is private: don't quote it.
 - Read the previous report, `docs/_ux-review.md`, if there is one, so you can mark items as new or still open.
 

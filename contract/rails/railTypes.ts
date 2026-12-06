@@ -19,10 +19,11 @@ export const StablecoinNetwork = {
   Bnb: 'bnb',
 } as const
 export type StablecoinNetwork = (typeof StablecoinNetwork)[keyof typeof StablecoinNetwork]
-export const stablecoinNetworkSchema = z.enum(StablecoinNetwork)
 
 /** The addresses that exist on each network. Addresses are compared without case. */
 export type AddressRegistry = Readonly<Partial<Record<StablecoinNetwork, readonly string[]>>>
+
+export const stablecoinNetworkSchema = z.enum(StablecoinNetwork)
 
 /**
  * Looks an address up in an address registry.

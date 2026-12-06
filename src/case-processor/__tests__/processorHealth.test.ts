@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createLogger } from '../../logger/logger'
 import { MockClock } from '../../testing/mocks/mockClock'
-import { Heartbeat, isStalled, STALL_AFTER_MS, startHealthServer } from '../processorHealth'
+import { Heartbeat, isStalled, STALL_AFTER_MS } from '../processorHealth'
+import { startHealthServer } from '../healthServer'
 
 import type http from 'node:http'
 

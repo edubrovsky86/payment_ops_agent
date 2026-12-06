@@ -3,7 +3,7 @@ import { expect, fn } from 'storybook/test'
 
 import { mockApiClient } from '../../../../../.storybook/mockApiClient'
 import { reversalRequestFixture } from '../../../../../contract/api/__tests__/reversalRequestFixture'
-import { ApiError } from '../../../../api-client/ApiError'
+import { ApiError } from '../../../../api-client/api.errors'
 import { RequestReversalForm } from './RequestReversalForm'
 
 import type { ApiClient } from '../../../../api-client/apiClient'

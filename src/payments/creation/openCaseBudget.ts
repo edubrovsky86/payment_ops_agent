@@ -1,8 +1,8 @@
-import { ConflictError } from '../../../contract/errors/appErrors'
+import { ConflictError } from '../../../contract/errors/app.errors'
 
 /**
  * Payment creation is refused once this many cases are `new` or `processing`, counting the payments that may still
- * become a case (docs/domain.md). It applies to every way of creating a payment, the demo batch and
+ * become a case (src/payments/README.md). It applies to every way of creating a payment, the demo batch and
  * `POST /api/payments`. A demo batch is 30 payments and about 25 cases (19 `new` for the case processor, 6 compliance
  * cases that start `escalated`), so the cap keeps the LLM spend bounded without rate limiting.
  */

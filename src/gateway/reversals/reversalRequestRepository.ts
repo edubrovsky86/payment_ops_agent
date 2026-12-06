@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
 
-import { NotFoundError } from '../../../contract/errors/appErrors'
+import { NotFoundError } from '../../../contract/errors/app.errors'
 import { ApprovalDecision } from '../../../contract/gateway/proposal'
 import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { AccountKind, LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledgerEnums'
@@ -17,17 +17,11 @@ import { currencySchema } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 
 import type { Selectable } from 'kysely'
-import type { Database } from '../../db/database'
-import type { ReversalRequests } from '../../db/schema'
-import type { LedgerEntry } from '../../ledger/ledger'
+import type { Database } from '../../db'
+import type { ReversalRequests } from '../../db'
+import type { LedgerEntry } from '../../ledger'
 import type { AccountId, CaseId, ReversalRequestId, TransactionId } from '../../../contract/ids/entityIds'
 import type { ReversalAccount, ReversalFacts } from './reversalPolicy'
-
-const approvalDecisionSchema = z.enum(ApprovalDecision)
-const caseRouteSchema = z.enum(CaseRoute)
-const accountKindSchema = z.enum(AccountKind)
-const ledgerReasonSchema = z.enum(LedgerReason)
-const reversalStatusSchema = z.enum(ReversalRequestStatus)
 
 /** A request to reverse a posted transaction, with its decisions in the order they were made. */
 export interface StoredReversalRequest {
@@ -80,6 +74,12 @@ export interface NewReversalDecision {
   readonly decision: ApprovalDecision
   readonly note?: string
 }
+
+const approvalDecisionSchema = z.enum(ApprovalDecision)
+const caseRouteSchema = z.enum(CaseRoute)
+const accountKindSchema = z.enum(AccountKind)
+const ledgerReasonSchema = z.enum(LedgerReason)
+const reversalStatusSchema = z.enum(ReversalRequestStatus)
 
 /**
  * Reversal requests and their decisions in Postgres, plus the reads the gateway decides on. Built on a transaction

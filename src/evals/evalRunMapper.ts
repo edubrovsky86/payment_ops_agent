@@ -1,4 +1,4 @@
-import { UnreachableError } from '../../contract/errors/appErrors'
+import { UnreachableError } from '../../contract/errors/app.errors'
 import { FixtureCategory } from './fixtures/evalFixture'
 import { PERCENT } from './graders/scoreRun'
 

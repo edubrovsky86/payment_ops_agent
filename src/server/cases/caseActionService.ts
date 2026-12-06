@@ -1,29 +1,24 @@
 import { PROPOSAL_CHANGED_ERROR_CODE } from '../../../contract/api/caseActionApi'
-import {
-  assertNever,
-  ConflictError,
-  ForbiddenError,
-  NotFoundError,
-  ValidationError,
-} from '../../../contract/errors/appErrors'
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
+import { assertNever } from '../../../contract/errors/assertNever'
 import { canSeeRoute } from '../roleAccess'
-import { PolicyActorType } from '../../gateway/policy'
-import { ProposalAuthorType } from '../../gateway/proposalAuthors'
-import { ProposalOutcomeType, SubmittedProposalType } from '../../gateway/proposalOutcomes'
+import { PolicyActorType } from '../../gateway'
+import { ProposalAuthorType } from '../../gateway'
+import { ProposalOutcomeType } from '../../gateway'
+import { SubmittedProposalType } from '../../gateway'
 
-import type { UserActor } from '../../gateway/policy'
-import type { CaseStore } from '../../cases/caseStore'
-import type { CustomerReplyRepository } from '../../cases/customerReplyRepository'
-import type { Gateway } from '../../gateway/proposals/gatewayService'
-import type { Logger } from '../../logger/logger'
+import type { UserActor } from '../../gateway'
+import type { CaseStore } from '../../cases'
+import type { CustomerReplyRepository } from '../../cases'
+import type { Gateway } from '../../gateway'
+import type { Logger } from '../../logger'
 import type { CaseDetail } from '../../../contract/api/caseDetailApi'
 import type { ApproveRequest, RejectRequest } from '../../../contract/api/caseActionApi'
 import type { CaseId, PaymentId } from '../../../contract/ids/entityIds'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { Session } from '../../../contract/auth/session'
-import type { PaymentService } from '../../payments/creation/paymentService'
-import type { PaymentStore } from '../../payments/paymentStore'
 import type { CaseQueryService } from './caseQueryService'
+import type { StoredPaymentSender } from './storedPaymentSender'
 
 /** What the case action service is built from. */
 export interface CaseActionDependencies {
@@ -169,20 +164,5 @@ export class CaseActionService {
     } catch (err) {
       this._deps.logger.warn({ err, paymentId }, 'Could not send the resent payment, recovery will retry')
     }
-  }
-}
-
-/** Sends a stored payment that is still `created` to its rail: the corrected payment of an approved resend. */
-export class StoredPaymentSender {
-  constructor(
-    private readonly _store: PaymentStore,
-    private readonly _payments: PaymentService,
-  ) {}
-
-  /** Does nothing when the payment is gone. A rail that does not answer leaves the payment `created` for recovery. */
-  public async sendCreated(paymentId: PaymentId): Promise<void> {
-    const payment = await this._store.findPayment(paymentId)
-
-    if (payment !== undefined) await this._payments.submitCreated(payment)
   }
 }

@@ -10,6 +10,18 @@ export const ReviewAvailabilityType = {
 
 const OWN_PROPOSAL_REASON = 'You proposed this fix, so someone else must approve it.'
 
+/** An open proposal the viewer can decide on. `ownProposal`: the viewer wrote it, so rejecting takes it back. */
+export interface Reviewable {
+  readonly type: typeof ReviewAvailabilityType.Reviewable
+  readonly approveBlockedReason: string | null
+  readonly ownProposal: boolean
+  /** The gateway dry run allows the fix, so counting approvals means something. */
+  readonly policyAllows: boolean
+}
+
+/** What a reviewer can do with a case right now. */
+export type ReviewAvailability = Reviewable | { readonly type: typeof ReviewAvailabilityType.NoOpenProposal }
+
 /**
  * Whether two display names are the same reviewer, compared as the gateway policy compares a proposal's author with
  * its approver. The gateway matches earlier approvals by exact name, so for those this is stricter than the gateway.
@@ -37,18 +49,6 @@ function approveBlockedReason(detail: CaseDetail, viewer: string, ownProposal: b
 
   return null
 }
-
-/** An open proposal the viewer can decide on. `ownProposal`: the viewer wrote it, so rejecting takes it back. */
-export interface Reviewable {
-  readonly type: typeof ReviewAvailabilityType.Reviewable
-  readonly approveBlockedReason: string | null
-  readonly ownProposal: boolean
-  /** The gateway dry run allows the fix, so counting approvals means something. */
-  readonly policyAllows: boolean
-}
-
-/** What a reviewer can do with a case right now. */
-export type ReviewAvailability = Reviewable | { readonly type: typeof ReviewAvailabilityType.NoOpenProposal }
 
 /**
  * Works out which review actions a case offers the viewer. Reject is always possible on an open proposal (for its

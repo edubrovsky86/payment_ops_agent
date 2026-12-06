@@ -4,13 +4,8 @@ import { MAX_ATTEMPTS } from '../../cases/caseStore'
 import { createLogger } from '../../logger/logger'
 import { MockCaseRouter } from '../../testing/mocks/mockCaseRouter'
 import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
-import {
-  CASE_POLL_INTERVAL_MS,
-  CASE_POLL_JITTER_MS,
-  CaseProcessor,
-  nextPollDelayMs,
-  runCaseProcessorLoop,
-} from '../caseProcessor'
+import { CASE_POLL_INTERVAL_MS, CASE_POLL_JITTER_MS, nextPollDelayMs, runCaseProcessorLoop } from '../caseProcessorLoop'
+import { CaseProcessor } from '../caseProcessor'
 
 import type { CaseRouter, ClaimedCase } from '../../cases/caseRouter'
 import type { CaseQueue } from '../caseProcessor'

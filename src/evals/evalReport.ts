@@ -10,6 +10,8 @@ const COLUMN_WIDTH = 16
 const METRIC_COLUMN_WIDTH = COLUMN_WIDTH * 2
 const MS_PER_SECOND = 1_000
 
+type Row = readonly [string, string, string]
+
 function describeScenario(batch: EvalBatch): string {
   return batch.scenario === EvalScenario.Real ? `real model ${batch.model}` : `scripted model ${batch.scenario}`
 }
@@ -157,5 +159,3 @@ export function formatEvalSetsReport(runs: EvalSetRuns, assessment: BatchAssessm
 
   return sections.join('\n\n')
 }
-
-type Row = readonly [string, string, string]

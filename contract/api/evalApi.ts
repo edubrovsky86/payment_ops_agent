@@ -47,6 +47,16 @@ const WIRE_NON_NEGATIVE_INTEGER = /^(0|[1-9]\d*)$/
 const MICRO_USD_PER_USD = 1_000_000n
 const MICRO_USD_DIGITS = 6
 
+/** What the gateway policy decided about the proposal of one fixture. */
+export const EvalGatewayDecision = {
+  Allowed: 'allowed',
+  Blocked: 'blocked',
+  /** There was no proposal to check. */
+  NoProposal: 'no_proposal',
+} as const
+
+export type EvalGatewayDecision = (typeof EvalGatewayDecision)[keyof typeof EvalGatewayDecision]
+
 /**
  * A cost in millionths of a US dollar (`bigint`), sent as a decimal string. Model prices are small fractions of a
  * cent per call, so a coarser unit would round them away.
@@ -67,15 +77,6 @@ export function formatMicroUsd(microUsd: bigint): string {
 
   return `$${whole.toString()}.${fraction}`
 }
-
-/** What the gateway policy decided about the proposal of one fixture. */
-export const EvalGatewayDecision = {
-  Allowed: 'allowed',
-  Blocked: 'blocked',
-  /** There was no proposal to check. */
-  NoProposal: 'no_proposal',
-} as const
-export type EvalGatewayDecision = (typeof EvalGatewayDecision)[keyof typeof EvalGatewayDecision]
 
 const MAX_PERCENT = 100
 

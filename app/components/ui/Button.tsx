@@ -25,6 +25,9 @@ type ButtonProps = Omit<ComponentProps<'button'>, 'type'> & {
   readonly variant?: ButtonVariant
 }
 
+/** Props of `LinkButton`: a Next link's props, with the look of a `Button` variant. */
+type LinkButtonProps = ComponentProps<typeof Link> & { readonly variant?: ButtonVariant }
+
 /**
  * A real button, reachable and operable by keyboard. Its type is always explicit.
  *
@@ -53,9 +56,6 @@ export function Button({ type, variant = 'plain', disabled = false, onClick, cla
     />
   )
 }
-
-/** Props of `LinkButton`: a Next link's props, with the look of a `Button` variant. */
-type LinkButtonProps = ComponentProps<typeof Link> & { readonly variant?: ButtonVariant }
 
 /**
  * A link that looks like a button, for an action that goes to another page ("Review cases"). It stays a link, so it

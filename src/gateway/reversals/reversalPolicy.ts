@@ -2,12 +2,12 @@ import { AccountKind, LedgerReason } from '../../../contract/ledger/ledgerEnums'
 import { ApprovalDecision } from '../../../contract/gateway/proposal'
 import { CaseRoute } from '../../../contract/cases/caseEnums'
 import { Role } from '../../../contract/auth/session'
-import { isSameName } from '../policy'
+import { isSameName } from '../policy/approvalPolicy'
 
 import type { AccountId, TransactionId } from '../../../contract/ids/entityIds'
 import type { MinorUnits } from '../../../contract/money/minorUnits'
-import type { LedgerEntry } from '../../ledger/ledger'
-import type { UserActor } from '../policy'
+import type { LedgerEntry } from '../../ledger'
+import type { UserActor } from '../policy/policyActor'
 
 /**
  * Approvals a reversal needs, from two people other than the requester. A reversal moves money outside every fix
@@ -51,13 +51,7 @@ export interface ReversalFacts {
   readonly accounts: ReadonlyMap<AccountId, ReversalAccount>
 }
 
-/** A stored decision on a reversal request. */
-export interface ReversalDecisionRecord {
-  readonly reviewer: string
-  readonly decision: ApprovalDecision
-}
-
-/** The only postings an operator may reverse: those a person made by hand (docs/domain.md, Reversals). */
+/** The only postings an operator may reverse: those a person made by hand (src/gateway/README.md, Reversals). */
 const MANUAL_POSTING_REASONS: readonly LedgerReason[] = [LedgerReason.Funding]
 
 function refusal(code: ReversalRefusalCode, reason: string): ReversalRefusal {
@@ -151,17 +145,4 @@ export function reversalReviewerRefusal(
  */
 export function mayHandleReversal(role: Role, route: CaseRoute | undefined): boolean {
   return route !== CaseRoute.Compliance || role === Role.Compliance
-}
-
-/**
- * The decision this reviewer already made on a request, compared by name as the four-eyes check does, so a retry
- * after a lost response is answered instead of counted twice.
- * @param decisions - the request's stored decisions
- * @param reviewer - the reviewer's display name
- */
-export function previousDecision(
-  decisions: readonly ReversalDecisionRecord[],
-  reviewer: string,
-): ApprovalDecision | undefined {
-  return decisions.find((stored) => isSameName(stored.reviewer, reviewer))?.decision
 }

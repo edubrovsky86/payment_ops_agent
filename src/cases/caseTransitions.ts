@@ -1,5 +1,6 @@
-import { ConflictError, ValidationError } from '../../contract/errors/appErrors'
+import { ValidationError } from '../../contract/errors/app.errors'
 import { CaseStatus } from '../../contract/cases/caseEnums'
+import { InvalidCaseTransitionError } from './case.errors'
 
 import type { CaseStatusChange } from './caseStore'
 
@@ -19,13 +20,6 @@ const ALLOWED_TRANSITIONS: Readonly<Record<CaseStatus, readonly CaseStatus[]>> =
 /** Tells whether a case in `from` may move to `to`. Pure. */
 export function isAllowedTransition(from: CaseStatus, to: CaseStatus): boolean {
   return ALLOWED_TRANSITIONS[from].includes(to)
-}
-
-/** A status change that the case state machine does not allow. */
-export class InvalidCaseTransitionError extends ConflictError {
-  constructor(from: CaseStatus, to: CaseStatus) {
-    super(`A ${from} case cannot become ${to}`)
-  }
 }
 
 /**

@@ -1,18 +1,11 @@
-import http from 'node:http'
-
-import { HttpStatus } from '../../contract/api/httpStatus'
-
-import type { Logger } from '../logger/logger'
-import type { Clock } from '../clock/clock'
-import type { CaseWork } from './caseProcessor'
+import type { Clock } from '../clock'
+import type { CaseWork } from './caseProcessorLoop'
 
 /**
  * How long the loop may go without starting a poll before it counts as stuck. Above the longest normal gap: one
  * case with a model call (`AGENT_TIMEOUT_MS`, 60 s) plus routing and the poll wait.
  */
 export const STALL_AFTER_MS = 120_000
-
-const HEALTH_PATH = '/health'
 
 /**
  * Whether the loop is stuck: its last poll started more than `STALL_AFTER_MS` ago. A failing poll (database down)
@@ -43,26 +36,4 @@ export class Heartbeat {
   }
 
   private _lastPollAt: Date
-}
-
-/**
- * Serves `GET /health` for a liveness probe: 200 while the loop polls, 503 once it is stalled. Only started when
- * `PROCESSOR_HEALTH_PORT` is set (Kubernetes); Heroku has no use for it.
- */
-export function startHealthServer(port: number, heartbeat: Heartbeat, logger: Logger): http.Server {
-  const server = http.createServer((req, res) => {
-    if (req.url !== HEALTH_PATH) {
-      res.writeHead(HttpStatus.NotFound).end()
-      return
-    }
-
-    const stalled = heartbeat.isStalled()
-    if (stalled) logger.warn('Case processor loop stalled')
-    res
-      .writeHead(stalled ? HttpStatus.ServiceUnavailable : HttpStatus.Ok, { 'content-type': 'application/json' })
-      .end(JSON.stringify({ stalled }))
-  })
-
-  server.listen(port, () => logger.info({ port }, 'Case processor health endpoint listening'))
-  return server
 }

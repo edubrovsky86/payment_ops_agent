@@ -1,24 +1,33 @@
 import { loadEvalFixtures } from '../../evals/fixtures/loadEvalFixtures'
 import { LlmContentBlockType, LlmStopReason } from '../llm/llmClient'
 import { SUBMIT_PROPOSAL_TOOL_NAME } from '../llm/proposalParser'
-import { buildTokenMap } from '../../pseudonym/tokenMap'
+import { buildTokenMap } from '../../pseudonym/buildTokenMap'
 import { tokenizeEvidence } from '../../pseudonym/tokenizeEvidence'
 import { createLogger } from '../../logger/logger'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { MockLlmCallLog } from '../../testing/mocks/mockLlmCallLog'
 import { MockLlmClient } from '../../testing/mocks/mockLlmClient'
-import { AgentLoop } from '../agentLoop'
+import { AgentLoop } from '../agent-loop/agentLoop'
 import { CaseAgent } from '../caseAgent'
 import { buildEvidenceMessage, PROMPT_VERSION, SYSTEM_PROMPT } from '../agentPrompts'
 import { AgentToolbox } from '../tools/agentToolbox'
 import { createCaseTools } from '../tools/caseTools'
 import type { Logger } from '../../logger/logger'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
-import type { AgentRun } from '../agentLoop'
+import type { AgentRun } from '../agent-loop/agentLoop'
 import type { LlmContentBlock, LlmResponse } from '../llm/llmClient'
 import type { ChainReader } from '../tools/chainReader'
 
 export const TEST_MODEL = 'mock-model'
+
+/** Everything a test needs to run the agent against a scripted model. */
+export interface AgentHarness {
+  readonly agent: CaseAgent
+  readonly loop: AgentLoop
+  readonly client: MockLlmClient
+  readonly log: MockLlmCallLog
+  readonly chain: MockChainReader
+}
 
 /** A silent logger for tests. */
 export const SILENT_LOGGER: Logger = createLogger('silent')
@@ -53,15 +62,6 @@ export function proposalResponse(proposal: unknown, before: readonly LlmContentB
     model: TEST_MODEL,
     usage: { inputTokens: 100, outputTokens: 20, cacheReadInputTokens: 900, cacheWriteInputTokens: 60 },
   }
-}
-
-/** Everything a test needs to run the agent against a scripted model. */
-export interface AgentHarness {
-  readonly agent: CaseAgent
-  readonly loop: AgentLoop
-  readonly client: MockLlmClient
-  readonly log: MockLlmCallLog
-  readonly chain: MockChainReader
 }
 
 /** Builds a `CaseAgent` over a scripted model, a mock call log and a mock chain reader. */

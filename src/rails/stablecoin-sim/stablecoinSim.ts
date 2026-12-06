@@ -6,7 +6,7 @@ import { planOutcome, StablecoinOutcomeType } from './stablecoinScenario'
 import { RailEventType } from '../railEvent'
 
 import type { PaymentId } from '../../../contract/ids/entityIds'
-import type { Clock } from '../../clock/clock'
+import type { Clock } from '../../clock'
 import type { DeliversDue, Rail, RailEventListener, RailInstruction, RailSubmitResult } from '../rail'
 import type { RailEvent } from '../railEvent'
 import type { StablecoinNetwork } from '../../../contract/rails/railTypes'
@@ -19,15 +19,6 @@ export const EventKind = {
   Rejected: 'rejected',
 } as const
 export type EventKind = (typeof EventKind)[keyof typeof EventKind]
-
-/** The fields every event of a transfer shares; the id is `<paymentId>:<kind>`. */
-function eventBase(
-  paymentId: PaymentId,
-  kind: EventKind,
-  occurredAt: Date,
-): Pick<RailEvent, 'id' | 'paymentId' | 'occurredAt'> {
-  return { id: railEventIdSchema.parse(`${paymentId}:${kind}`), paymentId, occurredAt }
-}
 
 /** Options of `StablecoinSim`. */
 export interface StablecoinSimOptions {
@@ -44,6 +35,30 @@ export interface OnChainTransfer {
   readonly confirmations: number
   /** True once the transfer has `STABLECOIN_CONFIRMATIONS`. A final transfer cannot be recalled. */
   readonly final: boolean
+}
+
+interface Transfer {
+  readonly network: StablecoinNetwork
+  readonly rawAmount: bigint
+  readonly submittedAt: number
+  /** Confirmations the transaction reaches: all of them when it settles, fewer when it is dropped. */
+  readonly maxConfirmations: number
+  /** Events not yet delivered, in time order. */
+  readonly events: RailEvent[]
+}
+
+interface DueEvent {
+  readonly transfer: Transfer
+  readonly event: RailEvent
+}
+
+/** The fields every event of a transfer shares; the id is `<paymentId>:<kind>`. */
+function eventBase(
+  paymentId: PaymentId,
+  kind: EventKind,
+  occurredAt: Date,
+): Pick<RailEvent, 'id' | 'paymentId' | 'occurredAt'> {
+  return { id: railEventIdSchema.parse(`${paymentId}:${kind}`), paymentId, occurredAt }
 }
 
 /**
@@ -218,19 +233,4 @@ export class StablecoinSim implements Rail, DeliversDue {
   private readonly _results = new Map<PaymentId, RailSubmitResult>()
   private readonly _transfers = new Map<PaymentId, Transfer>()
   private readonly _listeners = new Set<RailEventListener>()
-}
-
-interface Transfer {
-  readonly network: StablecoinNetwork
-  readonly rawAmount: bigint
-  readonly submittedAt: number
-  /** Confirmations the transaction reaches: all of them when it settles, fewer when it is dropped. */
-  readonly maxConfirmations: number
-  /** Events not yet delivered, in time order. */
-  readonly events: RailEvent[]
-}
-
-interface DueEvent {
-  readonly transfer: Transfer
-  readonly event: RailEvent
 }

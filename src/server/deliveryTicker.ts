@@ -1,6 +1,6 @@
-import type { Logger } from '../logger/logger'
-import type { PaymentRecoveryService } from '../payments/recovery/paymentRecoveryService'
-import type { DeliversDue } from '../rails/rail'
+import type { Logger } from '../logger'
+import type { PaymentRecoveryService } from '../payments'
+import type { DeliversDue } from '../rails'
 
 /** `Promise.allSettled` status of a promise that failed. */
 const SETTLED_REJECTED = 'rejected'

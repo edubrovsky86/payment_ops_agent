@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import request from 'supertest'
 
-import { AgentLoop } from '../../../src/agent/agentLoop'
+import { AgentLoop } from '../../../src/agent/agent-loop/agentLoop'
 import { CaseAgent } from '../../../src/agent/caseAgent'
 import { signSession, SESSION_COOKIE_NAME } from '../../../src/auth/sessionCookie'
 import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
@@ -11,7 +11,7 @@ import { CASE_LEASE_MS } from '../../../src/cases/caseStore'
 import { CaseRepository } from '../../../src/cases/caseRepository'
 import { CaseRoutingService } from '../../../src/case-processor/caseRoutingService'
 import { GatewayService } from '../../../src/gateway/proposals/gatewayService'
-import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
+import { LedgerRepository } from '../../../src/ledger/ledger-repository/ledgerRepository'
 import { createLogger } from '../../../src/logger/logger'
 import { ResendPaymentRepository } from '../../../src/payments/store/resendPaymentRepository'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
@@ -42,6 +42,24 @@ export const databases = new TestDatabases(databaseUrl)
 
 export const SESSION_SECRET = 'wiring-test-secret-of-at-least-32-chars'
 export const CUSTOMER = 'acme_gmbh_eur'
+
+/** The system under test: the web wiring, the real case router with a scripted model, and the HTTP app. */
+export interface Harness {
+  readonly db: Database
+  readonly ledger: LedgerRepository
+  readonly clock: MockClock
+  readonly wiring: ServerWiring
+  readonly llm: MockLlmClient
+  readonly gateway: GatewayService
+  readonly api: ReturnType<typeof request>
+  /** A case processor built on the real router, as `worker`. */
+  processorFor(worker: string): CaseProcessor
+  /** The real router as `worker`, to call with a claim. */
+  routerFor(worker: string): CaseRoutingService
+  queueFor(worker: string): PostgresCaseQueue
+  stop(): Promise<void>
+}
+
 export const CUSTOMER_ACCOUNT_ID = accountIdSchema.parse(CUSTOMER)
 export const FUNDED = 100_000_000n
 export const CLOSED_ACCOUNT = 'DE00000000000000000004'
@@ -79,23 +97,6 @@ export const OPS_ANA: Session = { role: Role.Ops, displayName: 'Ana' }
 export const OPS_BEN: Session = { role: Role.Ops, displayName: 'Ben' }
 export const COMPLIANCE_DANA: Session = { role: Role.Compliance, displayName: 'Dana' }
 export const COMPLIANCE_EVE: Session = { role: Role.Compliance, displayName: 'Eve' }
-
-/** The system under test: the web wiring, the real case router with a scripted model, and the HTTP app. */
-export interface Harness {
-  readonly db: Database
-  readonly ledger: LedgerRepository
-  readonly clock: MockClock
-  readonly wiring: ServerWiring
-  readonly llm: MockLlmClient
-  readonly gateway: GatewayService
-  readonly api: ReturnType<typeof request>
-  /** A case processor built on the real router, as `worker`. */
-  processorFor(worker: string): CaseProcessor
-  /** The real router as `worker`, to call with a claim. */
-  routerFor(worker: string): CaseRoutingService
-  queueFor(worker: string): PostgresCaseQueue
-  stop(): Promise<void>
-}
 
 export function cookieOf(session: Session): string {
   return `${SESSION_COOKIE_NAME}=${signSession(session, SESSION_SECRET)}`

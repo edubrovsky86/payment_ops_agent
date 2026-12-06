@@ -4,7 +4,7 @@ import { expect, fn, waitFor } from 'storybook/test'
 import { mockApiClient } from '../../../../.storybook/mockApiClient'
 import { HttpStatus } from '../../../../contract/api/httpStatus'
 import type { LoadDemoBatchRequest, LoadDemoBatchResponse } from '../../../../contract/api/demoApi'
-import { ApiError } from '../../../api-client/ApiError'
+import { ApiError } from '../../../api-client/api.errors'
 import { DemoBatchControl } from './DemoBatchControl'
 
 const meta = {

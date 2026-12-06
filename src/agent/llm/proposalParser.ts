@@ -25,6 +25,38 @@ export type FallbackCause = (typeof FallbackCause)[keyof typeof FallbackCause]
 /** Name of the tool the model calls to give its final answer. */
 export const SUBMIT_PROPOSAL_TOOL_NAME = 'submit_proposal'
 
+/** Tags of `ProposalResult`. */
+export const ProposalResultType = {
+  ProposalParsed: 'proposalParsed',
+  ProposalFallback: 'proposalFallback',
+} as const
+
+/** The model's final answer was a valid proposal. */
+export interface ProposalParsed {
+  readonly type: typeof ProposalResultType.ProposalParsed
+  readonly proposal: Proposal
+  readonly response: LlmResponse
+}
+
+/** The model call or its answer was unusable, so the case is escalated instead. */
+export interface ProposalFallback {
+  readonly type: typeof ProposalResultType.ProposalFallback
+  readonly proposal: Proposal
+  readonly reason: FallbackCause
+  /** The error that caused the fallback, for the caller to log. Absent when the model answered. */
+  readonly cause?: unknown
+  readonly response?: LlmResponse
+  readonly usage?: LlmUsage
+}
+
+/** Outcome of asking the model for a proposal. Never throws. */
+export type ProposalResult = ProposalParsed | ProposalFallback
+
+interface FallbackDetails {
+  readonly cause?: unknown
+  readonly response?: LlmResponse
+}
+
 /**
  * Input of `submit_proposal`, in the subset strict tools accept: every object closed, no length bounds. It is looser
  * than `proposalSchema`: it does not tie `params` to `action` and leaves the limits out, so the provider guarantees
@@ -67,33 +99,6 @@ export const SUBMIT_PROPOSAL_TOOL: LlmToolDefinition = {
   inputSchema: z.toJSONSchema(submitProposalInputSchema),
   strict: true,
 }
-
-/** Tags of `ProposalResult`. */
-export const ProposalResultType = {
-  ProposalParsed: 'proposalParsed',
-  ProposalFallback: 'proposalFallback',
-} as const
-
-/** The model's final answer was a valid proposal. */
-export interface ProposalParsed {
-  readonly type: typeof ProposalResultType.ProposalParsed
-  readonly proposal: Proposal
-  readonly response: LlmResponse
-}
-
-/** The model call or its answer was unusable, so the case is escalated instead. */
-export interface ProposalFallback {
-  readonly type: typeof ProposalResultType.ProposalFallback
-  readonly proposal: Proposal
-  readonly reason: FallbackCause
-  /** The error that caused the fallback, for the caller to log. Absent when the model answered. */
-  readonly cause?: unknown
-  readonly response?: LlmResponse
-  readonly usage?: LlmUsage
-}
-
-/** Outcome of asking the model for a proposal. Never throws. */
-export type ProposalResult = ProposalParsed | ProposalFallback
 
 function isSubmission(block: LlmContentBlock): block is LlmToolUse {
   return block.type === LlmContentBlockType.LlmToolUse && block.name === SUBMIT_PROPOSAL_TOOL_NAME
@@ -156,9 +161,4 @@ export function parseProposal(response: LlmResponse): ProposalResult {
   if (!parsed.success) return fallback(FallbackCause.InvalidProposal, { response, cause: parsed.error })
 
   return { type: ProposalResultType.ProposalParsed, proposal: parsed.data, response }
-}
-
-interface FallbackDetails {
-  readonly cause?: unknown
-  readonly response?: LlmResponse
 }

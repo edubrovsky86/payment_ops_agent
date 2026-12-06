@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { bucketSuspenseByAge, reconcileRail, suspenseAgeBucket } from '../reconciliation'
-import { UnreachableError } from '../../../contract/errors/appErrors'
+import { UnreachableError } from '../../../contract/errors/app.errors'
 import { ReconciliationCheck, SuspenseAgeBucket } from '../../../contract/api/ledgerApi'
 import { accountIdSchema } from '../../../contract/ids/entityIds'
 import { AccountKind } from '../../../contract/ledger/ledgerEnums'

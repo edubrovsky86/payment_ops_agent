@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useActionState, useRef } from 'react'
 
-import { describeError } from '../../../../api-client/ApiError'
+import { describeError } from '../../../../api-client/failedCall'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../../../../api-client/idempotencyKeys'
 import { IDLE_REVERSAL_CALL, ReversalCallStateType, type ReversalCallState } from './reversalCall'
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { AGENT_NOT_CONFIGURED_REASON, CaseRoutingService } from '../caseRoutingService'
-import { ConflictError, LeaseLostError, NotFoundError } from '../../../contract/errors/appErrors'
+import { ConflictError, LeaseLostError, NotFoundError } from '../../../contract/errors/app.errors'
 import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
 import { createLogger } from '../../logger/logger'
 import { MockCaseStore } from '../../testing/mocks/mockCaseStore'
@@ -10,7 +10,7 @@ import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 
 import type { SubmitProposalRequest } from '../../gateway/proposals/gatewayService'
-import type { SubmittedProposal } from '../../gateway/proposalOutcomes'
+import type { SubmittedProposal } from '../../gateway/proposals/submission/proposalSubmission'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { CaseRecord } from '../../cases/caseStore'
 import type { CaseRoutingDependencies } from '../caseRoutingService'
@@ -23,6 +23,14 @@ const CLAIMED: ClaimedCase = {
   attempts: 1,
   leaseExpiresAt: new Date('2026-01-01T10:03:00.000Z'),
 }
+
+interface Setup {
+  readonly router: CaseRoutingService
+  readonly submit: MockGateway['submit']
+  readonly escalate: ReturnType<typeof vi.fn<(claimed: ClaimedCase, reason: string) => Promise<boolean>>>
+  readonly propose: ReturnType<typeof vi.fn<() => Promise<SubmitProposalRequest>>>
+}
+
 const PROPOSAL_ID = proposalIdSchema.parse('proposal-1')
 const AGENT_REQUEST: SubmitProposalRequest = {
   caseId: CLAIMED.caseId,
@@ -59,13 +67,6 @@ function sanctioned(): EvidenceBundle {
     ...base,
     payment: { ...base.payment, creditor: { ...base.payment.creditor, name: 'Viktor Andreyevich Morozov' } },
   }
-}
-
-interface Setup {
-  readonly router: CaseRoutingService
-  readonly submit: MockGateway['submit']
-  readonly escalate: ReturnType<typeof vi.fn<(claimed: ClaimedCase, reason: string) => Promise<boolean>>>
-  readonly propose: ReturnType<typeof vi.fn<() => Promise<SubmitProposalRequest>>>
 }
 
 function setup(

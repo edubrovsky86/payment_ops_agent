@@ -8,7 +8,7 @@ import { decideRoute } from '../../../src/rules/evaluateRules'
 import { CaseRepository } from '../../../src/cases/caseRepository'
 import { GatewayService } from '../../../src/gateway/proposals/gatewayService'
 import { LedgerKey } from '../../../src/ledger/ledger'
-import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
+import { LedgerRepository } from '../../../src/ledger/ledger-repository/ledgerRepository'
 import { transferEntries } from '../../../src/ledger/ledgerEntries'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
@@ -30,8 +30,8 @@ import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { ProposalAuthor } from '../../../src/gateway/proposalAuthors'
 import type { SubmitProposalRequest } from '../../../src/gateway/proposals/gatewayService'
-import type { SubmittedProposal } from '../../../src/gateway/proposalOutcomes'
-import type { UserActor } from '../../../src/gateway/policy'
+import type { SubmittedProposal } from '../../../src/gateway/proposals/submission/proposalSubmission'
+import type { UserActor } from '../../../src/gateway/policy/policyActor'
 
 export const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 
@@ -51,10 +51,6 @@ export const ANA: UserActor = { type: 'userActor', name: 'Ana', role: Role.Ops }
 export const BEN: UserActor = { type: 'userActor', name: 'Ben', role: Role.Ops }
 export const CY: UserActor = { type: 'userActor', name: 'Cy', role: Role.Ops }
 export const COMPLIANCE: UserActor = { type: 'userActor', name: 'Dana', role: Role.Compliance }
-
-export function humanAuthor(user: UserActor): ProposalAuthor {
-  return { type: 'humanAuthor', displayName: user.name, role: user.role }
-}
 
 export interface Harness {
   readonly db: Database
@@ -80,6 +76,17 @@ export interface OpenedCase {
   readonly caseId: CaseId
   readonly paymentId: PaymentId
   readonly amount: bigint
+}
+
+interface FailedPayment {
+  readonly amount: bigint
+  readonly stablecoin: boolean
+  readonly reasonCode: SepaReasonCode | undefined
+  readonly creditorName: string
+}
+
+export function humanAuthor(user: UserActor): ProposalAuthor {
+  return { type: 'humanAuthor', displayName: user.name, role: user.role }
 }
 
 /** Creates throwaway databases and drops them at the end of the file's tests. */
@@ -192,13 +199,6 @@ export async function openClaimedCase(harness: Harness, options: NewCase = {}): 
   await claim(harness)
 
   return { caseId, paymentId, amount }
-}
-
-interface FailedPayment {
-  readonly amount: bigint
-  readonly stablecoin: boolean
-  readonly reasonCode: SepaReasonCode | undefined
-  readonly creditorName: string
 }
 
 /** Rewrites the stored evidence of a case. */

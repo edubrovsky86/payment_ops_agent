@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PaymentNotFoundError } from '../../../payments/paymentErrors'
+import { PaymentNotFoundError } from '../../../payments/payment.errors'
 import { RailEventType } from '../../../rails/railEvent'
 import { PaymentEventType, PaymentStatus } from '../../../../contract/payments/payment'
 import { RailName } from '../../../../contract/rails/railTypes'
@@ -20,8 +20,6 @@ const LONG_AGO = new Date('2000-01-01T00:00:00.000Z')
 const FAR_AHEAD = new Date('2999-01-01T00:00:00.000Z')
 const SETTLED_AT = new Date('2026-02-03T04:05:06.789Z')
 const LIST_LIMIT = 10
-/** A well-formed id no payment has. */
-const UNKNOWN_PAYMENT = paymentIdSchema.parse('00000000-0000-4000-8000-000000000000')
 
 /** A store and a EUR customer account it can debit, holding `balance`. */
 export interface PaymentStoreContractFixture {
@@ -29,6 +27,9 @@ export interface PaymentStoreContractFixture {
   readonly accountId: AccountId
   readonly balance: MinorUnits
 }
+
+/** A well-formed id no payment has. */
+const UNKNOWN_PAYMENT = paymentIdSchema.parse('00000000-0000-4000-8000-000000000000')
 
 function requestFor(f: PaymentStoreContractFixture, idempotencyKey: string): CreatePaymentRequest {
   return {

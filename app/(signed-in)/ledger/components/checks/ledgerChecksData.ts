@@ -11,6 +11,14 @@ import { RailName } from '../../../../../contract/rails/railTypes'
 
 const AS_OF = '2026-03-10T12:00:00.000Z'
 
+/** A rail whose every check reconciles, with these balances. */
+interface ReconciledRailFixture {
+  readonly rail: RailName
+  readonly currency: Currency
+  readonly suffix: string
+  readonly amounts: Readonly<Record<ReconciliationCheck, bigint>>
+}
+
 function zeroBuckets(): SuspenseAgingResponse['rails'][number]['buckets'] {
   return Object.values(SuspenseAgeBucket).map((bucket) => ({ bucket, count: 0, amount: toMinorUnits(0n) }))
 }
@@ -53,14 +61,6 @@ export const SUSPENSE_AGING_EMPTY: SuspenseAgingResponse = {
 
 /** Payments behind each non-empty fixture line. */
 const PAYMENTS_PER_LINE = 2
-
-/** A rail whose every check reconciles, with these balances. */
-interface ReconciledRailFixture {
-  readonly rail: RailName
-  readonly currency: Currency
-  readonly suffix: string
-  readonly amounts: Readonly<Record<ReconciliationCheck, bigint>>
-}
 
 function reconciledRail({ rail, currency, suffix, amounts }: ReconciledRailFixture): RailReconciliation {
   return {

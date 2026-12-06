@@ -7,12 +7,6 @@ import { useApiClient } from '../../api-client/useApiClient'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../../api-client/idempotencyKeys'
 import { demoBatchFailure, IDLE_DEMO_BATCH, type DemoBatchOutcome, DemoBatchOutcomeType } from './demoBatchOutcome'
 
-/** The rails answer a few seconds after the payments are created, so the page refreshes a while to show the cases. */
-const REFRESH_INTERVAL_MS = 3_000
-const REFRESH_COUNT = 10
-/** The button stays disabled this long after a success: the rails need a few seconds before the server's own guard sees the new cases. */
-const COOLDOWN_AFTER_LOAD_MS = 5_000
-
 /** State and action of the "Load demo batch" button. */
 export interface LoadDemoBatch {
   readonly outcome: DemoBatchOutcome
@@ -21,6 +15,12 @@ export interface LoadDemoBatch {
   /** True while a request is running and for `COOLDOWN_AFTER_LOAD_MS` after a success. */
   readonly disabled: boolean
 }
+
+/** The rails answer a few seconds after the payments are created, so the page refreshes a while to show the cases. */
+const REFRESH_INTERVAL_MS = 3_000
+const REFRESH_COUNT = 10
+/** The button stays disabled this long after a success: the rails need a few seconds before the server's own guard sees the new cases. */
+const COOLDOWN_AFTER_LOAD_MS = 5_000
 
 /**
  * Loads the demo batch. A retry after a failure that may not have reached the server sends the same batch id, so

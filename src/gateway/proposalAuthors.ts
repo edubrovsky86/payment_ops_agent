@@ -1,10 +1,10 @@
-import { assertNever } from '../../contract/errors/appErrors'
+import { assertNever } from '../../contract/errors/assertNever'
 import { CaseRoute } from '../../contract/cases/caseEnums'
 import { ProposalSource } from '../../contract/gateway/proposal'
 import { Role } from '../../contract/auth/session'
-import { PolicyActorType } from './policy'
+import { PolicyActorType } from './policy/policyActor'
 
-import type { PolicyActor } from './policy'
+import type { PolicyActor } from './policy/policyActor'
 
 /** Where a proposal came from. The gateway stores it with the proposal. */
 export type ProposalAuthor = RulesAuthor | AgentAuthor | HumanAuthor
@@ -36,6 +36,12 @@ export interface HumanAuthor {
   readonly role: Role
 }
 
+/** What the store keeps of a proposal's author. */
+export interface StoredAuthor {
+  readonly source: ProposalSource
+  readonly name: string
+}
+
 /** The `source` column value of a proposal's author. */
 export function sourceOf(author: ProposalAuthor): ProposalSource {
   switch (author.type) {
@@ -64,12 +70,6 @@ export function policyActorOf(author: ProposalAuthor): PolicyActor {
   if (author.type === ProposalAuthorType.HumanAuthor)
     return { type: PolicyActorType.UserActor, name: author.displayName, role: author.role }
   return systemActor(author.type === ProposalAuthorType.RulesAuthor ? ProposalSource.Rules : ProposalSource.Agent)
-}
-
-/** What the store keeps of a proposal's author. */
-export interface StoredAuthor {
-  readonly source: ProposalSource
-  readonly name: string
 }
 
 /**

@@ -1,13 +1,13 @@
-import { AppError, ConflictError, UnreachableError } from '../../../contract/errors/appErrors'
-import { judgeAndSave } from '../../evals/evalVerdict'
-import { withTimeout } from '../../async/boundedAsync'
+import { ConflictError, UnreachableError } from '../../../contract/errors/app.errors'
+import { judgeAndSave } from '../../evals'
+import { withTimeout } from '../../async'
 import { EvalFixtureSet, EvalScenario } from '../../../contract/api/evalApi'
-import { HttpStatus } from '../../../contract/api/httpStatus'
-import { toEvalRun } from '../../evals/evalRunMapper'
+import { toEvalRun } from '../../evals'
+import { EvalRunTimedOutError } from './evalService.errors'
 
-import type { EvalRunStore } from '../../evals/storedEvalRun'
-import type { EvalSetRuns } from '../../evals/evalRunner'
-import type { Clock } from '../../clock/clock'
+import type { EvalRunStore } from '../../evals'
+import type { EvalSetRuns } from '../../evals'
+import type { Clock } from '../../clock'
 import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../../contract/api/evalApi'
 
 /** Runs both fixture sets with a scripted model. Never touches the real API. */
@@ -29,13 +29,6 @@ export const MIN_MOCK_RUN_INTERVAL_MS = 60_000
 
 /** A scripted run is a few milliseconds of work. A minute means something is stuck. */
 export const MOCK_EVAL_TIMEOUT_MS = 60_000
-
-/** A scripted run did not finish in `MOCK_EVAL_TIMEOUT_MS`. */
-export class EvalRunTimedOutError extends AppError {
-  constructor() {
-    super('The eval run took too long', { status: HttpStatus.GatewayTimeout, code: 'eval_run_timed_out' })
-  }
-}
 
 /** Reads stored eval runs and starts scripted ones, one at a time and not more often than `MIN_MOCK_RUN_INTERVAL_MS`. */
 export class EvalService {

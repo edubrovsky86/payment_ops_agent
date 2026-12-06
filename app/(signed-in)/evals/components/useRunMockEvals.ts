@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
-import { describeError } from '../../../api-client/ApiError'
+import { describeError } from '../../../api-client/failedCall'
 import { useApiClient } from '../../../api-client/useApiClient'
 import { EvalScenario } from '../../../../contract/api/evalApi'
 

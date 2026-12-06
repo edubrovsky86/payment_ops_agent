@@ -1,8 +1,6 @@
 # Deploying to Heroku
 
-**Status: on hold** (the owner asked not to deploy yet). Decided so far: app `payment-ops-agent` in `eu`, the agent on with Haiku, the API key set by the owner. Still open: the account and dyno tier.
-
-One `web` dyno, one `case-processor` dyno and Heroku Postgres. Checked against `Procfile`, `app.json`, `package.json` and `src/config/env.ts` but **never run on Heroku**: treat a surprise as a gap in this file. Needs the Heroku CLI (logged in), git and a clean `main` with CI green.
+**Not deployed yet.** One `web` dyno, one `case-processor` dyno and Heroku Postgres. Checked against `Procfile`, `app.json`, `package.json` and `src/config/env.ts` but **never run on Heroku**: treat a surprise as a gap in this file. Needs the Heroku CLI (logged in), git and a clean `main` with CI green.
 
 The `Procfile` release phase runs `npm run db:migrate && npm run db:seed` before each release; both are safe to repeat. A failed release keeps the previous one running. `app.json` (add-on, dynos, config vars) serves review apps and the Deploy button only; `heroku create` ignores it, so the steps below set everything by hand.
 
@@ -33,7 +31,7 @@ heroku config:set ANTHROPIC_API_KEY=<your key>
 - Connections: `essential-0` allows 20. Each process pools up to `DB_POOL_MAX` (default 10) and a release or reset opens another, so set `DB_POOL_MAX=5`, run `demo:reset` while idle, and keep one dyno of each.
 - `PGSSLMODE=no-verify`: Heroku Postgres requires TLS with a certificate Node doesn't verify, and `createPool` sets no `ssl` option; `pg` reads `PGSSLMODE`.
 - `PORT` is set by Heroku.
-- Without `ANTHROPIC_API_KEY` the agent is off: agent-route cases are escalated ("agent not configured"). With it, every agent-route case calls the model, capped by `MAX_OPEN_CASES` ([domain.md](domain.md)). `POST /api/evals/run` never calls the real model and allows one run a minute per process.
+- Without `ANTHROPIC_API_KEY` the agent is off: agent-route cases are escalated ("agent not configured"). With it, every agent-route case calls the model, capped by `MAX_OPEN_CASES` ([src/payments](../src/payments/README.md)). `POST /api/evals/run` never calls the real model and allows one run a minute per process.
 - `DEMO_RESET_ALLOWED` stays `false`; set it only for a reset.
 
 ## 3. Deploy
@@ -94,7 +92,7 @@ Only needed to empty the queue and ledger; **Load demo batch** just adds payment
 
 ## Cost
 
-Check current Heroku pricing. Last checked: Basic dyno about 7 USD/month, Postgres Essential-0 about 5 USD/month, so about 19 USD/month for two dynos and the database. Scale both dynos to 0 between demos (`heroku ps:scale web=0 case-processor=0`); the database keeps costing. With an API key, a demo batch sends about 19 cases to the processor and those the rules can't resolve call the model (tokens per case in `llm_calls`).
+Check current Heroku pricing. Last checked: Basic dyno about 7 USD/month, Postgres Essential-0 about 5 USD/month, so about 19 USD/month for two dynos and the database. Scale both dynos to 0 between demos (`heroku ps:scale web=0 case-processor=0`); the database keeps costing. With an API key, each demo batch case the rules can't resolve calls the model (tokens per case in `llm_calls`).
 
 ## Known gaps
 

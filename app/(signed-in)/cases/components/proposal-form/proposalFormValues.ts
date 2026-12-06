@@ -1,4 +1,4 @@
-import { assertNever } from '../../../../../contract/errors/appErrors'
+import { assertNever } from '../../../../../contract/errors/assertNever'
 import { CaseRoute, FixAction } from '../../../../../contract/cases/caseEnums'
 import { type ProposalView } from '../../../../../contract/api/caseDetailApi'
 
@@ -26,6 +26,16 @@ const EDITABLE_ACTIONS: readonly EditableAction[] = [
   FixAction.RequestInfo,
 ]
 
+/** What a compliance case allows and why, shown above the form. */
+export const ComplianceHint = {
+  SanctionsHold:
+    'Sanctions match: the funds stay held in suspense and the customer is not contacted. Only a match compliance has cleared as a false positive is returned, with two compliance approvals, each with a note.',
+  Regulatory:
+    'Compliance case: the funds stay in suspense until a compliance reviewer returns them or asks the customer for documents.',
+} as const
+
+export type ComplianceHint = (typeof ComplianceHint)[keyof typeof ComplianceHint]
+
 /**
  * The actions a reviewer may pick: those gateway policy allows on the case (`reviewerActions` of the case detail),
  * in display order. The server enforces them too.
@@ -35,15 +45,6 @@ const EDITABLE_ACTIONS: readonly EditableAction[] = [
 export function editableActions(allowed: readonly FixAction[]): readonly EditableAction[] {
   return EDITABLE_ACTIONS.filter((action) => allowed.includes(action))
 }
-
-/** What a compliance case allows and why, shown above the form. */
-export const ComplianceHint = {
-  SanctionsHold:
-    'Sanctions match: the funds stay held in suspense and the customer is not contacted. Only a match compliance has cleared as a false positive is returned, with two compliance approvals, each with a note.',
-  Regulatory:
-    'Compliance case: the funds stay in suspense until a compliance reviewer returns them or asks the customer for documents.',
-} as const
-export type ComplianceHint = (typeof ComplianceHint)[keyof typeof ComplianceHint]
 
 /**
  * The hint for a compliance case, or none on another route. A compliance case that does not allow request

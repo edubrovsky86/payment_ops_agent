@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { EvalRunTimedOutError, EvalService, MIN_MOCK_RUN_INTERVAL_MS } from '../evalService'
-import { ConflictError } from '../../../../contract/errors/appErrors'
+import { EvalService, MIN_MOCK_RUN_INTERVAL_MS } from '../evalService'
+import { EvalRunTimedOutError } from '../evalService.errors'
+import { ConflictError } from '../../../../contract/errors/app.errors'
 import { createScriptedAgentProvider } from '../../../evals/pipeline/agentProvider'
 import { runEvals } from '../../../evals/evalRunner'
 import { loadEvalFixtures, loadHardEvalFixtures } from '../../../evals/fixtures/loadEvalFixtures'

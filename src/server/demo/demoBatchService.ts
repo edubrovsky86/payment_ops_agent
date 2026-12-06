@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { DEMO_PAYMENTS } from './demoBatchPayments'
 
-import type { PaymentService } from '../../payments/creation/paymentService'
+import type { PaymentService } from '../../payments'
 import type { LoadDemoBatchRequest, LoadDemoBatchResponse } from '../../../contract/api/demoApi'
 
 /** Loads the demo batch for the "Load demo batch" button, over the payment service. */

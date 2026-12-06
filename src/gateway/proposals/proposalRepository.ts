@@ -8,15 +8,12 @@ import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 import { authorNameOf, sourceOf, ProposalAuthorType } from '../proposalAuthors'
 
 import type { Selectable } from 'kysely'
-import type { Database } from '../../db/database'
-import type { Proposals } from '../../db/schema'
+import type { Database } from '../../db'
+import type { Proposals } from '../../db'
 import type { CaseId, ProposalId } from '../../../contract/ids/entityIds'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { ProposalAuthor, StoredAuthor } from '../proposalAuthors'
-
-const proposalSourceSchema = z.enum(ProposalSource)
-const proposalStatusSchema = z.enum(ProposalStatus)
-const approvalDecisionSchema = z.enum(ApprovalDecision)
+import type { ReviewerDecision } from '../policy/approvalPolicy'
 
 /** A proposal as stored. Parameters of an agent proposal hold tokens, not real values. */
 export interface StoredProposal {
@@ -34,6 +31,10 @@ export interface NewApproval {
   readonly decision: ApprovalDecision
   readonly note?: string
 }
+
+const proposalSourceSchema = z.enum(ProposalSource)
+const proposalStatusSchema = z.enum(ProposalStatus)
+const approvalDecisionSchema = z.enum(ApprovalDecision)
 
 function toStored(row: Selectable<Proposals>): StoredProposal {
   return {
@@ -131,8 +132,8 @@ export class ProposalRepository {
   }
 
   /**
-   * Records a decision. A reviewer decides once per proposal.
-   * @returns whether it was recorded; `false` means this reviewer already decided
+   * Records a decision. The caller first checks `listDecisions` under the case lock, which also catches a respelled name.
+   * @returns whether it was recorded; `false` means a decision under this exact name is already stored
    */
   public async recordApproval(approval: NewApproval): Promise<boolean> {
     const row = await this._db
@@ -151,16 +152,15 @@ export class ProposalRepository {
     return row !== undefined
   }
 
-  /** The decision this reviewer already recorded on the proposal, if any. */
-  public async findDecision(proposalId: ProposalId, reviewer: string): Promise<ApprovalDecision | undefined> {
-    const row = await this._db
+  /** Every decision recorded on the proposal. */
+  public async listDecisions(proposalId: ProposalId): Promise<readonly ReviewerDecision[]> {
+    const rows = await this._db
       .selectFrom('approvals')
-      .select('decision')
+      .select(['reviewer', 'decision'])
       .where('proposal_id', '=', proposalId)
-      .where('reviewer', '=', reviewer)
-      .executeTakeFirst()
+      .execute()
 
-    return row === undefined ? undefined : approvalDecisionSchema.parse(row.decision)
+    return rows.map((row) => ({ reviewer: row.reviewer, decision: approvalDecisionSchema.parse(row.decision) }))
   }
 
   /** How many reviewers approved the proposal. */

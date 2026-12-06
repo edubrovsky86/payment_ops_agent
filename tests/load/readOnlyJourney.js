@@ -1,4 +1,4 @@
-/* global __ENV, __VU, __ITER */
+/* global __ENV, __VU, __ITER -- globals the k6 runtime provides */
 // k6 script: the read-only journey of a reviewer. Run it with `npm run load` (see tests/load/README.md).
 // It never approves, rejects or loads a batch, so it changes no data (each VU only receives a login cookie).
 import http from 'k6/http'

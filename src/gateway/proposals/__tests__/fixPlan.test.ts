@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { caseRecordFixture, evidenceFixture, storedProposalFixture } from '../../__tests__/evidenceFixture'
 import { buildResendRequest, planFix, planFixPosting, previewFix } from '../fixPlan'
-import { GatewayDecisionType } from '../gatewayDecisions'
-import { UnreachableError } from '../../../../contract/errors/appErrors'
+import { OpenProposalType } from '../decisions/openProposal'
+import { UnreachableError } from '../../../../contract/errors/app.errors'
 import { FixAction } from '../../../../contract/cases/caseEnums'
 import { LedgerReason } from '../../../../contract/ledger/ledgerEnums'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
@@ -11,7 +11,7 @@ import { RailName } from '../../../../contract/rails/railTypes'
 import { accountIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds'
 import { ProposalSource, proposalSchema } from '../../../../contract/gateway/proposal'
 
-import type { OpenProposal } from '../gatewayDecisions'
+import type { OpenProposal } from '../decisions/openProposal'
 import type { Proposal } from '../../../../contract/gateway/proposal'
 
 const RAIL_ACCOUNTS = { suspense: accountIdSchema.parse('suspense_sepa'), holds: accountIdSchema.parse('holds_sepa') }
@@ -42,7 +42,7 @@ function open(real: Proposal): OpenProposal {
   const evidence = evidenceFixture()
 
   return {
-    type: GatewayDecisionType.OpenProposal,
+    type: OpenProposalType.OpenProposal,
     stored: storedProposalFixture(real, { source: ProposalSource.Rules, name: 'rules' }),
     record: caseRecordFixture(evidence),
     real,

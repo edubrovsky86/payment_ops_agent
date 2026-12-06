@@ -1,17 +1,16 @@
-import { assertNever, ConflictError, ForbiddenError, NotFoundError } from '../../../contract/errors/appErrors'
-import { negateEntries } from '../../ledger/ledgerEntries'
-import { PolicyActorType } from '../../gateway/policy'
-import { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from '../../gateway/reversals/reversalPolicy'
-import { ReversalOutcomeType } from '../../gateway/reversals/reversalDeskService'
+import { ConflictError, ForbiddenError, NotFoundError } from '../../../contract/errors/app.errors'
+import { assertNever } from '../../../contract/errors/assertNever'
+import { negateEntries } from '../../ledger'
+import { PolicyActorType } from '../../gateway'
+import { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from '../../gateway'
+import { ReversalOutcomeType } from '../../gateway'
 import { hiddenRouteFor } from '../roleAccess'
 
-import type { UserActor } from '../../gateway/policy'
-import type { ReversalDeskService, ReversalRefused } from '../../gateway/reversals/reversalDeskService'
-import type {
-  ReversalRequestDetail,
-  ReversalRequestRepository,
-} from '../../gateway/reversals/reversalRequestRepository'
-import type { LedgerReader } from '../../ledger/ledger'
+import type { UserActor } from '../../gateway'
+import type { ReversalDeskService } from '../../gateway'
+import type { ReversalRefused } from '../../gateway'
+import type { ReversalRequestDetail, ReversalRequestRepository } from '../../gateway'
+import type { LedgerReader } from '../../ledger'
 import type { Session } from '../../../contract/auth/session'
 import type { ReversalRequestId } from '../../../contract/ids/entityIds'
 import type {

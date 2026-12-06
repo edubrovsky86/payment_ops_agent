@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { loadEvalFixtures } from '../../../evals/fixtures/loadEvalFixtures'
-import { buildTokenMap } from '../../../pseudonym/tokenMap'
+import { buildTokenMap } from '../../../pseudonym/buildTokenMap'
 import { tokenizeEvidence } from '../../../pseudonym/tokenizeEvidence'
 import { MockChainReader } from '../../../testing/mocks/mockChainReader'
 import { fixtureEvidence } from '../../__tests__/agentTestSupport'

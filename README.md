@@ -124,7 +124,7 @@ npm test               # unit tests
 npm run test:coverage  # unit tests with coverage (thresholds: 80%)
 npm run test:stories   # every Storybook story as a render, interaction and axe test in Chromium
 npm run storybook      # Storybook on http://localhost:6006, each UI component in each of its states
-npm run check:cycles   # dependency-cruiser: fails on an import loop between folders (not inside contract/) or a runtime loop between files (part of npm run lint)
+npm run check:cycles   # dependency-cruiser: fails on an import loop (between folders, not inside contract/, or at runtime between files), or an import into another src/ module that bypasses its index.ts (part of npm run lint)
 npm run test:integ     # integration tests, need Postgres in DATABASE_URL
 npm run test:e2e       # Playwright demo path with an axe scan per page, needs an empty throwaway database in DATABASE_URL
 npm run evals          # the evals with the scripted model (needs Postgres to store the run)
@@ -193,19 +193,19 @@ Built with Claude Code agents: I set the direction and the rules, agents wrote m
 
 | Path | Purpose |
 |---|---|
-| `src/` | Server modules (`ledger`, `gateway`, `agent`, …), each with its unit tests. A module with several flows keeps its shared model at the top and gives each flow a folder holding its entry point ([coding style](docs/coding-style.md#layout)). `server/` (by feature) and `case-processor/` are the two processes |
+| `src/` | Server modules (`ledger`, `gateway`, `agent`, …), each with its unit tests. A module with several flows keeps its shared model at the top and gives each flow a folder holding its entry point ([AGENTS.md](AGENTS.md), Code style). `server/` (by feature) and `case-processor/` are the two processes |
 | `contract/` | `/api` schemas, money and ids, shared by `src/` and `app/` and importing neither |
 | `app/` | The Next.js UI; `app/components/ui/` is the UI kit |
 | `db/` | SQL migrations and seed data |
 | `tests/` | Integration, Playwright and load tests |
 | `scenarios/` | Rail simulator scenarios (JSON) |
-| `docs/` | Product, domain, decisions, coding style, deploy; `docs/work/` holds plans in progress, `docs/archive/` finished ones |
+| `docs/` | Product, domain, decisions, deploy; `docs/work/` holds plans in progress, `docs/archive/` finished ones |
 | `.claude/skills/` | Agent skills: parallel builds and reviews |
 
 ## Docs
 
 - [docs/product.md](docs/product.md): what the product is and who uses it
 - [docs/decisions.md](docs/decisions.md): key decisions and trade-offs
-- [docs/domain.md](docs/domain.md): payment lifecycle, reason codes, postings, policy values
-- [docs/coding-style.md](docs/coding-style.md) and [TESTING.md](TESTING.md): code and test conventions
+- [docs/domain.md](docs/domain.md): domain terms, and which module README holds each finance rule (lifecycles, reason codes, postings, policy values)
+- [AGENTS.md](AGENTS.md) and [TESTING.md](TESTING.md): code and test conventions
 - [docs/deploy.md](docs/deploy.md), [docs/deploy-kubernetes.md](docs/deploy-kubernetes.md): deploying

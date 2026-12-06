@@ -5,7 +5,7 @@ description: Independent review of the whole system against what the product is 
 
 # Architecture and product review
 
-Judge the project as a senior engineer and payments practitioner would. Ask whether it is the right thing, built the right way, for what it is meant to achieve. The project's own rules (`AGENTS.md`, `docs/coding-style.md`) are part of what you review, not the standard you review against. If a rule produces worse software, say so.
+Judge the project as a senior engineer and payments practitioner would. Ask whether it is the right thing, built the right way, for what it is meant to achieve. The project's own rules (`AGENTS.md`) are part of what you review, not the standard you review against. If a rule produces worse software, say so.
 
 Don't edit code. Never call the real model: no `npm run evals -- --real`, and no case processor with an API key.
 
@@ -14,7 +14,7 @@ Don't edit code. Never call the real model: no `npm run evals -- --real`, and no
 Read these first:
 - `docs/product.md`: what it does and for whom.
 - `docs/_role.md`, if present: the role this demo targets, so you know what an evaluator will look for. It is private, so don't quote it at length.
-- `README.md`, `docs/domain.md`, `docs/decisions.md`.
+- `README.md`, `docs/domain.md` and the module READMEs it lists, `docs/decisions.md`.
 
 Write down in a few lines what success means for this project: for its users and for whoever evaluates it. Judge everything against that.
 

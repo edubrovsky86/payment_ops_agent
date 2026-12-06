@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ApiError } from '../../../api-client/ApiError'
+import { ApiError } from '../../../api-client/api.errors'
 import { demoBatchFailure } from '../demoBatchOutcome'
 
 describe('demoBatchFailure', () => {

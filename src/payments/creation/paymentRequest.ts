@@ -1,9 +1,9 @@
-import { ValidationError } from '../../../contract/errors/appErrors'
+import { ValidationError } from '../../../contract/errors/app.errors'
 import { AccountKind } from '../../../contract/ledger/ledgerEnums'
 import { RailName } from '../../../contract/rails/railTypes'
 import { Currency } from '../../../contract/money/currency'
 
-import type { LedgerAccount } from '../../ledger/ledger'
+import type { LedgerAccount } from '../../ledger'
 import type { Party } from '../../../contract/rails/railTypes'
 import type { CreatePaymentRequest, PaymentRecord } from '../paymentRecord'
 

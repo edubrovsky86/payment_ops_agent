@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
 import { TOKEN_PATTERN } from '../tokenFormat'
-import { buildTokenMap } from '../tokenMap'
+import { buildTokenMap } from '../buildTokenMap'
 import { tokenizeEvidence } from '../tokenizeEvidence'
 import { makeBundle } from './evidenceBundleFixture'
 import {

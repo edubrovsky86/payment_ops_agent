@@ -1,4 +1,4 @@
-import { ApiError } from './ApiError'
+import { ApiError } from './api.errors'
 import { HttpStatus } from '../../contract/api/httpStatus'
 
 /** One attempt at a decision: its idempotency key, the request it belongs to and whether a retry may reuse it. */

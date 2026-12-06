@@ -19,7 +19,7 @@ export const SuspenseSummaryType = {
   SuspenseUnexplained: 'suspenseUnexplained',
 } as const
 
-/** What suspense says about the cases: zero when every case is closed (docs/domain.md). */
+/** What suspense says about the cases: zero when every case is closed (src/ledger/README.md). */
 export type SuspenseSummary =
   | { readonly type: typeof SuspenseSummaryType.SuspenseCleared }
   | { readonly type: typeof SuspenseSummaryType.SuspenseEmptyCasesOpen; readonly openCases: number }

@@ -1,4 +1,4 @@
-import { UnreachableError } from '../../../contract/errors/appErrors'
+import { UnreachableError } from '../../../contract/errors/app.errors'
 import { findIbans } from './ibanDetector'
 import { findGroupedIdentifiers, findLongIdentifiers } from './identifierRunDetector'
 import { findKnown } from './knownLiteralDetector'

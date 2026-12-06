@@ -8,7 +8,7 @@ import {
 } from '../../../../../contract/api/__tests__/reversalRequestFixture'
 import { ReversalRequestStatus } from '../../../../../contract/ledger/ledgerEnums'
 import { transactionIdSchema } from '../../../../../contract/ids/entityIds'
-import { ApiError } from '../../../../api-client/ApiError'
+import { ApiError } from '../../../../api-client/api.errors'
 import { ReversalDecisionForm } from './ReversalDecisionForm'
 
 import type { ApiClient } from '../../../../api-client/apiClient'

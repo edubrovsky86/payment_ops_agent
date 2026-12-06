@@ -1,5 +1,5 @@
 import { ReconciliationCheck, SuspenseAgeBucket } from '../../contract/api/ledgerApi'
-import { UnreachableError } from '../../contract/errors/appErrors'
+import { UnreachableError } from '../../contract/errors/app.errors'
 import { PaymentStatus } from '../../contract/payments/payment'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 
@@ -51,7 +51,7 @@ const SUSPENSE_AGE_LIMITS_MS: readonly (readonly [SuspenseAgeBucket, number])[] 
 ]
 
 /**
- * The payment states whose money each account holds (docs/domain.md, Postings). The hold is posted when a payment
+ * The payment states whose money each account holds (src/ledger/README.md, Postings). The hold is posted when a payment
  * is created and leaves on release, settlement or failure; settlement stays until a return moves it to suspense;
  * suspense holds a failed or returned payment until a fix resolves it.
  */

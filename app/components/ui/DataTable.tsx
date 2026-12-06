@@ -9,6 +9,14 @@ import { HorizontalScroll } from './HorizontalScroll'
  */
 type DataTableProps = ComponentProps<'table'> & { readonly caption: string; readonly scrollClassName?: string }
 
+/** Where a cell's content sits. `end` right-aligns amounts in left-to-right text. */
+const CELL_ALIGN_CLASS = { start: 'text-start', end: 'text-end' } as const
+
+/** Where a cell's content sits; it replaces the obsolete native `align` attribute. */
+interface CellAlignment {
+  readonly align?: keyof typeof CELL_ALIGN_CLASS
+}
+
 /**
  * A table of rows. Build it from `TableHead`, `TableBody`, `TableRow` and the cell components. A table wider than its
  * container scrolls sideways inside it instead of widening the page, and keyboard users can reach the scroll.
@@ -41,14 +49,6 @@ export function TableBody(props: ComponentProps<'tbody'>) {
 /** One row: a `RowHeader` then `Cell`s. */
 export function TableRow(props: ComponentProps<'tr'>) {
   return <tr {...props} />
-}
-
-/** Where a cell's content sits. `end` right-aligns amounts in left-to-right text. */
-const CELL_ALIGN_CLASS = { start: 'text-start', end: 'text-end' } as const
-
-/** Where a cell's content sits; it replaces the obsolete native `align` attribute. */
-interface CellAlignment {
-  readonly align?: keyof typeof CELL_ALIGN_CLASS
 }
 
 /** Every cell's box: padding and the rule under its row. */

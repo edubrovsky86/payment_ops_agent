@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { ConflictError } from '../../../../contract/errors/appErrors'
+import { ConflictError } from '../../../../contract/errors/app.errors'
 import { mockService } from '../../__tests__/mockAppServices'
 import { REASON_CODES_BY_RAIL } from '../../../../contract/rails/reasonCodes'
 import { loadScenarioFile, outcomeFor } from '../../../rails/sepa-sim/sepaScenario'

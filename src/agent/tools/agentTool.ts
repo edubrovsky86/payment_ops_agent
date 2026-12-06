@@ -1,10 +1,9 @@
 import { z } from 'zod'
+import { UnknownTokenError } from '../../pseudonym'
+import { ToolInputError } from './tools.errors'
 
-import { UnknownTokenError } from '../../pseudonym/tokenMap'
-import { ValidationError } from '../../../contract/errors/appErrors'
-
-import type { TokenKind } from '../../pseudonym/tokenFormat'
-import type { TokenMap } from '../../pseudonym/tokenMap'
+import type { TokenKind } from '../../pseudonym'
+import type { TokenMap } from '../../pseudonym'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle'
 
 /** A read-only tool the model may call. Every tool takes tokens, never raw identifiers. */
@@ -30,12 +29,14 @@ export interface ToolSpec<S extends z.ZodType> {
   readonly run: (input: z.output<S>) => unknown
 }
 
-/** The model called a tool with input that does not match the tool's schema, or that it may not use. */
-export class ToolInputError extends ValidationError {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options)
-    this.name = 'ToolInputError'
-  }
+/**
+ * The case a tool works on. Tools resolve the tokens the model sends against `tokens` and read the real bundle,
+ * but build every result from `tokenized`, so a result never holds a real name or account.
+ */
+export interface CaseToolContext {
+  readonly real: EvidenceBundle
+  readonly tokenized: EvidenceBundle
+  readonly tokens: TokenMap
 }
 
 /**
@@ -60,16 +61,6 @@ export function defineTool<S extends z.ZodType>(spec: ToolSpec<S>): AgentTool {
       return result
     },
   }
-}
-
-/**
- * The case a tool works on. Tools resolve the tokens the model sends against `tokens` and read the real bundle,
- * but build every result from `tokenized`, so a result never holds a real name or account.
- */
-export interface CaseToolContext {
-  readonly real: EvidenceBundle
-  readonly tokenized: EvidenceBundle
-  readonly tokens: TokenMap
 }
 
 /**

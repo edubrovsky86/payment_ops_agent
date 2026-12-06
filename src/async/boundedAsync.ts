@@ -1,6 +1,17 @@
 /** Each wait is this many times the one before. */
 const BACKOFF_FACTOR = 2
 
+/** How often and how slowly `retryWithBackoff` tries again. */
+export interface RetryOptions {
+  readonly maxAttempts: number
+  /** The wait before the second attempt. It doubles after each failure. */
+  readonly baseDelayMs: number
+  /** Waits the given time. Injected so tests do not sleep. */
+  readonly delay: (milliseconds: number) => Promise<void>
+  /** Called with every failure, including the last. */
+  readonly onFailure: (err: unknown, attempt: number) => void
+}
+
 /**
  * Waits for an operation, but no longer than `timeoutMs`. The operation itself is not cancelled.
  * @param operation - the pending call
@@ -23,17 +34,6 @@ export async function withTimeout<T>(
   } finally {
     clearTimeout(timer)
   }
-}
-
-/** How often and how slowly `retryWithBackoff` tries again. */
-export interface RetryOptions {
-  readonly maxAttempts: number
-  /** The wait before the second attempt. It doubles after each failure. */
-  readonly baseDelayMs: number
-  /** Waits the given time. Injected so tests do not sleep. */
-  readonly delay: (milliseconds: number) => Promise<void>
-  /** Called with every failure, including the last. */
-  readonly onFailure: (err: unknown, attempt: number) => void
 }
 
 /**

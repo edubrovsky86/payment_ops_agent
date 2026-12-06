@@ -7,6 +7,16 @@ export const DEFAULT_POOL_MAX = 10
 const STATEMENT_TIMEOUT_MS = 10_000
 const CONNECTION_TIMEOUT_MS = 5_000
 
+/** How a process sizes its pool, reports idle connection errors and how long idle connections live. */
+export interface PoolOptions {
+  /** Most connections the pool opens; `DEFAULT_POOL_MAX` when absent. */
+  readonly max?: number
+  /** Called with the error of an idle connection; ignored when absent. */
+  readonly onError?: (err: Error) => void
+  /** How long an unused connection stays open; pg's default (10 s) when absent. */
+  readonly idleTimeoutMillis?: number
+}
+
 function parseBigInt(value: string): bigint {
   return BigInt(value)
 }
@@ -20,16 +30,6 @@ function defaultParser(oid: number): (value: string) => unknown {
 const bigintTypes: pg.CustomTypesConfig = {
   getTypeParser: (oid: number): ((value: string) => unknown) =>
     oid === PG_TYPE_INT8 || oid === PG_TYPE_NUMERIC ? parseBigInt : defaultParser(oid),
-}
-
-/** How a process sizes its pool, reports idle connection errors and how long idle connections live. */
-export interface PoolOptions {
-  /** Most connections the pool opens; `DEFAULT_POOL_MAX` when absent. */
-  readonly max?: number
-  /** Called with the error of an idle connection; ignored when absent. */
-  readonly onError?: (err: Error) => void
-  /** How long an unused connection stays open; pg's default (10 s) when absent. */
-  readonly idleTimeoutMillis?: number
 }
 
 function ignoreIdleError(): void {

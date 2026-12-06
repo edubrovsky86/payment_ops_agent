@@ -2,6 +2,7 @@ import eslint from '@eslint/js'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 import tsdoc from 'eslint-plugin-tsdoc'
+import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
 import nextVitals from 'eslint-config-next/core-web-vitals'
 import prettier from 'eslint-config-prettier'
 import betterTailwind from 'eslint-plugin-better-tailwindcss'
@@ -117,6 +118,13 @@ export default defineConfig([
   {
     files: ['**/*.js', '**/*.mjs'],
     extends: [tseslint.configs.disableTypeChecked],
+  },
+
+  // Every eslint-disable says why, after `--`, in every linted file (tests and config files included).
+  {
+    files: ['**/*.{ts,tsx,js,mjs}'],
+    plugins: { '@eslint-community/eslint-comments': eslintComments },
+    rules: { '@eslint-community/eslint-comments/require-description': 'error' },
   },
 
   // Project rules. Each one backs one of the project coding rules.

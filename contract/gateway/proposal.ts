@@ -21,6 +21,33 @@ const common = {
   evidenceRefs: z.array(z.string().min(1)),
 }
 
+/** Who created a proposal. */
+export const ProposalSource = {
+  Rules: 'rules',
+  Agent: 'agent',
+  Human: 'human',
+} as const
+
+export type ProposalSource = (typeof ProposalSource)[keyof typeof ProposalSource]
+
+/** Proposal lifecycle. At most one proposal per case is `open`. */
+export const ProposalStatus = {
+  Open: 'open',
+  Approved: 'approved',
+  Rejected: 'rejected',
+  Superseded: 'superseded',
+} as const
+
+export type ProposalStatus = (typeof ProposalStatus)[keyof typeof ProposalStatus]
+
+/** A reviewer's decision on a proposal. */
+export const ApprovalDecision = {
+  Approve: 'approve',
+  Reject: 'reject',
+} as const
+
+export type ApprovalDecision = (typeof ApprovalDecision)[keyof typeof ApprovalDecision]
+
 const returnToSenderSchema = z.object({
   ...common,
   action: z.literal(FixAction.ReturnToSender),
@@ -63,27 +90,3 @@ export const proposalSchema = z.discriminatedUnion('action', [
   escalateSchema,
 ])
 export type Proposal = z.infer<typeof proposalSchema>
-
-/** Who created a proposal. */
-export const ProposalSource = {
-  Rules: 'rules',
-  Agent: 'agent',
-  Human: 'human',
-} as const
-export type ProposalSource = (typeof ProposalSource)[keyof typeof ProposalSource]
-
-/** Proposal lifecycle. At most one proposal per case is `open`. */
-export const ProposalStatus = {
-  Open: 'open',
-  Approved: 'approved',
-  Rejected: 'rejected',
-  Superseded: 'superseded',
-} as const
-export type ProposalStatus = (typeof ProposalStatus)[keyof typeof ProposalStatus]
-
-/** A reviewer's decision on a proposal. */
-export const ApprovalDecision = {
-  Approve: 'approve',
-  Reject: 'reject',
-} as const
-export type ApprovalDecision = (typeof ApprovalDecision)[keyof typeof ApprovalDecision]

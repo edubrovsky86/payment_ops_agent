@@ -25,17 +25,17 @@ import type { LedgerReconciliationService } from './ledgerReconciliationService'
 import type { LedgerViewService } from './ledgerViewService'
 import type { ReversalService } from './reversalService'
 
-const transactionsQuerySchema = z.object({
-  caseId: caseIdSchema.optional(),
-  page: z.coerce.number().int().positive().optional(),
-})
-
 /** The services behind `/api/ledger`. */
 export interface LedgerRouteServices {
   readonly view: LedgerViewService
   readonly reconciliation: LedgerReconciliationService
   readonly reversals: ReversalService
 }
+
+const transactionsQuerySchema = z.object({
+  caseId: caseIdSchema.optional(),
+  page: z.coerce.number().int().positive().optional(),
+})
 
 function reversalIdOf(req: Request): ReversalRequestId {
   return parseInput(reversalRequestIdSchema, req.params['id'])

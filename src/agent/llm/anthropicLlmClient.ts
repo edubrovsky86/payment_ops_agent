@@ -1,7 +1,6 @@
-import Anthropic from '@anthropic-ai/sdk'
-
-import { AppError, assertNever } from '../../../contract/errors/appErrors'
+import { assertNever } from '../../../contract/errors/assertNever'
 import { LlmStopReason, LlmContentBlockType } from './llmClient'
+import { LlmResponseError } from './anthropicLlmClient.errors'
 
 import type {
   CacheControlEphemeral,
@@ -31,52 +30,38 @@ const AnthropicBlockType = {
   ToolUse: 'tool_use',
   ToolResult: 'tool_result',
 } as const
+
 /** The JSON Schema type of a tool's input, which the API requires to be an object. */
 const TOOL_INPUT_SCHEMA_TYPE = 'object'
+
 /**
  * Longest reply per call, thinking included: thinking tokens count against it. A tool call or a proposal is a few
  * hundred tokens; the rest is room for adaptive thinking, so a step is not cut off mid-thought. About 16,000 keeps
  * a non-streaming call under the SDK's HTTP timeout.
  */
 export const MAX_OUTPUT_TOKENS = 16_000
+
 /**
  * How hard the model thinks. Set explicitly because the default differs by model (`high` on Sonnet 5.5, `medium`
  * on Opus 5.5). `medium` is the starting point for multi-step tool use; change it only on a measured eval run.
  */
 export const AGENT_EFFORT = 'medium'
+
 /** Adaptive thinking: the model decides per step how much to think. Sent explicitly, since older models default to none. */
 const ADAPTIVE_THINKING = 'adaptive'
 
 /** The only cache type the API has: an entry that expires unless read again. */
 const EPHEMERAL_CACHE = 'ephemeral'
+
 /**
  * A prompt-cache breakpoint with the default 5-minute lifetime. The steps of one run are seconds apart and cases
  * arrive often enough to keep the shared prefix warm, so the 1-hour lifetime (twice the write price) buys nothing.
  */
 const CACHE_BREAKPOINT: CacheControlEphemeral = { type: EPHEMERAL_CACHE }
 
-/** The client never retries on its own: the caller's deadline covers the whole call and a failure escalates. */
-const SDK_MAX_RETRIES = 0
-
-/** HTTP status when the provider answers with something unusable. */
-const BAD_GATEWAY_STATUS = 502
-
-/** The provider answered with something the agent cannot use (for example a refusal). */
-export class LlmResponseError extends AppError {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, { status: BAD_GATEWAY_STATUS, code: 'llm_response_error' }, options)
-  }
-}
-
 /** The one SDK call this client makes, so tests can pass a mock. */
 export interface MessagesApi {
   create(body: MessageCreateParamsNonStreaming, options: { readonly signal: AbortSignal }): Promise<Message>
-}
-
-/** What the Anthropic client needs to know. */
-export interface AnthropicLlmClientConfig {
-  readonly apiKey: string
-  readonly model: string
 }
 
 function toContentBlockParam(block: LlmContentBlock): ContentBlockParam {
@@ -220,14 +205,4 @@ export class AnthropicLlmClient implements LlmClient {
 
   private readonly _messages: MessagesApi
   private readonly _model: string
-}
-
-/**
- * Builds the client for the real API.
- * @param config - API key and model, read from `src/config/env.ts` by the caller
- * @returns an `LlmClient` that calls Anthropic
- */
-export function createAnthropicLlmClient(config: AnthropicLlmClientConfig): LlmClient {
-  const sdk = new Anthropic({ apiKey: config.apiKey, maxRetries: SDK_MAX_RETRIES })
-  return new AnthropicLlmClient({ create: (body, options) => sdk.messages.create(body, options) }, config.model)
 }

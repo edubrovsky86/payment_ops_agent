@@ -4,7 +4,7 @@ import { Suspense } from 'react'
 
 import { CaseStatus } from '../../../../contract/cases/caseEnums'
 import { type CaseId } from '../../../../contract/ids/entityIds'
-import { ApiError } from '../../../api-client/ApiError'
+import { ApiError } from '../../../api-client/api.errors'
 import { getCaseDetail, getCaseQueue, getCurrentSession } from '../../../api-client/serverApiClient'
 import { LoadingState } from '../../../components/states/LoadingState'
 import { StatusBadge } from '../../../components/StatusBadge'
@@ -42,6 +42,13 @@ const NO_PROPOSAL_TITLE: Record<CaseStatus, string> = {
   [CaseStatus.AwaitingInfo]: "Waiting for the customer's reply",
   [CaseStatus.Escalated]: 'Choose a fix',
   [CaseStatus.Closed]: 'Closed',
+}
+
+/** Props of `CasePanel`. `nextHref` is the next case in the queue, offered once there is nothing left to decide here. */
+interface CasePanelProps {
+  readonly detail: CaseDetail
+  readonly viewer: string
+  readonly nextHref: string | null
 }
 
 /** The case, with an unknown id sent to the 404 page. */
@@ -187,11 +194,4 @@ export function CaseDetailSection({ caseId, queueStatus }: { caseId: CaseId; que
       <CaseHistory detail={detail} caseId={caseId} />
     </div>
   )
-}
-
-/** Props of `CasePanel`. `nextHref` is the next case in the queue, offered once there is nothing left to decide here. */
-interface CasePanelProps {
-  readonly detail: CaseDetail
-  readonly viewer: string
-  readonly nextHref: string | null
 }

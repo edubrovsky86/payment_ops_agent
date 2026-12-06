@@ -1,0 +1,17 @@
+/** Public API of `src/gateway`: what other modules may import. Everything else in the module is internal. */
+
+export { PolicyActorType } from './policy/policyActor'
+export type { UserActor } from './policy/policyActor'
+export { evaluateProposal, reviewerActions } from './policy/proposalPolicy'
+export { INVALIDATION_ACTOR, ProposalAuthorType, storedPolicyActor } from './proposalAuthors'
+export { RealValuesType, withRealValues } from './proposalDetokenization'
+export { ProposalOutcomeType } from './proposals/decisions/decisionOutcome.types'
+export { GatewayEvent } from './proposals/gatewayEvent'
+export type { Gateway, SubmitProposalRequest } from './proposals/gatewayService'
+export { SubmittedProposalType } from './proposals/submission/proposalSubmission'
+export type { SubmittedProposal } from './proposals/submission/proposalSubmission'
+export type { ReversalDeskService } from './reversals/reversalDeskService'
+export { ReversalOutcomeType } from './reversals/reversalOutcome.types'
+export type { ReversalRefused } from './reversals/reversalOutcome.types'
+export { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from './reversals/reversalPolicy'
+export type { ReversalRequestDetail, ReversalRequestRepository } from './reversals/reversalRequestRepository'

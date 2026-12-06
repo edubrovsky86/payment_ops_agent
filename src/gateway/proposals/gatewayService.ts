@@ -1,32 +1,28 @@
-import { CaseRepository } from '../../cases/caseRepository'
-import { AuditLogRepository } from '../../cases/auditLogRepository'
-import { NotFoundError } from '../../../contract/errors/appErrors'
+import { CaseRepository } from '../../cases'
+import { AuditLogRepository } from '../../cases'
+import { NotFoundError } from '../../../contract/errors/app.errors'
 import { RealValuesType } from '../proposalDetokenization'
-import { openProposal } from './gatewayDecisions'
+import { openProposal } from './decisions/openProposal'
 import { previewFix } from './fixPlan'
 import { PaymentResolutionRepository } from './paymentResolutionRepository'
-import { ProposalDecisions } from './proposalDecisions'
-import { ProposalOutcomeType } from '../proposalOutcomes'
+import { ProposalDecisions } from './decisions/proposalDecisions'
+import { ProposalOutcomeType } from './decisions/decisionOutcome.types'
 import { ProposalRepository } from './proposalRepository'
-import { ProposalSubmission } from './proposalSubmission'
-import { RailAccountDirectory } from '../../ledger/systemAccounts'
+import { ProposalSubmission } from './submission/proposalSubmission'
+import { RailAccountDirectory } from '../../ledger'
 
-import type { Database } from '../../db/database'
-import type { LedgerReader, LedgerWriter } from '../../ledger/ledger'
-import type { ResendPaymentRepository } from '../../payments/store/resendPaymentRepository'
+import type { Database } from '../../db'
+import type { LedgerReader, LedgerWriter } from '../../ledger'
+import type { ResendPaymentRepository } from '../../payments'
 import type { CaseId, ProposalId } from '../../../contract/ids/entityIds'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { Transaction } from 'kysely'
-import type { DB } from '../../db/schema'
-import type { UserActor } from '../policy'
+import type { DB } from '../../db'
+import type { UserActor } from '../policy/policyActor'
 import type { ProposalAuthor } from '../proposalAuthors'
-import type {
-  ApprovalOutcome,
-  FixPreview,
-  ProposalInvalidated,
-  RejectionOutcome,
-  SubmittedProposal,
-} from '../proposalOutcomes'
+import type { ApprovalOutcome, ProposalInvalidated, RejectionOutcome } from './decisions/decisionOutcome.types'
+import type { FixPreview } from './fixPlan'
+import type { SubmittedProposal } from './submission/proposalSubmission'
 
 /**
  * The gateway as its callers see it: the only door through which a proposal enters the system, and the only way

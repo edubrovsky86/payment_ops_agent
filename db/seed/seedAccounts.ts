@@ -42,7 +42,7 @@ export const CUSTOMER_ACCOUNTS: readonly SeedAccount[] = [
 ]
 
 /**
- * Creates the system accounts of docs/domain.md and a handful of customer accounts. Safe to run again:
+ * Creates the system accounts of src/ledger/README.md and a handful of customer accounts. Safe to run again:
  * accounts that exist are left as they are.
  * @param db - database client
  */

@@ -1,4 +1,4 @@
-import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../paymentErrors'
+import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../payment.errors'
 import { nextStatus, PaymentTrigger } from '../paymentLifecycle'
 import { PaymentStatus } from '../../../contract/payments/payment'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'

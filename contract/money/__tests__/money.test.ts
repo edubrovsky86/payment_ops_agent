@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { ValidationError } from '../../errors/appErrors'
+import { ValidationError } from '../../errors/app.errors'
 import { Currency } from '../currency'
 import { formatMoney, moneySchema, parseMoney } from '../money'
 import { toMinorUnits } from '../minorUnits'

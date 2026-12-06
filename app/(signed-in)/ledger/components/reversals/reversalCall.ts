@@ -1,4 +1,4 @@
-import { assertNever } from '../../../../../contract/errors/appErrors'
+import { assertNever } from '../../../../../contract/errors/assertNever'
 import { ReversalRequestStatus } from '../../../../../contract/ledger/ledgerEnums'
 
 import type { ReversalRequestView } from '../../../../../contract/api/reversalApi'

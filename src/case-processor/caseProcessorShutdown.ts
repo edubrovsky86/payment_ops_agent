@@ -1,4 +1,4 @@
-import type { Logger } from '../logger/logger'
+import type { Logger } from '../logger'
 
 /** How long the in-flight case may take after a stop signal before the process exits anyway. */
 export const SHUTDOWN_TIMEOUT_MS = 10_000

@@ -15,11 +15,13 @@ import { SESSION_COOKIE_NAME, signSession, verifySession } from '../sessionCooki
 import type { Express, RequestHandler } from 'express'
 
 const secret = 'a-test-secret-of-at-least-32-characters'
+
+const ada = { role: 'ops', displayName: 'Ada' } as const
+
 const logger = createLogger('silent')
 const nextHandler: RequestHandler = (_req, res) => {
   res.send('next page')
 }
-const ada = { role: 'ops', displayName: 'Ada' } as const
 const validCookie = `${SESSION_COOKIE_NAME}=${signSession(ada, secret)}`
 
 function buildApp(secureCookie = false): ReturnType<typeof createApp> {

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { NotFoundError } from '../../contract/errors/appErrors'
+import { NotFoundError } from '../../contract/errors/app.errors'
 import { EvalConfig, EvalFixtureSet, EvalScenario } from '../../contract/api/evalApi'
 import { FixtureCategory } from './fixtures/evalFixture'
 import { NO_MODEL } from './evalRunner'

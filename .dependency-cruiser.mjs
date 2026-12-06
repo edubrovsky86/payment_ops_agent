@@ -1,28 +1,6 @@
 /**
- * The entry point of a flow folder ends in `Service.ts` (`payments/creation/paymentService.ts`); other `src/` modules
- * may import it. `src/server/` is excluded: it is the web process, and its route services are not for other modules.
- */
-const FLOW_ENTRY_POINT = '^src/(?!server/)[^/]+/[^/]+/[^/]+Service\\.ts$'
-
-/**
- * Other sub-folder files that other `src/` modules may import. List a file only when a module other than a composition
- * root imports it. A module's top-level files are public without being listed.
- */
-const PUBLIC_SUBFOLDER_FILES = [
-  // payments: the gateway stores an approved resend in its own transaction
-  'src/payments/store/resendPaymentRepository.ts',
-  // payments: cases reads payment parties for evidence
-  'src/payments/store/paymentPartyColumns.ts',
-  // gateway: the ledger page shows reversal requests, their refusal codes and the approvals required
-  'src/gateway/reversals/reversalRequestRepository.ts',
-  'src/gateway/reversals/reversalPolicy.ts',
-]
-
-const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-/**
  * Import-graph rules, run by `npm run check:cycles` (part of `npm run lint`).
- * ESLint enforces the `contract/` and `app/` import boundaries; this file forbids loops and deep imports between `src/` modules.
+ * ESLint enforces the `contract/` and `app/` import boundaries; this file forbids import loops.
  * @type {import('dependency-cruiser').IConfiguration}
  */
 const config = {
@@ -45,15 +23,20 @@ const config = {
       to: { circular: true, viaOnly: { dependencyTypesNot: ['type-only'] } },
     },
     {
-      name: 'no-deep-imports',
+      name: 'module-public-api',
       comment:
-        'Another src/ module is imported only through its top-level files, its flow entry points (*Service.ts one folder down, not in src/server/) and the files in PUBLIC_SUBFOLDER_FILES; the rest of its sub-folders is internal. Composition roots (*Wiring.ts, *Main.ts), src/testing/ and src/evals/ (harnesses of other modules) may reach in. Tests are excluded from all rules.',
+        'Another src/ module is imported only through its index.ts, which re-exports what other modules may use; everything else is internal. Composition roots (*Wiring.ts, *Main.ts), src/testing/ and src/evals/ (harnesses of other modules) may reach in. Tests are excluded from all rules.',
       severity: 'error',
       from: { path: '^src/([^/]+)/', pathNot: '(Wiring|Main)\\.ts$|^src/(testing|evals)/' },
-      to: {
-        path: '^src/[^/]+/[^/]+/',
-        pathNot: ['^src/$1/', FLOW_ENTRY_POINT, ...PUBLIC_SUBFOLDER_FILES.map((file) => `^${escapeRegex(file)}$`)],
-      },
+      to: { path: '^src/', pathNot: ['^src/$1/', '^src/[^/]+/index\\.ts$'] },
+    },
+    {
+      name: 'no-own-index',
+      comment:
+        "A module's own files import each other directly, never through its index.ts, so the index cannot close a loop.",
+      severity: 'error',
+      from: { path: '^src/([^/]+)/' },
+      to: { path: '^src/$1/index\\.ts$' },
     },
   ],
   options: {

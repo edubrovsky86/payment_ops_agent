@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { planFixPosting } from '../../../src/gateway/proposals/fixPlan'
 import { evidenceFixture } from '../../../src/gateway/__tests__/evidenceFixture'
 import { LedgerKey } from '../../../src/ledger/ledger'
-import { LedgerRepository } from '../../../src/ledger/ledgerRepository'
+import { LedgerRepository } from '../../../src/ledger/ledger-repository/ledgerRepository'
 import { bucketSuspenseByAge, reconcileRail } from '../../../src/ledger/reconciliation'
 import { ReconciliationRepository } from '../../../src/ledger/reconciliationRepository'
 import { PaymentPoster, PostingStep } from '../../../src/payments/postings/paymentPostings'
@@ -32,7 +32,6 @@ const HOUR_MS = 60 * MINUTE_MS
 const DAY_MS = 24 * HOUR_MS
 
 const databases = new TestDatabases(databaseUrl)
-afterAll(() => databases.dropAll())
 
 /** One rail's system and customer account names, as seeded. */
 const RAIL_ACCOUNTS = {
@@ -61,6 +60,8 @@ interface Movement {
   readonly paymentId?: string
   readonly caseId?: string
 }
+
+afterAll(() => databases.dropAll())
 
 function ago(ms: number): Date {
   return new Date(NOW.getTime() - ms)
@@ -149,7 +150,7 @@ async function move(db: Database, rail: RailName, movement: Movement): Promise<v
 }
 
 /**
- * A book of SEPA and stablecoin payments in every state, posted as docs/domain.md describes, plus one submitted SEPA
+ * A book of SEPA and stablecoin payments in every state, posted as src/ledger/README.md describes, plus one submitted SEPA
  * payment whose hold is missing (a break).
  */
 async function seedBook(db: Database): Promise<void> {

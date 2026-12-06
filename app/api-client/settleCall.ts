@@ -1,4 +1,4 @@
-import { describeError } from './ApiError'
+import { describeError } from './failedCall'
 
 /** Tags of `SectionResult`. */
 export const SectionResultType = {

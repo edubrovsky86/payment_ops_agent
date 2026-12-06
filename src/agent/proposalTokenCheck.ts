@@ -1,12 +1,12 @@
-import { isValidIban } from '../pseudonym/ibanValidation'
-import { isWalletAddress } from '../pseudonym/walletAddress'
-import { TokenKind } from '../pseudonym/tokenFormat'
-import { UnknownTokenError } from '../pseudonym/tokenMap'
+import { isValidIban } from '../pseudonym'
+import { isWalletAddress } from '../pseudonym'
+import { TokenKind } from '../pseudonym'
+import { UnknownTokenError } from '../pseudonym'
 import { SepaReasonCode, StablecoinReasonCode } from '../../contract/rails/reasonCodes'
 import { StablecoinNetwork } from '../../contract/rails/railTypes'
 import { Confidence } from '../../contract/gateway/proposal'
 import { FixAction } from '../../contract/cases/caseEnums'
-import type { TokenMap } from '../pseudonym/tokenMap'
+import type { TokenMap } from '../pseudonym'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../contract/gateway/proposal'
 
@@ -31,6 +31,9 @@ const RESEND_PARAM_BY_REASON_CODE: Readonly<Record<string, 'creditorName' | 'cre
   [SepaReasonCode.NameMismatch]: 'creditorName',
   [StablecoinReasonCode.WrongNetwork]: 'network',
 }
+
+type ResendParams = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>['params']
+
 const NETWORKS: readonly string[] = Object.values(StablecoinNetwork)
 
 function isTokenOfKind(tokens: TokenMap, value: string, kinds: readonly TokenKind[]): boolean {
@@ -107,8 +110,6 @@ export function findTokenViolation(
     ? undefined
     : TokenViolation.ParamNotForReasonCode
 }
-
-type ResendParams = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>['params']
 
 /**
  * Builds the escalation that replaces a proposal that broke the token rules.

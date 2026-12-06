@@ -10,9 +10,10 @@ import { CaseOpenerRepository } from '../../../src/cases/caseOpenerRepository'
 import { decideRoute } from '../../../src/rules/evaluateRules'
 import { MAX_ATTEMPTS, CASE_LEASE_MS } from '../../../src/cases/caseStore'
 import { CaseRepository } from '../../../src/cases/caseRepository'
-import { CaseProcessor, runCaseProcessorLoop } from '../../../src/case-processor/caseProcessor'
+import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
+import { runCaseProcessorLoop } from '../../../src/case-processor/caseProcessorLoop'
 import { installShutdown } from '../../../src/case-processor/caseProcessorShutdown'
-import { GatewayEvent } from '../../../src/gateway/proposalOutcomes'
+import { GatewayEvent } from '../../../src/gateway/proposals/gatewayEvent'
 import { PostgresCaseQueue } from '../../../src/case-processor/caseQueue'
 import { createDatabase } from '../../../src/db/database'
 import { createPool } from '../../../src/db/createPool'
@@ -35,12 +36,8 @@ const CUSTOMER = 'acme_gmbh_eur'
 const OPENED_AT = new Date('2026-03-10T12:00:00.000Z')
 const CASE_COUNT = 8
 const SHUTDOWN_WAIT_MS = 20_000
-const SESSION_SECRET = 'x'.repeat(32)
-const logger = createLogger('silent')
-const escalatedOutcome = { type: 'caseEscalated', reason: 'test' } as const
 
-const databases = new TestDatabases(databaseUrl)
-afterAll(() => databases.dropAll())
+const escalatedOutcome = { type: 'caseEscalated', reason: 'test' } as const
 
 interface Setup {
   readonly db: Database
@@ -49,6 +46,12 @@ interface Setup {
   openCase(): Promise<CaseId>
   processorFor(workerId: string, router: CaseRouter): CaseProcessor
 }
+
+const SESSION_SECRET = 'x'.repeat(32)
+const logger = createLogger('silent')
+
+const databases = new TestDatabases(databaseUrl)
+afterAll(() => databases.dropAll())
 
 async function insertFailedPayment(db: Database): Promise<ReturnType<typeof paymentIdSchema.parse>> {
   const id = randomUUID()

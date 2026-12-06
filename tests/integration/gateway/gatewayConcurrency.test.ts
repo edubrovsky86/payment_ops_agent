@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { ConflictError } from '../../../contract/errors/appErrors'
+import { ConflictError } from '../../../contract/errors/app.errors'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { LedgerReason } from '../../../contract/ledger/ledgerEnums'
@@ -69,6 +69,33 @@ describe('GatewayService under concurrent decisions', () => {
       expect(await h.db.selectFrom('approvals').select('reviewer').execute()).toHaveLength(2)
       expect(await transactionsOf(h, LedgerReason.FixReturnToSender)).toHaveLength(1)
       expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.Closed)
+    })
+  })
+
+  describe('when one reviewer approves a two-approval proposal at once under two spellings', () => {
+    it('records one approval and posts nothing', async () => {
+      const h = await createHarness()
+
+      const { caseId } = await openClaimedCase(h, {
+        reasonCode: SepaReasonCode.ClosedAccount,
+        amountMajor: DUAL_APPROVAL_MAJOR,
+      })
+
+      const proposalId = await submitStored(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+      const spellings = ['Ana Lopez', ' ANA LOPEZ ', 'ana lopez'].map((name) => reviewer(name))
+
+      const results = await Promise.all(
+        spellings.map((approver) => h.gateway.approve({ caseId, proposalId, approver })),
+      )
+
+      expect(results.map((result) => result.type).sort()).toStrictEqual([
+        'approvalRecorded',
+        'decisionReplayed',
+        'decisionReplayed',
+      ])
+      expect(await h.db.selectFrom('approvals').select('reviewer').execute()).toHaveLength(1)
+      expect(await transactionsOf(h, LedgerReason.FixReturnToSender)).toHaveLength(0)
+      expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.NeedsReview)
     })
   })
 

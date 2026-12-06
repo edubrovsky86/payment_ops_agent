@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { ValidationError } from '../../../contract/errors/appErrors'
-import {
-  assertLease,
-  assertTransition,
-  InvalidCaseTransitionError,
-  isAllowedTransition,
-  restartsAttempts,
-} from '../caseTransitions'
+import { ValidationError } from '../../../contract/errors/app.errors'
+import { assertLease, assertTransition, isAllowedTransition, restartsAttempts } from '../caseTransitions'
+import { InvalidCaseTransitionError } from '../case.errors'
 import { CaseStatus } from '../../../contract/cases/caseEnums'
 import { caseIdSchema } from '../../../contract/ids/entityIds'
 

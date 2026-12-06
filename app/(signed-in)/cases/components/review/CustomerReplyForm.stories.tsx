@@ -3,7 +3,7 @@ import { expect, fn } from 'storybook/test'
 
 import { mockApiClient } from '../../../../../.storybook/mockApiClient'
 import { CaseStatus } from '../../../../../contract/cases/caseEnums'
-import { ApiError } from '../../../../api-client/ApiError'
+import { ApiError } from '../../../../api-client/api.errors'
 import { buildCaseDetail } from '../detail/caseDetailData'
 
 import type { ApiClient } from '../../../../api-client/apiClient'

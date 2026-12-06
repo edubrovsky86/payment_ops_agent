@@ -17,16 +17,27 @@ import { MockPaymentStore } from './mockPaymentStore'
 import type { MockRailOptions } from '../../testing/mocks/mockRail'
 import type { CreatePaymentRequest } from '../paymentRecord'
 
-export const CUSTOMER = accountIdSchema.parse('customer_eur')
-export const FUNDING = accountIdSchema.parse('funding_eur')
-const SYSTEM_NAMES = ['holds_sepa', 'suspense_sepa', 'rail_settlement_sepa']
-export const FUNDED_MINOR_UNITS = 100_000n
-
 /** Overrides for the harness's services. */
 export interface HarnessOptions {
   readonly caseOpenTimeoutMs?: number
   readonly maxOpenCases?: number
 }
+
+export interface Harness {
+  readonly ledger: MockLedger
+  readonly rail: MockRail
+  readonly store: MockPaymentStore
+  readonly caseOpener: MockCaseOpener
+  readonly service: PaymentService
+  readonly handler: RailEventService
+  readonly recovery: PaymentRecoveryService
+  readonly clock: MockClock
+}
+
+export const CUSTOMER = accountIdSchema.parse('customer_eur')
+export const FUNDING = accountIdSchema.parse('funding_eur')
+const SYSTEM_NAMES = ['holds_sepa', 'suspense_sepa', 'rail_settlement_sepa']
+export const FUNDED_MINOR_UNITS = 100_000n
 
 /** Everything the payment tests need, wired with mocks. */
 export async function buildHarness(
@@ -95,17 +106,6 @@ export async function buildHarness(
   })
 
   return { ledger, rail, store, caseOpener, service, handler, recovery, clock }
-}
-
-export interface Harness {
-  readonly ledger: MockLedger
-  readonly rail: MockRail
-  readonly store: MockPaymentStore
-  readonly caseOpener: MockCaseOpener
-  readonly service: PaymentService
-  readonly handler: RailEventService
-  readonly recovery: PaymentRecoveryService
-  readonly clock: MockClock
 }
 
 export function sepaRequest(idempotencyKey: string, amount = 10_000n): CreatePaymentRequest {

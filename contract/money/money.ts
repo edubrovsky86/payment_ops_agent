@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { ValidationError } from '../errors/appErrors'
+import { ValidationError } from '../errors/app.errors'
 import { CURRENCY_SCALE, currencySchema, minorUnitsPerMajor } from './currency'
 import { minorUnitsSchema, toMinorUnits } from './minorUnits'
 

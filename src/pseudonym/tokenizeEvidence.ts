@@ -2,7 +2,7 @@ import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Party } from '../../contract/rails/railTypes'
 
 import { TokenKind } from './tokenFormat'
-import { accountKind } from './tokenMap'
+import { accountKind } from './buildTokenMap'
 import type { TokenMap } from './tokenMap'
 
 function tokenizeParty(party: Party, tokens: TokenMap): Party {

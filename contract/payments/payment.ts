@@ -6,7 +6,7 @@ import { positiveMinorUnitsSchema } from '../money/minorUnits'
 import { RailName, partySchema } from '../rails/railTypes'
 import { reasonCodeSchema } from '../rails/reasonCodes'
 
-/** Payment lifecycle states (docs/domain.md). */
+/** Payment lifecycle states (src/payments/README.md). */
 export const PaymentStatus = {
   Created: 'created',
   Rejected: 'rejected',

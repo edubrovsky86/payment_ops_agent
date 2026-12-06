@@ -13,7 +13,7 @@ The worked example: `scripts/checkModuleCycles.ts` and its test hand-rolled an i
 
 ## 1. Context
 
-- Read `AGENTS.md`, `docs/coding-style.md` and `docs/decisions.md`, so you know what is deliberate.
+- Read `AGENTS.md` and `docs/decisions.md`, so you know what is deliberate.
 - Read `package.json` for what is already installed. A dependency that is already there costs nothing more to use.
 - If an argument names a path, review only that path, but still check how the rest of the repo uses what is there.
 

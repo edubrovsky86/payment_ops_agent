@@ -5,11 +5,8 @@ import { z } from 'zod'
 import { AuditDecision, FixAction } from '../../contract/cases/caseEnums'
 import { proposalIdSchema } from '../../contract/ids/entityIds'
 
-import type { Database } from '../db/database'
+import type { Database } from '../db'
 import type { CaseId, ProposalId } from '../../contract/ids/entityIds'
-
-const auditDecisionSchema = z.enum(AuditDecision)
-const fixActionSchema = z.enum(FixAction)
 
 /** One decision, allowed or blocked, with the reason. */
 export interface AuditEntry {
@@ -26,6 +23,9 @@ export interface AuditEntry {
   /** Shown next to the decision, for example a ledger transaction id. */
   readonly reference?: string
 }
+
+const auditDecisionSchema = z.enum(AuditDecision)
+const fixActionSchema = z.enum(FixAction)
 
 /**
  * The audit log in Postgres. Built on a transaction (`new AuditLogRepository(trx)`) it joins that transaction.

@@ -1,10 +1,4 @@
-/** A test called a mock method it did not set up. */
-export class NotMockedError extends Error {
-  constructor(method: string) {
-    super(`${method} was called but the test did not set it up`)
-    this.name = 'NotMockedError'
-  }
-}
+import { NotMockedError } from './notMocked.errors'
 
 /**
  * The default body of a mock method: fails the test when called, so a test sets up only the methods it expects.

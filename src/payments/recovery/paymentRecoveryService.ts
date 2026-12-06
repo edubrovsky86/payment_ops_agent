@@ -1,9 +1,9 @@
 import { openCaseForPayment } from '../caseOpener'
-import { runWithConcurrency } from '../../async/boundedAsync'
+import { runWithConcurrency } from '../../async'
 
 import type { CaseOpener } from '../caseOpener'
-import type { Logger } from '../../logger/logger'
-import type { Clock } from '../../clock/clock'
+import type { Logger } from '../../logger'
+import type { Clock } from '../../clock'
 import type { PaymentId } from '../../../contract/ids/entityIds'
 import type { PaymentService } from '../creation/paymentService'
 import type { RailEventService } from '../rail-events/railEventService'

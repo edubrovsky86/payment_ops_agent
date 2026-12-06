@@ -11,7 +11,7 @@ Every piece of work, orchestrated or not, lives in its own folder while it is ac
 
 ## When to use this
 
-Only when the decision rule in `AGENTS.md` (How work is run) says the work is parallel and the human agreed. Typical fits: a feature build whose modules are independent once their shared types exist, or consolidating modules that don't depend on each other. Poor fits: cross-module renames, interface removals, codemods and changes to the ledger or the gateway; run those sequentially, still with an independent reviewer.
+Only after the human agreed to run the work in parallel. Typical fits: a feature build whose modules are independent once their shared types exist, or consolidating modules that don't depend on each other. Codemods are a poor fit; run them sequentially, still with an independent reviewer.
 
 ## Roles
 

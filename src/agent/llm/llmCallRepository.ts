@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import type { Database } from '../../db/database'
+import type { Database } from '../../db'
 import type { CaseId } from '../../../contract/ids/entityIds'
 import type { LlmCallEntry, LlmCallLog } from './llmCallLog'
 

@@ -1,9 +1,9 @@
-import { NotFoundError } from '../../../contract/errors/appErrors'
+import { NotFoundError } from '../../../contract/errors/app.errors'
 import { canSeeRoute, hiddenRouteFor } from '../roleAccess'
 
-import type { CaseStore } from '../../cases/caseStore'
+import type { CaseStore } from '../../cases'
 import type { Session } from '../../../contract/auth/session'
-import type { LedgerReader, LedgerTransaction } from '../../ledger/ledger'
+import type { LedgerReader, LedgerTransaction } from '../../ledger'
 import type { AccountsResponse, TransactionsResponse, TransactionView } from '../../../contract/api/ledgerApi'
 import type { CaseId } from '../../../contract/ids/entityIds'
 

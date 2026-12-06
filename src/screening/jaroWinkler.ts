@@ -17,6 +17,12 @@ const MATCH_WINDOW_DIVISOR = 2
 /** Similarity of two identical strings, and the score of an exact wallet address match. */
 export const EXACT_MATCH_SCORE = 1
 
+/** Which characters of each string have been paired with a character of the other. */
+interface MatchFlags {
+  readonly a: boolean[]
+  readonly b: boolean[]
+}
+
 function markMatches(a: string, b: string, flags: MatchFlags): number {
   const window = Math.max(0, Math.floor(Math.max(a.length, b.length) / MATCH_WINDOW_DIVISOR) - 1)
   let matches = 0
@@ -88,10 +94,4 @@ export function jaroWinkler(a: string, b: string): number {
   const prefix = commonPrefixLength(a, b)
 
   return jaroScore + prefix * WINKLER_PREFIX_SCALE * (1 - jaroScore)
-}
-
-/** Which characters of each string have been paired with a character of the other. */
-interface MatchFlags {
-  readonly a: boolean[]
-  readonly b: boolean[]
 }

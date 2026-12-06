@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { TokenKind } from '../tokenFormat'
-import { buildTokenMap, UnknownTokenError } from '../tokenMap'
+import { buildTokenMap } from '../buildTokenMap'
+import { UnknownTokenError } from '../tokenMap.errors'
 import { tokenizeEvidence } from '../tokenizeEvidence'
 import { CREDITOR_IBAN, DEBTOR_IBAN, makeBundle } from './evidenceBundleFixture'
 

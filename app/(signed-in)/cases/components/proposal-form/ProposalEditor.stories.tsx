@@ -4,7 +4,7 @@ import { expect, fn, within } from 'storybook/test'
 
 import { mockApiClient } from '../../../../../.storybook/mockApiClient'
 import { CaseRoute, CaseStatus, FixAction } from '../../../../../contract/cases/caseEnums'
-import { ApiError } from '../../../../api-client/ApiError'
+import { ApiError } from '../../../../api-client/api.errors'
 import { buildCaseDetail, SANCTIONS_HOLD_ACTIONS } from '../detail/caseDetailData'
 import { ProposalEditor } from './ProposalEditor'
 

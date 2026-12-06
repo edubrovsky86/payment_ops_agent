@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import { z } from 'zod'
 
-import { ValidationError } from '../../../contract/errors/appErrors'
+import { ValidationError } from '../../../contract/errors/app.errors'
 import { paymentIdSchema } from '../../../contract/ids/entityIds'
 import { StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
 import { networksOfAddress, StablecoinNetwork, stablecoinNetworkSchema } from '../../../contract/rails/railTypes'
@@ -12,6 +12,34 @@ import type { RailInstruction } from '../rail'
 
 /** Time between two simulated confirmations. Fast enough for a live demo, slow enough to see the count move. */
 export const DEFAULT_CONFIRMATION_INTERVAL_MS = 2_000
+
+/** What the chain does with a payment. */
+export type StablecoinOutcome = Unbroadcastable | Settles | Rejected
+
+/** Tags of `StablecoinOutcome`. */
+export const StablecoinOutcomeType = {
+  Unbroadcastable: 'unbroadcastable',
+  Settles: 'settles',
+  Rejected: 'rejected',
+} as const
+
+/** The payment cannot be broadcast: the address or network is malformed. */
+export interface Unbroadcastable {
+  readonly type: typeof StablecoinOutcomeType.Unbroadcastable
+}
+
+/** The transaction reaches finality. */
+export interface Settles {
+  readonly type: typeof StablecoinOutcomeType.Settles
+  readonly network: StablecoinNetwork
+}
+
+/** The transaction is broadcast, then fails before finality. */
+export interface Rejected {
+  readonly type: typeof StablecoinOutcomeType.Rejected
+  readonly network: StablecoinNetwork
+  readonly reasonCode: StablecoinReasonCode
+}
 
 /** What the simulated chain does, so runs are deterministic. Addresses are compared without case. */
 export const stablecoinScenarioSchema = z.strictObject({
@@ -45,34 +73,6 @@ export function parseStablecoinScenario(json: unknown): StablecoinScenario {
 export async function loadStablecoinScenario(path: string): Promise<StablecoinScenario> {
   const text = await readFile(path, 'utf8')
   return parseStablecoinScenario(JSON.parse(text))
-}
-
-/** What the chain does with a payment. */
-export type StablecoinOutcome = Unbroadcastable | Settles | Rejected
-
-/** Tags of `StablecoinOutcome`. */
-export const StablecoinOutcomeType = {
-  Unbroadcastable: 'unbroadcastable',
-  Settles: 'settles',
-  Rejected: 'rejected',
-} as const
-
-/** The payment cannot be broadcast: the address or network is malformed. */
-export interface Unbroadcastable {
-  readonly type: typeof StablecoinOutcomeType.Unbroadcastable
-}
-
-/** The transaction reaches finality. */
-export interface Settles {
-  readonly type: typeof StablecoinOutcomeType.Settles
-  readonly network: StablecoinNetwork
-}
-
-/** The transaction is broadcast, then fails before finality. */
-export interface Rejected {
-  readonly type: typeof StablecoinOutcomeType.Rejected
-  readonly network: StablecoinNetwork
-  readonly reasonCode: StablecoinReasonCode
 }
 
 function knownNetwork(network: string | undefined): StablecoinNetwork | undefined {

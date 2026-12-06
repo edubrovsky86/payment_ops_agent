@@ -1,10 +1,25 @@
 # db
 
-Numbered SQL migrations in `migrations/` (`npm run db:migrate`, never edited once merged), the demo seed and reset. `npm run db:types` generates `src/db/schema.ts`. Table meanings: [docs/domain.md](../docs/domain.md) (Data model).
+Numbered SQL migrations in `migrations/` (`npm run db:migrate`, never edited once merged), the demo seed and reset. `npm run db:types` generates `src/db/schema.ts`. Money columns are `bigint` minor units of the row's currency; every money-moving table has a unique `idempotency_key`.
 
 ## Tables
 
-Keys and the columns that explain each table; timestamps and counters left out.
+| Table | Purpose |
+|---|---|
+| `accounts` | Customer and system accounts, each with one `currency` and a `kind` ([src/ledger/README.md](../src/ledger/README.md)) |
+| `ledger_transactions`, `ledger_entries` | One transaction per posting (`reason`, `reverses_id`), with signed entries per account |
+| `payments` | The instruction: rail, status, amount, debtor and creditor; `resends_payment_id` on a `resend_corrected` fix |
+| `payment_events` | Every state change and rail message (accept, settle, reject with reason code, return) |
+| `rail_event_inbox` | Rail events stored before they are applied ([src/payments/README.md](../src/payments/README.md)) |
+| `cases` | One per failed or returned payment: status, route, evidence, `attempts`, lease |
+| `proposals` | `source` (`rules`, `agent`, `human`), `status` (`open`, `approved`, `rejected`, `superseded`), action, params (tokens, not real values), reasoning, model, prompt version |
+| `approvals` | One `approve` or `reject` per reviewer per proposal, with a note |
+| `reversal_requests`, `reversal_approvals` | A request to reverse one `funding` posting and one decision per reviewer |
+| `audit_log` | Every gateway decision, allowed or blocked, with the reason |
+| `llm_calls` | Prompt version, model, latency, tokens, scrubbed input and output |
+| `eval_runs`, `eval_results` | Scores per run and per case |
+
+The diagram shows keys and the columns that explain each table; timestamps and counters left out.
 
 [Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/database-tables.html)
 
@@ -136,4 +151,4 @@ Enforced in SQL, beyond the diagram:
 
 Case statuses have no trigger: every case change is one conditional `UPDATE … WHERE status = $from`, and no money state depends on a case alone.
 
-`eval_runs` (one per run, with scores) has many `eval_results` (one per fixture, `run_id`); both append-only and unlinked to the rest.
+`eval_runs` has many `eval_results` (one per fixture, `run_id`); both append-only and unlinked to the rest.

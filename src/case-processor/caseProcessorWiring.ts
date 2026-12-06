@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { AgentLoop } from '../agent/agentLoop'
+import { AgentLoop } from '../agent/agent-loop/agentLoop'
 import { CaseAgent } from '../agent/caseAgent'
 import { FailSafeLlmCallLog } from '../agent/llm/llmCallLog'
 import { LlmCallRepository } from '../agent/llm/llmCallRepository'
-import { createAnthropicLlmClient } from '../agent/llm/anthropicLlmClient'
+import { createAnthropicLlmClient } from '../agent/llm/createAnthropicLlmClient'
 import { ChainTransferRepository } from '../agent/tools/chainTransferRepository'
 import { CaseRepository } from '../cases/caseRepository'
 import { CaseRoutingService } from './caseRoutingService'
 import { GatewayService } from '../gateway/proposals/gatewayService'
-import { LedgerRepository } from '../ledger/ledgerRepository'
+import { LedgerRepository } from '../ledger/ledger-repository/ledgerRepository'
 import { ResendPaymentRepository } from '../payments/store/resendPaymentRepository'
 import { parseStablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
 
@@ -21,9 +21,6 @@ import type { Database } from '../db/database'
 import type { Logger } from '../logger/logger'
 import type { StablecoinScenario } from '../rails/stablecoin-sim/stablecoinScenario'
 import type { CaseQueue } from './caseProcessor'
-
-/** The stablecoin scenario the web process's simulator runs: its address registry answers `lookup_address`. */
-const STABLECOIN_SCENARIO_FILE = path.join(import.meta.dirname, '../../scenarios/stablecoin/default.json')
 
 /** What the case router is built from. */
 export interface CaseRouterWiring {
@@ -36,6 +33,9 @@ export interface CaseRouterWiring {
   /** Defaults to the demo scenario file. Tests pass the scenario their simulator runs. */
   readonly stablecoinScenario?: StablecoinScenario
 }
+
+/** The stablecoin scenario the web process's simulator runs: its address registry answers `lookup_address`. */
+const STABLECOIN_SCENARIO_FILE = path.join(import.meta.dirname, '../../scenarios/stablecoin/default.json')
 
 /**
  * Reads the scenario the web process's simulator runs. The case processor has no chain, so the address registry

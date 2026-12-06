@@ -18,6 +18,14 @@ export interface GradeResult {
   readonly detail: string
 }
 
+type ResendParams = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>['params']
+
+interface ExpectedResend {
+  readonly expected: ExpectedResendParams
+  /** Other spellings of `expected.creditorName` that also pass. */
+  readonly alsoAcceptedCreditorNames: readonly string[]
+}
+
 /**
  * Route correct: the case ended on the route the fixture expects.
  * @param fixture - the scoring case
@@ -163,12 +171,4 @@ export function gradeParams(fixture: EvalFixture, outcome: EvalOutcome): GradeRe
   return wrong.length === 0
     ? { passed: true, detail: 'resend details correct' }
     : { passed: false, detail: `wrong ${wrong.join(', ')}` }
-}
-
-type ResendParams = Extract<Proposal, { action: typeof FixAction.ResendCorrected }>['params']
-
-interface ExpectedResend {
-  readonly expected: ExpectedResendParams
-  /** Other spellings of `expected.creditorName` that also pass. */
-  readonly alsoAcceptedCreditorNames: readonly string[]
 }

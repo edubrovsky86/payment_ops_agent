@@ -28,6 +28,18 @@ const GROUPED_RUN_MIN_GROUPS = 3
 const ALNUM_GROUP = /[a-z0-9]+/g
 const GROUP_GAP = /^[^\p{L}\p{N}]{1,3}$/u
 
+interface Group {
+  readonly start: number
+  readonly end: number
+}
+
+interface EqualSizeRun {
+  readonly last: number
+  readonly next: number
+  readonly count: number
+  readonly chars: number
+}
+
 /** A long run with a digit that no other detector covers, with the next group when it looks like its continuation. */
 export function findLongIdentifiers(folded: string, specific: readonly FoldedSpan[]): readonly FoldedSpan[] {
   return findAll(folded, LONG_IDENTIFIER, TokenKind.Identifier)
@@ -37,11 +49,6 @@ export function findLongIdentifiers(folded: string, specific: readonly FoldedSpa
       const tail = LONG_IDENTIFIER_TAIL.exec(folded.slice(span.end, span.end + LONG_IDENTIFIER_TAIL_SCAN))
       return tail ? { ...span, end: span.end + tail[0].length } : span
     })
-}
-
-interface Group {
-  readonly start: number
-  readonly end: number
 }
 
 function lengthOf(groups: readonly Group[], index: number): number {
@@ -120,11 +127,4 @@ export function findGroupedIdentifiers(folded: string): readonly FoldedSpan[] {
   }
 
   return spans
-}
-
-interface EqualSizeRun {
-  readonly last: number
-  readonly next: number
-  readonly count: number
-  readonly chars: number
 }

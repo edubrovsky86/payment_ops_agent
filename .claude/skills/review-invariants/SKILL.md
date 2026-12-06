@@ -28,7 +28,7 @@ Review the given diff (default: the current branch against `main`, `git diff mai
 - Every model call has a timeout and a fallback; prompt version, model, latency and tokens are logged.
 
 **Security**
-- Every new route requires a role (`requireRole`); a public route is explicit.
+- Every new route requires a reviewer session (`requireReviewer`); a public route is on the list in `src/server/README.md`.
 - No secrets in the repo, no secrets or personal data in logs.
 - SQL is parameterized.
 

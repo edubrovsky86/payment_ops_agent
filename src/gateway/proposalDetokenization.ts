@@ -1,11 +1,12 @@
-import { ValidationError } from '../../contract/errors/appErrors'
-import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../pseudonym/tokenMap'
-import { TOKEN_PATTERN, TokenKind } from '../pseudonym/tokenFormat'
+import { ValidationError } from '../../contract/errors/app.errors'
+import { buildTokenMap } from '../pseudonym'
+import { TokenNotAllowedError, UnknownTokenError } from '../pseudonym'
+import { TOKEN_PATTERN, TokenKind } from '../pseudonym'
 import { StablecoinNetwork } from '../../contract/rails/railTypes'
 import { FixAction } from '../../contract/cases/caseEnums'
 import { ProposalSource, proposalSchema } from '../../contract/gateway/proposal'
 
-import type { TokenMap } from '../pseudonym/tokenMap'
+import type { TokenMap } from '../pseudonym'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle'
 import type { Proposal } from '../../contract/gateway/proposal'
 

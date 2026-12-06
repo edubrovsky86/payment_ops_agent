@@ -1,7 +1,7 @@
 import { CaseRoute, CaseStatus, FixAction } from '../../../../../contract/cases/caseEnums'
 import { ApprovalDecision, ProposalSource, type Proposal } from '../../../../../contract/gateway/proposal'
 import { CONFIDENCE_LABEL } from '../../../../components/labels/caseLabels'
-import { assertNever } from '../../../../../contract/errors/appErrors'
+import { assertNever } from '../../../../../contract/errors/assertNever'
 import { formatMoney } from '../../../../../contract/money/money'
 import { toMinorUnits } from '../../../../../contract/money/minorUnits'
 import { accountDisplayName } from '../../../../components/labels/ledgerLabels'
@@ -45,6 +45,29 @@ const APPROVER: Record<CaseRoute, { readonly one: string; readonly many: string 
 
 /** Small counts read better as words. */
 const COUNT_WORD: Readonly<Record<number, string>> = { 1: 'One', 2: 'Two', 3: 'Three' }
+
+/** One detail a fix changes, shown before approving: the new value and, when there was one, the old. */
+export interface FixChange {
+  readonly label: string
+  readonly value: string
+  readonly was: string | null
+  /** The value is an account number, printed in groups. */
+  readonly isAccount: boolean
+}
+
+/** What `approvalsSentence` needs: the proposal, the case's route, and who is reading. */
+export interface ApprovalsContext {
+  readonly view: ProposalView
+  readonly route: CaseRoute
+  readonly viewer: string
+  /** False when the viewer may not approve this proposal (they wrote it, or approved it already). */
+  readonly viewerMayApprove: boolean
+}
+
+/** Tags of `ReviewOutcome`: what the reviewer did. */
+export const ReviewOutcome = { Approved: 'approved', Rejected: 'rejected', Withdrawn: 'withdrawn' } as const
+
+export type ReviewOutcome = (typeof ReviewOutcome)[keyof typeof ReviewOutcome]
 
 /**
  * The fix as one sentence, for the panel's title.
@@ -106,15 +129,6 @@ export function proposedBy(view: ProposalView): string {
   }
 }
 
-/** One detail a fix changes, shown before approving: the new value and, when there was one, the old. */
-export interface FixChange {
-  readonly label: string
-  readonly value: string
-  readonly was: string | null
-  /** The value is an account number, printed in groups. */
-  readonly isAccount: boolean
-}
-
 /**
  * What a fix changes about the payment, so the reader sees where the money would go before approving. Only a resend
  * changes details; the other fixes return an empty list.
@@ -163,15 +177,6 @@ export function postingLines(preview: LedgerPreview, evidence: EvidenceBundle): 
   }))
 }
 
-/** What `approvalsSentence` needs: the proposal, the case's route, and who is reading. */
-export interface ApprovalsContext {
-  readonly view: ProposalView
-  readonly route: CaseRoute
-  readonly viewer: string
-  /** False when the viewer may not approve this proposal (they wrote it, or approved it already). */
-  readonly viewerMayApprove: boolean
-}
-
 function countWord(count: number): string {
   return COUNT_WORD[count] ?? String(count)
 }
@@ -202,11 +207,6 @@ export function approvalsSentence({ view, route, viewer, viewerMayApprove }: App
 
   return `${done} approved. ${rest} must approve it.`
 }
-
-/** Tags of `ReviewOutcome`: what the reviewer did. */
-export const ReviewOutcome = { Approved: 'approved', Rejected: 'rejected', Withdrawn: 'withdrawn' } as const
-
-export type ReviewOutcome = (typeof ReviewOutcome)[keyof typeof ReviewOutcome]
 
 /** What an approval led to: the fix carried out (or sent, for a resend), a request sent, or more approvals needed. */
 function approvedMessage(capitalized: string, action: FixAction, after: CaseDetail): string {

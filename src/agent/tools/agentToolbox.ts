@@ -1,6 +1,7 @@
-import { UnknownTokenError } from '../../pseudonym/tokenMap'
-import { ToolInputError } from './agentTool'
+import { UnknownTokenError } from '../../pseudonym'
+import { ToolInputError } from './tools.errors'
 import { LlmContentBlockType } from '../llm/llmClient'
+import { ToolAbortedError } from './tools.errors'
 
 import type { LlmToolResult, LlmToolDefinition, LlmToolUse } from '../llm/llmClient'
 import type { AgentTool } from './agentTool'
@@ -20,8 +21,6 @@ function truncate(content: string): string {
 function toolResult(use: LlmToolUse, content: string, isError: boolean): LlmToolResult {
   return { type: LlmContentBlockType.LlmToolResult, toolUseId: use.id, content: truncate(content), isError }
 }
-
-class ToolAbortedError extends Error {}
 
 /** Settles with the promise, or rejects when the signal aborts first. */
 function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {

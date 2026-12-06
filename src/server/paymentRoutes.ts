@@ -12,7 +12,7 @@ import { requireReviewer } from './roleAccess'
 import { HttpStatus } from '../../contract/api/httpStatus'
 
 import type { Router } from 'express'
-import type { PaymentService } from '../payments/creation/paymentService'
+import type { PaymentService } from '../payments'
 
 /** Body of `POST /api/payments`. The amount is a decimal string of minor units. */
 export const createPaymentRequestSchema = z.object({

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createApp } from '../createApp'
 import { mockAppServices, paymentRecord, sessionCookie } from './mockAppServices'
-import { InsufficientFundsError } from '../../payments/paymentErrors'
+import { InsufficientFundsError } from '../../payments/payment.errors'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 
 import type { RequestHandler } from 'express'

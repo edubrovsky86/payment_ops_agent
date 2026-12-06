@@ -8,7 +8,7 @@ import { PROPOSAL_CHANGED_ERROR_CODE } from '../../../../../contract/api/caseAct
 import { CaseRoute, CaseStatus, FixAction } from '../../../../../contract/cases/caseEnums'
 import { ApprovalDecision } from '../../../../../contract/gateway/proposal'
 import { proposalIdSchema } from '../../../../../contract/ids/entityIds'
-import { ApiError } from '../../../../api-client/ApiError'
+import { ApiError } from '../../../../api-client/api.errors'
 import { Button } from '../../../../components/ui/Button'
 import { Toaster } from '../../../../components/ui/Toaster'
 import { toast } from 'sonner'

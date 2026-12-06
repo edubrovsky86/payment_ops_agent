@@ -5,17 +5,11 @@ import { AuditDecision, FixAction } from '../../../contract/cases/caseEnums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds'
 
 import type { Expression, ExpressionBuilder, SqlBool } from 'kysely'
-import type { Database } from '../../db/database'
-import type { DB } from '../../db/schema'
+import type { Database } from '../../db'
+import type { DB } from '../../db'
 import type { Proposal } from '../../../contract/gateway/proposal'
 import type { CaseRoute } from '../../../contract/cases/caseEnums'
 import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entityIds'
-
-const approvalDecisionSchema = z.enum(ApprovalDecision)
-const auditDecisionSchema = z.enum(AuditDecision)
-const fixActionSchema = z.enum(FixAction)
-const proposalSourceSchema = z.enum(ProposalSource)
-const proposalStatusSchema = z.enum(ProposalStatus)
 
 /**
  * Read-only queries the case views need. `CaseViewRepository` implements it on Postgres; the case and audit services
@@ -86,6 +80,12 @@ export interface AuditSnapshot {
   /** The payment of the entry's case, or null for an entry without a case. */
   readonly paymentId: PaymentId | null
 }
+
+const approvalDecisionSchema = z.enum(ApprovalDecision)
+const auditDecisionSchema = z.enum(AuditDecision)
+const fixActionSchema = z.enum(FixAction)
+const proposalSourceSchema = z.enum(ProposalSource)
+const proposalStatusSchema = z.enum(ProposalStatus)
 
 function toAuditSnapshot(row: {
   id: string

@@ -32,7 +32,7 @@ interface TransactionsSectionProps {
 }
 
 /**
- * The reversal control of each manual (funding) posting: only those are reversible (docs/domain.md, Reversals). A
+ * The reversal control of each manual (funding) posting: only those are reversible (src/gateway/README.md, Reversals). A
  * reversal is newer than what it reverses, so a reversed posting on this page has its reversal on this page or an
  * earlier one. When it is on an earlier page the control still shows, and the gateway refuses a second reversal.
  */

@@ -4,11 +4,13 @@ import { Suspense } from 'react'
 
 import { LoadingState } from '../../components/states/LoadingState'
 import { PageHeader } from '../../components/PageHeader'
-import { FUNDING_NOTE } from './accountLabels'
 import { AccountsSection } from './components/AccountsSection'
 import { ReconciliationSection, SuspenseAgingSection } from './components/LedgerChecksSections'
 import { ReversalRequestsSection } from './components/ReversalRequestsSection'
 import { TransactionsSection } from './components/TransactionsSection'
+
+/** The note under the ledger title about the funding accounts. */
+const FUNDING_NOTE = 'Funding is the simulated source of customer opening balances; it is negative by design.'
 
 export const metadata: Metadata = { title: 'Ledger' }
 

@@ -77,6 +77,19 @@ export interface EvalRunnerSetup {
   readonly decideRoute?: RouteDecider
 }
 
+/** Which fixture sets one invocation runs (`npm run evals -- --set`). */
+export const EvalSetChoice = { Main: 'main', Hard: 'hard', Both: 'both' } as const
+
+export type EvalSetChoice = (typeof EvalSetChoice)[keyof typeof EvalSetChoice]
+
+/** One invocation over one or both fixture sets, with the same model. A set that was not run is undefined. */
+export interface EvalSetRuns {
+  /** The gated main set. */
+  readonly main: EvalBatch | undefined
+  /** The hard set: reported apart and never gated. */
+  readonly hard: EvalBatch | undefined
+}
+
 /** Maps in input order with at most `limit` calls in flight. */
 async function mapInParallel<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = []
@@ -162,19 +175,6 @@ export async function runEvals(setup: EvalRunnerSetup): Promise<EvalBatch> {
     rulesOnly,
     rulesAndAgent,
   }
-}
-
-/** Which fixture sets one invocation runs (`npm run evals -- --set`). */
-export const EvalSetChoice = { Main: 'main', Hard: 'hard', Both: 'both' } as const
-
-export type EvalSetChoice = (typeof EvalSetChoice)[keyof typeof EvalSetChoice]
-
-/** One invocation over one or both fixture sets, with the same model. A set that was not run is undefined. */
-export interface EvalSetRuns {
-  /** The gated main set. */
-  readonly main: EvalBatch | undefined
-  /** The hard set: reported apart and never gated. */
-  readonly hard: EvalBatch | undefined
 }
 
 /**

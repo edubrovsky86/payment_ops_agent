@@ -1,12 +1,10 @@
-import { AgentLoop } from '../../agent/agentLoop'
+import { AgentLoop } from '../../agent/agent-loop/agentLoop'
 import { CaseAgent } from '../../agent/caseAgent'
-import { LlmCallOutcome } from '../../agent/llm/llmCallLog'
-import { addCost, callCostMicroUsd } from '../../agent/llm/modelCost'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { MockLlmClient } from '../../testing/mocks/mockLlmClient'
 import { scriptedResponses } from './scriptedModel'
+import { UsageLog } from './usageLog'
 
-import type { LlmCallEntry, LlmCallLog } from '../../agent/llm/llmCallLog'
 import type { LlmClient } from '../../agent/llm/llmClient'
 import type { Logger } from '../../logger/logger'
 import type { AddressRegistry } from '../../../contract/rails/railTypes'
@@ -49,44 +47,6 @@ export interface AgentEnvironment {
    * registry the case processor reads. The chain has no transfers, so `check_chain_tx` finds nothing.
    */
   readonly addresses: AddressRegistry
-}
-
-/** Outcomes of a call that got a usable answer, or a reminder to give one. Every other outcome is a fallback to an escalation. */
-const ANSWERED_OUTCOMES: readonly LlmCallOutcome[] = [
-  LlmCallOutcome.ToolUse,
-  LlmCallOutcome.Reminded,
-  LlmCallOutcome.Proposal,
-]
-
-/** Call log that only adds up tokens, cost and latency: fixtures are not cases, so there is no `llm_calls` row to write. */
-class UsageLog implements LlmCallLog {
-  public record(entry: LlmCallEntry): Promise<void> {
-    this._usage = {
-      inputTokens: this._usage.inputTokens + entry.inputTokens,
-      outputTokens: this._usage.outputTokens + entry.outputTokens,
-      cacheReadInputTokens: this._usage.cacheReadInputTokens + entry.cacheReadInputTokens,
-      cacheWriteInputTokens: this._usage.cacheWriteInputTokens + entry.cacheWriteInputTokens,
-      costMicroUsd: addCost(this._usage.costMicroUsd, callCostMicroUsd(entry.model, entry)),
-      latencyMs: this._usage.latencyMs + entry.latencyMs,
-      fellBack: this._usage.fellBack || !ANSWERED_OUTCOMES.includes(entry.outcome),
-    }
-
-    return Promise.resolve()
-  }
-
-  public total(): AgentUsage {
-    return this._usage
-  }
-
-  private _usage: AgentUsage = {
-    inputTokens: 0,
-    outputTokens: 0,
-    cacheReadInputTokens: 0,
-    cacheWriteInputTokens: 0,
-    costMicroUsd: 0n,
-    latencyMs: 0,
-    fellBack: false,
-  }
 }
 
 function buildSession(client: LlmClient, model: string, environment: AgentEnvironment): AgentSession {
