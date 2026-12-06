@@ -116,7 +116,7 @@ jobs:
           fi
       - name: Upload the report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: real-model-eval-report
           path: eval-report.txt
