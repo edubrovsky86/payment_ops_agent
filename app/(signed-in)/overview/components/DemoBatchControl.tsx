@@ -8,6 +8,10 @@ import { cn } from '../../../components/ui/classNames'
 import { useLoadDemoBatch } from '../useLoadDemoBatch'
 import { DemoBatchOutcomeType, type DemoBatchOutcome } from '../demoBatchOutcome'
 
+const LOAD_LABEL = 'Load demo batch'
+const LOADING_LABEL = 'Loading demo batch…'
+const DEMO_NOTE = 'Demo environment: rails and data are simulated.'
+
 /** The text of each region for an outcome. A refusal by the guard is a warning, not an error. */
 function describe(outcome: DemoBatchOutcome): { status: string; alert: string; refused: boolean } {
   switch (outcome.type) {
@@ -32,15 +36,17 @@ function describe(outcome: DemoBatchOutcome): { status: string; alert: string; r
 export function DemoBatchControl() {
   const { outcome, isLoading, load, disabled } = useLoadDemoBatch()
   const message = describe(outcome)
+  const buttonLabel = isLoading ? LOADING_LABEL : LOAD_LABEL
+  const alertClassName = cn(message.refused && 'font-semibold text-warning-fg')
 
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button type="button" disabled={disabled} onClick={load}>
-        {isLoading ? 'Loading demo batch…' : 'Load demo batch'}
+        {buttonLabel}
       </Button>
-      <p className="text-sm text-muted">Demo environment: rails and data are simulated.</p>
+      <p className="text-sm text-muted">{DEMO_NOTE}</p>
       <StatusRegion>{message.status}</StatusRegion>
-      <AlertRegion className={cn(message.refused && 'font-semibold text-warning-fg')}>{message.alert}</AlertRegion>
+      <AlertRegion className={alertClassName}>{message.alert}</AlertRegion>
     </div>
   )
 }

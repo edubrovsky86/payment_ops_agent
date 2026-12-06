@@ -5,13 +5,16 @@ import { LoadingState } from '../../components/states/LoadingState'
 import { PageHeader } from '../../components/PageHeader'
 import { EvalsSection } from './components/EvalsSection'
 
-export const metadata: Metadata = { title: 'Evals' }
+const TITLE = 'Evals'
+const LOADING_LABEL = 'Loading eval runs'
+
+export const metadata: Metadata = { title: TITLE }
 
 export default function EvalsPage() {
   return (
     <>
-      <PageHeader title="Evals" />
-      <Suspense fallback={<LoadingState label="Loading eval runs" />}>
+      <PageHeader title={TITLE} />
+      <Suspense fallback={<LoadingState label={LOADING_LABEL} />}>
         <EvalsSection />
       </Suspense>
     </>

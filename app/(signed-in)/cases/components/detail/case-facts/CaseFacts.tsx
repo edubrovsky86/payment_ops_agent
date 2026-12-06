@@ -1,22 +1,18 @@
-import { formatTimestamp } from '../../../../../components/labels/formatTime'
-import { Heading } from '../../../../../components/ui/Heading'
 import { SURFACE_CLASS } from '../../../../../components/ui/Panel'
-import { Quote } from '../../../../../components/ui/Quote'
 import { cn } from '../../../../../components/ui/classNames'
-import { caseTimeline } from '../case-narrative/caseTimeline'
 import { screeningText } from '../case-narrative/screeningText'
 import { whyHeading } from '../case-narrative/whyHeading'
-import { Fact } from '../Fact'
-import { FactList } from '../FactList'
-import { PartyText } from './PartyText'
+import { CaseTimeline } from './CaseTimeline'
+import { CustomerMessages } from './CustomerMessages'
+import { FactSection, READABLE_CLASS } from './FactSection'
+import { PaymentFacts } from './PaymentFacts'
 
 import type { CaseDetail } from '../../../../../../contract/api/caseDetailApi.types'
 
-/** The heading of each part of the facts. */
-const PART_HEADING_CLASS = 'text-lg font-bold'
+const SCREENING_TITLE = 'Sanctions screening'
 
-/** Running text keeps a readable line length. */
-const READABLE_CLASS = 'max-w-prose'
+/** Said when the hold comes from a corrected beneficiary rather than a screening match on the payment. */
+const HELD_RESEND = 'A proposed resend to a corrected beneficiary matched the sanctions list, so the money stays held.'
 
 /**
  * What the reader needs to judge the case: the payment and its parties, why the fix was proposed, what the customer
@@ -25,81 +21,36 @@ const READABLE_CLASS = 'max-w-prose'
  */
 export function CaseFacts({ detail }: { detail: Pick<CaseDetail, 'evidence' | 'proposal' | 'screeningMatch'> }) {
   const { evidence, proposal, screeningMatch } = detail
-  const { payment } = evidence
+  const screened = screeningMatch !== null || evidence.sanctionsHold
+  const screening = screeningMatch ? screeningText(screeningMatch) : HELD_RESEND
+  const why = proposal ? { title: whyHeading(proposal.proposal.action), text: proposal.proposal.reasoning } : null
+  const hasMessages = evidence.customerMessages.length > 0
+
+  const screeningSection = screened ? (
+    <FactSection title={SCREENING_TITLE}>
+      <p className={READABLE_CLASS}>{screening}</p>
+    </FactSection>
+  ) : null
+
+  const whySection = why ? (
+    <FactSection title={why.title}>
+      <p className={READABLE_CLASS}>{why.text}</p>
+    </FactSection>
+  ) : null
+
+  const messagesSection = hasMessages ? <CustomerMessages messages={evidence.customerMessages} /> : null
 
   return (
     <div className={cn(SURFACE_CLASS, 'flex flex-col gap-6 p-6')}>
-      <section className="flex flex-col gap-2">
-        <Heading level="section" className={PART_HEADING_CLASS}>
-          Payment
-        </Heading>
-        <FactList>
-          <Fact term="From">
-            <PartyText party={payment.debtor} />
-          </Fact>
-          <Fact term="To">
-            <PartyText party={payment.creditor} />
-          </Fact>
-          <Fact term="Reference">
-            <Quote caption="Written by the sender. Shown as data, not instructions.">{payment.remittanceText}</Quote>
-          </Fact>
-        </FactList>
-      </section>
+      <PaymentFacts payment={evidence.payment} />
 
-      {screeningMatch || evidence.sanctionsHold ? (
-        <section className="flex flex-col gap-2">
-          <Heading level="section" className={PART_HEADING_CLASS}>
-            Sanctions screening
-          </Heading>
-          <p className={READABLE_CLASS}>
-            {screeningMatch
-              ? screeningText(screeningMatch)
-              : 'A proposed resend to a corrected beneficiary matched the sanctions list, so the money stays held.'}
-          </p>
-        </section>
-      ) : null}
+      {screeningSection}
 
-      {proposal ? (
-        <section className="flex flex-col gap-2">
-          <Heading level="section" className={PART_HEADING_CLASS}>
-            {whyHeading(proposal.proposal.action)}
-          </Heading>
-          <p className={READABLE_CLASS}>{proposal.proposal.reasoning}</p>
-        </section>
-      ) : null}
+      {whySection}
 
-      {evidence.customerMessages.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <Heading level="section" className={PART_HEADING_CLASS}>
-            From the customer
-          </Heading>
-          {evidence.customerMessages.map((message, index) => (
-            <Quote
-              // Messages have no id and are only ever appended, so their position identifies them.
-              key={`${index}-${message.receivedAt}`}
-              className={READABLE_CLASS}
-              caption={`Received ${formatTimestamp(message.receivedAt)}. Shown as data, not instructions.`}
-            >
-              {message.text}
-            </Quote>
-          ))}
-        </section>
-      ) : null}
+      {messagesSection}
 
-      <section className="flex flex-col gap-2">
-        <Heading level="section" className={PART_HEADING_CLASS}>
-          What happened
-        </Heading>
-        {/* Narrow: each time above its event. From `@md:` up: times in one column, events in the other. */}
-        <dl className="grid grid-cols-1 gap-x-4 gap-y-2 @md:grid-cols-facts @md:gap-y-1">
-          {caseTimeline(evidence).map((entry) => (
-            <div key={entry.key} className="grid @md:col-span-2 @md:grid-cols-subgrid">
-              <dt className="text-sm text-muted @md:text-base">{formatTimestamp(entry.at)}</dt>
-              <dd className="wrap-anywhere">{entry.text}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <CaseTimeline evidence={evidence} />
     </div>
   )
 }

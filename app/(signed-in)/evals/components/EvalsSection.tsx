@@ -8,14 +8,17 @@ import { RunMockEvalsButton } from './RunMockEvalsButton'
 export async function EvalsSection() {
   const result = await settleCall(async () => (await getServerApiClient()).getEvals())
 
+  const runs =
+    result.type === SectionResultType.Failed ? (
+      <ErrorState role="alert" message={result.message} />
+    ) : (
+      <EvalRuns evals={result.value} />
+    )
+
   return (
     <div className="grid gap-6">
       <RunMockEvalsButton />
-      {result.type === SectionResultType.Failed ? (
-        <ErrorState role="alert" message={result.message} />
-      ) : (
-        <EvalRuns evals={result.value} />
-      )}
+      {runs}
     </div>
   )
 }

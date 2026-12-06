@@ -1,8 +1,7 @@
-import { LogoutButton } from './LogoutButton'
-import { NavBar } from './NavBar'
-import { RoleBadge } from './RoleBadge'
-
 import type { Session } from '../../../contract/auth/session.types'
+import { LogoutButton } from './LogoutButton'
+import { NavBar } from './nav-bar/NavBar'
+import { RoleBadge } from './RoleBadge'
 
 /**
  * The top bar's session part: navigation for the role, then who is signed in and sign out. From `md` up all of it

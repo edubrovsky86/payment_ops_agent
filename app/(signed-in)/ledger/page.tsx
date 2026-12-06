@@ -13,7 +13,19 @@ import { TransactionsSection } from './components/transactions-section/Transacti
 /** The note under the ledger title about the funding accounts. */
 const FUNDING_NOTE = 'Funding is the simulated source of customer opening balances; it is negative by design.'
 
-export const metadata: Metadata = { title: 'Ledger' }
+const TITLE = 'Ledger'
+const TRANSACTIONS_TITLE = 'Transactions'
+
+/** What each section's loading state says. */
+const LOADING_LABEL = {
+  reconciliation: 'Loading the reconciliation check',
+  suspenseAging: 'Loading suspense by age',
+  accounts: 'Loading accounts',
+  reversalRequests: 'Loading reversal requests',
+  transactions: 'Loading transactions',
+} as const
+
+export const metadata: Metadata = { title: TITLE }
 
 /** The ledger: checks first, then accounts, open reversal requests, and the transactions a page at a time. */
 export default async function LedgerPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -21,23 +33,23 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Ledger" />
+      <PageHeader title={TITLE} />
       <p className="text-sm text-muted">{FUNDING_NOTE}</p>
       <div className="flex flex-col gap-4">
-        <Suspense fallback={<LoadingState label="Loading the reconciliation check" />}>
+        <Suspense fallback={<LoadingState label={LOADING_LABEL.reconciliation} />}>
           <ReconciliationSection />
         </Suspense>
-        <Suspense fallback={<LoadingState label="Loading suspense by age" />}>
+        <Suspense fallback={<LoadingState label={LOADING_LABEL.suspenseAging} />}>
           <SuspenseAgingSection />
         </Suspense>
-        <Suspense fallback={<LoadingState label="Loading accounts" />}>
+        <Suspense fallback={<LoadingState label={LOADING_LABEL.accounts} />}>
           <AccountsSection />
         </Suspense>
-        <Suspense fallback={<LoadingState label="Loading reversal requests" />}>
+        <Suspense fallback={<LoadingState label={LOADING_LABEL.reversalRequests} />}>
           <ReversalRequestsSection />
         </Suspense>
-        <Suspense fallback={<LoadingState label="Loading transactions" />}>
-          <TransactionsSection title="Transactions" offerReversal page={page} />
+        <Suspense fallback={<LoadingState label={LOADING_LABEL.transactions} />}>
+          <TransactionsSection title={TRANSACTIONS_TITLE} offerReversal page={page} />
         </Suspense>
       </div>
     </>

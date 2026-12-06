@@ -18,26 +18,35 @@ import { CaseChangeStateType } from '../caseChangeState'
 /** Visible lines of the reply text. */
 const REPLY_ROWS = 3
 
+/** The form's name and heading, its field, the button and what the status says once sent. */
+const TITLE = 'Customer reply'
+const REPLY_LABEL = 'Reply from the customer (simulated channel)'
+const REPLY_HINT = 'A reply is required to send.'
+const SEND_LABEL = 'Send reply'
+const RECORDED = 'Reply recorded. The case goes back to the queue.'
+
 /** Enter the customer's answer to the request for information. It is a simulated customer channel: the reviewer types the reply. */
 export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
   const [text, setText] = useState('')
   const replyHintId = useId()
   const { state, pending, send } = useCustomerReply(caseId)
   const busy = pending || state.type === CaseChangeStateType.Decided
+  const trimmed = text.trim()
+  const canSend = !busy && trimmed !== ''
+  const hint = { id: replyHintId, text: REPLY_HINT }
+  const status = state.type === CaseChangeStateType.Decided ? RECORDED : ''
+  const alert = state.type === CaseChangeStateType.Failed ? state.message : ''
+
+  const submit = (): void => {
+    send(trimmed)
+  }
 
   return (
-    <form
-      aria-label="Customer reply"
-      action={() => send(text.trim())}
-      className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}
-    >
+    <form aria-label={TITLE} action={submit} className={cn(SURFACE_CLASS, 'flex flex-col gap-3')}>
       <Heading level="section" className="text-lg font-bold">
-        Customer reply
+        {TITLE}
       </Heading>
-      <Field
-        label="Reply from the customer (simulated channel)"
-        hint={{ id: replyHintId, text: 'A reply is required to send.' }}
-      >
+      <Field label={REPLY_LABEL} hint={hint}>
         <TextArea
           value={text}
           rows={REPLY_ROWS}
@@ -46,19 +55,11 @@ export function CustomerReplyForm({ caseId }: { caseId: CaseId }) {
           onValueChange={setText}
         />
       </Field>
-      <Button
-        type="submit"
-        variant="primary"
-        className="self-end"
-        disabled={busy || text.trim() === ''}
-        aria-describedby={replyHintId}
-      >
-        Send reply
+      <Button type="submit" variant="primary" className="self-end" disabled={!canSend} aria-describedby={replyHintId}>
+        {SEND_LABEL}
       </Button>
-      <StatusRegion>
-        {state.type === CaseChangeStateType.Decided ? 'Reply recorded. The case goes back to the queue.' : ''}
-      </StatusRegion>
-      <AlertRegion>{state.type === CaseChangeStateType.Failed ? state.message : ''}</AlertRegion>
+      <StatusRegion>{status}</StatusRegion>
+      <AlertRegion>{alert}</AlertRegion>
     </form>
   )
 }

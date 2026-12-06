@@ -9,15 +9,23 @@ interface PagerProps {
   readonly nextHref: string | null
 }
 
+const LABEL = 'Pages'
+const PREVIOUS = 'Previous page'
+const NEXT = 'Next page'
+
 /** Where this page sits in a list ("Showing 51–100 of 107"), with links to the previous and next pages. */
 export function Pager({ first, last, total, previousHref, nextHref }: PagerProps) {
+  const showing = `Showing ${first}–${last} of ${total}`
+
+  const previousLink = previousHref ? <Link href={previousHref}>{PREVIOUS}</Link> : null
+
+  const nextLink = nextHref ? <Link href={nextHref}>{NEXT}</Link> : null
+
   return (
-    <nav aria-label="Pages" className="flex flex-wrap items-center gap-4">
-      <p className="text-muted">
-        Showing {first}–{last} of {total}
-      </p>
-      {previousHref ? <Link href={previousHref}>Previous page</Link> : null}
-      {nextHref ? <Link href={nextHref}>Next page</Link> : null}
+    <nav aria-label={LABEL} className="flex flex-wrap items-center gap-4">
+      <p className="text-muted">{showing}</p>
+      {previousLink}
+      {nextLink}
     </nav>
   )
 }

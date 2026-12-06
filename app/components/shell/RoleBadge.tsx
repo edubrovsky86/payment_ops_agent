@@ -4,5 +4,7 @@ import { Badge } from '../ui/Badge'
 
 /** The signed-in role. */
 export function RoleBadge({ role }: { role: Role }) {
-  return <Badge tone="outline">{ROLE_LABEL[role]}</Badge>
+  const label = ROLE_LABEL[role]
+
+  return <Badge tone="outline">{label}</Badge>
 }

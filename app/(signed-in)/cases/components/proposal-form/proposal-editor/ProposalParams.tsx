@@ -19,50 +19,48 @@ interface ProposalParamsProps {
 /** Visible lines of the message to the customer. */
 const MESSAGE_ROWS = 2
 
-/** The fields of the chosen action's parameters. */
+/** The labels of the parameter fields. */
+const LABEL = {
+  message: 'Message to the customer',
+  creditorName: 'Corrected beneficiary name',
+  creditorAccount: 'Corrected IBAN or wallet address',
+  network: 'Network',
+} as const
+
+/** The fields of the chosen action's parameters. A network only applies to the stablecoin rail. */
 export function ProposalParams({ values, rail, disabled, onValueChange }: ProposalParamsProps) {
+  const changeMessage = (message: string): void => onValueChange({ message })
+  const changeCreditorName = (creditorName: string): void => onValueChange({ creditorName })
+  const changeCreditorAccount = (creditorAccount: string): void => onValueChange({ creditorAccount })
+  const changeNetwork = (network: string): void => onValueChange({ network })
+
   if (values.action === FixAction.RequestInfo) {
     return (
-      <Field label="Message to the customer">
-        <TextArea
-          value={values.message}
-          rows={MESSAGE_ROWS}
-          disabled={disabled}
-          onValueChange={(message) => onValueChange({ message })}
-        />
+      <Field label={LABEL.message}>
+        <TextArea value={values.message} rows={MESSAGE_ROWS} disabled={disabled} onValueChange={changeMessage} />
       </Field>
     )
   }
 
-  if (values.action === FixAction.ResendCorrected) {
-    return (
-      <>
-        <Field label="Corrected beneficiary name">
-          <TextInput
-            value={values.creditorName}
-            disabled={disabled}
-            onValueChange={(creditorName) => onValueChange({ creditorName })}
-          />
-        </Field>
-        <Field label="Corrected IBAN or wallet address">
-          <TextInput
-            value={values.creditorAccount}
-            disabled={disabled}
-            onValueChange={(creditorAccount) => onValueChange({ creditorAccount })}
-          />
-        </Field>
-        {rail === RailName.Stablecoin ? (
-          <Field label="Network">
-            <TextInput
-              value={values.network}
-              disabled={disabled}
-              onValueChange={(network) => onValueChange({ network })}
-            />
-          </Field>
-        ) : null}
-      </>
-    )
-  }
+  if (values.action !== FixAction.ResendCorrected) return null
 
-  return null
+  const onStablecoin = rail === RailName.Stablecoin
+
+  const networkField = onStablecoin ? (
+    <Field label={LABEL.network}>
+      <TextInput value={values.network} disabled={disabled} onValueChange={changeNetwork} />
+    </Field>
+  ) : null
+
+  return (
+    <>
+      <Field label={LABEL.creditorName}>
+        <TextInput value={values.creditorName} disabled={disabled} onValueChange={changeCreditorName} />
+      </Field>
+      <Field label={LABEL.creditorAccount}>
+        <TextInput value={values.creditorAccount} disabled={disabled} onValueChange={changeCreditorAccount} />
+      </Field>
+      {networkField}
+    </>
+  )
 }

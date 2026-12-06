@@ -6,7 +6,7 @@ import { caseIdSchema } from '../../../../contract/ids/entityIds.types'
 import { ApiError } from '../../../api-client/api.errors'
 import { getCaseDetail } from '../../../api-client/serverApiClient'
 import { LoadingState } from '../../../components/states/LoadingState'
-import { CaseDetailSection } from '../components/case-detail-section/CaseDetailSection'
+import { CaseDetailSection } from '../components/case-detail/CaseDetailSection'
 import { CaseQueueSidebar } from '../components/queue/CaseQueueSidebar'
 import { parseCaseFilters, type SearchParams } from '../caseFilters'
 
@@ -21,6 +21,9 @@ interface CaseDetailPageProps {
 const UNKNOWN_CASE_TITLE = 'Case'
 
 const NOT_FOUND_STATUS = 404
+
+/** What each section's loading state says. */
+const LOADING_LABEL = { queue: 'Loading the queue', case: 'Loading case' } as const
 
 export async function generateMetadata({ params }: CaseDetailPageProps): Promise<Metadata> {
   const caseId = caseIdSchema.safeParse((await params).id)
@@ -52,11 +55,11 @@ export default async function CaseDetailPage({ params, searchParams }: CaseDetai
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-desk">
       <div className="hidden xl:sticky xl:top-4 xl:block xl:max-h-screen xl:overflow-y-auto">
-        <Suspense fallback={<LoadingState label="Loading the queue" />}>
+        <Suspense fallback={<LoadingState label={LOADING_LABEL.queue} />}>
           <CaseQueueSidebar status={status} currentId={caseId.data} />
         </Suspense>
       </div>
-      <Suspense fallback={<LoadingState label="Loading case" />}>
+      <Suspense fallback={<LoadingState label={LOADING_LABEL.case} />}>
         <CaseDetailSection caseId={caseId.data} queueStatus={status} />
       </Suspense>
     </div>

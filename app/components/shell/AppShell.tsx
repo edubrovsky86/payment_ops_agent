@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react'
+
 import { Toaster } from '../ui/Toaster'
 
-import type { ReactNode } from 'react'
+const PRODUCT_NAME = 'Payment Ops Agent'
 
 /** Props of `AppShell`. `sessionBar` is the part of the top bar that needs the session. */
 interface AppShellProps {
@@ -16,7 +18,7 @@ export function AppShell({ sessionBar, children }: AppShellProps) {
   return (
     <div className="min-h-dvh">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-surface px-4 py-3 md:px-6">
-        <strong className="text-lg">Payment Ops Agent</strong>
+        <strong className="text-lg">{PRODUCT_NAME}</strong>
         {sessionBar}
       </header>
       <main className="mx-auto box-content flex max-w-content flex-col gap-4 p-4 md:p-6">{children}</main>

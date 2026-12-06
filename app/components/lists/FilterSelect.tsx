@@ -14,9 +14,12 @@ interface FilterSelectProps {
 
 /** A labelled select with an "All" choice. */
 export function FilterSelect({ name, label, options, selected }: FilterSelectProps) {
+  const value = selected ?? ''
+  const choices = [ALL_OPTION, ...options]
+
   return (
     <Field label={label}>
-      <Select name={name} defaultValue={selected ?? ''} options={[ALL_OPTION, ...options]} />
+      <Select name={name} defaultValue={value} options={choices} />
     </Field>
   )
 }

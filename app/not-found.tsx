@@ -3,7 +3,11 @@ import Link from 'next/link'
 
 import { PageHeader } from './components/PageHeader'
 
-export const metadata: Metadata = { title: 'Page not found' }
+const TITLE = 'Page not found'
+const EXPLANATION = "This page doesn't exist, or your role can't see it."
+const BACK_LINK = 'Back to the overview'
+
+export const metadata: Metadata = { title: TITLE }
 
 /**
  * A URL that matches no page. It stays outside the shell: the shell reads the session, which would make every route
@@ -13,9 +17,9 @@ export const metadata: Metadata = { title: 'Page not found' }
 export default function NotFound() {
   return (
     <main className="mx-auto box-content flex max-w-content flex-col items-start gap-4 p-6">
-      <PageHeader title="Page not found" />
-      <p>This page doesn&apos;t exist, or your role can&apos;t see it.</p>
-      <Link href="/">Back to the overview</Link>
+      <PageHeader title={TITLE} />
+      <p>{EXPLANATION}</p>
+      <Link href="/">{BACK_LINK}</Link>
     </main>
   )
 }

@@ -10,15 +10,22 @@ import type { EvalRun } from '../../../../../contract/api/evalApi'
  */
 export function EvalRunSummary({ run }: { run: EvalRun }) {
   const real = run.scenario === EvalScenario.Real
+  const scenario = EVAL_SCENARIO_LABEL[run.scenario]
+  const model = real ? ` ${run.model}` : ''
+  const details = `${model}, last run ${formatTimestamp(run.ranAt)}, prompt ${run.promptVersion}`
+  const note = EVAL_SCENARIO_NOTE[run.scenario]
+  const hardSet = run.fixtureSet === EvalFixtureSet.Hard
+
+  const hardSetNote = hardSet ? <p className="text-sm text-muted">{HARD_SET_NOTE}</p> : null
 
   return (
     <div className="grid gap-1">
       <p>
-        <strong>{EVAL_SCENARIO_LABEL[run.scenario]}</strong>
-        {real ? <> {run.model}</> : null}, last run {formatTimestamp(run.ranAt)}, prompt {run.promptVersion}
+        <strong>{scenario}</strong>
+        {details}
       </p>
-      <p className="text-sm text-muted">{EVAL_SCENARIO_NOTE[run.scenario]}</p>
-      {run.fixtureSet === EvalFixtureSet.Hard ? <p className="text-sm text-muted">{HARD_SET_NOTE}</p> : null}
+      <p className="text-sm text-muted">{note}</p>
+      {hardSetNote}
     </div>
   )
 }

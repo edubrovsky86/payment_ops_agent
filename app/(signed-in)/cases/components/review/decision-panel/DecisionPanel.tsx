@@ -1,22 +1,22 @@
 'use client'
 
 import { useState } from 'react'
+
 import { Button } from '../../../../../components/ui/Button'
 import { Dialog } from '../../../../../components/ui/Dialog'
 import { Quote } from '../../../../../components/ui/Quote'
+import { type FixChange } from '../decision-summary/fixChanges'
+import { type PostingLine } from '../decision-summary/postingLines'
 import { ActionPanel } from '../ActionPanel'
 import { ProposalEditor } from '../../proposal-form/proposal-editor/ProposalEditor'
-import { Postings } from './Postings'
 import { Changes } from './Changes'
 import { DecisionForm } from './DecisionForm'
+import { Postings } from './Postings'
 
 import type { ProposalView } from '../../../../../../contract/api/caseDetailApi.types'
 import type { CaseRoute, FixAction } from '../../../../../../contract/cases/caseEnums.consts'
 import type { CaseId } from '../../../../../../contract/ids/entityIds.types'
 import type { RailName } from '../../../../../../contract/rails/railTypes'
-
-import type { FixChange } from '../decision-summary/fixChanges'
-import type { PostingLine } from '../decision-summary/postingLines'
 
 /** The words that describe the proposal, from `decisionSummary`. */
 export interface DecisionWording {
@@ -45,6 +45,10 @@ export interface DecisionPanelProps {
   readonly edit: { readonly route: CaseRoute; readonly actions: readonly FixAction[]; readonly rail: RailName }
 }
 
+const EDIT_TITLE = 'Change the proposed fix'
+const EDIT_LABEL = 'Edit'
+const MESSAGE_CAPTION = 'The message approving sends to the customer.'
+
 /**
  * Decide the proposal on screen: what the fix does to the money and what it changes, how far its approvals are, then
  * approve with an optional note, or reject in a second step that asks why. The decision names the proposal, so one
@@ -60,35 +64,47 @@ export function DecisionPanel({
   edit,
 }: DecisionPanelProps) {
   const [editing, setEditing] = useState(false)
+  const hasPostings = wording.postings.length > 0
+  const hasChanges = wording.changes.length > 0
+
+  const closeEditor = (): void => {
+    setEditing(false)
+  }
+
+  const editDialog = (
+    <Dialog
+      title={EDIT_TITLE}
+      open={editing}
+      onOpenChange={setEditing}
+      trigger={<Button type="button">{EDIT_LABEL}</Button>}
+    >
+      <ProposalEditor
+        caseId={caseId}
+        route={edit.route}
+        actions={edit.actions}
+        current={proposal}
+        rail={edit.rail}
+        onSaved={closeEditor}
+      />
+    </Dialog>
+  )
+
+  const postings = hasPostings ? <Postings postings={wording.postings} /> : null
+
+  const changes = hasChanges ? <Changes changes={wording.changes} /> : null
+
+  const customerMessage = wording.customerMessage ? (
+    <Quote caption={MESSAGE_CAPTION}>{wording.customerMessage}</Quote>
+  ) : null
+
+  const approvals = wording.approvals ? <p>{wording.approvals}</p> : null
 
   return (
-    <ActionPanel
-      title={wording.title}
-      subtitle={wording.proposedBy}
-      action={
-        <Dialog
-          title="Change the proposed fix"
-          open={editing}
-          onOpenChange={setEditing}
-          trigger={<Button type="button">Edit</Button>}
-        >
-          <ProposalEditor
-            caseId={caseId}
-            route={edit.route}
-            actions={edit.actions}
-            current={proposal}
-            rail={edit.rail}
-            onSaved={() => setEditing(false)}
-          />
-        </Dialog>
-      }
-    >
-      {wording.postings.length > 0 ? <Postings postings={wording.postings} /> : null}
-      {wording.changes.length > 0 ? <Changes changes={wording.changes} /> : null}
-      {wording.customerMessage ? (
-        <Quote caption="The message approving sends to the customer.">{wording.customerMessage}</Quote>
-      ) : null}
-      {wording.approvals ? <p>{wording.approvals}</p> : null}
+    <ActionPanel title={wording.title} subtitle={wording.proposedBy} action={editDialog}>
+      {postings}
+      {changes}
+      {customerMessage}
+      {approvals}
       <DecisionForm
         // A new proposal starts the form again: first step, empty note, no old outcome.
         key={proposal.id}

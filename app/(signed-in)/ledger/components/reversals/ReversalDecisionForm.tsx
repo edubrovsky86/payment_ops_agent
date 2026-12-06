@@ -9,7 +9,7 @@ import { Button } from '../../../../components/ui/Button'
 import { Field } from '../../../../components/ui/Field'
 import { TextArea } from '../../../../components/ui/form-controls/TextArea'
 import { StatusRegion } from '../../../../components/ui/StatusRegion'
-import { ReversalCallStateType, reversalOutcomeText } from './reversalCall'
+import { ReversalCallStateType, reversalStatusText } from './reversalCall'
 import { useReversalCall } from './useReversalCall'
 
 import type { ReversalRequestId } from '../../../../../contract/ids/entityIds.types'
@@ -23,6 +23,12 @@ interface ReversalDecisionFormProps {
 /** Visible lines of the note. */
 const NOTE_ROWS = 2
 
+const NOTE_LABEL = 'Decision note'
+const NOTE_HINT = 'Optional to approve, required to reject.'
+const REJECT_LABEL = 'Reject'
+const APPROVE_LABEL = 'Approve'
+const SENDING = 'Sending decision…'
+
 /**
  * Approve or reject one reversal request. The note is optional to approve and required to reject. The gateway refuses
  * the requester's own approval and says so in the alert; the second approval posts the reversal.
@@ -34,6 +40,11 @@ export function ReversalDecisionForm({ requestId, subject }: ReversalDecisionFor
   const hintId = useId()
   const busy = pending || state.type === ReversalCallStateType.Done
   const trimmed = note.trim()
+  const canReject = !busy && trimmed !== ''
+  const formLabel = `Decide on ${subject}`
+  const hint = { id: hintId, text: NOTE_HINT }
+  const status = reversalStatusText(pending, state, SENDING)
+  const alert = state.type === ReversalCallStateType.Failed ? state.message : ''
 
   const approve = (): void => {
     run({
@@ -51,8 +62,8 @@ export function ReversalDecisionForm({ requestId, subject }: ReversalDecisionFor
   }
 
   return (
-    <form aria-label={`Decide on ${subject}`} action={approve} className="flex flex-col gap-3">
-      <Field label="Decision note" hint={{ id: hintId, text: 'Optional to approve, required to reject.' }}>
+    <form aria-label={formLabel} action={approve} className="flex flex-col gap-3">
+      <Field label={NOTE_LABEL} hint={hint}>
         <TextArea
           value={note}
           onValueChange={setNote}
@@ -62,27 +73,15 @@ export function ReversalDecisionForm({ requestId, subject }: ReversalDecisionFor
         />
       </Field>
       <div className="flex flex-wrap justify-end gap-3">
-        <Button
-          type="submit"
-          formAction={reject}
-          variant="danger"
-          disabled={busy || trimmed === ''}
-          aria-describedby={hintId}
-        >
-          Reject
+        <Button type="submit" formAction={reject} variant="danger" disabled={!canReject} aria-describedby={hintId}>
+          {REJECT_LABEL}
         </Button>
         <Button type="submit" variant="primary" disabled={busy}>
-          Approve
+          {APPROVE_LABEL}
         </Button>
       </div>
-      <StatusRegion>
-        {pending
-          ? 'Sending decision…'
-          : state.type === ReversalCallStateType.Done
-            ? reversalOutcomeText(state.request)
-            : ''}
-      </StatusRegion>
-      <AlertRegion>{state.type === ReversalCallStateType.Failed ? state.message : ''}</AlertRegion>
+      <StatusRegion>{status}</StatusRegion>
+      <AlertRegion>{alert}</AlertRegion>
     </form>
   )
 }

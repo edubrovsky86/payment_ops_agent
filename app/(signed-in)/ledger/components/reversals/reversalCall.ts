@@ -40,3 +40,16 @@ export function reversalOutcomeText(request: ReversalRequestView): string {
       return assertNever(request.status)
   }
 }
+
+/**
+ * What a reversal form's status region says: that the change is on its way, then what the gateway did.
+ * @param pending - whether the change is on its way
+ * @param state - the outcome of the last change
+ * @param sendingText - what is said while it is on its way
+ * @returns the status text, empty when there is nothing to say
+ */
+export function reversalStatusText(pending: boolean, state: ReversalCallState, sendingText: string): string {
+  if (pending) return sendingText
+
+  return state.type === ReversalCallStateType.Done ? reversalOutcomeText(state.request) : ''
+}

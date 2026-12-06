@@ -17,6 +17,8 @@ interface ActionPanelProps {
 export function ActionPanel({ title, subtitle, action, children }: ActionPanelProps) {
   const titleId = useId()
 
+  const subtitleNote = subtitle ? <p className="text-sm text-muted">{subtitle}</p> : null
+
   return (
     <aside aria-labelledby={titleId} className="flex flex-col gap-4 rounded-md border-2 border-accent bg-surface p-5">
       <div className="flex items-start justify-between gap-3">
@@ -24,7 +26,7 @@ export function ActionPanel({ title, subtitle, action, children }: ActionPanelPr
           <Heading level="section" id={titleId} className="text-lg leading-snug font-bold">
             {title}
           </Heading>
-          {subtitle ? <p className="text-sm text-muted">{subtitle}</p> : null}
+          {subtitleNote}
         </div>
         {action}
       </div>

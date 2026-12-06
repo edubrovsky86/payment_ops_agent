@@ -32,14 +32,14 @@ export function HorizontalScroll({ label, children, className }: HorizontalScrol
     return () => observer.disconnect()
   }, [])
 
+  // Only a box that scrolls is a named, focusable region: keyboard users need to reach it, and a static one is noise.
+  const role = overflowing ? 'region' : undefined
+  const ariaLabel = overflowing ? label : undefined
+  const tabIndex = overflowing ? 0 : undefined
+  const scrollClassName = cn('overflow-x-auto', className)
+
   return (
-    <div
-      ref={ref}
-      role={overflowing ? 'region' : undefined}
-      aria-label={overflowing ? label : undefined}
-      tabIndex={overflowing ? 0 : undefined}
-      className={cn('overflow-x-auto', className)}
-    >
+    <div ref={ref} role={role} aria-label={ariaLabel} tabIndex={tabIndex} className={scrollClassName}>
       {children}
     </div>
   )

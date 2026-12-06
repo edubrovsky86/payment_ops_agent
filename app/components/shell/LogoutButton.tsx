@@ -8,6 +8,8 @@ import { useApiClient } from '../../api-client/useApiClient'
 import { AlertRegion } from '../ui/AlertRegion'
 import { Button } from '../ui/Button'
 
+const SIGN_OUT = 'Sign out'
+
 /** Ends the mock session and returns to the login page. */
 export function LogoutButton() {
   const client = useApiClient()
@@ -23,13 +25,14 @@ export function LogoutButton() {
       })
       .catch((failure: unknown) => setError(describeError(failure)))
   }
+  const alert = error ?? ''
 
   return (
     <>
       <Button type="button" onClick={signOut}>
-        Sign out
+        {SIGN_OUT}
       </Button>
-      <AlertRegion>{error ?? ''}</AlertRegion>
+      <AlertRegion>{alert}</AlertRegion>
     </>
   )
 }

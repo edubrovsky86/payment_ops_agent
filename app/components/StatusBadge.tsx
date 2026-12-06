@@ -13,5 +13,8 @@ const STATUS_TONE: Record<CaseStatus, BadgeTone> = {
 
 /** A case status as a coloured label. The text carries the meaning, the colour only reinforces it. */
 export function StatusBadge({ status }: { status: CaseStatus }) {
-  return <Badge tone={STATUS_TONE[status]}>{CASE_STATUS_LABEL[status]}</Badge>
+  const tone = STATUS_TONE[status]
+  const label = CASE_STATUS_LABEL[status]
+
+  return <Badge tone={tone}>{label}</Badge>
 }

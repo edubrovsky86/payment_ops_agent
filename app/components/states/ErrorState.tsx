@@ -12,16 +12,20 @@ interface ErrorStateProps {
   readonly role?: 'alert'
 }
 
+const RETRY = 'Try again'
+
 /** Shown when a section failed to load or an action failed. */
 export function ErrorState({ message, onRetry, role }: ErrorStateProps) {
+  const retryButton = onRetry ? (
+    <Button type="button" variant="primary" onClick={onRetry}>
+      {RETRY}
+    </Button>
+  ) : null
+
   return (
     <div role={role} className={cn(SURFACE_CLASS, 'flex flex-col items-start gap-3 border-danger text-danger-fg')}>
       <p>{message}</p>
-      {onRetry ? (
-        <Button type="button" variant="primary" onClick={onRetry}>
-          Try again
-        </Button>
-      ) : null}
+      {retryButton}
     </div>
   )
 }

@@ -1,9 +1,12 @@
 'use client'
 
-import { startTransition, useState } from 'react'
+import { startTransition, useState, type FormEvent } from 'react'
+
 import { Confidence } from '../../../../../../contract/gateway/proposal.types'
 import type { RailName } from '../../../../../../contract/rails/railTypes'
-import type { FixAction } from '../../../../../../contract/cases/caseEnums.consts'
+import type { CaseRoute, FixAction } from '../../../../../../contract/cases/caseEnums.consts'
+import { type CaseId } from '../../../../../../contract/ids/entityIds.types'
+import { type ProposalView } from '../../../../../../contract/api/caseDetailApi.types'
 import { CONFIDENCE_LABEL, FIX_ACTION_LABEL } from '../../../../../components/labels/caseLabels'
 import { AlertRegion } from '../../../../../components/ui/AlertRegion'
 import { StatusRegion } from '../../../../../components/ui/StatusRegion'
@@ -15,16 +18,10 @@ import { buildProposal, ProposalFormResultType } from '../buildProposal'
 import { confidenceSchema, editableActionSchema } from '../proposalForm.types'
 import { complianceHint } from '../proposal-form-values/complianceHint'
 import { editableActions } from '../proposal-form-values/editableActions'
-import { initialFormValues } from '../proposal-form-values/proposalFormValues'
+import { initialFormValues, type ProposalFormValues } from '../proposal-form-values/proposalFormValues'
+import { ProposalParams } from './ProposalParams'
 import { useProposalEdit } from '../useProposalEdit'
 import { CaseChangeStateType } from '../../caseChangeState'
-import { ProposalParams } from './ProposalParams'
-
-import type { FormEvent } from 'react'
-import type { CaseRoute } from '../../../../../../contract/cases/caseEnums.consts'
-import type { CaseId } from '../../../../../../contract/ids/entityIds.types'
-import type { ProposalView } from '../../../../../../contract/api/caseDetailApi.types'
-import type { ProposalFormValues } from '../proposal-form-values/proposalFormValues'
 
 /**
  * Props of `ProposalEditor`. `current` is the open proposal to edit, or `null` to propose a fix for an escalated case.
@@ -43,9 +40,27 @@ interface ProposalEditorProps {
 
 /** Visible lines of the reasoning field. */
 const REASONING_ROWS = 3
-
 /** Every confidence level, as select choices. */
 const CONFIDENCE_OPTIONS = Object.values(Confidence).map((level) => ({ value: level, label: CONFIDENCE_LABEL[level] }))
+
+/** The form's name, its field labels, the empty choices and the button. */
+const LABEL = {
+  edit: 'Edit proposal',
+  propose: 'Propose a fix',
+  action: 'Action',
+  confidence: 'Confidence',
+  reasoning: 'Reasoning',
+  save: 'Save proposal',
+} as const
+
+const CHOOSE_ACTION = { value: '', label: 'Choose a fix' } as const
+const CHOOSE_CONFIDENCE = { value: '', label: 'Choose how sure you are' } as const
+
+/** What the status says once saved. An edit replaces a proposal whose approvals start again; a new fix had none. */
+const SAVED_MESSAGE = {
+  edited: 'Proposal saved. Approvals start again.',
+  proposed: 'Fix proposed. It now needs approval.',
+} as const
 
 /**
  * Edit the proposal, or pick a fix for an escalated case. Saving creates a new human proposal, so approvals start again.
@@ -57,9 +72,21 @@ export function ProposalEditor({ caseId, route, actions, current, rail, onSaved 
   const [problem, setProblem] = useState<string | null>(null)
   const { state, pending, submit } = useProposalEdit(caseId)
   const busy = pending || state.type === CaseChangeStateType.Decided
-  // An edit replaces a proposal whose approvals start again; a new fix on an escalated case had none.
-  const savedMessage = current ? 'Proposal saved. Approvals start again.' : 'Fix proposed. It now needs approval.'
-  const change = (patch: Partial<ProposalFormValues>): void => setValues({ ...values, ...patch })
+  const savedMessage = current ? SAVED_MESSAGE.edited : SAVED_MESSAGE.proposed
+  const formLabel = current ? LABEL.edit : LABEL.propose
+  const actionValue = values.action ?? ''
+  const confidenceValue = values.confidence ?? ''
+  const actionOptions = [
+    ...(values.action === null ? [CHOOSE_ACTION] : []),
+    ...editableActions(actions).map((action) => ({ value: action, label: FIX_ACTION_LABEL[action] })),
+  ]
+  const confidenceOptions = [...(values.confidence === null ? [CHOOSE_CONFIDENCE] : []), ...CONFIDENCE_OPTIONS]
+  const status = state.type === CaseChangeStateType.Decided ? savedMessage : ''
+  const alert = problem ?? (state.type === CaseChangeStateType.Failed ? state.message : '')
+
+  const change = (patch: Partial<ProposalFormValues>): void => {
+    setValues({ ...values, ...patch })
+  }
 
   const changeAction = (value: string): void => {
     const action = editableActionSchema.safeParse(value)
@@ -73,6 +100,10 @@ export function ProposalEditor({ caseId, route, actions, current, rail, onSaved 
     change({ confidence: confidence.success ? confidence.data : null })
   }
 
+  const changeReasoning = (reasoning: string): void => {
+    change({ reasoning })
+  }
+
   // Not a form action: React resets a form after its action, and a controlled select keeps only its first value as
   // the one to reset to, so after a failed save the Action select would jump back while the state kept the new one.
   const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
@@ -84,45 +115,26 @@ export function ProposalEditor({ caseId, route, actions, current, rail, onSaved 
     startTransition(() => submit(result.proposal, { message: savedMessage, ...(onSaved ? { onSaved } : {}) }))
   }
 
+  const hintNote = hint ? <p className="text-muted">{hint}</p> : null
+
   return (
-    <form aria-label={current ? 'Edit proposal' : 'Propose a fix'} onSubmit={onSubmit} className="flex flex-col gap-3">
-      {hint && <p className="text-muted">{hint}</p>}
-      <Field label="Action">
-        <Select
-          value={values.action ?? ''}
-          disabled={busy}
-          onValueChange={changeAction}
-          options={[
-            ...(values.action === null ? [{ value: '', label: 'Choose a fix' }] : []),
-            ...editableActions(actions).map((action) => ({ value: action, label: FIX_ACTION_LABEL[action] })),
-          ]}
-        />
+    <form aria-label={formLabel} onSubmit={onSubmit} className="flex flex-col gap-3">
+      {hintNote}
+      <Field label={LABEL.action}>
+        <Select value={actionValue} disabled={busy} onValueChange={changeAction} options={actionOptions} />
       </Field>
       <ProposalParams values={values} rail={rail} disabled={busy} onValueChange={change} />
-      <Field label="Confidence">
-        <Select
-          value={values.confidence ?? ''}
-          disabled={busy}
-          onValueChange={changeConfidence}
-          options={[
-            ...(values.confidence === null ? [{ value: '', label: 'Choose how sure you are' }] : []),
-            ...CONFIDENCE_OPTIONS,
-          ]}
-        />
+      <Field label={LABEL.confidence}>
+        <Select value={confidenceValue} disabled={busy} onValueChange={changeConfidence} options={confidenceOptions} />
       </Field>
-      <Field label="Reasoning">
-        <TextArea
-          value={values.reasoning}
-          rows={REASONING_ROWS}
-          disabled={busy}
-          onValueChange={(reasoning) => change({ reasoning })}
-        />
+      <Field label={LABEL.reasoning}>
+        <TextArea value={values.reasoning} rows={REASONING_ROWS} disabled={busy} onValueChange={changeReasoning} />
       </Field>
       <Button type="submit" variant="primary" className="self-end" disabled={busy}>
-        Save proposal
+        {LABEL.save}
       </Button>
-      <StatusRegion>{state.type === CaseChangeStateType.Decided ? savedMessage : ''}</StatusRegion>
-      <AlertRegion>{problem ?? (state.type === CaseChangeStateType.Failed ? state.message : '')}</AlertRegion>
+      <StatusRegion>{status}</StatusRegion>
+      <AlertRegion>{alert}</AlertRegion>
     </form>
   )
 }

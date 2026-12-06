@@ -16,13 +16,18 @@ interface DialogProps {
   readonly onOpenChange?: (open: boolean) => void
 }
 
+const CLOSE = 'Close'
+
 /**
  * A modal dialog (Radix UI): focus moves in and is trapped while it is open, Escape or the Close button closes it,
  * and focus goes back to the trigger. The content scrolls when it is taller than the screen.
  */
 export function Dialog({ title, trigger, children, open, onOpenChange }: DialogProps) {
+  // Controlled only when the caller passes `open`; Radix takes no `undefined` for it.
+  const rootProps = { ...(open === undefined ? {} : { open }), ...(onOpenChange ? { onOpenChange } : {}) }
+
   return (
-    <DialogPrimitive.Root {...(open === undefined ? {} : { open })} {...(onOpenChange ? { onOpenChange } : {})}>
+    <DialogPrimitive.Root {...rootProps}>
       <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 bg-fg/40" />
@@ -33,7 +38,7 @@ export function Dialog({ title, trigger, children, open, onOpenChange }: DialogP
           <div className="flex items-start justify-between gap-4">
             <DialogPrimitive.Title className="text-lg font-bold">{title}</DialogPrimitive.Title>
             <DialogPrimitive.Close className="cursor-pointer rounded-sm border border-border px-3 py-1 text-sm">
-              Close
+              {CLOSE}
             </DialogPrimitive.Close>
           </div>
           {children}
