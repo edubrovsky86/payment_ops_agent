@@ -2,13 +2,13 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
-import { caseIdSchema } from '../../../../contract/ids/entityIds'
+import { caseIdSchema } from '../../../../contract/ids/entity-ids'
 import { ApiError } from '../../../api-client/api.errors'
-import { getCaseDetail } from '../../../api-client/serverApiClient'
-import { LoadingState } from '../../../components/states/LoadingState'
-import { CaseDetailSection } from '../components/CaseDetailSection'
-import { CaseQueueSidebar } from '../components/queue/CaseQueueSidebar'
-import { parseCaseFilters, type SearchParams } from '../caseFilters'
+import { getCaseDetail } from '../../../api-client/server-api-client'
+import { LoadingState } from '../../../components/states/loading-state'
+import { CaseDetailSection } from '../components/case-detail-section'
+import { CaseQueueSidebar } from '../components/queue/case-queue-sidebar'
+import { parseCaseFilters, type SearchParams } from '../case-filters'
 
 /** Props of the case page. */
 interface CaseDetailPageProps {

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { ValidationError } from '../../errors/app.errors'
 import { Currency } from '../currency'
 import { formatMoney, moneySchema, parseMoney } from '../money'
-import { toMinorUnits } from '../minorUnits'
+import { toMinorUnits } from '../minor-units'
 
 describe('moneySchema', () => {
   it('parses and encodes an amount paired with its currency', () => {

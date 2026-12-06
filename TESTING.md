@@ -6,7 +6,7 @@ The three test layers (pure logic, services with a mock store, repositories agai
 
 - **Unit tests:** `__tests__/` next to the code (`npm test`).
 - **Integration tests:** `tests/integration/<module>/`, against real Postgres (`npm run test:integ`, needs `DATABASE_URL` and migrated tables).
-- **Component stories:** next to each component (`CaseTable.stories.tsx`), run in Chromium (`npm run test:stories`).
+- **Component stories:** next to each component (`case-table.stories.tsx`), run in Chromium (`npm run test:stories`).
 - **Playwright demo path:** `tests/e2e/`, with an axe scan on every page (`npm run test:e2e`). It runs on its own database, `payment_ops_e2e` on the `DATABASE_URL` server, dropped and recreated every run, so it never fills the development database. Run one at a time: a second run drops the first one's database.
 - **Test behavior through a module's public functions:** one test file per behavior area, not per tiny file.
 
@@ -44,7 +44,7 @@ A component's tests are its stories. Each story renders in a real browser, runs 
 
 - **A story for what a user sees, a `*.test.ts` for logic.** Each visible state is a story (variants, empty, error, disabled, busy). Behaviour is a `play` function that acts and asserts through roles and labels, as a user would. Pure logic (reducers, form values, filters, labels) is a plain function with a unit test in `__tests__/`. A thin Server Component that only fetches gets no story; the component it renders does.
 - **Every width from 320px to 2560px:** no sideways scroll, nothing cut off or overlapping. `tests/e2e/responsive.spec.ts` catches sideways scroll on every page; look at a UI change at phone, tablet and desktop widths for the rest. A component whose layout changes with width gets a phone story (`globals: { viewport: { value: 'mobile1' } }`, as `AppShell`'s `Phone`).
-- **Mock API calls per story** with `parameters: mockApiClient({ ... })` (`.storybook/mockApiClient.ts`). An unmocked call rejects and names the method.
+- **Mock API calls per story** with `parameters: mockApiClient({ ... })` (`.storybook/mock-api-client.ts`). An unmocked call rejects and names the method.
 - **Reset spies and held promises in `beforeEach`.** A spy is declared at module level (`parameters` need it), and each story that uses it resets it and sets its answer in `beforeEach`:
 
   ```typescript

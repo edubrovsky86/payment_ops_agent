@@ -77,7 +77,7 @@ A module directory under `src/` has its own `README.md` when it has something a 
 
 # Web server
 
-One Node process serves everything. `src/server/serverMain.ts` builds the services (database pool, logger, ledger, gateway and the rest), prepares Next.js (`next({ dev })`) and calls `createApp(services, nextHandler)`, which returns the Express 5 app. Next.js runs inside Express as a custom server. There is no Next `proxy.ts` or `middleware.ts`.
+One Node process serves everything. `src/server/server-main.ts` builds the services (database pool, logger, ledger, gateway and the rest), prepares Next.js (`next({ dev })`) and calls `createApp(services, nextHandler)`, which returns the Express 5 app. Next.js runs inside Express as a custom server. There is no Next `proxy.ts` or `middleware.ts`.
 
 Middleware, in order:
 
@@ -94,9 +94,9 @@ Rules:
 - **`/api` is the only API.** No Next route handlers (`app/**/route.ts`) and no Server Actions, so every read and write passes the same middleware.
 - **Pages get data from `/api`** through the typed client in `app/api-client/`, which parses responses with the Zod schemas from T0.2. Server Components call it on the server and forward the session cookie. Pages never import services: Next bundles `app/` separately from the server, so an import would create a second database pool and second copies of the services.
 - **Errors are thrown, not sent.** Express 5 passes rejected promises from async handlers to the error handler. Routes throw domain errors and never build error responses themselves.
-- **Graceful shutdown** lives in `serverMain.ts`: on `SIGTERM` or `SIGINT`, stop accepting connections, let in-flight requests finish, close Next and the database pool, then exit.
+- **Graceful shutdown** lives in `server-main.ts`: on `SIGTERM` or `SIGINT`, stop accepting connections, let in-flight requests finish, close Next and the database pool, then exit.
 - **Testable without Next.** `createApp` takes its dependencies as arguments, so route tests build it with mocks and a dummy Next handler and call it with supertest.
-- **Commands.** `npm run dev` runs `tsx watch src/server/serverMain.ts` with Next in dev mode (pages hot-reload). In production: `npm run build` (`next build`), then `npm start` (`tsx src/server/serverMain.ts` with `NODE_ENV=production`).
+- **Commands.** `npm run dev` runs `tsx watch src/server/server-main.ts` with Next in dev mode (pages hot-reload). In production: `npm run build` (`next build`), then `npm start` (`tsx src/server/server-main.ts` with `NODE_ENV=production`).
 
 # Data model
 
@@ -148,7 +148,7 @@ The suspense accounts should be at zero once every case is closed. The test suit
 - Strict root `tsconfig.json` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`) covering `src`, `app`, `tests` and `db` (the ESLint config reads it), `package.json` with `"type": "module"`, `engines` and `.nvmrc` pinned to an active LTS Node, Prettier, Vitest, Docker Compose with Postgres, migration runner.
 - Lint packages for [eslint.config.js](../../../eslint.config.js): `eslint` (9.22+), `@eslint/js`, `typescript-eslint`, `eslint-config-next` (16+), `eslint-config-prettier`, `eslint-plugin-tsdoc`.
 - `src/config/env.ts` with Zod. Structured logger (Pino). Domain error classes.
-- Express server skeleton (`src/server/`): `createApp` with the request-id, logger and error middleware, the Next handler mounted last, and `serverMain.ts` with startup and graceful shutdown (the case processor's entry is `caseProcessorMain.ts`).
+- Express server skeleton (`src/server/`): `createApp` with the request-id, logger and error middleware, the Next handler mounted last, and `server-main.ts` with startup and graceful shutdown (the case processor's entry is `case-processor-main.ts`).
 - CI running build, type-check, lint, format check, unit tests with coverage and `npm audit`, then integration tests against a Postgres service container.
 
 Verify: `npm run type-check && npm run lint && npm test` passes in CI on an empty project, and `docker compose up` gives a working database.

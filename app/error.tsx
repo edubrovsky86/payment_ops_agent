@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { startTransition } from 'react'
 
-import { ErrorState } from './components/states/ErrorState'
+import { ErrorState } from './components/states/error-state'
 
 /**
  * Route error boundary: any page whose data failed to load ends here. Retrying refetches the Server Components

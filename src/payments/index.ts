@@ -1,10 +1,10 @@
 /** Public API of `src/payments`: what other modules may import. Everything else in the module is internal. */
 
-export type { CaseOpener, OpenedCase } from './caseOpener'
-export type { PaymentService } from './creation/paymentService'
-export { FAILURE_EVENT_TYPES, PaymentTrigger, nextStatus } from './paymentLifecycle'
-export type { CreatePaymentRequest } from './paymentRecord'
-export type { PaymentStore } from './paymentStore'
-export type { PaymentRecoveryService } from './recovery/paymentRecoveryService'
-export { partiesOf } from './store/paymentPartyColumns'
-export type { ResendPaymentRepository } from './store/resendPaymentRepository'
+export type { CaseOpener, OpenedCase } from './case-opener'
+export type { PaymentService } from './creation/payment.service'
+export { FAILURE_EVENT_TYPES, PaymentTrigger, nextStatus } from './payment-lifecycle'
+export type { CreatePaymentRequest } from './payment-record'
+export type { PaymentStore } from './payment-store'
+export type { PaymentRecoveryService } from './recovery/payment-recovery.service'
+export { partiesOf } from './store/payment-party-columns'
+export type { ResendPaymentRepository } from './store/resend-payment.repository'

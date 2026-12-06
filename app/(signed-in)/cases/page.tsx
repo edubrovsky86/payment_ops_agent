@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { LoadingState } from '../../components/states/LoadingState'
-import { PageHeader } from '../../components/PageHeader'
-import { CaseFilters } from './components/queue/CaseFilters'
-import { CaseQueueSection } from './components/CaseQueueSection'
-import { parseCaseFilters, type SearchParams } from './caseFilters'
+import { LoadingState } from '../../components/states/loading-state'
+import { PageHeader } from '../../components/page-header'
+import { CaseFilters } from './components/queue/case-filters'
+import { CaseQueueSection } from './components/case-queue-section'
+import { parseCaseFilters, type SearchParams } from './case-filters'
 
 export const metadata: Metadata = { title: 'Cases' }
 

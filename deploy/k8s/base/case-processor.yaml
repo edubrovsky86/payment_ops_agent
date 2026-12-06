@@ -47,7 +47,7 @@ spec:
       containers:
         - name: case-processor
           image: payment-ops-agent
-          command: ['node', '--import', 'tsx', 'src/case-processor/caseProcessorMain.ts']
+          command: ['node', '--import', 'tsx', 'src/case-processor/case-processor-main.ts']
           ports:
             - { name: health, containerPort: 9090 }
           envFrom:

@@ -1,7 +1,7 @@
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config'
-import { readLocalEnv } from './scripts/localEnv'
+import { readLocalEnv } from './scripts/local-env'
 
 // Integration tests take DATABASE_URL from the shell, else from .env.local or .env. Assign only a real value:
 // process.env turns undefined into the string "undefined".
@@ -47,20 +47,20 @@ export default defineConfig({
         'contract/**/__tests__/**',
         'src/db/*.ts',
         'src/testing/mocks/**',
-        'src/**/*Repository.ts',
+        'src/**/*.repository.ts',
         // Split out of a repository: its SQL and row mapping, covered by tests/integration like the repository.
         'src/ledger/ledger-repository/**',
-        'src/payments/store/postgresPaymentTransaction.ts',
-        'src/payments/store/paymentRow.ts',
-        'src/server/serverMain.ts',
-        'src/case-processor/caseProcessorMain.ts',
-        'src/case-processor/caseQueue.ts',
+        'src/payments/store/postgres-payment-transaction.ts',
+        'src/payments/store/payment-row.ts',
+        'src/server/server-main.ts',
+        'src/case-processor/case-processor-main.ts',
+        'src/case-processor/case-queue.ts',
         // The gateway's lock-read-write orchestration: no rules of their own, covered by tests/integration/gateway.
-        'src/gateway/proposals/gatewayService.ts',
-        'src/gateway/proposals/decisions/proposalDecisions.ts',
-        'src/gateway/proposals/submission/proposalSubmission.ts',
-        'src/gateway/reversals/reversalDeskService.ts',
-        'src/evals/evalsMain.ts',
+        'src/gateway/proposals/gateway.service.ts',
+        'src/gateway/proposals/decisions/proposal-decisions.ts',
+        'src/gateway/proposals/submission/proposal-submission.ts',
+        'src/gateway/reversals/reversal-desk.service.ts',
+        'src/evals/evals-main.ts',
       ],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },

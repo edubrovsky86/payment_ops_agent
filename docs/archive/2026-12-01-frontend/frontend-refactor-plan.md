@@ -44,12 +44,12 @@ Phase 1 is shared ground (tooling, the kit, the shell, route moves), so it runs 
 - `prettier-plugin-tailwindcss`. `eslint-plugin-better-tailwindcss` with: no unregistered classes, no conflicting or duplicate classes, and a restricted-classes pattern that bans arbitrary values.
 - Replace the blanket raw-element lint rule with the narrow one (`button`, `input`, `select`, `textarea`, `table`, `h1`–`h6` only inside `app/components/ui/`). Turn on `jsx-a11y` recommended.
 - React Compiler: `reactCompiler: true` in `next.config.ts` plus `babel-plugin-react-compiler`, and `eslint-plugin-react-hooks` with its compiler rules. Check how much slower `npm run build` gets and note it in the task handoff.
-- Add `clsx`, `tailwind-merge` and `cn` in `app/components/ui/classNames.ts`.
+- Add `clsx`, `tailwind-merge` and `cn` in `app/components/ui/class-names.ts`.
 
 **1b. Storybook**
 - `@storybook/nextjs-vite`, `@storybook/addon-vitest`, `@storybook/addon-a11y`. `.storybook/preview.tsx` imports `globals.css` and toggles dark mode. A decorator provides `ApiClientProvider` with a mock `ApiClient` per story.
 - A `stories` Vitest project (browser mode, Chromium, already installed for Playwright), plus scripts `storybook`, `build-storybook` and `test:stories`. Add `test:stories` to the pre-commit hook and CI. a11y violations fail the test.
-- Story fixtures come from the existing test fixtures (`app/cases/__tests__/caseDetailData.ts`, `proposalFormData.ts`), moved next to the components that use them.
+- Story fixtures come from the existing test fixtures (`app/cases/__tests__/case-detail-data.ts`, `proposal-form-data.ts`), moved next to the components that use them.
 
 **1c. The `ui/` kit**
 - Move `primitives/` to `ui/`. Rewrite the kept components in Tailwind, taking native props and `ref`:
@@ -92,7 +92,7 @@ Each part does the same things to the directories it owns:
 - Switch to the full `@import "tailwindcss"` (Preflight on) and fix whatever shifts. Then drop the explicit font classes on `Button` and the form controls (`font-sans text-base leading-normal` and similar), which stand in for `font: inherit` until Preflight is on.
 - Shared pieces found during Phase 2, then replace the local copies in all three feature areas:
   - an `AlertRegion` kit component (always mounted, `role="alert"`, takes no space while empty), with `ErrorState` losing its built-in role (a prop adds it back where it renders on load); `LogoutButton`, `RunMockEvalsButton` and any F2A/F2B copies use it;
-  - one shared surface style for the bordered box (`rounded-md border border-border bg-surface p-4`, now repeated in `Panel`, `EmptyState`, `ErrorState` and several feature components): a `SURFACE_CLASS` in `ui/Panel.tsx` or a `ui/Surface` component;
+  - one shared surface style for the bordered box (`rounded-md border border-border bg-surface p-4`, now repeated in `Panel`, `EmptyState`, `ErrorState` and several feature components): a `SURFACE_CLASS` in `ui/panel.tsx` or a `ui/Surface` component;
   - after Preflight, sweep out the margin resets (`my-0`, `mt-0 mb-2`, …) that only stood in for it, and give explicit margins to the `<p>` elements that relied on browser defaults;
   - small items: `RunMockEvalsButton`'s status ternary as a named function, its story's module-level spy moved into `beforeEach`, `EvalScoreTable`'s surface class on the scroll wrapper instead of the `<table>`, the `DemoBatchStateType` example in `docs/coding-style.md`.
 - More from the F2A review: a `--grid-template-columns-facts: max-content 1fr` token so `FactList` becomes a grid (and the case columns can switch at their old 41rem if a container token allows it); one surface style also covers `ApprovalControls`, `CustomerReplyForm`, `ProposalEditor`, `SuspenseBalanceCard`, `TransactionList`, `EvalFailureList`, `EvalScoreTable`; story mocks with call state move from module level into `beforeEach` in all three areas.

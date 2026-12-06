@@ -6,8 +6,12 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
 import nextVitals from 'eslint-config-next/core-web-vitals'
 import prettier from 'eslint-config-prettier'
 import betterTailwind from 'eslint-plugin-better-tailwindcss'
+import checkFile from 'eslint-plugin-check-file'
 
 const testFiles = ['**/__tests__/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}']
+
+// A kebab-case word list (micromatch extglob), the base of every file name.
+const kebabName = '+([a-z0-9])*(-+([a-z0-9]))'
 
 // No magic strings, numbers or regexes: each is a named constant (AGENTS.md, Design). A literal inside the
 // initializer of a constant (UPPER_SNAKE_CASE or PascalCase) or a static readonly field is already named.
@@ -127,6 +131,24 @@ export default defineConfig([
     rules: { '@eslint-community/eslint-comments/require-description': 'error' },
   },
 
+  // File names are kebab-case `<domain>.<role>`, with `.test` or `.stories` on top (AGENTS.md, Names). Folders are
+  // kebab-case too, except `__tests__` and the Next.js route folders under app/ (`(signed-in)`, `[id]`).
+  {
+    files: ['{src,contract,app,db,scripts,tests,.storybook}/**/*.{ts,tsx,js}'],
+    plugins: { 'check-file': checkFile },
+    rules: {
+      'check-file/filename-naming-convention': [
+        'error',
+        { '**/*.{ts,tsx,js}': `${kebabName}?(.@(service|repository|helpers|errors|types))?(.@(test|spec|stories))` },
+      ],
+      'check-file/folder-naming-convention': [
+        'error',
+        { 'app/**/': 'NEXT_JS_APP_ROUTER_CASE', '{src,contract,db,scripts,tests}/**/': 'KEBAB_CASE' },
+        { ignoreWords: ['__tests__'] },
+      ],
+    },
+  },
+
   // Project rules. Each one backs one of the project coding rules.
   {
     files: [
@@ -237,7 +259,7 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, ...clockRules, exhaustivenessRule] },
   },
   {
-    files: ['src/clock/clock.ts', 'src/server/middleware/requestContext.ts'],
+    files: ['src/clock/clock.ts', 'src/server/middleware/request-context.ts'],
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, exhaustivenessRule] },
   },
   // Mocks, migrations tooling and scripts take no literal or Clock rules, but the same exhaustiveness idiom.
@@ -288,7 +310,7 @@ export default defineConfig([
   // The UI imports only contract/. Its server-side API client may read the config.
   {
     files: ['app/**/*.{ts,tsx}'],
-    ignores: ['app/api-client/serverApiClient.ts'],
+    ignores: ['app/api-client/server-api-client.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

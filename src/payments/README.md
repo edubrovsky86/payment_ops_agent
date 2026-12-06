@@ -2,7 +2,7 @@
 
 Creates payments, moves them through their lifecycle on rail events, and repairs what got stuck. Tables: `payments`, `rail_event_inbox`, `payment_events`, all behind `PaymentStore` (Postgres implementation in `store/`).
 
-The top level is the model the flows and other modules share: `PaymentRecord`, `PaymentStore`, the errors, the lifecycle and the `CaseOpener` port. Each flow below is a folder whose entry point ends in `Service.ts`; `postings/` and `store/` are shared by the flows.
+The top level is the model the flows and other modules share: `PaymentRecord`, `PaymentStore`, the errors, the lifecycle and the `CaseOpener` port. Each flow below is a folder whose entry point is a `.service.ts` file; `postings/` and `store/` are shared by the flows.
 
 - **Creating a payment** (`creation/`) is idempotent on its key. One transaction screens both parties, checks the open-case budget and the balance, and posts the hold. A sanctions hit is stored as `rejected`, with no hold and no rail call. The rail is called after the commit: a refusal releases the hold, and a timeout leaves the payment `created` for recovery to resend.
 - **The open-case budget** caps LLM spend on every creation path without rate limiting. `MAX_OPEN_CASES` is 50: creating a payment (`POST /api/payments` or "Load demo batch") gets 409 while that many cases are `new` or `processing`, counting non-final payments with no case yet. It is checked under an advisory lock in the creation transaction, so the cap is exact. A demo batch needs room for all its payments up front, though a concurrent creation can still stop it at the cap. Compliance cases start `escalated` and aren't counted. A replay of an existing idempotency key is never refused.
@@ -24,7 +24,7 @@ The top level is the model the flows and other modules share: `PaymentRecord`, `
 
 Screening and a balance check run before the hold. A screening hit is stored directly as `rejected` (event `<id>:screened`) in the transaction that stores the payment; a balance failure stores nothing.
 
-Drawn from `paymentLifecycle.ts`. Any other step throws, and migration 020 rejects it in the database too.
+Drawn from `payment-lifecycle.ts`. Any other step throws, and migration 020 rejects it in the database too.
 
 [Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/payment-status.html)
 

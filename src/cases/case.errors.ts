@@ -1,7 +1,7 @@
 import { ConflictError } from '../../contract/errors/app.errors'
-import type { CaseStatus } from '../../contract/cases/caseEnums'
+import type { CaseStatus } from '../../contract/cases/case-enums'
 
-import type { PaymentId } from '../../contract/ids/entityIds'
+import type { PaymentId } from '../../contract/ids/entity-ids'
 
 /** A case was requested for a payment that has not failed and was not returned. */
 export class CaseNotOpenableError extends ConflictError {

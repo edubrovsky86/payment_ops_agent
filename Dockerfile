@@ -24,4 +24,4 @@ USER node
 EXPOSE 3000
 # One node process with tsx as a loader (not npm, not the tsx CLI's child process), so SIGTERM reaches it directly
 # and its graceful shutdown runs.
-CMD ["node", "--import", "tsx", "src/server/serverMain.ts"]
+CMD ["node", "--import", "tsx", "src/server/server-main.ts"]

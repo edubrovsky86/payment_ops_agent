@@ -7,8 +7,8 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=.env --env-file-if-exists=.env.local src/server/serverMain.ts",
-    "start": "NODE_ENV=production tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/server/serverMain.ts",
+    "dev": "tsx watch --env-file-if-exists=.env --env-file-if-exists=.env.local src/server/server-main.ts",
+    "start": "NODE_ENV=production tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/server/server-main.ts",
     "build": "next build",
     "test": "vitest run --project unit",
     "test:integ": "vitest run --project integration",
@@ -21,16 +21,16 @@
     "check:cycles": "depcruise src contract app",
     "type-check": "tsc --noEmit",
     "db:types": "kysely-codegen --dialect postgres --out-file src/db/schema.ts",
-    "case-processor": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/case-processor/caseProcessorMain.ts",
-    "evals": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/evals/evalsMain.ts",
+    "case-processor": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/case-processor/case-processor-main.ts",
+    "evals": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/evals/evals-main.ts",
     "db:migrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/migrate.ts",
-    "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/seed/seedDatabase.ts",
-    "load": "k6 run tests/load/readOnlyJourney.js",
+    "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/seed/seed-database.ts",
+    "load": "k6 run tests/load/read-only-journey.js",
     "prepare": "husky",
-    "demo:reset": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/resetDemo.ts",
+    "demo:reset": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/reset-demo.ts",
     "storybook": "storybook dev --port 6006",
     "build-storybook": "storybook build",
-    "diagrams:site": "node scripts/diagramSite.ts"
+    "diagrams:site": "node scripts/diagram-site.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
@@ -74,6 +74,7 @@
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-better-tailwindcss": "4.11.0",
+    "eslint-plugin-check-file": "3.3.2",
     "eslint-plugin-tsdoc": "0.5.4",
     "fast-check": "4.11.0",
     "husky": "9.1.7",

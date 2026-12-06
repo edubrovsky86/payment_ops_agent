@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { paymentIdSchema, proposalIdSchema, transactionIdSchema } from '../../../contract/ids/entityIds'
+import { paymentIdSchema, proposalIdSchema, transactionIdSchema } from '../../../contract/ids/entity-ids'
 import { LedgerKey } from '../ledger'
 
 describe('LedgerKey', () => {

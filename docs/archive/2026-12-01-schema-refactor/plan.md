@@ -8,15 +8,15 @@ Ordered by risk to money and data.
 
 | # | Finding | Where | Effect |
 |---|---|---|---|
-| 1 | Debtor and creditor are `jsonb`, but one of them is queried. The database can't require a name or an account, and the new-beneficiary check filters on `creditor ->> 'account'` with no index | `004_payments.sql:13`, `caseEvidenceRepository.ts:92` | A malformed party is accepted. The check that decides two approvals scans every payment. Personal data is hidden in a blob |
-| 2 | A payment's currency isn't tied to its rail or to its debited account | `004_payments.sql` | A SEPA payment in USDC, or a hold on an account in another currency, is stopped only by the app (`paymentRequest.ts:31`) |
+| 1 | Debtor and creditor are `jsonb`, but one of them is queried. The database can't require a name or an account, and the new-beneficiary check filters on `creditor ->> 'account'` with no index | `004_payments.sql:13`, `case-evidence.repository.ts:92` | A malformed party is accepted. The check that decides two approvals scans every payment. Personal data is hidden in a blob |
+| 2 | A payment's currency isn't tied to its rail or to its debited account | `004_payments.sql` | A SEPA payment in USDC, or a hold on an account in another currency, is stopped only by the app (`payment-request.ts:31`) |
 | 3 | `ledger_transactions.case_id` has no foreign key. It was a soft reference until `cases` existed, then never tightened, unlike `payment_id` | `002_ledger.sql:16`, `004_payments.sql:42` | A posting can name a case that doesn't exist |
-| 4 | `ledger_transactions.case_id` and `payment_id` have no index | `ledgerRepository.ts:94` and `:108` | The case page's transactions, and the join that matches postings to cases, scan the whole ledger |
+| 4 | `ledger_transactions.case_id` and `payment_id` have no index | `ledger.repository.ts:94` and `:108` | The case page's transactions, and the join that matches postings to cases, scan the whole ledger |
 | 5 | `payment_events` and `approvals` aren't append-only, unlike the ledger, `audit_log` and `llm_calls` | `004`, `005` | Payment history and maker-checker evidence could be edited or deleted. No code updates them today |
 | 6 | A reject approval can have no note | `005_cases.sql`, `approvals` | The gateway requires a note, but the database doesn't |
 | 7 | A ledger entry can be zero | `002_ledger.sql`, `ledger_entries.amount` | A transaction can be padded with meaningless entries |
 | 8 | A discarded inbox event can have no reason | `004_payments.sql`, `rail_event_inbox` | An operator sees a discard without knowing why |
-| 9 | The recovery queries have no index | `paymentRepository.ts:54,66` | Recovery scans all payments on every run |
+| 9 | The recovery queries have no index | `payment.repository.ts:54,66` | Recovery scans all payments on every run |
 | 10 | A reversal isn't checked to mirror the transaction it reverses | `003_ledger_triggers.sql` | A wrong reversal balances (it sums to zero) but doesn't undo the original |
 | 11 | Payment and case statuses can change to any value. Only the app's conditional updates enforce the lifecycle | `004`, `005` | A bad update could, for example, move a payment from `settled` back to `created` |
 | 12 | The currency list `('EUR', 'USDC')` is repeated in three `CHECK`s | `001`, `002`, `004` | Adding a currency means finding every copy |
@@ -65,7 +65,7 @@ Ordered by risk to money and data.
 
 ### Do later, decided after the four above: `019_currency_domain.sql` and `020_payment_lifecycle.sql`
 
-- **Finding 11, lifecycle triggers.** A trigger per table that allows only the transitions in the code's transition tables (`caseTransitions.ts`, and the payment lifecycle). It duplicates those tables in SQL, so the integration tests must check that the two agree. Worth it for `payments` (money state). For `cases`, the conditional updates are probably enough. **Done for payments only** (020): the trigger allows the steps of `nextStatus`, and `tests/integration/payments/paymentLifecycleDatabase.test.ts` tries every status pair on both rails against the code. Cases keep their conditional updates.
+- **Finding 11, lifecycle triggers.** A trigger per table that allows only the transitions in the code's transition tables (`case-transitions.ts`, and the payment lifecycle). It duplicates those tables in SQL, so the integration tests must check that the two agree. Worth it for `payments` (money state). For `cases`, the conditional updates are probably enough. **Done for payments only** (020): the trigger allows the steps of `nextStatus`, and `tests/integration/payments/payment-lifecycle-database.test.ts` tries every status pair on both rails against the code. Cases keep their conditional updates.
 - **Finding 12, a currency domain.** `CREATE DOMAIN currency_code` and switch the three columns to it. Small, but it touches the ledger tables. **Done** (019): `accounts`, `ledger_entries` and `payments` use the domain, and the three old `CHECK`s are dropped. The payments debit-account trigger (014) names the column, so 019 recreates it around the type change. The generated `src/db/schema.ts` doesn't change (the domain is `text`).
 
 ## Rules for every migration

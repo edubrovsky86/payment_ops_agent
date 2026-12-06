@@ -5,7 +5,7 @@ React 19 with the Next.js App Router, served by Express, styled with Tailwind CS
 ## Data
 
 - **Pages stay thin and get data from `/api`** through the typed client in `app/api-client/`. Server Components call it on the server and forward the session cookie. No Next route handlers or Server Actions.
-- **Import only `contract/`**, never `src/`: Next bundles `app/` separately, so a service import would create a second database pool. The one exception is `app/api-client/serverApiClient.ts`, which reads `src/config/env`.
+- **Import only `contract/`**, never `src/`: Next bundles `app/` separately, so a service import would create a second database pool. The one exception is `app/api-client/server-api-client.ts`, which reads `src/config/env`.
 - **Parse API responses and form input with Zod.** Business rules stay in `src/`, not in components.
 - **Show money from minor units through `formatMoney`**, never a JS `number`.
 - **No optimistic updates for decisions that move money.** After a mutation, `router.refresh()` shows what the gateway decided.
@@ -14,7 +14,7 @@ React 19 with the Next.js App Router, served by Express, styled with Tailwind CS
 
 Build bottom up (kit component, feature component, page), each checked in Storybook before a page uses it.
 
-- **Every kit and feature component has a story file** (`Name.stories.tsx` next to `Name.tsx`) with one story per state a user can see: each variant, and loading, empty, error, disabled and busy where they apply. Fixtures are built from `contract/` types, not hand-typed JSON.
+- **Every kit and feature component has a story file** (`case-table.stories.tsx` next to `case-table.tsx`) with one story per state a user can see: each variant, and loading, empty, error, disabled and busy where they apply. Fixtures are built from `contract/` types, not hand-typed JSON.
 - **Presentational components take data as props.** The thin fetching Server Component (`CaseQueueSection`) gets no story; what it renders (`CaseTable`) does. A component that calls the API gets a mock `ApiClient` through the Storybook decorator, never a real network.
 - **Stories are tests:** each runs as a render test in a real browser in both colour schemes, and fails on an axe violation. Interactive behaviour is a `play` function asserting through roles and labels.
 - **Pure logic stays out of components**, with plain `*.test.ts` unit tests (reducers, form values, filters, labels).
@@ -59,6 +59,6 @@ The interface uses the reviewer's words, not the system's. Users are _operations
 - **Preflight is on**, so components set their own spacing and type. Global element styles live in `@layer base`.
 - **Space with `gap`** on the parent's `flex` or `grid`; children carry no outer margins.
 - **Class strings are complete literals**, never concatenated (`` `text-${tone}` ``), since Tailwind scans the source. Variants are an `as const` map to full class strings, as in `Button`.
-- **Merge with `cn`** (`app/components/ui/classNames.ts`) when a component takes a caller's `className`, so the caller's class wins.
-- **The component is the unit of reuse**, not a CSS class: no `@apply` in components, a custom `@utility` only for a non-component pattern (rare). The one shared class string is `SURFACE_CLASS` (`ui/Panel.tsx`), the bordered box used on different elements.
+- **Merge with `cn`** (`app/components/ui/class-names.ts`) when a component takes a caller's `className`, so the caller's class wins.
+- **The component is the unit of reuse**, not a CSS class: no `@apply` in components, a custom `@utility` only for a non-component pattern (rare). The one shared class string is `SURFACE_CLASS` (`ui/panel.tsx`), the bordered box used on different elements.
 - **Responsive from 320px to 2560px:** no horizontal page scroll, nothing cut off or overlapping (WCAG 1.4.10). Mobile-first, adding layout with `sm:`, `md:`, `lg:`. Wide tables scroll inside `DataTable`. Use container queries for components in panels of different widths. Check phone, tablet and desktop widths before done (see `TESTING.md`).

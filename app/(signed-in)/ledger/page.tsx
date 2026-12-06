@@ -1,13 +1,13 @@
 import type { Metadata } from 'next'
-import { parsePage, type SearchParams } from '../../components/lists/searchFilters'
+import { parsePage, type SearchParams } from '../../components/lists/search-filters'
 import { Suspense } from 'react'
 
-import { LoadingState } from '../../components/states/LoadingState'
-import { PageHeader } from '../../components/PageHeader'
-import { AccountsSection } from './components/AccountsSection'
-import { ReconciliationSection, SuspenseAgingSection } from './components/LedgerChecksSections'
-import { ReversalRequestsSection } from './components/ReversalRequestsSection'
-import { TransactionsSection } from './components/TransactionsSection'
+import { LoadingState } from '../../components/states/loading-state'
+import { PageHeader } from '../../components/page-header'
+import { AccountsSection } from './components/accounts-section'
+import { ReconciliationSection, SuspenseAgingSection } from './components/ledger-checks-sections'
+import { ReversalRequestsSection } from './components/reversal-requests-section'
+import { TransactionsSection } from './components/transactions-section'
 
 /** The note under the ledger title about the funding accounts. */
 const FUNDING_NOTE = 'Funding is the simulated source of customer opening balances; it is negative by design.'

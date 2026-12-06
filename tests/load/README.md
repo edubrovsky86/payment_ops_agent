@@ -1,6 +1,6 @@
 # Load test
 
-A k6 script, `readOnlyJourney.js`, for the read path of the review UI. Install k6 first (`brew install k6`, or see https://grafana.com/docs/k6/latest/set-up/install-k6/).
+A k6 script, `read-only-journey.js`, for the read path of the review UI. Install k6 first (`brew install k6`, or see https://grafana.com/docs/k6/latest/set-up/install-k6/).
 
 ## Run it
 

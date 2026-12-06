@@ -8,7 +8,7 @@ Make every module's layout show what it does: entry points at the top level, sub
 
 - **12 barrels, mostly bypassed.** `src/payments/index.ts` re-exports 13 files and `contract/payments` with `export *`, yet most importers reach into files directly. Two import paths per export, no real boundary.
 - **Flat folders hide structure.** `payments/` (19 files), `gateway/` (16) and `pseudonym/` (13) list entry points, pure rules, repositories and helpers side by side. `server/services/` and `server/routes/` group by layer, so one feature is split across two folders.
-- **Nothing enforces a boundary.** `cases/` imports `payments/paymentPartyColumns`, `evals/` imports `payments/boundedAsync`, and production code in `evals/runner/agentProvider.ts` imports `testing/mocks`.
+- **Nothing enforces a boundary.** `cases/` imports `payments/paymentPartyColumns`, `evals/` imports `payments/boundedAsync`, and production code in `evals/runner/agent-provider.ts` imports `testing/mocks`.
 
 ## Rules for every step
 
@@ -28,7 +28,7 @@ Rewrite about 200 barrel imports to the defining file, then delete `src/{payment
 
 Add a dependency-cruiser rule: a file in `src/<a>/` may import from `src/<b>/` (b ≠ a) only top-level files (`src/<b>/<file>.ts`, not `src/<b>/<sub>/…`). Allowed to reach in: `*Wiring.ts`, `*Main.ts`, `__tests__/`, `src/testing/`, `src/evals/`. `src/evals/` is exempt too: it is a harness of other modules, and "Run mock evals" uses the mocks on purpose. Start it with `severity: 'warn'` so steps 3–7 can land one at a time, and switch it to `error` in step 8.
 
-Also change `no-folder-cycles`. Today any folder counts, so a top-level entry point importing `payments/rail-events/` while that folder imports `payments/paymentRecord.ts` would fail as a folder cycle. Cycles should count between top-level modules (`src/<module>`), not between a module and its own subfolders. Check that dependency-cruiser can express this before changing the rule.
+Also change `no-folder-cycles`. Today any folder counts, so a top-level entry point importing `payments/rail-events/` while that folder imports `payments/payment-record.ts` would fail as a folder cycle. Cycles should count between top-level modules (`src/<module>`), not between a module and its own subfolders. Check that dependency-cruiser can express this before changing the rule.
 
 ### 3. Fix the leaks the rule reports (done)
 
@@ -38,20 +38,20 @@ Also change `no-folder-cycles`. Today any folder counts, so a top-level entry po
 
 ### 4. `src/payments/` (done)
 
-Done as below, without `recovery/` and `postings/` (one file each). `AccountRole`, `RAIL_ACCOUNT_SUFFIX` and gateway's rail account directory moved to `ledger/systemAccounts.ts`, and `transferEntries` to `ledger/ledgerEntries.ts`.
+Done as below, without `recovery/` and `postings/` (one file each). `AccountRole`, `RAIL_ACCOUNT_SUFFIX` and gateway's rail account directory moved to `ledger/system-accounts.ts`, and `transferEntries` to `ledger/ledger-entries.ts`.
 
 
 ```
 payments/
-  paymentService.ts        create a payment (entry)
+  payment.service.ts        create a payment (entry)
   railEventHandler.ts      apply rail events (entry)
   paymentRecovery.ts       resend and replay stuck work (entry)
-  paymentRepository.ts     PaymentStore on Postgres (wiring)
-  paymentStore.ts  paymentRecord.ts  paymentErrors.ts  paymentLifecycle.ts  caseOpener.ts  paymentPartyColumns.ts
-  creation/                paymentRequest.ts, openCaseBudget.ts
-  rail-events/             railEvents.ts, railEventPayload.ts
-  recovery/                resendPaymentRepository.ts (+ recovery thresholds if split out)
-  postings/                paymentPostings.ts
+  payment.repository.ts     PaymentStore on Postgres (wiring)
+  payment-store.ts  payment-record.ts  paymentErrors.ts  payment-lifecycle.ts  case-opener.ts  payment-party-columns.ts
+  creation/                payment-request.ts, open-case-budget.ts
+  rail-events/             rail-events.ts, rail-event-payload.ts
+  recovery/                resend-payment.repository.ts (+ recovery thresholds if split out)
+  postings/                payment-postings.ts
 ```
 
 `recovery/` and `postings/` end up with one file each, which the rule discourages. If nothing else joins them, keep those files at the top level.
@@ -66,7 +66,7 @@ payments/
 
 ```
 server/
-  serverMain.ts  createApp.ts  serverWiring.ts  deliveryTicker.ts  roleAccess.ts
+  server-main.ts  create-app.ts  server-wiring.ts  delivery-ticker.ts  role-access.ts
   middleware/   (as now)
   cases/        caseRoutes, caseActionService, caseQueryService, caseViewRepository
   ledger/       ledgerRoutes, ledgerViewService, ledgerReconciliationService, reversalService
@@ -74,7 +74,7 @@ server/
   overview/     overviewRoutes, overviewService
   audit/        auditRoutes, auditViewService
   demo/         demoRoutes, demoBatchService, demoBatchPayments
-  paymentRoutes.ts  requestParsing.ts
+  payment-routes.ts  request-parsing.ts
 ```
 
 The `server/` folders mirror the UI's routes, so one feature lives in one folder per side. Small folders (`overview/`, `audit/`) are allowed here because the parallel structure is the point.

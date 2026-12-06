@@ -1,6 +1,6 @@
 /** Public API of `src/evals`: what other modules may import. Everything else in the module is internal. */
 
-export { toEvalRun } from './evalRunMapper'
-export type { EvalSetRuns } from './evalRunner'
-export { judgeAndSave } from './evalVerdict'
-export type { EvalRunStore } from './storedEvalRun'
+export { toEvalRun } from './eval-run-mapper'
+export type { EvalSetRuns } from './eval-runner'
+export { judgeAndSave } from './eval-verdict'
+export type { EvalRunStore } from './stored-eval-run'

@@ -1,11 +1,11 @@
 import type { Decorator, Preview } from '@storybook/nextjs-vite'
 import { z } from 'zod'
 
-import { ApiClientContext } from '../app/api-client/ApiClientProvider'
+import { ApiClientContext } from '../app/api-client/api-client-provider'
 import '@fontsource-variable/atkinson-hyperlegible-mono'
 import '@fontsource-variable/atkinson-hyperlegible-next'
 import '../app/styles/globals.css'
-import { createMockApiClient, readMockApiClientCalls } from './mockApiClient'
+import { createMockApiClient, readMockApiClientCalls } from './mock-api-client'
 
 declare global {
   interface ImportMetaEnv {

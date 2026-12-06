@@ -8,7 +8,7 @@ The deterministic rules engine, pure over an `EvidenceBundle`, following the rea
 
 ## SEPA reason codes
 
-ISO 20022 codes from `ExternalStatusReason1Code` (`pacs.002` rejection) and `ExternalReturnReason1Code` (`pacs.004` return), defined in `contract/rails/reasonCodes.ts`. Stored and transmitted codes never change.
+ISO 20022 codes from `ExternalStatusReason1Code` (`pacs.002` rejection) and `ExternalReturnReason1Code` (`pacs.004` return), defined in `contract/rails/reason-codes.ts`. Stored and transmitted codes never change.
 
 | Code | ISO name | `pacs.002` | `pacs.004` | Our use | Route and fix |
 |---|---|---|---|---|---|

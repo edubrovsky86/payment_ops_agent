@@ -12,7 +12,7 @@ The agreed mockup (`case-desk-mockup.html`) and its screenshots were removed on 
 
 ## Words
 
-The interface names things as the reviewer knows them. These go in one place (`app/components/caseLabels.ts` and `ledgerLabels.ts`) and are used everywhere:
+The interface names things as the reviewer knows them. These go in one place (`app/components/case-labels.ts` and `ledger-labels.ts`) and are used everywhere:
 
 - People: *operations specialists* and *compliance specialists*, not "reviewers" or "people".
 - Fixes: "Return 18,500.00 EUR to Bluebird SAS", "Resend to …", "Ask the customer for details"; never `return_to_sender`.
@@ -50,7 +50,7 @@ Sequential. Step 1 changes the shared look that every later step builds on, and 
 5. ✅ **Compliance and audit facts** (after T3.2).
    - The screening match (listed name, list, score) in the case evidence, so a compliance specialist sees what matched. `ScreeningMatch` exists in `src/screening/`; it needs a place in `evidenceBundleSchema` and the evidence builder.
    - The audit row gets the actor. The audit page shows the payment reference, not the case id, and pages its rows.
-   - The ledger preview's entries carry the account id, so the decision panel names accounts by id instead of relying on `name` equal to `id` (`accountDisplayName` in `app/components/ledgerLabels.ts`).
+   - The ledger preview's entries carry the account id, so the decision panel names accounts by id instead of relying on `name` equal to `id` (`accountDisplayName` in `app/components/ledger-labels.ts`).
 6. ✅ **The other pages.**
    - Overview: counts link to their list; *Needs review* is the main action; *Load demo batch* becomes a secondary button.
    - Ledger: "All 6 checks reconcile" as one line that expands; transactions paged; account names in words. This page belongs to T3.2 until it merges.

@@ -21,7 +21,7 @@ SEPA payments use EUR accounts, stablecoin payments USDC.
 
 ## Postings
 
-`A → B`: a negative entry on A, a positive on B, one balanced transaction. `holds`, `suspense` and `rail_settlement` mean the rail's account. Each row is one `reason` value (`contract/ledger/ledgerEnums.ts`); stored values never change.
+`A → B`: a negative entry on A, a positive on B, one balanced transaction. `holds`, `suspense` and `rail_settlement` mean the rail's account. Each row is one `reason` value (`contract/ledger/ledger-enums.ts`); stored values never change.
 
 | Step | Entries | Idempotency key |
 |---|---|---|

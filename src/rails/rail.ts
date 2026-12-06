@@ -1,8 +1,8 @@
-import type { RailName, Party } from '../../contract/rails/railTypes'
-import type { PaymentId } from '../../contract/ids/entityIds'
+import type { RailName, Party } from '../../contract/rails/rail-types'
+import type { PaymentId } from '../../contract/ids/entity-ids'
 import type { Currency } from '../../contract/money/currency'
-import type { MinorUnits } from '../../contract/money/minorUnits'
-import type { RailEvent } from './railEvent'
+import type { MinorUnits } from '../../contract/money/minor-units'
+import type { RailEvent } from './rail-event'
 
 /** A payment rail. A simulator today, a real rail later, with the same interface. */
 export interface Rail {
