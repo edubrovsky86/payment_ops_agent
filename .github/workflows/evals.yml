@@ -58,7 +58,7 @@ jobs:
         run: |
           changed=false
           if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -Eq '^(src/agent/agentPrompts\.ts$|src/agent/tools/|src/agent/llm/anthropicLlmClient\.ts$|src/agent/llm/proposalParser/|src/agent/agentLoop/|src/agent/proposalTokenCheck\.ts$)'; then changed=true; fi
+            if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -Eq '^(src/agent/agentPrompts\.ts$|src/agent/tools/|src/agent/anthropic/|src/agent/llm/proposalParser/|src/agent/agentLoop/|src/agent/proposalTokenCheck\.ts$)'; then changed=true; fi
             if git diff -U0 "$BASE" "$GITHUB_SHA" -- src/config/env.ts | grep -Eq '^[+-].*LLM_(AGENT|EVAL)_MODEL'; then changed=true; fi
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"

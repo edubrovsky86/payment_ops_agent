@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { LlmResponseError } from '../llm/anthropicLlmClient.errors'
 import { escalateProposal, FallbackCause } from '../llm/proposalParser/proposalParser'
 import { LlmContentBlockType, LlmRole, LlmStopReason } from '../llm/llmClient.types'
 import { FailSafeLlmCallLog, LlmCallOutcome } from '../llm/llmCallLog'
@@ -187,7 +186,7 @@ describe('AgentLoop', () => {
 
   describe('when the provider fails or refuses', () => {
     it('escalates with call_failed and keeps the error', async () => {
-      const refusal = new LlmResponseError('The model refused')
+      const refusal = new Error('The model refused')
       const failing: LlmClient = { complete: () => Promise.reject(refusal) }
 
       const result = await new AgentLoop(failing, new MockLlmCallLog(), TEST_MODEL).run(buildRun(evidence))

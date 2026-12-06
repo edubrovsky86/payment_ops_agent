@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { AnthropicLlmClient } from './anthropicLlmClient'
 
-import type { LlmClient } from './llmClient.types'
+import type { LlmClient } from '../llm/llmClient.types'
 
 /** The client never retries on its own: the caller's deadline covers the whole call and a failure escalates. */
 export const SDK_MAX_RETRIES = 0
