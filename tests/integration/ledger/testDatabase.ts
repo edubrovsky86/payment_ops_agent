@@ -8,7 +8,7 @@ import { createPool } from '../../../src/db/createPool'
 import { runMigrations } from '../../../src/db/runMigrations'
 import { seedAccounts } from '../../../db/seed/seedAccounts'
 
-import type { Database } from '../../../src/db/database'
+import type { Database } from '../../../src/db'
 
 /** A throwaway database with every migration applied and the seed accounts created. */
 export interface TestDatabase {

@@ -1,8 +1,7 @@
 import { planFixPosting } from './fixPosting'
 
-import type { LedgerEntry } from '../../../ledger'
+import type { LedgerEntry, SuspenseAndHoldAccounts } from '../../../ledger'
 import type { OpenProposal } from '../openProposal'
-import type { SuspenseAndHoldAccounts } from '../../../ledger'
 
 /** Tag of `FixPreview`. */
 export const FixPreviewType = {

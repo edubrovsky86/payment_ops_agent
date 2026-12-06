@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { LedgerReason } from '../../../../contract/ledger/ledger.enums'
 import { paymentIdSchema } from '../../../../contract/ids/entityIds.types'
-import { AccountRole } from '../../../ledger/accountRole.enums'
+import { AccountRole } from '../../../ledger'
 import { POSTING_PLANS, PostingStep } from '../paymentPostings'
 
 describe('POSTING_PLANS', () => {

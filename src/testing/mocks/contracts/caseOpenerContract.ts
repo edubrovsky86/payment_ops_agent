@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { CaseOpener } from '../../../payments/caseOpener'
+import type { CaseOpener } from '../../../payments'
 import type { PaymentId } from '../../../../contract/ids/entityIds.types'
 
 /** An opener and two failed payments it can open cases for. */

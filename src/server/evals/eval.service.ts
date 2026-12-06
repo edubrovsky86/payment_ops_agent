@@ -1,12 +1,10 @@
 import { ConflictError, UnreachableError } from '../../../contract/errors/app.errors'
-import { judgeAndSave } from '../../evals'
+import { judgeAndSave, toEvalRun } from '../../evals'
 import { withTimeout } from '../../async'
 import { EvalFixtureSet, EvalScenario } from '../../../contract/api/evalApi'
-import { toEvalRun } from '../../evals'
 import { EvalRunTimedOutError } from './eval.errors'
 
-import type { EvalRunStore } from '../../evals'
-import type { EvalSetRuns } from '../../evals'
+import type { EvalRunStore, EvalSetRuns } from '../../evals'
 import type { Clock } from '../../clock'
 import type { EvalRun, EvalsResponse, RunEvalsRequest } from '../../../contract/api/evalApi'
 

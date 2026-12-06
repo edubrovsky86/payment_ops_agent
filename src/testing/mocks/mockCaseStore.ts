@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 
 import { notMocked } from './notMocked'
 
-import type { CaseStore } from '../../cases/caseStore.types'
+import type { CaseStore } from '../../cases'
 
 /** `CaseStore` whose methods are `vi.fn` mocks. Each throws until the test sets it up (`mockResolvedValue`, `mockImplementation`). */
 export class MockCaseStore implements CaseStore {

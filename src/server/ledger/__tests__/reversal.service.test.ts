@@ -11,11 +11,7 @@ import { accountIdSchema, reversalRequestIdSchema, transactionIdSchema } from '.
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 
-import type { ReversalDeskService } from '../../../gateway/reversals/reversalDesk.service'
-import type {
-  ReversalRequestDetail,
-  ReversalRequestRepository,
-} from '../../../gateway/reversals/reversalRequest.repository'
+import type { ReversalDeskService, ReversalRequestDetail, ReversalRequestRepository } from '../../../gateway'
 import type { Session } from '../../../../contract/auth/session.types'
 
 const REQUEST_ID = reversalRequestIdSchema.parse('request-1')

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { evaluateProposal } from '../../gateway/policy/proposalPolicy/proposalPolicy'
-import { RealValuesType, withRealValues } from '../../gateway/proposalDetokenization/proposalDetokenization'
+import { evaluateProposal, RealValuesType, withRealValues } from '../../gateway'
 import { ApprovalsRequired } from '../../../contract/gateway/policyDecision.types'
-import { nameSimilarity } from '../../screening/screenPayment/matchName'
+import { nameSimilarity } from '../../screening'
 import { ProposalSource } from '../../../contract/gateway/proposal.types'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { mockTextResponse } from '../../testing/mocks/mockTextResponse'

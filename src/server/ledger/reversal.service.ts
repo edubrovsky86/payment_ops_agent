@@ -1,15 +1,16 @@
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../contract/errors/app.errors'
 import { assertNever } from '../../../contract/errors/assertNever'
 import { negateEntries } from '../../ledger'
-import { PolicyActorType } from '../../gateway'
-import { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from '../../gateway'
-import { ReversalOutcomeType } from '../../gateway'
+import { PolicyActorType, REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode, ReversalOutcomeType } from '../../gateway'
 import { hiddenRouteFor } from '../roleAccess'
 
-import type { UserActor } from '../../gateway'
-import type { ReversalDeskService } from '../../gateway'
-import type { ReversalRefused } from '../../gateway'
-import type { ReversalRequestDetail, ReversalRequestRepository } from '../../gateway'
+import type {
+  UserActor,
+  ReversalDeskService,
+  ReversalRefused,
+  ReversalRequestDetail,
+  ReversalRequestRepository,
+} from '../../gateway'
 import type { LedgerReader } from '../../ledger'
 import type { Session } from '../../../contract/auth/session.types'
 import type { ReversalRequestId } from '../../../contract/ids/entityIds.types'

@@ -19,9 +19,9 @@ import { CaseRoute, CaseStatus } from '../../../contract/cases/case.enums'
 import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger.enums'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 
-import type { CaseRecord } from '../../cases/caseStore.types'
+import type { CaseRecord } from '../../cases'
 import type { CaseId } from '../../../contract/ids/entityIds.types'
-import type { LedgerAccount, LedgerTransaction } from '../../ledger/ledger.types'
+import type { LedgerAccount, LedgerTransaction } from '../../ledger'
 
 const OPS = { role: 'ops', displayName: 'Ada' } as const
 const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const

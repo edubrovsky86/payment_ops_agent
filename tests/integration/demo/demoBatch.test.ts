@@ -13,7 +13,7 @@ import { TestDatabases } from '../ledger/testDatabase'
 
 import type { RequestHandler } from 'express'
 import type { ServerWiring } from '../../../src/server/wiring'
-import type { Database } from '../../../src/db/database'
+import type { Database } from '../../../src/db'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const databases = new TestDatabases(databaseUrl)

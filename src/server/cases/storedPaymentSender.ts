@@ -1,6 +1,5 @@
 import type { PaymentId } from '../../../contract/ids/entityIds.types'
-import type { PaymentService } from '../../payments'
-import type { PaymentStore } from '../../payments'
+import type { PaymentService, PaymentStore } from '../../payments'
 
 /** Sends a stored payment that is still `created` to its rail: the corrected payment of an approved resend. */
 export class StoredPaymentSender {

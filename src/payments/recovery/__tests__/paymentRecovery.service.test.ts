@@ -7,7 +7,7 @@ import { PaymentPoster } from '../../postings/paymentPostings'
 import { RailEventService } from '../../railEvents/railEvent.service'
 import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
 import { PaymentStatus } from '../../../../contract/payments/payment.types'
-import type { RailEvent } from '../../../rails/railEvent.types'
+import type { RailEvent } from '../../../rails'
 import {
   RECOVERY_BATCH_SIZE,
   MAX_PENDING_AGE_MS,

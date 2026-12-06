@@ -1,7 +1,4 @@
-import { isValidIban } from '../pseudonym'
-import { isWalletAddress } from '../pseudonym'
-import { TokenKind } from '../pseudonym'
-import { UnknownTokenError } from '../pseudonym'
+import { isValidIban, isWalletAddress, TokenKind, UnknownTokenError } from '../pseudonym'
 import { SepaReasonCode, StablecoinReasonCode } from '../../contract/rails/reasonCodes'
 import { StablecoinNetwork } from '../../contract/rails/railTypes'
 import { Confidence } from '../../contract/gateway/proposal.types'

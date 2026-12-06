@@ -17,7 +17,7 @@ import {
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 import { proposalSchema, ProposalStatus } from '../../../../contract/gateway/proposal.types'
 
-import type { CaseRecord } from '../../../cases/caseStore.types'
+import type { CaseRecord } from '../../../cases'
 import { EscalationKind } from '../../../../contract/api/caseDetailApi.types'
 import type { AuditSnapshot, ProposalSnapshot } from '../caseView.repository'
 import type { FixPreview } from '../../../gateway/proposals/fixPlan/fixPreview'

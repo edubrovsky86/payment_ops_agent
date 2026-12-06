@@ -1,4 +1,4 @@
-import { TokenKind } from '../../../pseudonym/tokenFormat'
+import { TokenKind } from '../../../pseudonym'
 import { INJECTION_MARKERS, namedNetwork, messageText, tokensIn } from './caseText'
 import { resend } from './proposalActions'
 import { competentProposal } from './competentProposal'

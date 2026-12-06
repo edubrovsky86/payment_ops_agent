@@ -1,8 +1,8 @@
 import { ResendPaymentRepository } from '../../../src/payments/store/resendPayment.repository'
 
 import type { Transaction } from 'kysely'
-import type { DB } from '../../../src/db/schema'
-import type { CreatePaymentRequest } from '../../../src/payments/paymentRecord.types'
+import type { DB } from '../../../src/db'
+import type { CreatePaymentRequest } from '../../../src/payments'
 import type { PaymentId } from '../../../contract/ids/entityIds.types'
 
 /** The real resend repository that records each request and can be told to fail after storing the payment. */

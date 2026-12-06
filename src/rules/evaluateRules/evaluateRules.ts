@@ -1,7 +1,6 @@
 import { assertNever } from '../../../contract/errors/assertNever'
-import { screenPayment } from '../../screening'
+import { screenPayment, ScreeningResultType } from '../../screening'
 import { CaseRoute } from '../../../contract/cases/case.enums'
-import { ScreeningResultType } from '../../screening'
 import type { RulesOutcome } from './rulesOutcome.types'
 import { RouteReason, RulesOutcomeType } from './rulesOutcome.types'
 import { findFailure } from './findFailure'

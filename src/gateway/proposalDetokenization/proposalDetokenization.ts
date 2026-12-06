@@ -1,5 +1,4 @@
-import { buildTokenMap } from '../../pseudonym'
-import { TokenNotAllowedError, UnknownTokenError } from '../../pseudonym'
+import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../../pseudonym'
 import { ProposalSource } from '../../../contract/gateway/proposal.types'
 import { rawIdentityParam } from './rawIdentityParam'
 import { hasUnknownNetwork } from './hasUnknownNetwork'

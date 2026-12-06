@@ -1,5 +1,4 @@
-import { buildTokenMap } from '../pseudonym'
-import { tokenizeEvidence } from '../pseudonym'
+import { buildTokenMap, tokenizeEvidence } from '../pseudonym'
 import { escalateProposal, FallbackCause } from './llm/proposalParser/proposalParser'
 import { findTokenViolation, violationProposal } from './proposalTokenCheck'
 import { buildEvidenceMessage, PROMPT_VERSION, SYSTEM_PROMPT } from './agentPrompts'

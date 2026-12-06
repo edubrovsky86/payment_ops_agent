@@ -1,6 +1,5 @@
-import { MAX_ATTEMPTS } from '../cases'
+import { MAX_ATTEMPTS, CaseRouteOutcomeType } from '../cases'
 import { assertNever } from '../../contract/errors/assertNever'
-import { CaseRouteOutcomeType } from '../cases'
 
 import type { Logger } from '../logger'
 import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../cases'

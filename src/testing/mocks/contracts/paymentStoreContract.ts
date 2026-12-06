@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { PaymentNotFoundError } from '../../../payments/payment.errors'
-import { RailEventType } from '../../../rails/railEvent.types'
+import { RailEventType } from '../../../rails'
 import { PaymentEventType, PaymentStatus } from '../../../../contract/payments/payment.types'
 import { RailName } from '../../../../contract/rails/railTypes'
 import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entityIds.types'
@@ -9,8 +9,8 @@ import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 
 import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/paymentRecord.types'
-import type { PaymentStore } from '../../../payments/paymentStore.types'
-import type { RailEvent } from '../../../rails/railEvent.types'
+import type { PaymentStore } from '../../../payments'
+import type { RailEvent } from '../../../rails'
 import type { AccountId } from '../../../../contract/ids/entityIds.types'
 import type { MinorUnits } from '../../../../contract/money/minorUnits'
 

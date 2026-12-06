@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { CaseRouteOutcomeType } from '../../../cases/caseRouter.types'
+import { CaseRouteOutcomeType } from '../../../cases'
 import { assertNever } from '../../../../contract/errors/assertNever'
 
-import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../../../cases/caseRouter.types'
+import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../../../cases'
 
 /** A claimed case and the kind of outcome routing it must give. */
 export interface CaseRouterContractCase {

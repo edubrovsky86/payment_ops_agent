@@ -1,4 +1,4 @@
-import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../../cases/caseRouter.types'
+import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../../cases'
 import { attempt } from './attempt'
 
 /** Case router that answers every case with a fixed outcome and records the cases it got. */

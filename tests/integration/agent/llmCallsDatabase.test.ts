@@ -9,7 +9,7 @@ import { LlmStopReason } from '../../../src/agent/llm/llmClient.types'
 import { caseIdSchema } from '../../../contract/ids/entityIds.types'
 import { TestDatabases } from '../ledger/testDatabase'
 
-import type { Database } from '../../../src/db/database'
+import type { Database } from '../../../src/db'
 import type { LlmCallEntry } from '../../../src/agent/llm/llmCallLog'
 import type { CaseId } from '../../../contract/ids/entityIds.types'
 
