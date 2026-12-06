@@ -29,7 +29,7 @@ spec:
         # Waits until the migrate Job has applied every migration (`db:migrate --check` exits non-zero while one is pending).
         - name: wait-for-schema
           image: payment-ops-agent
-          command: ['sh', '-c', 'until node --import tsx db/migrate.ts --check; do sleep 3; done']
+          command: ['sh', '-c', 'until node dist/db/migrate.js --check; do sleep 3; done']
           envFrom:
             - configMapRef:
                 name: payment-ops-config

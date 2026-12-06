@@ -126,8 +126,8 @@ describe('a stored agent proposal whose tokens no longer resolve', () => {
     })
   })
 
-  describe('when a reviewer previews it', () => {
-    it('returns the invalidation instead of entries', async () => {
+  describe('when a reviewer views it', () => {
+    it('returns the invalidation instead of entries, and leaves the case for a decision to escalate', async () => {
       const h = await createHarness()
       const { caseId } = await openClaimedCase(h)
       const stored = await agentResendWithMessageToken(h, caseId)
@@ -135,10 +135,11 @@ describe('a stored agent proposal whose tokens no longer resolve', () => {
       if (stored.type !== 'proposalStored') throw new Error('not stored')
       await addCustomerMessage(h, caseId, 'The message was replaced')
 
-      const preview = await h.gateway.preview(stored.proposalId)
+      const statusBefore = (await h.cases.findCase(caseId))?.status
+      const preview = await h.gateway.peek(stored.proposalId)
 
       expect(preview).toMatchObject({ type: 'proposalInvalidated' })
-      expect((await h.cases.findCase(caseId))?.status).toBe(CaseStatus.Escalated)
+      expect((await h.cases.findCase(caseId))?.status).toBe(statusBefore)
     })
   })
 })

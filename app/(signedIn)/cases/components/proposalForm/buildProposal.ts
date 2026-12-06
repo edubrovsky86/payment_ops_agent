@@ -3,7 +3,7 @@ import { FixAction } from '../../../../../contract/cases/case.enums'
 import { RailName } from '../../../../../contract/rails/railTypes'
 import { proposalSchema, type Proposal } from '../../../../../contract/gateway/proposal.types'
 
-import type { EditableAction } from './proposalForm.types'
+import type { ReviewerAction } from '../../../../../contract/gateway/routeActions'
 import type { ProposalFormValues } from './proposalFormValues/proposalFormValues'
 
 /** Tags of `ProposalFormResult`. */
@@ -27,7 +27,7 @@ function nonEmpty(fields: Record<string, string>): Record<string, string> {
   return result
 }
 
-function paramsOf(action: EditableAction, values: ProposalFormValues, rail: RailName): Record<string, string> {
+function paramsOf(action: ReviewerAction, values: ProposalFormValues, rail: RailName): Record<string, string> {
   switch (action) {
     case FixAction.ReturnToSender:
       return {}

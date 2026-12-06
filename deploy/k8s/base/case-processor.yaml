@@ -25,7 +25,7 @@ spec:
       initContainers:
         - name: wait-for-schema
           image: payment-ops-agent
-          command: ['sh', '-c', 'until node --import tsx db/migrate.ts --check; do sleep 3; done']
+          command: ['sh', '-c', 'until node dist/db/migrate.js --check; do sleep 3; done']
           envFrom:
             - configMapRef:
                 name: payment-ops-config
@@ -47,7 +47,7 @@ spec:
       containers:
         - name: case-processor
           image: payment-ops-agent
-          command: ['node', '--import', 'tsx', 'src/caseProcessor/main.ts']
+          command: ['node', '--enable-source-maps', 'dist/src/caseProcessor/main.js']
           ports:
             - { name: health, containerPort: 9090 }
           envFrom:

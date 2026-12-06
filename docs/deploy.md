@@ -2,7 +2,7 @@
 
 **Not deployed yet.** One `web` dyno, one `case-processor` dyno and Heroku Postgres. Checked against `Procfile`, `app.json`, `package.json` and `src/config/env.ts` but **never run on Heroku**: treat a surprise as a gap in this file. Needs the Heroku CLI (logged in), git and a clean `main` with CI green.
 
-The `Procfile` release phase runs `npm run db:migrate && npm run db:seed` before each release; both are safe to repeat. A failed release keeps the previous one running. `app.json` (add-on, dynos, config vars) serves review apps and the Deploy button only; `heroku create` ignores it, so the steps below set everything by hand.
+The `Procfile` release phase runs the compiled migrations and seed (`dist/db/`, built by `npm run build`) before each release; both are safe to repeat. Dynos run compiled JavaScript: `tsx` is a dev dependency, which Heroku prunes. A failed release keeps the previous one running. `app.json` (add-on, dynos, config vars) serves review apps and the Deploy button only; `heroku create` ignores it, so the steps below set everything by hand.
 
 ## 1. Create the app and the database
 
@@ -88,7 +88,7 @@ heroku run -e DEMO_RESET_ALLOWED=true npm run demo:reset
 heroku ps:scale web=1 case-processor=1
 ```
 
-Only needed to empty the queue and ledger; **Load demo batch** just adds payments. Without the script: `heroku pg:reset DATABASE_URL --confirm <your-app-name>`, then `heroku run npm run db:migrate` and `heroku run npm run db:seed`.
+Only needed to empty the queue and ledger; **Load demo batch** just adds payments. Without the script: `heroku pg:reset DATABASE_URL --confirm <your-app-name>`, then `heroku run node dist/db/migrate.js` and `heroku run node dist/db/seed/seedDatabase.js`.
 
 ## Cost
 

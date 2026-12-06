@@ -12,16 +12,14 @@ RUN npm run build && npm prune --omit=dev --ignore-scripts
 FROM node:24-bookworm-slim
 ENV NODE_ENV=production
 WORKDIR /app
-# tsx runs the TypeScript sources at runtime, so the image ships them next to the built UI.
+# Compiled JavaScript (dist/, from `npm run build:server`) beside the built UI; no TypeScript sources at runtime.
 COPY --from=build --chown=node:node /app/package.json /app/tsconfig.json /app/next.config.ts ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next
-COPY --from=build --chown=node:node /app/src ./src
-COPY --from=build --chown=node:node /app/contract ./contract
-COPY --from=build --chown=node:node /app/db ./db
+COPY --from=build --chown=node:node /app/dist ./dist
+COPY --from=build --chown=node:node /app/db/migrations ./db/migrations
 COPY --from=build --chown=node:node /app/scenarios ./scenarios
 USER node
 EXPOSE 3000
-# One node process with tsx as a loader (not npm, not the tsx CLI's child process), so SIGTERM reaches it directly
-# and its graceful shutdown runs.
-CMD ["node", "--import", "tsx", "src/server/main.ts"]
+# One node process (not npm), so SIGTERM reaches it directly and its graceful shutdown runs.
+CMD ["node", "--enable-source-maps", "dist/src/server/main.js"]

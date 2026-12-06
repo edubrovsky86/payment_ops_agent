@@ -3,14 +3,14 @@ import { assertNever } from '../../../../../../contract/errors/assertNever'
 import { FixAction } from '../../../../../../contract/cases/case.enums'
 
 import type { Confidence } from '../../../../../../contract/gateway/proposal.types'
-import type { EditableAction } from '../proposalForm.types'
+import type { ReviewerAction } from '../../../../../../contract/gateway/routeActions'
 
 /**
  * What the proposal form holds. Every field is text, as typed. A new fix starts with no action and no confidence
  * chosen (null), so the reviewer picks both instead of accepting a default.
  */
 export interface ProposalFormValues {
-  readonly action: EditableAction | null
+  readonly action: ReviewerAction | null
   readonly confidence: Confidence | null
   readonly reasoning: string
   readonly creditorName: string

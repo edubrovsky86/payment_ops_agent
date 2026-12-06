@@ -1,9 +1,9 @@
 import { FixAction } from '../../../../../../contract/cases/case.enums'
 
-import type { EditableAction } from '../proposalForm.types'
+import type { ReviewerAction } from '../../../../../../contract/gateway/routeActions'
 
 /** The actions a reviewer can edit, in display order. `escalate` is the agent's alone. */
-const EDITABLE_ACTIONS: readonly EditableAction[] = [
+const EDITABLE_ACTIONS: readonly ReviewerAction[] = [
   FixAction.ResendCorrected,
   FixAction.ReturnToSender,
   FixAction.RequestInfo,
@@ -15,6 +15,6 @@ const EDITABLE_ACTIONS: readonly EditableAction[] = [
  * @param allowed - the case's reviewer actions
  * @returns the actions, in display order
  */
-export function editableActions(allowed: readonly FixAction[]): readonly EditableAction[] {
+export function editableActions(allowed: readonly FixAction[]): readonly ReviewerAction[] {
   return EDITABLE_ACTIONS.filter((action) => allowed.includes(action))
 }

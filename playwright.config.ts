@@ -37,7 +37,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'npx tsx tests/e2e/resetE2eDatabase.ts && npm run build && npm run db:migrate && npm run db:seed && npm start',
+        'npx tsx tests/e2e/resetE2eDatabase.ts && npm run build && node dist/db/migrate.js && node dist/db/seed/seedDatabase.js && npm start',
       url: `${BASE_URL}/api/health`,
       timeout: STARTUP_TIMEOUT_MS,
       reuseExistingServer: false,

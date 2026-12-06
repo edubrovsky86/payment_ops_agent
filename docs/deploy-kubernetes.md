@@ -4,7 +4,7 @@ Manifests are in [deploy/k8s/](../deploy/k8s/). No cluster runs them in producti
 
 ## Layout
 
-- **Image** ([Dockerfile](../Dockerfile)): one for every process, running the TypeScript sources with `tsx` beside the built UI, non-root. Default command: the web server.
+- **Image** ([Dockerfile](../Dockerfile)): one for every process, running the compiled server (`dist/`, `npm run build:server`) beside the built UI, non-root. Default command: the web server.
 - **`base/`** (Kustomize): `migrate` Job, `web` and `case-processor` Deployments, `web` Service, ConfigMap, Gateway API `Gateway` and `HTTPRoute` for HTTPS. Containers run non-root, read-only root filesystem, no privilege escalation, all capabilities dropped.
 - **`overlays/kind/`**: in-cluster Postgres, Envoy Gateway, test secrets, `smoke.sh`.
 - **`overlays/production/`**: managed Postgres over verified TLS, cert-manager, a registry image. CI renders it, never deploys it.
@@ -60,7 +60,6 @@ The session cookie is `Secure`; the Gateway provides HTTPS.
 
 ## Limits
 
-- Runs TypeScript through `tsx` (a `node --import` loader, one process per container), not compiled JavaScript: a few seconds slower to start, and the image carries the sources.
 - A web release is a short outage (`Recreate`).
 - kind has one node: no multi-node scheduling or drain is tested.
 - No HorizontalPodAutoscaler: the case processor is bound by the model and `MAX_OPEN_CASES`, not CPU, and web can't scale yet.

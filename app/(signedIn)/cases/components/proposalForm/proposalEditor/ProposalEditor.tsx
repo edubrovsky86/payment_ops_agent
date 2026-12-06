@@ -15,7 +15,8 @@ import { Field } from '../../../../../components/ui/Field'
 import { Select } from '../../../../../components/ui/formControls/Select'
 import { TextArea } from '../../../../../components/ui/formControls/TextArea'
 import { buildProposal, ProposalFormResultType } from '../buildProposal'
-import { confidenceSchema, editableActionSchema } from '../proposalForm.types'
+import { reviewerActionSchema } from '../../../../../../contract/gateway/routeActions'
+import { confidenceSchema } from '../proposalForm.types'
 import { complianceHint } from '../proposalFormValues/complianceHint'
 import { editableActions } from '../proposalFormValues/editableActions'
 import { initialFormValues, type ProposalFormValues } from '../proposalFormValues/proposalFormValues'
@@ -89,7 +90,7 @@ export function ProposalEditor({ caseId, route, actions, current, rail, onSaved 
   }
 
   const changeAction = (value: string): void => {
-    const action = editableActionSchema.safeParse(value)
+    const action = reviewerActionSchema.safeParse(value)
 
     change({ action: action.success ? action.data : null })
   }

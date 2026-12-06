@@ -1,4 +1,5 @@
 import { FixAction } from '../../../../contract/cases/case.enums'
+import { reviewerActionsOf } from '../../../../contract/gateway/routeActions'
 import { isSanctionsHold } from '../sanctionsHold'
 import { allowedActions, checkRoute } from './checkRoute'
 import { checkProposer } from './checkProposer'
@@ -7,6 +8,7 @@ import { checkResendScreening } from './checkResendScreening'
 import { checkAmountLimit } from './checkAmountLimit'
 import { allow } from './allow'
 
+import type { ReviewerAction } from '../../../../contract/gateway/routeActions'
 import type { PolicyDecision } from '../../../../contract/gateway/policyDecision.types'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'
 import type { Proposal } from '../../../../contract/gateway/proposal.types'
@@ -43,8 +45,8 @@ export function evaluateProposal(request: PolicyRequest): PolicyDecision {
  * @param evidence - the case evidence
  * @returns the actions
  */
-export function reviewerActions(evidence: EvidenceBundle): readonly FixAction[] {
-  return allowedActions(evidence).filter((action) => action !== FixAction.Escalate)
+export function reviewerActions(evidence: EvidenceBundle): readonly ReviewerAction[] {
+  return reviewerActionsOf(allowedActions(evidence))
 }
 
 /**

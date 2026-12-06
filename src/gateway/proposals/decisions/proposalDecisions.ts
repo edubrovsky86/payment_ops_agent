@@ -10,7 +10,6 @@ import { approvalPolicy, reviewerRefusal } from './reviewerChecks'
 import { heldForSanctions } from '../../policy/sanctionsHold'
 import { openProposal } from '../openProposal'
 import { FixPlanType, planFix } from '../fixPlan/fixPlan'
-import { previewFix } from '../fixPlan/fixPreview'
 import { RealValuesType } from '../../proposalDetokenization/proposalDetokenization'
 import { GatewayEvent } from '../gatewayEvent.enums'
 import { ProposalOutcomeType } from './decisionOutcome.types'
@@ -24,7 +23,6 @@ import type {
   ApprovalOutcome,
   RejectionOutcome,
 } from './decisionOutcome.types'
-import type { FixPreview } from '../fixPlan/fixPreview'
 import type { Transaction } from 'kysely'
 import type { AuditLogRepository } from '../../../cases'
 import type { CaseRecord } from '../../../cases'
@@ -132,15 +130,6 @@ export class ProposalDecisions {
     return this._execute(open, approval)
   }
 
-  /** See `Gateway.preview`. */
-  public async preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
-    const open = await this._open(await this._lock(proposalId))
-
-    if (open.type === ProposalOutcomeType.ProposalInvalidated) return open
-
-    return previewFix(open, this._deps.railAccounts.forRail(open.record.evidence.payment.rail))
-  }
-
   /** See `Gateway.reject`. */
   public async reject(request: RejectProposalRequest): Promise<RejectionOutcome> {
     if (request.note.trim() === '') throw new ValidationError('A rejection needs a note')
@@ -185,15 +174,14 @@ export class ProposalDecisions {
   }
 
   /**
-   * Locks the proposal's case and reads both under the lock. With `caseId`, a proposal of another case is not found,
+   * Locks the proposal's case and reads both under the lock. A proposal of another case is not found,
    * so a reviewer cannot decide on a case they were not shown.
    */
-  private async _lock(proposalId: ProposalId, caseId?: CaseId): Promise<LockedProposal> {
+  private async _lock(proposalId: ProposalId, caseId: CaseId): Promise<LockedProposal> {
     // The first read finds the case id to lock. The second, under the lock, sees what a concurrent decision wrote. Do not merge them.
     const first = await this._deps.proposals.find(proposalId)
 
-    if (first === undefined || (caseId !== undefined && first.caseId !== caseId))
-      throw new NotFoundError(`Proposal not found: ${proposalId}`)
+    if (first === undefined || first.caseId !== caseId) throw new NotFoundError(`Proposal not found: ${proposalId}`)
     await this._deps.proposals.lockCase(first.caseId)
 
     const stored = await this._deps.proposals.find(proposalId)

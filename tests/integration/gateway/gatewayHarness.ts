@@ -277,7 +277,7 @@ export async function escalateCase(harness: Harness, caseId: CaseId): Promise<vo
 
 /** The dry-run entries of an open proposal. */
 export async function previewEntries(harness: Harness, proposalId: ProposalId): Promise<readonly LedgerEntry[]> {
-  const preview = await harness.gateway.preview(proposalId)
+  const preview = await harness.gateway.peek(proposalId)
 
   if (preview.type === 'proposalInvalidated') throw new Error(preview.reason)
 

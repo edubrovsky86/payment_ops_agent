@@ -66,19 +66,11 @@ export interface Gateway {
   reject(request: RejectProposalRequest): Promise<RejectionOutcome>
 
   /**
-   * Shows the ledger entries an open proposal would post, without posting. Equal to what approval posts.
+   * Shows the ledger entries an open proposal would post, without posting: equal to what approval posts. A read (the
+   * case detail), so no lock and no write. A proposal whose tokens no longer resolve is reported as
+   * `proposalInvalidated` but not rejected, and its case is not escalated: that happens only in `approve` and `reject`.
    * @param proposalId - the proposal
-   * @returns the entries (empty for a fix that moves no money), or the invalidation when the proposal's tokens no longer resolve
-   * @throws NotFoundError when the proposal does not exist
-   * @throws ConflictError when the proposal is no longer open
-   */
-  preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated>
-
-  /**
-   * The same dry run for a read (the case detail): no lock and no write. A proposal whose tokens no longer resolve
-   * is reported as `proposalInvalidated` but not rejected, and its case is not escalated: that happens only in
-   * `approve`, `reject` and `preview`.
-   * @param proposalId - the proposal
+   * @returns the entries (empty for a fix that moves no money), or the invalidation
    * @throws NotFoundError when the proposal does not exist
    * @throws ConflictError when the proposal is no longer open
    */
@@ -160,12 +152,7 @@ export class GatewayService implements Gateway {
     return this._deps.db.transaction().execute((trx) => this._decisions(trx).reject(request))
   }
 
-  public async preview(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
-    await this._railAccounts.load()
-    return this._deps.db.transaction().execute((trx) => this._decisions(trx).preview(proposalId))
-  }
-
-  /** The dry run for a read: no lock, no transaction, no write. Only approve, reject and preview invalidate. */
+  /** The dry run for a read: no lock, no transaction, no write. Only approve and reject invalidate. */
   public async peek(proposalId: ProposalId): Promise<FixPreview | ProposalInvalidated> {
     await this._railAccounts.load()
 

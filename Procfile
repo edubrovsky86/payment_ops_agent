@@ -1,3 +1,3 @@
-release: npm run db:migrate && npm run db:seed
+release: node --enable-source-maps dist/db/migrate.js && node --enable-source-maps dist/db/seed/seedDatabase.js
 web: npm start
-case-processor: npm run case-processor
+case-processor: node --enable-source-maps dist/src/caseProcessor/main.js

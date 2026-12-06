@@ -1,4 +1,5 @@
 import { AuditDecision, CaseRoute, CaseStatus, FixAction } from '../../../../../contract/cases/case.enums'
+import { ALLOWED_ACTIONS_BY_ROUTE, reviewerActionsOf } from '../../../../../contract/gateway/routeActions'
 import { PolicyDecisionType } from '../../../../../contract/gateway/policyDecision.types'
 import {
   Confidence,
@@ -62,16 +63,6 @@ export const RETURN_TO_SENDER: Proposal = {
   reasoning: 'The beneficiary account is closed (AC04), so the funds go back to the sender.',
   evidenceRefs: ['event:1'],
 }
-
-/** What gateway policy lets a reviewer propose on each route, for a case that is not a sanctions match. */
-const REVIEWER_ACTIONS_BY_ROUTE: Readonly<Record<CaseRoute, readonly FixAction[]>> = {
-  [CaseRoute.Rules]: [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo],
-  [CaseRoute.Agent]: [FixAction.ReturnToSender, FixAction.ResendCorrected, FixAction.RequestInfo],
-  [CaseRoute.Compliance]: [FixAction.ReturnToSender, FixAction.RequestInfo],
-}
-
-/** A sanctions match on the compliance route: the funds are held, and only a cleared match is returned. */
-export const SANCTIONS_HOLD_ACTIONS: readonly FixAction[] = [FixAction.ReturnToSender]
 
 /**
  * One row of the case queue: the failed SEPA payment's case, with what the story or test varies.
@@ -173,7 +164,7 @@ export function buildCaseDetail(parts: CaseDetailParts = {}): CaseDetail {
             ],
             policy: parts.policy ?? { type: PolicyDecisionType.PolicyAllowed, approvalsRequired: 1 },
           },
-    reviewerActions: [...(parts.reviewerActions ?? REVIEWER_ACTIONS_BY_ROUTE[route])],
+    reviewerActions: [...(parts.reviewerActions ?? reviewerActionsOf(ALLOWED_ACTIONS_BY_ROUTE[route]))],
     screeningMatch: parts.screeningMatch ?? null,
     auditTrail: [
       {
