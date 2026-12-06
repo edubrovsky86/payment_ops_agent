@@ -81,11 +81,7 @@ Breaking one of these is a serious bug. The database enforces them too (constrai
 
 ## Testing
 
-Mocks, assertions, stories and coverage: [TESTING.md](TESTING.md).
-
-- **Pure logic** (decisions, money math, transitions) is pulled out of services and unit-tested without mocks. Try this first.
-- **Services** with real branching over stored data (error paths, retries, replays) are unit-tested with a mock store.
-- **Repositories** (SQL, constraints, locks, triggers) get integration tests against Postgres only.
+**Read [TESTING.md](TESTING.md) before and after any code change:** which tests a change needs, where they go and how they are written.
 
 ## Done
 

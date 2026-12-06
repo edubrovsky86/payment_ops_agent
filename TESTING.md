@@ -1,6 +1,17 @@
 # Testing
 
-The three test layers (pure logic, services with a mock store, repositories against Postgres) are in `AGENTS.md`.
+## What a change needs
+
+- **New or changed behaviour comes with the test that would catch it breaking.** A fix starts with a test that fails without it.
+- **New units get their own tests, even when a refactor created them.** A function with its own branches or edge values is unit-tested directly. A new boundary between parts (a port, an adapter, a new caller of a repository) gets a test of what crosses it: inputs, results and errors.
+- **Only a pure move or rename needs no new test.** The existing tests must pass unchanged.
+
+Each kind of code is tested at its own level:
+
+- **Pure logic** (decisions, money math, transitions) is pulled out of services and unit-tested without mocks. Try this first.
+- **Services** with real branching over stored data (error paths, retries, replays) are unit-tested with a mock store.
+- **Repositories** (SQL, constraints, locks, triggers) get integration tests against Postgres only.
+- **UI components** are tested through their stories (below).
 
 ## Where tests live
 
