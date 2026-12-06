@@ -42,16 +42,26 @@ function toRecord(row: Selectable<Cases>): CaseRecord {
 }
 
 /** The conditions of a case list filter, over cases joined with their payments. Every given field must match. */
-function filterConditions(
-  eb: ExpressionBuilder<DB, 'cases' | 'payments'>,
-  filter: CaseListFilter,
-): Expression<SqlBool>[] {
+function filterConditions(eb: ExpressionBuilder<DB, 'cases'>, filter: CaseListFilter): Expression<SqlBool>[] {
   const conditions: Expression<SqlBool>[] = []
 
   if (filter.status !== undefined) conditions.push(eb('cases.status', '=', filter.status))
   if (filter.route !== undefined) conditions.push(eb('cases.route', '=', filter.route))
   if (filter.excludeRoute !== undefined) conditions.push(eb('cases.route', '<>', filter.excludeRoute))
-  if (filter.rail !== undefined) conditions.push(eb('payments.rail', '=', filter.rail))
+  // A subquery, not a join: only the rail filter needs the payment, and a join made every page sort all cases.
+  if (filter.rail !== undefined) {
+    const rail = filter.rail
+
+    conditions.push(
+      eb.exists(
+        eb
+          .selectFrom('payments')
+          .select('payments.id')
+          .whereRef('payments.id', '=', 'cases.payment_id')
+          .where('payments.rail', '=', rail),
+      ),
+    )
+  }
 
   return conditions
 }
@@ -97,7 +107,6 @@ export class CaseRepository implements CaseStore {
     const direction = window.sort === CaseListSort.Oldest ? 'asc' : 'desc'
     const rows = await this._db
       .selectFrom('cases')
-      .innerJoin('payments', 'payments.id', 'cases.payment_id')
       .selectAll('cases')
       .where((eb) => eb.and(filterConditions(eb, filter)))
       .orderBy('cases.created_at', direction)
@@ -113,7 +122,6 @@ export class CaseRepository implements CaseStore {
   public async countCases(filter: CaseListFilter): Promise<number> {
     const row = await this._db
       .selectFrom('cases')
-      .innerJoin('payments', 'payments.id', 'cases.payment_id')
       .select((eb) => eb.fn.countAll<string>().as('total'))
       .where((eb) => eb.and(filterConditions(eb, filter)))
       .executeTakeFirstOrThrow()
@@ -125,7 +133,6 @@ export class CaseRepository implements CaseStore {
   public async countByStatus(filter: Omit<CaseListFilter, 'status'> = {}): Promise<Record<CaseStatus, number>> {
     const rows = await this._db
       .selectFrom('cases')
-      .innerJoin('payments', 'payments.id', 'cases.payment_id')
       .select(['cases.status'])
       .select((eb) => eb.fn.countAll<string>().as('total'))
       .where((eb) => eb.and(filterConditions(eb, filter)))

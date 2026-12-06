@@ -6,7 +6,7 @@ import { ConflictError, ValidationError } from '../../../contract/errors/app.err
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository/ledger.repository'
 import { describeLedgerContract } from '../../../src/testing/mocks/contracts/ledgerContract'
 import { LedgerReason } from '../../../contract/ledger/ledger.enums'
-import { accountIdSchema, caseIdSchema } from '../../../contract/ids/entityIds.types'
+import { accountIdSchema, caseIdSchema, paymentIdSchema } from '../../../contract/ids/entityIds.types'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { TestDatabases } from './testDatabase'
@@ -263,6 +263,33 @@ describe('ledger database rules', () => {
       await expect(
         ledger.post({ entries: transfer(1n), idempotencyKey: 'k1', reason: LedgerReason.Reversal }),
       ).rejects.toBeInstanceOf(ValidationError)
+    })
+  })
+
+  describe('reads that hide a case route', () => {
+    it('leave out a posting linked by the case alone and one linked by its payment alone', async () => {
+      const { db, ledger } = await newLedger()
+      const caseId = await insertCase(db)
+
+      await db.updateTable('cases').set({ route: 'compliance' }).where('id', '=', caseId).execute()
+      const post = (key: string, reference?: Parameters<typeof ledger.post>[0]['reference']): Promise<unknown> =>
+        ledger.post({
+          entries: [entry(EUR_SOURCE, -1n), entry(EUR_TARGET, 1n)],
+          idempotencyKey: key,
+          reason: LedgerReason.PaymentHold,
+          ...(reference ? { reference } : {}),
+        })
+
+      await post('by-case', { caseId })
+      await post('by-payment', { paymentId: paymentIdSchema.parse('pay-1') })
+      await post('unlinked')
+      const hidden = { excludeCaseRoute: 'compliance' }
+
+      expect({
+        listed: (await ledger.listTransactions({ limit: 10, offset: 0, ...hidden })).map((t) => t.idempotencyKey),
+        counted: await ledger.countTransactions(hidden),
+        all: await ledger.countTransactions({}),
+      }).toStrictEqual({ listed: ['unlinked'], counted: 1, all: 3 })
     })
   })
 

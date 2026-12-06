@@ -39,19 +39,11 @@ export class LedgerViewService {
 
   /** Every account with its balance. */
   public async accounts(): Promise<AccountsResponse> {
-    const accounts = await this._ledger.listAccounts()
+    const accounts = await this._ledger.listAccountBalances()
 
-    const views = await Promise.all(
-      accounts.map(async (account) => ({
-        id: account.id,
-        name: account.name,
-        kind: account.kind,
-        currency: account.currency,
-        balance: (await this._ledger.getBalance(account.id)).amount,
-      })),
-    )
-
-    return { accounts: views }
+    return {
+      accounts: accounts.map(({ id, name, kind, currency, balance }) => ({ id, name, kind, currency, balance })),
+    }
   }
 
   /**

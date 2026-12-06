@@ -197,6 +197,21 @@ export function describeLedgerContract(name: string, createFixture: () => Promis
     })
 
     describe('reads', () => {
+      it('lists every account with the same balance getBalance gives, by name', async () => {
+        const f = await createFixture()
+
+        await f.writer.post({ entries: transfer(f, 3n), idempotencyKey: 'k1', reason: LedgerReason.PaymentHold })
+
+        const accounts = await f.reader.listAccounts()
+        const expected = await Promise.all(
+          accounts.map(async (account) => ({ ...account, balance: (await f.reader.getBalance(account.id)).amount })),
+        )
+
+        expect(await f.reader.listAccountBalances()).toStrictEqual(
+          expected.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
+        )
+      })
+
       it('lists accounts and finds them by id and name, newest transaction first', async () => {
         const f = await createFixture()
         const accounts = await f.reader.listAccounts()

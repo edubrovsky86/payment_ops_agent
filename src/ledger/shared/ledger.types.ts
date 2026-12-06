@@ -58,6 +58,9 @@ export interface LedgerReader {
   /** Lists every account. */
   listAccounts(): Promise<readonly LedgerAccount[]>
 
+  /** Lists every account with its balance, by name, in one read (not one per account). */
+  listAccountBalances(): Promise<readonly AccountBalance[]>
+
   /**
    * Looks a transaction up by id.
    * @param transactionId - the transaction
@@ -142,6 +145,11 @@ export interface LedgerAccount {
   readonly name: string
   readonly kind: AccountKind
   readonly currency: Currency
+}
+
+/** An account with its balance: the `SUM` of its entries, in the account's currency. */
+export interface AccountBalance extends LedgerAccount {
+  readonly balance: MinorUnits
 }
 
 /** Builds the idempotency keys of src/ledger/README.md, so every module derives them the same way. */

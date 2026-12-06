@@ -11,7 +11,8 @@ import { decideRoute } from '../../../src/rules/evaluateRules/evaluateRules'
 import { CaseViewRepository } from '../../../src/server/cases/caseView.repository'
 import { InvalidCaseTransitionError } from '../../../src/cases/case.errors'
 import { NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
-import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
+import { CaseListSort } from '../../../contract/api/caseListApi.types'
+import { SepaReasonCode, StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctionsList.consts'
 import { describeCaseOpenerContract } from '../../../src/testing/mocks/contracts/caseOpenerContract'
 import { MockClock } from '../../../src/testing/mocks/mockClock'
@@ -25,6 +26,7 @@ import type { CaseId, PaymentId } from '../../../contract/ids/entityIds.types'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const CUSTOMER = 'acme_gmbh_eur'
+const STABLECOIN_CUSTOMER = 'acme_gmbh_usdc'
 const AMOUNT = 10_000n
 /** More than the pool's 10 connections. */
 const PARALLEL_CALLS = 25
@@ -50,6 +52,8 @@ interface Setup {
 }
 
 interface NewPayment {
+  /** A failed stablecoin payment in USDC instead of the SEPA one. */
+  readonly stablecoin?: boolean
   readonly status?: PaymentStatus
   readonly creditorName?: string
   readonly creditorAccount?: string
@@ -86,11 +90,11 @@ async function insertPayment(db: Database, options: NewPayment = {}): Promise<Pa
     .values({
       id,
       idempotency_key: id,
-      rail: 'sepa',
+      rail: options.stablecoin ? 'stablecoin' : 'sepa',
       status,
       amount: AMOUNT,
-      currency: 'EUR',
-      debit_account_id: CUSTOMER,
+      currency: options.stablecoin ? 'USDC' : 'EUR',
+      debit_account_id: options.stablecoin ? STABLECOIN_CUSTOMER : CUSTOMER,
       debtor_name: 'Acme GmbH',
       debtor_account: 'DE00000000000000000099',
       creditor_name: options.creditorName ?? 'Hans Becker',
@@ -107,7 +111,9 @@ async function insertPayment(db: Database, options: NewPayment = {}): Promise<Pa
       id: `${id}:failure`,
       payment_id: id,
       type: status === PaymentStatus.Created ? PaymentEventType.Created : PaymentEventType.Failed,
-      reason_code: options.reasonCode ?? SepaReasonCode.ClosedAccount,
+      reason_code: options.stablecoin
+        ? StablecoinReasonCode.WrongNetwork
+        : (options.reasonCode ?? SepaReasonCode.ClosedAccount),
       occurred_at: OPENED_AT,
     })
     .execute()
@@ -510,6 +516,21 @@ describe('CaseRepository queue reads', () => {
       closed: 1,
     })
     expect(Object.values(await cases.countByStatus({ excludeRoute: CaseRoute.Rules })).every((n) => n === 0)).toBe(true)
+  })
+
+  it('filters by the rail of the payment behind each case', async () => {
+    const setupResult = await setup()
+    const sepa = await openCase(setupResult)
+    const stablecoin = await openCase(setupResult, { stablecoin: true })
+    const window = { sort: CaseListSort.Oldest, limit: 10, offset: 0 }
+    const idsOn = async (rail: 'sepa' | 'stablecoin'): Promise<string[]> =>
+      (await setupResult.cases.listCases({ rail }, window)).map((record) => record.id)
+
+    expect({
+      sepa: await idsOn('sepa'),
+      stablecoin: await idsOn('stablecoin'),
+      counted: await setupResult.cases.countCases({ rail: 'stablecoin' }),
+    }).toStrictEqual({ sepa: [sepa], stablecoin: [stablecoin], counted: 1 })
   })
 })
 

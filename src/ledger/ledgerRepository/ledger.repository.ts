@@ -1,3 +1,5 @@
+import { sql } from 'kysely'
+
 import { NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
 import { LedgerReason } from '../../../contract/ledger/ledger.enums'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
@@ -12,6 +14,7 @@ import type { AccountId, TransactionId } from '../../../contract/ids/entityIds.t
 import type { Money } from '../../../contract/money/money'
 import type {
   LedgerReader,
+  AccountBalance,
   LedgerAccount,
   LedgerTransaction,
   ListTransactionsOptions,
@@ -66,6 +69,20 @@ export class LedgerRepository implements LedgerWriter, LedgerReader {
   public async listAccounts(): Promise<readonly LedgerAccount[]> {
     const rows = await this._db.selectFrom('accounts').selectAll().orderBy('name').execute()
     return rows.map(toAccount)
+  }
+
+  public async listAccountBalances(): Promise<readonly AccountBalance[]> {
+    const rows = await this._db
+      .selectFrom('accounts')
+      .leftJoin('ledger_entries', 'ledger_entries.account_id', 'accounts.id')
+      .selectAll('accounts')
+      .select((eb) => eb.fn.sum<bigint>('ledger_entries.amount').as('total'))
+      .groupBy('accounts.id')
+      // Byte order, the same on every database collation (and in the mock).
+      .orderBy(sql`accounts.name collate "C"`)
+      .execute()
+
+    return rows.map((row) => ({ ...toAccount(row), balance: toMinorUnits(BigInt(row.total ?? 0n)) }))
   }
 
   public async getTransaction(transactionId: TransactionId): Promise<LedgerTransaction> {

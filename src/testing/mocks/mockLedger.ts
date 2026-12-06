@@ -1,6 +1,7 @@
 import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
 import type {
   LedgerReader,
+  AccountBalance,
   LedgerAccount,
   LedgerEntry,
   LedgerTransaction,
@@ -30,6 +31,11 @@ function sameEntry(left: LedgerEntry, right: LedgerEntry | undefined): boolean {
     left.amount === right.amount &&
     left.currency === right.currency
   )
+}
+
+/** Compares names byte by byte, as Postgres's "C" collation does (`listAccountBalances` orders that way). */
+function byteOrder(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
 }
 
 /** In-memory ledger that enforces the same rules as the database: balanced, one currency, idempotent keys. */
@@ -97,6 +103,14 @@ export class MockLedger implements LedgerWriter, LedgerReader {
 
   public listAccounts(): Promise<readonly LedgerAccount[]> {
     return attempt(() => [...this._accounts.values()])
+  }
+
+  public async listAccountBalances(): Promise<readonly AccountBalance[]> {
+    const accounts = [...this._accounts.values()].sort((a, b) => byteOrder(a.name, b.name))
+
+    return Promise.all(
+      accounts.map(async (account) => ({ ...account, balance: (await this.getBalance(account.id)).amount })),
+    )
   }
 
   public getTransaction(transactionId: TransactionId): Promise<LedgerTransaction> {

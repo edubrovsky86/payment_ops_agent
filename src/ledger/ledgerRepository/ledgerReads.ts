@@ -102,6 +102,8 @@ export function transactionConditions(
 
   if (filter.caseId !== undefined) conditions.push(eb('case_id', '=', filter.caseId))
   if (hiddenRoute !== undefined) {
+    // Two NOT EXISTS, not one with an OR: each probes one unique index (cases.id, cases.payment_id) instead of
+    // scanning the hidden route's cases for every transaction.
     conditions.push(
       eb.not(
         eb.exists(
@@ -109,12 +111,16 @@ export function transactionConditions(
             .selectFrom('cases')
             .select('cases.id')
             .where('cases.route', '=', hiddenRoute)
-            .where((inner) =>
-              inner.or([
-                inner('cases.id', '=', inner.ref('ledger_transactions.case_id')),
-                inner('cases.payment_id', '=', inner.ref('ledger_transactions.payment_id')),
-              ]),
-            ),
+            .whereRef('cases.id', '=', 'ledger_transactions.case_id'),
+        ),
+      ),
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('cases')
+            .select('cases.id')
+            .where('cases.route', '=', hiddenRoute)
+            .whereRef('cases.payment_id', '=', 'ledger_transactions.payment_id'),
         ),
       ),
     )

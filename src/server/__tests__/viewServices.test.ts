@@ -141,8 +141,8 @@ describe('LedgerViewService', () => {
 
   const ledger = new MockLedgerReader()
   ledger.listAccounts.mockResolvedValue(ACCOUNTS)
-  ledger.getBalance.mockImplementation((id) =>
-    Promise.resolve({ amount: toMinorUnits(id === SUSPENSE ? 100n : 0n), currency: 'EUR' }),
+  ledger.listAccountBalances.mockResolvedValue(
+    ACCOUNTS.map((account) => ({ ...account, balance: toMinorUnits(account.id === SUSPENSE ? 100n : 0n) })),
   )
   const listTransactions = ledger.listTransactions.mockResolvedValue([tx('tx-1', 'case-1'), tx('tx-2', undefined)])
   ledger.countTransactions.mockResolvedValue(2)
