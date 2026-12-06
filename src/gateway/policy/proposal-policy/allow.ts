@@ -1,14 +1,14 @@
-import { assertNever } from '../../../../contract/errors/assert-never'
-import { ApprovalsRequired, PolicyDecisionType } from '../../../../contract/gateway/policy-decision.types'
-import { FixAction } from '../../../../contract/cases/case-enums.consts'
+import { assertNever } from '../../../../contract/errors/assertNever'
+import { ApprovalsRequired, PolicyDecisionType } from '../../../../contract/gateway/policyDecision.types'
+import { FixAction } from '../../../../contract/cases/caseEnums.consts'
 import { PaymentStatus } from '../../../../contract/payments/payment.types'
-import { isSanctionsHold } from '../sanctions-hold'
-import { resendCreditor } from './resend-creditor'
-import { majorToMinor } from './major-to-minor'
+import { isSanctionsHold } from '../sanctionsHold'
+import { resendCreditor } from './resendCreditor'
+import { majorToMinor } from './majorToMinor'
 
-import type { PolicyDecision } from '../../../../contract/gateway/policy-decision.types'
-import type { ResendProposal } from './resend-creditor'
-import type { EvidenceBundle } from '../../../../contract/cases/evidence-bundle.types'
+import type { PolicyDecision } from '../../../../contract/gateway/policyDecision.types'
+import type { ResendProposal } from './resendCreditor'
+import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'
 import type { Proposal } from '../../../../contract/gateway/proposal.types'
 
 /** At or above this amount, in major units of the payment currency, a money-moving fix needs two approvals. */

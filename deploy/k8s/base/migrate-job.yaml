@@ -25,7 +25,7 @@ spec:
       containers:
         - name: migrate
           image: payment-ops-agent
-          command: ['sh', '-c', 'node --import tsx db/migrate.ts && node --import tsx db/seed/seed-database.ts']
+          command: ['sh', '-c', 'node --import tsx db/migrate.ts && node --import tsx db/seed/seedDatabase.ts']
           envFrom:
             - configMapRef:
                 name: payment-ops-config

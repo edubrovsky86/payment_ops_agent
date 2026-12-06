@@ -8,17 +8,17 @@ import {
   ProposalStatus,
   proposalSchema,
 } from '../../../contract/gateway/proposal.types'
-import { CaseStatus } from '../../../contract/cases/case-enums.consts'
-import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entity-ids.types'
-import { authorNameOf, sourceOf, ProposalAuthorType } from '../proposal-authors'
+import { CaseStatus } from '../../../contract/cases/caseEnums.consts'
+import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds.types'
+import { authorNameOf, sourceOf, ProposalAuthorType } from '../proposalAuthors'
 
 import type { Selectable } from 'kysely'
 import type { Database } from '../../db'
 import type { Proposals } from '../../db'
-import type { CaseId, ProposalId } from '../../../contract/ids/entity-ids.types'
+import type { CaseId, ProposalId } from '../../../contract/ids/entityIds.types'
 import type { Proposal } from '../../../contract/gateway/proposal.types'
-import type { ProposalAuthor, StoredAuthor } from '../proposal-authors'
-import type { ReviewerDecision } from '../policy/approval-policy'
+import type { ProposalAuthor, StoredAuthor } from '../proposalAuthors'
+import type { ReviewerDecision } from '../policy/approvalPolicy'
 
 /** A proposal as stored. Parameters of an agent proposal hold tokens, not real values. */
 export interface StoredProposal {

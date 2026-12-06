@@ -10,8 +10,12 @@ import checkFile from 'eslint-plugin-check-file'
 
 const testFiles = ['**/__tests__/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}']
 
-// A kebab-case word list (micromatch extglob), the base of every file name.
-const kebabName = '+([a-z0-9])*(-+([a-z0-9]))'
+// File names (micromatch extglobs): a camelCase or PascalCase base, then an optional role and an optional test kind.
+const camelName = '+([a-z])*([a-zA-Z0-9])'
+const pascalName = '+([A-Z])*([a-zA-Z0-9])'
+const roleSuffix = '?(.@(service|repository|routes|helpers|errors|types|consts))?(.@(test|spec|stories))'
+// The lowercase .tsx files Next.js and Storybook name for us.
+const frameworkTsx = 'page|layout|error|loading|not-found|global-error|template|default|preview'
 
 // No magic strings, numbers or regexes: each is a named constant (AGENTS.md, Design). A literal inside the
 // initializer of a constant (UPPER_SNAKE_CASE or PascalCase) or a static readonly field is already named.
@@ -131,8 +135,9 @@ export default defineConfig([
     rules: { '@eslint-community/eslint-comments/require-description': 'error' },
   },
 
-  // File names are kebab-case `<domain>.<role>`, with `.test` or `.stories` on top (AGENTS.md, Names). Folders are
-  // kebab-case too, except `__tests__` and the Next.js route folders under app/ (`(signed-in)`, `[id]`).
+  // File names are camelCase `<domain>.<role>` (or a bare `main` or `wiring`), React components PascalCase, with
+  // `.test`, `.spec` or `.stories` on top (AGENTS.md, Names). Folders are kebab-case, except `__tests__` and the
+  // Next.js route folders under app/ (`(signed-in)`, `[id]`).
   {
     files: ['{src,contract,app,db,scripts,tests,.storybook}/**/*.{ts,tsx,js}'],
     plugins: { 'check-file': checkFile },
@@ -140,7 +145,11 @@ export default defineConfig([
       'check-file/filename-naming-convention': [
         'error',
         {
-          '**/*.{ts,tsx,js}': `${kebabName}?(.@(service|repository|helpers|errors|types|consts))?(.@(test|spec|stories))`,
+          '**/*.{ts,js}': `${camelName}${roleSuffix}`,
+          '**/*.tsx': `@(${pascalName}|${frameworkTsx})${roleSuffix}`,
+          // `**` doesn't match a folder starting with a dot, so .storybook/ is named explicitly.
+          '.storybook/*.{ts,js}': `${camelName}${roleSuffix}`,
+          '.storybook/*.tsx': `@(${pascalName}|${frameworkTsx})${roleSuffix}`,
         },
       ],
       'check-file/folder-naming-convention': [
@@ -261,7 +270,7 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, ...clockRules, exhaustivenessRule] },
   },
   {
-    files: ['src/clock/clock.ts', 'src/server/middleware/request-context.ts'],
+    files: ['src/clock/clock.ts', 'src/server/middleware/requestContext.ts'],
     rules: { 'no-restricted-syntax': ['error', ...magicLiteralRules, exhaustivenessRule] },
   },
   // Mocks, migrations tooling and scripts take no literal or Clock rules, but the same exhaustiveness idiom.
@@ -312,7 +321,7 @@ export default defineConfig([
   // The UI imports only contract/. Its server-side API client may read the config.
   {
     files: ['app/**/*.{ts,tsx}'],
-    ignores: ['app/api-client/server-api-client.ts'],
+    ignores: ['app/api-client/serverApiClient.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

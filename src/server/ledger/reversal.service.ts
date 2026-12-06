@@ -1,10 +1,10 @@
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../contract/errors/app.errors'
-import { assertNever } from '../../../contract/errors/assert-never'
+import { assertNever } from '../../../contract/errors/assertNever'
 import { negateEntries } from '../../ledger'
 import { PolicyActorType } from '../../gateway'
 import { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from '../../gateway'
 import { ReversalOutcomeType } from '../../gateway'
-import { hiddenRouteFor } from '../role-access'
+import { hiddenRouteFor } from '../roleAccess'
 
 import type { UserActor } from '../../gateway'
 import type { ReversalDeskService } from '../../gateway'
@@ -12,14 +12,14 @@ import type { ReversalRefused } from '../../gateway'
 import type { ReversalRequestDetail, ReversalRequestRepository } from '../../gateway'
 import type { LedgerReader } from '../../ledger'
 import type { Session } from '../../../contract/auth/session.types'
-import type { ReversalRequestId } from '../../../contract/ids/entity-ids.types'
+import type { ReversalRequestId } from '../../../contract/ids/entityIds.types'
 import type {
   ApproveReversalRequest,
   RejectReversalRequest,
   RequestReversalRequest,
   ReversalRequestView,
   ReversalRequestsResponse,
-} from '../../../contract/api/reversal-api.types'
+} from '../../../contract/api/reversalApi.types'
 
 /** What the reversal service is built from. */
 export interface ReversalServiceDependencies {

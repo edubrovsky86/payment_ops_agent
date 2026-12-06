@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatAge, formatTimestamp } from '../format-time'
-import { accountNumberGroups } from '../account-number'
-import { accountDisplayName } from '../ledger-labels'
-import { auditActorText, auditEventText } from '../case-labels'
+import { formatAge, formatTimestamp } from '../formatTime'
+import { accountNumberGroups } from '../accountNumber'
+import { accountDisplayName } from '../ledgerLabels'
+import { auditActorText, auditEventText } from '../caseLabels'
 
 const now = new Date('2026-03-02T10:15:00.000Z')
 

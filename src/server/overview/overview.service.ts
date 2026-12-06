@@ -1,11 +1,11 @@
 import { RAIL_ACCOUNT_SUFFIX } from '../../ledger'
-import { RailName } from '../../../contract/rails/rail-types'
-import { CaseRoute } from '../../../contract/cases/case-enums.consts'
-import { hiddenRouteFor } from '../role-access'
+import { RailName } from '../../../contract/rails/railTypes'
+import { CaseRoute } from '../../../contract/cases/caseEnums.consts'
+import { hiddenRouteFor } from '../roleAccess'
 
 import type { CaseStore } from '../../cases'
 import type { LedgerReader } from '../../ledger'
-import type { OverviewResponse } from '../../../contract/api/overview-api.types'
+import type { OverviewResponse } from '../../../contract/api/overviewApi.types'
 import type { Session } from '../../../contract/auth/session.types'
 
 /** Reads the overview page: suspense balances and case counts. */

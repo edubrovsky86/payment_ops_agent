@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { LoadingState } from '../../components/states/loading-state'
-import { PageHeader } from '../../components/page-header'
-import type { SearchParams } from '../../components/lists/search-filters'
-import { AuditFilters } from './components/audit-filters'
-import { AuditSection } from './components/audit-section'
-import { parseAuditFilters } from './audit-filters'
+import { LoadingState } from '../../components/states/LoadingState'
+import { PageHeader } from '../../components/PageHeader'
+import type { SearchParams } from '../../components/lists/searchFilters'
+import { AuditFilters } from './components/AuditFilters'
+import { AuditSection } from './components/AuditSection'
+import { parseAuditFilters } from './auditFilters'
 
 export const metadata: Metadata = { title: 'Audit log' }
 

@@ -24,13 +24,13 @@
     "case-processor": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/case-processor/main.ts",
     "evals": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/evals/main.ts",
     "db:migrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/migrate.ts",
-    "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/seed/seed-database.ts",
-    "load": "k6 run tests/load/read-only-journey.js",
+    "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/seed/seedDatabase.ts",
+    "load": "k6 run tests/load/readOnlyJourney.js",
     "prepare": "husky",
-    "demo:reset": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/reset-demo.ts",
+    "demo:reset": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local db/resetDemo.ts",
     "storybook": "storybook dev --port 6006",
     "build-storybook": "storybook build",
-    "diagrams:site": "node scripts/diagram-site.ts"
+    "diagrams:site": "node scripts/diagramSite.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

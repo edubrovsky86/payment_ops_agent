@@ -1,5 +1,5 @@
 import { AppError } from '../../../contract/errors/app.errors'
-import { HttpStatus } from '../../../contract/api/http-status.consts'
+import { HttpStatus } from '../../../contract/api/httpStatus.consts'
 
 /** A scripted run did not finish in `MOCK_EVAL_TIMEOUT_MS`. */
 export class EvalRunTimedOutError extends AppError {

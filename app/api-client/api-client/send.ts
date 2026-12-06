@@ -1,7 +1,7 @@
 import type { z } from 'zod'
-import { errorBodySchema } from '../../../contract/api/error-body-api.types'
+import { errorBodySchema } from '../../../contract/api/errorBodyApi.types'
 import { ApiError } from '../api.errors'
-import type { ApiClientOptions } from './api-client'
+import type { ApiClientOptions } from './apiClient'
 
 /** Code used when the response is not a well-formed error body. */
 const UNKNOWN_ERROR_CODE = 'unknown_error'

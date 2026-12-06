@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 
-import { Heading } from '../components/ui/heading'
-import { LoginForm } from './login-form/login-form'
-import { MockLoginNotice } from './mock-login-notice'
+import { Heading } from '../components/ui/Heading'
+import { LoginForm } from './login-form/LoginForm'
+import { MockLoginNotice } from './MockLoginNotice'
 
 export const metadata: Metadata = { title: 'Sign in' }
 

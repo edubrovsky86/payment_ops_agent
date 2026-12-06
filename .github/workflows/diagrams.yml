@@ -1,5 +1,5 @@
 name: Diagrams
-# Publishes the full-size diagram pages (scripts/diagram-site.ts) to GitHub Pages, so every README's
+# Publishes the full-size diagram pages (scripts/diagramSite.ts) to GitHub Pages, so every README's
 # "Open full size" link shows the diagram as it is on main.
 on:
   push:

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { TokenKind } from '../token-format'
-import { buildTokenMap } from '../build-token-map'
-import { UnknownTokenError } from '../token-map.errors'
-import { tokenizeEvidence } from '../tokenize-evidence'
-import { CREDITOR_IBAN, DEBTOR_IBAN, makeBundle } from './evidence-bundle-fixture'
+import { TokenKind } from '../tokenFormat'
+import { buildTokenMap } from '../buildTokenMap'
+import { UnknownTokenError } from '../tokenMap.errors'
+import { tokenizeEvidence } from '../tokenizeEvidence'
+import { CREDITOR_IBAN, DEBTOR_IBAN, makeBundle } from './evidenceBundleFixture'
 
 const WALLET = '0x1111111111111111111111111111111111111111'
 const CARD = '4111111111111111'

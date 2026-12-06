@@ -5,7 +5,7 @@ React 19 with the Next.js App Router, served by Express, styled with Tailwind CS
 ## Data
 
 - **Pages stay thin and get data from `/api`** through the typed client in `app/api-client/`. Server Components call it on the server and forward the session cookie. No Next route handlers or Server Actions.
-- **Import only `contract/`**, never `src/`: Next bundles `app/` separately, so a service import would create a second database pool. The one exception is `app/api-client/server-api-client.ts`, which reads `src/config/env`.
+- **Import only `contract/`**, never `src/`: Next bundles `app/` separately, so a service import would create a second database pool. The one exception is `app/api-client/serverApiClient.ts`, which reads `src/config/env`.
 - **Parse API responses and form input with Zod.** Business rules stay in `src/`, not in components.
 - **Show money from minor units through `formatMoney`**, never a JS `number`.
 - **No optimistic updates for decisions that move money.** After a mutation, `router.refresh()` shows what the gateway decided.
@@ -14,7 +14,7 @@ React 19 with the Next.js App Router, served by Express, styled with Tailwind CS
 
 Build bottom up (kit component, feature component, page), each checked in Storybook before a page uses it.
 
-- **Every kit and feature component has a story file** (`case-table.stories.tsx` next to `case-table.tsx`) with one story per state a user can see: each variant, and loading, empty, error, disabled and busy where they apply. Fixtures are built from `contract/` types, not hand-typed JSON. A component rendered only inside one parent (`ApproveStep` in `DecisionPanel`) is covered by the parent's stories; one story file may cover the parts of one kit family (`form-controls.stories.tsx`).
+- **Every kit and feature component has a story file** (`CaseTable.stories.tsx` next to `CaseTable.tsx`) with one story per state a user can see: each variant, and loading, empty, error, disabled and busy where they apply. Fixtures are built from `contract/` types, not hand-typed JSON. A component rendered only inside one parent (`ApproveStep` in `DecisionPanel`) is covered by the parent's stories; one story file may cover the parts of one kit family (`FormControls.stories.tsx`).
 - **Presentational components take data as props.** The thin fetching Server Component (`CaseQueueSection`) gets no story; what it renders (`CaseTable`) does. A component that calls the API gets a mock `ApiClient` through the Storybook decorator, never a real network.
 - **Stories are tests:** each runs as a render test in a real browser in both colour schemes, and fails on an axe violation. Interactive behaviour is a `play` function asserting through roles and labels.
 - **Pure logic stays out of components**, with plain `*.test.ts` unit tests (reducers, form values, filters, labels).
@@ -27,7 +27,7 @@ Build bottom up (kit component, feature component, page), each checked in Storyb
 - **Semantic HTML plus a small kit.** Feature components write semantic HTML styled with utilities, choosing elements for meaning. `app/components/ui/` holds what adds behaviour, accessibility wiring or a shared look; use it instead of the raw elements it wraps.
 - **Kit components accept the native props of their element** (`ComponentProps<'button'>`), spread them, and take `ref` as a prop (no `forwardRef`). A `Button` always has an explicit `type`. A disabled `Button` stays focusable (`aria-disabled`), ignores activation, and points `aria-describedby` at the reason.
 - **Dialogs, menus, comboboxes and tabs** use a headless library (React Aria Components or Radix UI) wrapped in a `ui/` component. Don't hand-roll focus management.
-- **One component per file**, named after it (`approve-step.tsx` exports `ApproveStep`), with its props type and what only it uses above it. A parent and the sub-components split out of it share a directory named for the parent (`review/decision-panel/`).
+- **One component per file**, named after it (`ApproveStep.tsx` exports `ApproveStep`), with its props type and what only it uses above it. A parent and the sub-components split out of it share a directory named for the parent (`review/decision-panel/`).
 - **A component does one thing.** Split it when it mixes data loading, state and layout. Prefer composition (`children`, slots) to boolean props. More than 3 props, or two of the same type, take one typed props object.
 - **Typed props** with branded types for ids and amounts.
 - **Extract on the third use**, or the second if it carries behaviour or accessibility wiring. Search for an existing one first.
@@ -60,6 +60,6 @@ The interface uses the reviewer's words, not the system's. Users are _operations
 - **Preflight is on**, so components set their own spacing and type. Global element styles live in `@layer base`.
 - **Space with `gap`** on the parent's `flex` or `grid`; children carry no outer margins.
 - **Class strings are complete literals**, never concatenated (`` `text-${tone}` ``), since Tailwind scans the source. Variants are an `as const` map to full class strings, as in `Button`.
-- **Merge with `cn`** (`app/components/ui/class-names.ts`) when a component takes a caller's `className`, so the caller's class wins.
-- **The component is the unit of reuse**, not a CSS class: no `@apply` in components, a custom `@utility` only for a non-component pattern (rare). The one shared class string is `SURFACE_CLASS` (`ui/panel.tsx`), the bordered box used on different elements.
+- **Merge with `cn`** (`app/components/ui/classNames.ts`) when a component takes a caller's `className`, so the caller's class wins.
+- **The component is the unit of reuse**, not a CSS class: no `@apply` in components, a custom `@utility` only for a non-component pattern (rare). The one shared class string is `SURFACE_CLASS` (`ui/Panel.tsx`), the bordered box used on different elements.
 - **Responsive from 320px to 2560px:** no horizontal page scroll, nothing cut off or overlapping (WCAG 1.4.10). Mobile-first, adding layout with `sm:`, `md:`, `lg:`. Wide tables scroll inside `DataTable`. Use container queries for components in panels of different widths. Check phone, tablet and desktop widths before done (see `TESTING.md`).

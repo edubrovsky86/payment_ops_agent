@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { LoadingState } from '../components/states/loading-state'
-import { PageHeader } from '../components/page-header'
-import { OverviewSection } from './overview/components/overview-section'
+import { LoadingState } from '../components/states/LoadingState'
+import { PageHeader } from '../components/PageHeader'
+import { OverviewSection } from './overview/components/OverviewSection'
 
 export const metadata: Metadata = { title: 'Overview' }
 

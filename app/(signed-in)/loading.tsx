@@ -1,4 +1,4 @@
-import { LoadingState } from '../components/states/loading-state'
+import { LoadingState } from '../components/states/LoadingState'
 
 /** Shown inside the shell at once on navigation, until the page's first content streams in. */
 export default function Loading() {

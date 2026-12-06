@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
-import { paymentIdSchema, railEventIdSchema } from '../ids/entity-ids.types'
+import { paymentIdSchema, railEventIdSchema } from '../ids/entityIds.types'
 import { currencySchema } from '../money/currency'
-import { positiveMinorUnitsSchema } from '../money/minor-units'
-import { RailName, partySchema } from '../rails/rail-types'
-import { reasonCodeSchema } from '../rails/reason-codes'
+import { positiveMinorUnitsSchema } from '../money/minorUnits'
+import { RailName, partySchema } from '../rails/railTypes'
+import { reasonCodeSchema } from '../rails/reasonCodes'
 
 /** Payment lifecycle states (src/payments/README.md). */
 export const PaymentStatus = {

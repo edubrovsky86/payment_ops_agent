@@ -1,10 +1,10 @@
 import { defineConfig } from '@playwright/test'
-import { readLocalEnv } from './scripts/local-env'
-import { e2eDatabaseUrl } from './tests/e2e/e2e-database'
+import { readLocalEnv } from './scripts/localEnv'
+import { e2eDatabaseUrl } from './tests/e2e/e2eDatabase'
 
 /*
  * The demo path runs against a real web process and a real case processor process, both on their own database
- * (`tests/e2e/e2e-database.ts`) on the server `DATABASE_URL` points to: the test creates payments, cases and ledger
+ * (`tests/e2e/e2eDatabase.ts`) on the server `DATABASE_URL` points to: the test creates payments, cases and ledger
  * entries, which would fill a development database's open-case budget. `npm run test:e2e` recreates that database,
  * builds the UI, migrates and seeds, then starts both processes.
  */
@@ -37,7 +37,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'npx tsx tests/e2e/reset-e2e-database.ts && npm run build && npm run db:migrate && npm run db:seed && npm start',
+        'npx tsx tests/e2e/resetE2eDatabase.ts && npm run build && npm run db:migrate && npm run db:seed && npm start',
       url: `${BASE_URL}/api/health`,
       timeout: STARTUP_TIMEOUT_MS,
       reuseExistingServer: false,

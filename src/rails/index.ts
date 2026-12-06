@@ -2,5 +2,5 @@
 
 export { RailSubmitResultType } from './rail.types'
 export type { DeliversDue, Rail, RailInstruction, RailSubmitResult } from './rail.types'
-export { RailEventType } from './rail-event.types'
-export type { RailEvent } from './rail-event.types'
+export { RailEventType } from './railEvent.types'
+export type { RailEvent } from './railEvent.types'

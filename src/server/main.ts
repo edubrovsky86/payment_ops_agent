@@ -3,10 +3,10 @@ import next from 'next'
 
 import { loadEnv, NodeEnv } from '../config/env'
 import { createDatabase } from '../db/database'
-import { createPool } from '../db/create-pool'
+import { createPool } from '../db/createPool'
 import { createLogger } from '../logger/logger'
-import { createApp } from './create-app'
-import { createServerWiring } from './server-wiring'
+import { createApp } from './createApp'
+import { createServerWiring } from './wiring'
 
 import type { RequestHandler } from 'express'
 

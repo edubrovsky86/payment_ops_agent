@@ -24,7 +24,7 @@ The top level is the model the flows and other modules share: `PaymentRecord`, `
 
 Screening and a balance check run before the hold. A screening hit is stored directly as `rejected` (event `<id>:screened`) in the transaction that stores the payment; a balance failure stores nothing.
 
-Drawn from `payment-lifecycle.ts`. Any other step throws, and migration 020 rejects it in the database too.
+Drawn from `paymentLifecycle.ts`. Any other step throws, and migration 020 rejects it in the database too.
 
 [Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/payment-status.html)
 

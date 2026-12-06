@@ -2,10 +2,10 @@ import { z } from 'zod'
 
 import { ValidationError } from '../errors/app.errors'
 import { CURRENCY_SCALE, currencySchema, minorUnitsPerMajor } from './currency'
-import { minorUnitsSchema, toMinorUnits } from './minor-units'
+import { minorUnitsSchema, toMinorUnits } from './minorUnits'
 
 import type { Currency } from './currency'
-import type { MinorUnits } from './minor-units'
+import type { MinorUnits } from './minorUnits'
 
 const DIGITS_PER_GROUP = 3
 
