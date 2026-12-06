@@ -38,9 +38,10 @@ Review the given diff (default: the current branch against `main`, `git diff mai
 - Time comes from the injected `Clock`; config only from `src/config/env.ts`.
 - `app/` imports only `contract/`.
 - Errors are domain error classes that keep their `cause`, thrown, not sent.
+- Code follows `CODE_STYLE.md` where lint can't check it (file layout, one concept per file, names that say what a file holds).
 
 **Tests**
-- New behavior has tests that assert outcomes, including the failure paths.
+- New behavior has tests that assert outcomes, including the failure paths. A new unit (even one a refactor created) has its own tests, and a new boundary between parts has a test of what crosses it; only a pure move or rename needs none.
 - Pure logic is tested without mocks; repositories have integration tests; in-memory mocks pass the shared contract suite (`vi.fn` stubs need none).
 - Tests follow `TESTING.md`.
 

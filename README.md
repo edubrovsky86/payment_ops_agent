@@ -193,7 +193,7 @@ Built with Claude Code agents: I set the direction and the rules, agents wrote m
 
 | Path | Purpose |
 |---|---|
-| `src/` | Server modules (`ledger`, `gateway`, `agent`, …), each with its unit tests. A module with several flows keeps its shared model at the top and gives each flow a folder holding its entry point ([AGENTS.md](AGENTS.md), Code style). `server/` (by feature) and `caseProcessor/` are the two processes |
+| `src/` | Server modules (`ledger`, `gateway`, `agent`, …), each with its unit tests. A module with several flows keeps its shared model at the top and gives each flow a folder holding its entry point ([CODE_STYLE.md](CODE_STYLE.md)). `server/` (by feature) and `caseProcessor/` are the two processes |
 | `contract/` | `/api` schemas, money and ids, shared by `src/` and `app/` and importing neither |
 | `app/` | The Next.js UI; `app/components/ui/` is the UI kit |
 | `db/` | SQL migrations and seed data |
@@ -207,5 +207,5 @@ Built with Claude Code agents: I set the direction and the rules, agents wrote m
 - [docs/product.md](docs/product.md): what the product is and who uses it
 - [docs/decisions.md](docs/decisions.md): key decisions and trade-offs
 - [docs/domain.md](docs/domain.md): domain terms, and which module README holds each finance rule (lifecycles, reason codes, postings, policy values)
-- [AGENTS.md](AGENTS.md) and [TESTING.md](TESTING.md): code and test conventions
+- [AGENTS.md](AGENTS.md), [CODE_STYLE.md](CODE_STYLE.md) and [TESTING.md](TESTING.md): code and test conventions
 - [docs/deploy.md](docs/deploy.md), [docs/deploy-kubernetes.md](docs/deploy-kubernetes.md): deploying

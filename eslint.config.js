@@ -136,7 +136,7 @@ export default defineConfig([
   },
 
   // File names are camelCase `<domain>.<role>` (or a bare `main` or `wiring`), React components PascalCase, with
-  // `.test`, `.spec` or `.stories` on top (AGENTS.md, Names). Folders are camelCase too, except `__tests__`;
+  // `.test`, `.spec` or `.stories` on top (CODE_STYLE.md, Names). Folders are camelCase too, except `__tests__`;
   // under app/ Next.js's folder forms wrap a camelCase name (`(signedIn)`, `[id]`, `[...slug]`,
   // `@slot`, `_private`).
   {

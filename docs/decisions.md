@@ -120,7 +120,7 @@ The key decisions, why, and what they cost. The rules and values themselves are 
 
 ## 15. File organization rules
 
-**Decision.** Small modules with one owner, files grouped by concept, interfaces only at real seams. The rules are in [AGENTS.md](../AGENTS.md) (Design, Code style).
+**Decision.** Small modules with one owner, files grouped by concept, interfaces only at real seams. The rules are in [AGENTS.md](../AGENTS.md) (Design) and [CODE_STYLE.md](../CODE_STYLE.md).
 
 **Why.** Parallel agents and a separate reviewer (`orchestrate`, `review-invariants`) need clear ownership and checkable rules.
 
