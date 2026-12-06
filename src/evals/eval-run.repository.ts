@@ -4,16 +4,16 @@ import { z } from 'zod'
 
 import { NotFoundError } from '../../contract/errors/app.errors'
 import { EvalConfig, EvalFixtureSet, EvalScenario } from '../../contract/api/eval-api'
-import { FixtureCategory } from './fixtures/eval-fixture'
+import { FixtureCategory } from './fixtures/eval-fixture/eval-fixture.types'
 import { NO_MODEL } from './eval-runner'
-import { byCategorySchema, storedGradesSchema, storedOutcomeSchema } from './stored-eval-run'
+import { byCategorySchema, storedGradesSchema, storedOutcomeSchema } from './stored-eval-run.types'
 
 import type { Insertable, Selectable, Transaction } from 'kysely'
 import type { Database } from '../db/database'
 import type { DB, EvalResults, EvalRuns } from '../db/schema'
 import type { ConfigRun, EvalBatch, FixtureResult } from './eval-runner'
-import type { EvalRunStore, RunSelector } from './stored-eval-run'
-import type { StoredEvalBatch, StoredEvalResult, StoredEvalRun } from './stored-eval-run'
+import type { EvalRunStore, RunSelector } from './stored-eval-run.types'
+import type { StoredEvalBatch, StoredEvalResult, StoredEvalRun } from './stored-eval-run.types'
 
 interface SavedBatch {
   readonly batch: EvalBatch

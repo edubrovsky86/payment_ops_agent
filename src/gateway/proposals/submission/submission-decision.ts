@@ -1,13 +1,13 @@
 import { ConflictError } from '../../../../contract/errors/app.errors'
-import { CaseStatus, FixAction } from '../../../../contract/cases/case-enums'
-import { BlockCode, PolicyDecisionType } from '../../../../contract/gateway/policy-decision'
-import { evaluateProposal } from '../../policy/proposal-policy'
+import { CaseStatus, FixAction } from '../../../../contract/cases/case-enums.consts'
+import { BlockCode, PolicyDecisionType } from '../../../../contract/gateway/policy-decision.types'
+import { evaluateProposal } from '../../policy/proposal-policy/proposal-policy'
 import { authorNameOf, policyActorOf, sourceOf, ProposalAuthorType } from '../../proposal-authors'
-import { withRealValues, RealValuesType } from '../../proposal-detokenization'
+import { withRealValues, RealValuesType } from '../../proposal-detokenization/proposal-detokenization'
 
-import type { EvidenceBundle } from '../../../../contract/cases/evidence-bundle'
-import type { Proposal } from '../../../../contract/gateway/proposal'
-import type { PolicyAllowed } from '../../../../contract/gateway/policy-decision'
+import type { EvidenceBundle } from '../../../../contract/cases/evidence-bundle.types'
+import type { Proposal } from '../../../../contract/gateway/proposal.types'
+import type { PolicyAllowed } from '../../../../contract/gateway/policy-decision.types'
 import type { ProposalAuthor } from '../../proposal-authors'
 
 /** Case statuses a reviewer's proposal can start from. Rules and the agent work on a `processing` case. */

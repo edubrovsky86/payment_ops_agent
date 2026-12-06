@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { caseHref, nextCase, parseCaseFilters, queueHref } from '../case-filters'
 import { lastPage, pageRange } from '../../../components/lists/search-filters'
 import { IDLE_CASE_CHANGE, caseChangeReducer } from '../components/case-change-state'
-import { getReviewAvailability } from '../components/detail/review-availability'
+import { getReviewAvailability } from '../components/detail/review-availability/get-review-availability'
 import { buildCaseDetail } from '../components/detail/case-detail-data'
-import { caseIdSchema, proposalIdSchema } from '../../../../contract/ids/entity-ids'
+import { caseIdSchema, proposalIdSchema } from '../../../../contract/ids/entity-ids.types'
 
-import type { CaseDetail, ProposalView } from '../../../../contract/api/case-detail-api'
+import type { CaseDetail, ProposalView } from '../../../../contract/api/case-detail-api.types'
 
 /** The signed-in reviewer in these tests; the fixture's proposal comes from the rules. */
 const VIEWER = 'Ana'

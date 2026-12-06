@@ -1,7 +1,7 @@
 import express from 'express'
 import { z } from 'zod'
 
-import { overviewResponseSchema } from '../../../contract/api/overview-api'
+import { overviewResponseSchema } from '../../../contract/api/overview-api.types'
 import { sessionOf } from '../request-parsing'
 
 import { requireReviewer } from '../role-access'

@@ -14,7 +14,7 @@ import {
   SUSPENSE_AGING_EMPTY,
   SUSPENSE_AGING_OPEN,
 } from '../ledger-checks-data'
-import { SuspenseAgeBucket } from '../../../../../../contract/api/ledger-api'
+import { SuspenseAgeBucket } from '../../../../../../contract/api/ledger-api.types'
 import { Currency } from '../../../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../../../contract/money/minor-units'
 import { RailName } from '../../../../../../contract/rails/rail-types'

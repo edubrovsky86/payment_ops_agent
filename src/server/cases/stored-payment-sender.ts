@@ -1,4 +1,4 @@
-import type { PaymentId } from '../../../contract/ids/entity-ids'
+import type { PaymentId } from '../../../contract/ids/entity-ids.types'
 import type { PaymentService } from '../../payments'
 import type { PaymentStore } from '../../payments'
 

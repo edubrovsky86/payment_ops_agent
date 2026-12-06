@@ -1,18 +1,18 @@
 import { LlmCallOutcome } from '../llm/llm-call-log'
-import { LlmRole, LlmContentBlockType } from '../llm/llm-client'
+import { LlmRole, LlmContentBlockType } from '../llm/llm-client.types'
 import {
   escalateProposal,
   FallbackCause,
   parseProposal,
   ProposalResultType,
-  SUBMIT_PROPOSAL_TOOL,
-} from '../llm/proposal-parser'
+} from '../llm/proposal-parser/proposal-parser'
+import { SUBMIT_PROPOSAL_TOOL } from '../llm/proposal-parser/submit-proposal-tool'
 import { addLastStepNotice, isToolUse, isToolTurn, isFinal, reminderTurn } from './agent-turns'
 
-import type { LlmClient, LlmMessage, LlmRequest, LlmResponse } from '../llm/llm-client'
-import type { CaseId } from '../../../contract/ids/entity-ids'
-import type { Proposal } from '../../../contract/gateway/proposal'
-import type { ProposalResult } from '../llm/proposal-parser'
+import type { LlmClient, LlmMessage, LlmRequest, LlmResponse } from '../llm/llm-client.types'
+import type { CaseId } from '../../../contract/ids/entity-ids.types'
+import type { Proposal } from '../../../contract/gateway/proposal.types'
+import type { ProposalResult } from '../llm/proposal-parser/proposal-parser'
 import type { LlmCallLog } from '../llm/llm-call-log'
 import type { AgentToolbox } from '../tools/agent-toolbox'
 

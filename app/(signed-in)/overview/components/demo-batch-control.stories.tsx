@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, waitFor } from 'storybook/test'
 
 import { mockApiClient } from '../../../../.storybook/mock-api-client'
-import { HttpStatus } from '../../../../contract/api/http-status'
-import type { LoadDemoBatchRequest, LoadDemoBatchResponse } from '../../../../contract/api/demo-api'
+import { HttpStatus } from '../../../../contract/api/http-status.consts'
+import type { LoadDemoBatchRequest, LoadDemoBatchResponse } from '../../../../contract/api/demo-api.types'
 import { ApiError } from '../../../api-client/api.errors'
 import { DemoBatchControl } from './demo-batch-control'
 

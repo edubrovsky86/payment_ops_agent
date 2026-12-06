@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { MAX_ATTEMPTS } from '../../cases/case-store'
+import { MAX_ATTEMPTS } from '../../cases/case-store.types'
 import { createLogger } from '../../logger/logger'
 import { MockCaseRouter } from '../../testing/mocks/mock-case-router'
-import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entity-ids'
+import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entity-ids.types'
 import {
   CASE_POLL_INTERVAL_MS,
   CASE_POLL_JITTER_MS,
@@ -12,7 +12,7 @@ import {
 } from '../case-processor-loop'
 import { CaseProcessor } from '../case-processor'
 
-import type { CaseRouter, ClaimedCase } from '../../cases/case-router'
+import type { CaseRouter, ClaimedCase } from '../../cases/case-router.types'
 import type { CaseQueue } from '../case-processor'
 
 const logger = createLogger('silent')

@@ -14,8 +14,8 @@ import { storedResult, storedRun } from '../../../evals/__tests__/stored-eval-ba
 import type { MockEvalRunner } from '../eval.service'
 import type { EvalScenario as EvalScenarioName } from '../../../../contract/api/eval-api'
 import type { EvalBatch, EvalSetRuns } from '../../../evals/eval-runner'
-import type { StoredEvalBatch } from '../../../evals/stored-eval-run'
-import type { ScriptedScenario } from '../../../evals/pipeline/scripted-model'
+import type { StoredEvalBatch } from '../../../evals/stored-eval-run.types'
+import type { ScriptedScenario } from '../../../evals/pipeline/scripted-model/scripted-model'
 
 /** Both fixture sets, two fixtures each, so a run stays fast. */
 async function smallRuns(scenario: ScriptedScenario): Promise<EvalSetRuns> {

@@ -4,10 +4,10 @@ import { runWithConcurrency } from '../../async'
 import type { CaseOpener } from '../case-opener'
 import type { Logger } from '../../logger'
 import type { Clock } from '../../clock'
-import type { PaymentId } from '../../../contract/ids/entity-ids'
+import type { PaymentId } from '../../../contract/ids/entity-ids.types'
 import type { PaymentService } from '../creation/payment.service'
 import type { RailEventService } from '../rail-events/rail-event.service'
-import type { MalformedInboundEvent, PaymentStore, PendingInboundEvent } from '../payment-store'
+import type { MalformedInboundEvent, PaymentStore, PendingInboundEvent } from '../payment-store.types'
 
 /**
  * A payment that has been `created` this long was not sent, because the call to the rail is made right after

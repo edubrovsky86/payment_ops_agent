@@ -6,12 +6,12 @@ import {
   reversalApprovalFixture,
   reversalRequestFixture,
 } from '../../../../../contract/api/__tests__/reversal-request-fixture'
-import { ReversalRequestStatus } from '../../../../../contract/ledger/ledger-enums'
-import { transactionIdSchema } from '../../../../../contract/ids/entity-ids'
+import { ReversalRequestStatus } from '../../../../../contract/ledger/ledger-enums.consts'
+import { transactionIdSchema } from '../../../../../contract/ids/entity-ids.types'
 import { ApiError } from '../../../../api-client/api.errors'
 import { ReversalDecisionForm } from './reversal-decision-form'
 
-import type { ApiClient } from '../../../../api-client/api-client'
+import type { ApiClient } from '../../../../api-client/api-client/api-client'
 
 /** The status the API answers when the requester tries to approve. */
 const FORBIDDEN = 403

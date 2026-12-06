@@ -1,7 +1,7 @@
-import { GatewayEvent } from '../gateway-event'
+import { GatewayEvent } from '../gateway-event.consts'
 import { ConflictError, LeaseLostError, NotFoundError, ValidationError } from '../../../../contract/errors/app.errors'
 import { assertNever } from '../../../../contract/errors/assert-never'
-import { AuditDecision, CaseStatus, FixAction } from '../../../../contract/cases/case-enums'
+import { AuditDecision, CaseStatus, FixAction } from '../../../../contract/cases/case-enums.consts'
 import { checkCaseTakesProposal, decideSubmission, SubmissionDecisionType } from './submission-decision'
 import { heldForSanctions } from '../../policy/sanctions-hold'
 import { authorNameOf, ProposalAuthorType } from '../../proposal-authors'
@@ -9,11 +9,11 @@ import { authorNameOf, ProposalAuthorType } from '../../proposal-authors'
 import type { AuditLogRepository } from '../../../cases'
 import type { CaseRecord, CaseStatusChange } from '../../../cases'
 import type { CaseRepository } from '../../../cases'
-import type { PolicyAllowed } from '../../../../contract/gateway/policy-decision'
+import type { PolicyAllowed } from '../../../../contract/gateway/policy-decision.types'
 import type { SubmissionBlocked } from './submission-decision'
 import type { SubmitProposalRequest } from '../gateway.service'
 import type { ProposalRepository } from '../proposal.repository'
-import type { ProposalId } from '../../../../contract/ids/entity-ids'
+import type { ProposalId } from '../../../../contract/ids/entity-ids.types'
 
 /** What the gateway did with a proposal. */
 export type SubmittedProposal = ProposalStored | ProposalBlocked | CaseEscalatedByProposal

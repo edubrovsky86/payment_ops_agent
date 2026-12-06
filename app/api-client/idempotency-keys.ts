@@ -1,5 +1,5 @@
 import { ApiError } from './api.errors'
-import { HttpStatus } from '../../contract/api/http-status'
+import { HttpStatus } from '../../contract/api/http-status.consts'
 
 /** One attempt at a decision: its idempotency key, the request it belongs to and whether a retry may reuse it. */
 export interface DecisionAttempt {

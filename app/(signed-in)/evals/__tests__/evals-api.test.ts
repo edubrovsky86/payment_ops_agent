@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { evalRunSchema } from '../../../../contract/api/eval-api'
 import { ApiError } from '../../../api-client/api.errors'
 import { evalRunFixture } from '../../../../contract/api/__tests__/eval-run-fixture'
-import { createApiClient } from '../../../api-client/api-client'
+import { createApiClient } from '../../../api-client/api-client/api-client'
 
-import type { FetchLike } from '../../../api-client/api-client'
+import type { FetchLike } from '../../../api-client/api-client/api-client'
 
 interface Call {
   readonly url: string

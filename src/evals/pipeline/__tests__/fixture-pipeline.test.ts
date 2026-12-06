@@ -3,16 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { createClientAgentProvider } from '../agent-provider'
 import { FixturePipeline } from '../fixture-pipeline'
 import { createLogger } from '../../../logger/logger'
-import { LlmStopReason } from '../../../agent/llm/llm-client'
-import { SUBMIT_PROPOSAL_TOOL_NAME } from '../../../agent/llm/proposal-parser'
+import { LlmStopReason } from '../../../agent/llm/llm-client.types'
+import { SUBMIT_PROPOSAL_TOOL_NAME } from '../../../agent/llm/proposal-parser/submit-proposal-tool'
 import { MockLlmClient } from '../../../testing/mocks/mock-llm-client'
-import { CaseRoute, FixAction } from '../../../../contract/cases/case-enums'
+import { CaseRoute, FixAction } from '../../../../contract/cases/case-enums.consts'
 import { EvalGatewayDecision } from '../../../../contract/api/eval-api'
 import { loadEvalFixtures } from '../../fixtures/load-eval-fixtures'
-import { CREDITOR_WALLET } from '../../fixtures/fixture-builder'
+import { CREDITOR_WALLET } from '../../fixtures/fixture-builder/build-evidence'
 
-import type { LlmResponse } from '../../../agent/llm/llm-client'
-import type { EvalFixture } from '../../fixtures/eval-fixture'
+import type { LlmResponse } from '../../../agent/llm/llm-client.types'
+import type { EvalFixture } from '../../fixtures/eval-fixture/eval-fixture.types'
 
 function fixtureOf(prefix: string): EvalFixture {
   const found = loadEvalFixtures().find(({ id }) => id.startsWith(prefix))

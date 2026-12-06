@@ -5,7 +5,7 @@ import {
   reversalApprovalFixture,
   reversalRequestFixture,
 } from '../../../../../contract/api/__tests__/reversal-request-fixture'
-import { reversalRequestIdSchema, transactionIdSchema } from '../../../../../contract/ids/entity-ids'
+import { reversalRequestIdSchema, transactionIdSchema } from '../../../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../../contract/money/minor-units'
 import { ReversalRequestList } from './reversal-request-list'

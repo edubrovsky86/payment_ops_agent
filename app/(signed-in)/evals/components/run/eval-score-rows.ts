@@ -1,6 +1,6 @@
 import { formatMicroUsd } from '../../../../../contract/api/eval-api'
-import { EVAL_CATEGORY_LABEL } from './eval-result-labels'
-import { EVAL_SCENARIO_ANSWERER } from './eval-scenario-labels'
+import { EVAL_CATEGORY_LABEL } from './eval-result-labels.consts'
+import { EVAL_SCENARIO_ANSWERER } from './eval-scenario-labels.consts'
 
 import type { EvalRun, EvalScores } from '../../../../../contract/api/eval-api'
 

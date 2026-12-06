@@ -4,8 +4,8 @@ import { ErrorState } from '../../../../components/states/error-state'
 import { queueHref, queueRows, queueTabs } from '../../case-filters'
 import { CaseQueueList } from './case-queue-list'
 
-import type { CaseId } from '../../../../../contract/ids/entity-ids'
-import type { CaseStatus } from '../../../../../contract/cases/case-enums'
+import type { CaseId } from '../../../../../contract/ids/entity-ids.types'
+import type { CaseStatus } from '../../../../../contract/cases/case-enums.consts'
 
 /** Loads the tab of the queue the case was opened from and shows it beside the case. */
 export async function CaseQueueSidebar({ status, currentId }: { status: CaseStatus; currentId: CaseId }) {

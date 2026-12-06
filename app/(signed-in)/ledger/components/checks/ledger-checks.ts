@@ -6,7 +6,7 @@ import {
   type ReconciliationResponse,
   type SuspenseAgeBucketView,
   type SuspenseAgingResponse,
-} from '../../../../../contract/api/ledger-api'
+} from '../../../../../contract/api/ledger-api.types'
 import { toMinorUnits } from '../../../../../contract/money/minor-units'
 
 /** Column headers of the suspense ageing table. */

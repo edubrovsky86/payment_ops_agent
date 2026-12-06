@@ -1,16 +1,13 @@
 'use client'
 
-import Link from 'next/link'
-
-import type { ComponentProps, MouseEvent } from 'react'
-
 import { cn } from './class-names'
 
+import type { ComponentProps, MouseEvent } from 'react'
 /** What the button does in its form: run its own handler, or submit the form. */
 type ButtonType = 'button' | 'submit'
 
 /** Look of a button: the main action, the confirmation of a destructive one (a final Reject), or a plain one. */
-const BUTTON_VARIANT_CLASS = {
+export const BUTTON_VARIANT_CLASS = {
   plain: 'border-border bg-surface text-fg',
   primary: 'border-accent bg-accent text-accent-fg',
   danger: 'border-danger bg-danger text-danger-on',
@@ -24,9 +21,6 @@ type ButtonProps = Omit<ComponentProps<'button'>, 'type'> & {
   readonly type: ButtonType
   readonly variant?: ButtonVariant
 }
-
-/** Props of `LinkButton`: a Next link's props, with the look of a `Button` variant. */
-type LinkButtonProps = ComponentProps<typeof Link> & { readonly variant?: ButtonVariant }
 
 /**
  * A real button, reachable and operable by keyboard. Its type is always explicit.
@@ -53,19 +47,6 @@ export function Button({ type, variant = 'plain', disabled = false, onClick, cla
         BUTTON_VARIANT_CLASS[variant],
         className,
       )}
-    />
-  )
-}
-
-/**
- * A link that looks like a button, for an action that goes to another page ("Review cases"). It stays a link, so it
- * opens in a new tab, shows its address and is announced as a link.
- */
-export function LinkButton({ variant = 'plain', className, ...native }: LinkButtonProps) {
-  return (
-    <Link
-      {...native}
-      className={cn('inline-block rounded-sm border px-4 py-2 no-underline', BUTTON_VARIANT_CLASS[variant], className)}
     />
   )
 }

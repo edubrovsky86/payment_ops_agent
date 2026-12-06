@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 
-import { CaseRoute, CaseStatus } from '../../../../../contract/cases/case-enums'
-import { caseIdSchema } from '../../../../../contract/ids/entity-ids'
+import { CaseRoute, CaseStatus } from '../../../../../contract/cases/case-enums.consts'
+import { caseIdSchema } from '../../../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../../contract/money/minor-units'
 import { RailName } from '../../../../../contract/rails/rail-types'

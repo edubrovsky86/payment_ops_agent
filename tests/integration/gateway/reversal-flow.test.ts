@@ -3,11 +3,11 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
-import { LedgerKey } from '../../../src/ledger/ledger'
+import { LedgerKey } from '../../../src/ledger/ledger.types'
 import { SepaReasonCode } from '../../../contract/rails/reason-codes'
-import { CaseRoute } from '../../../contract/cases/case-enums'
-import { LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledger-enums'
-import { Role } from '../../../contract/auth/session'
+import { CaseRoute } from '../../../contract/cases/case-enums.consts'
+import { LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledger-enums.consts'
+import { Role } from '../../../contract/auth/session.types'
 import {
   ANA,
   BEN,
@@ -35,7 +35,7 @@ import {
 } from './reversal-harness'
 
 import type { ReversalHarness } from './reversal-harness'
-import type { TransactionId } from '../../../contract/ids/entity-ids'
+import type { TransactionId } from '../../../contract/ids/entity-ids.types'
 
 afterAll(() => databases.dropAll())
 

@@ -1,4 +1,4 @@
-import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment'
+import { PaymentEventType, PaymentStatus } from '../../contract/payments/payment.types'
 import { RailName } from '../../contract/rails/rail-types'
 import { InvalidPaymentTransitionError } from './payment.errors'
 import { assertNever } from '../../contract/errors/assert-never'

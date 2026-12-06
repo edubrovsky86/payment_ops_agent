@@ -1,16 +1,18 @@
 import { RailName } from '../../../contract/rails/rail-types'
-import { railEventIdSchema } from '../../../contract/ids/entity-ids'
-import { outcomeFor, SepaOutcomeType } from './sepa-scenario'
-import { RailSubmitResultType } from '../rail'
-import { RailEventType } from '../rail-event'
+import { railEventIdSchema } from '../../../contract/ids/entity-ids.types'
+import { outcomeFor } from './sepa-scenario/sepa-scenario'
+import { SepaOutcomeType } from './sepa-scenario/sepa-outcome.types'
+import { RailSubmitResultType } from '../rail.types'
+import { RailEventType } from '../rail-event.types'
 import { assertNever } from '../../../contract/errors/assert-never'
 
 import type { Clock } from '../../clock'
-import type { PaymentId } from '../../../contract/ids/entity-ids'
+import type { PaymentId } from '../../../contract/ids/entity-ids.types'
 import type { ReasonCode } from '../../../contract/rails/reason-codes'
-import type { DeliversDue, Rail, RailEventListener, RailInstruction, RailSubmitResult } from '../rail'
-import type { RailEvent } from '../rail-event'
-import type { SepaOutcome, SepaScenario } from './sepa-scenario'
+import type { DeliversDue, Rail, RailEventListener, RailInstruction, RailSubmitResult } from '../rail.types'
+import type { RailEvent } from '../rail-event.types'
+import type { SepaOutcome } from './sepa-scenario/sepa-outcome.types'
+import type { SepaScenario } from './sepa-scenario/sepa-scenario'
 
 /** Rail event kinds. They are part of the stable event ids. */
 export const SepaEventKind = {

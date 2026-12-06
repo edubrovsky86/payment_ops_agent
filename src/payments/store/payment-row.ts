@@ -1,14 +1,14 @@
 import { z } from 'zod'
-import { PaymentStatus } from '../../../contract/payments/payment'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { RailName } from '../../../contract/rails/rail-types'
 import { partiesOf } from './payment-party-columns'
-import { accountIdSchema, paymentIdSchema } from '../../../contract/ids/entity-ids'
+import { accountIdSchema, paymentIdSchema } from '../../../contract/ids/entity-ids.types'
 import { currencySchema } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 
 import type { Selectable } from 'kysely'
 import type { Payments } from '../../db'
-import type { PaymentRecord } from '../payment-record'
+import type { PaymentRecord } from '../payment-record.types'
 
 const paymentStatusSchema = z.enum(PaymentStatus)
 const railNameSchema = z.enum(RailName)

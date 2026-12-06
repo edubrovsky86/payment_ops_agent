@@ -1,6 +1,6 @@
 import { AccountRole } from '../../ledger'
 import { RAIL_ACCOUNT_SUFFIX } from '../../ledger'
-import { ReconciliationCheck } from '../../../contract/api/ledger-api'
+import { ReconciliationCheck } from '../../../contract/api/ledger-api.types'
 import { RailName } from '../../../contract/rails/rail-types'
 import { bucketSuspenseByAge, reconcileRail } from '../../ledger'
 
@@ -12,7 +12,7 @@ import type {
   RailReconciliation,
   ReconciliationResponse,
   SuspenseAgingResponse,
-} from '../../../contract/api/ledger-api'
+} from '../../../contract/api/ledger-api.types'
 
 /** The account role each check reads. */
 const CHECK_ACCOUNT_ROLE: Readonly<Record<ReconciliationCheck, AccountRole>> = {

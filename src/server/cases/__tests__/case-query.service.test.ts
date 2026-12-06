@@ -7,17 +7,22 @@ import { MockCaseStore } from '../../../testing/mocks/mock-case-store'
 import { MockCaseViewReader } from './mock-case-view-reader'
 import { MockLedgerReader } from '../../../testing/mocks/mock-ledger-reader'
 import { MockGateway } from '../../../testing/mocks/mock-gateway'
-import { CaseRoute, CaseStatus } from '../../../../contract/cases/case-enums'
-import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entity-ids'
+import { CaseRoute, CaseStatus } from '../../../../contract/cases/case-enums.consts'
+import {
+  accountIdSchema,
+  caseIdSchema,
+  paymentIdSchema,
+  proposalIdSchema,
+} from '../../../../contract/ids/entity-ids.types'
 import { toMinorUnits } from '../../../../contract/money/minor-units'
-import { proposalSchema, ProposalStatus } from '../../../../contract/gateway/proposal'
+import { proposalSchema, ProposalStatus } from '../../../../contract/gateway/proposal.types'
 
-import type { CaseRecord } from '../../../cases/case-store'
-import { EscalationKind } from '../../../../contract/api/case-detail-api'
+import type { CaseRecord } from '../../../cases/case-store.types'
+import { EscalationKind } from '../../../../contract/api/case-detail-api.types'
 import type { AuditSnapshot, ProposalSnapshot } from '../case-view.repository'
-import type { FixPreview } from '../../../gateway/proposals/fix-plan'
+import type { FixPreview } from '../../../gateway/proposals/fix-plan/fix-preview'
 import type { ProposalInvalidated } from '../../../gateway/proposals/decisions/decision-outcome.types'
-import type { EvidenceBundle } from '../../../../contract/cases/evidence-bundle'
+import type { EvidenceBundle } from '../../../../contract/cases/evidence-bundle.types'
 
 const OPS = { role: 'ops', displayName: 'Ada' } as const
 

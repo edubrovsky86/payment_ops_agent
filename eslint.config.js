@@ -139,7 +139,9 @@ export default defineConfig([
     rules: {
       'check-file/filename-naming-convention': [
         'error',
-        { '**/*.{ts,tsx,js}': `${kebabName}?(.@(service|repository|helpers|errors|types))?(.@(test|spec|stories))` },
+        {
+          '**/*.{ts,tsx,js}': `${kebabName}?(.@(service|repository|helpers|errors|types|consts))?(.@(test|spec|stories))`,
+        },
       ],
       'check-file/folder-naming-convention': [
         'error',

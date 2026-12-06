@@ -1,15 +1,15 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
-import { ProposalChangedError } from '../../../src/gateway/proposals/decisions/open-proposal.errors'
+import { ProposalChangedError } from '../../../src/gateway/proposals/open-proposal.errors'
 import { buildTokenMap } from '../../../src/pseudonym/build-token-map'
-import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctions-list'
+import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctions-list.consts'
 import { SepaReasonCode } from '../../../contract/rails/reason-codes'
-import { AuditDecision, CaseStatus } from '../../../contract/cases/case-enums'
-import { LedgerReason } from '../../../contract/ledger/ledger-enums'
-import { PaymentStatus } from '../../../contract/payments/payment'
-import { ProposalStatus } from '../../../contract/gateway/proposal'
-import { Role } from '../../../contract/auth/session'
+import { AuditDecision, CaseStatus } from '../../../contract/cases/case-enums.consts'
+import { LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
+import { ProposalStatus } from '../../../contract/gateway/proposal.types'
+import { Role } from '../../../contract/auth/session.types'
 import {
   AGENT_AUTHOR,
   ANA,
@@ -32,9 +32,9 @@ import {
   transactionsOf,
 } from './gateway-harness'
 
-import { proposalIdSchema } from '../../../contract/ids/entity-ids'
+import { proposalIdSchema } from '../../../contract/ids/entity-ids.types'
 
-import type { CaseId, ProposalId } from '../../../contract/ids/entity-ids'
+import type { CaseId, ProposalId } from '../../../contract/ids/entity-ids.types'
 import type { Harness } from './gateway-harness'
 
 afterAll(() => databases.dropAll())

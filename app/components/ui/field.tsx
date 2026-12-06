@@ -1,8 +1,8 @@
 'use client'
 
-import { createContext, use, useId, type ComponentProps, type ReactNode } from 'react'
+import { createContext, use, useId } from 'react'
 
-import { cn } from './class-names'
+import type { ReactNode } from 'react'
 
 /**
  * Props of `Field`. `hint` is a short help text. Give it an `id` only when another element (a button) points to it
@@ -13,9 +13,6 @@ interface FieldProps {
   readonly children: ReactNode
   readonly hint?: { readonly id?: string; readonly text: string }
 }
-
-/** Props of `Fieldset`: the native fieldset props, named by `legend`. */
-type FieldsetProps = ComponentProps<'fieldset'> & { readonly legend: string }
 
 /** The id of the hint of the `Field` around a control, which the control's `aria-describedby` points to. */
 const FieldHintContext = createContext<string | undefined>(undefined)
@@ -58,15 +55,5 @@ export function Field({ label, children, hint }: FieldProps) {
         </p>
       </div>
     </FieldHintContext>
-  )
-}
-
-/** A group of related controls (a set of radio buttons) named by its legend, in a thin box. */
-export function Fieldset({ legend, children, className, ...native }: FieldsetProps) {
-  return (
-    <fieldset {...native} className={cn('rounded-sm border border-border p-3', className)}>
-      <legend className="px-0.5">{legend}</legend>
-      {children}
-    </fieldset>
   )
 }

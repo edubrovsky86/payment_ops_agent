@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { LlmStopReason, LlmContentBlockType } from '../../../agent/llm/llm-client'
+import { LlmStopReason, LlmContentBlockType } from '../../../agent/llm/llm-client.types'
 
-import type { LlmClient, LlmRequest } from '../../../agent/llm/llm-client'
+import type { LlmClient, LlmRequest } from '../../../agent/llm/llm-client.types'
 
 const TEST_TIMEOUT_MS = 5_000
 

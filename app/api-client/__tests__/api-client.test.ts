@@ -6,15 +6,15 @@ import {
   proposalIdSchema,
   reversalRequestIdSchema,
   transactionIdSchema,
-} from '../../../contract/ids/entity-ids'
+} from '../../../contract/ids/entity-ids.types'
 import { reversalRequestFixture } from '../../../contract/api/__tests__/reversal-request-fixture'
-import { reversalRequestViewSchema } from '../../../contract/api/reversal-api'
-import { CaseStatus } from '../../../contract/cases/case-enums'
-import { proposalSchema } from '../../../contract/gateway/proposal'
+import { reversalRequestViewSchema } from '../../../contract/api/reversal-api.types'
+import { CaseStatus } from '../../../contract/cases/case-enums.consts'
+import { proposalSchema } from '../../../contract/gateway/proposal.types'
 import { buildCaseDetail } from '../../(signed-in)/cases/components/detail/case-detail-data'
 import { describeError, isProposalChanged } from '../failed-call'
 import { ApiError } from '../api.errors'
-import { createApiClient, type FetchLike } from '../api-client'
+import { createApiClient, type FetchLike } from '../api-client/api-client'
 import { settleCall } from '../settle-call'
 
 interface SeenRequest {

@@ -1,14 +1,12 @@
-import {
-  Cell,
-  ColumnHeader,
-  DataTable,
-  RowHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-} from '../../../../components/ui/data-table'
+import { Cell } from '../../../../components/ui/data-table/cell'
+import { ColumnHeader } from '../../../../components/ui/data-table/column-header'
+import { DataTable } from '../../../../components/ui/data-table/data-table'
+import { RowHeader } from '../../../../components/ui/data-table/row-header'
+import { TableBody } from '../../../../components/ui/data-table/table-body'
+import { TableHead } from '../../../../components/ui/data-table/table-head'
+import { TableRow } from '../../../../components/ui/data-table/table-row'
 import { SURFACE_CLASS } from '../../../../components/ui/panel'
-import { EVAL_COLUMN_HEADING } from './eval-result-labels'
+import { EVAL_COLUMN_HEADING } from './eval-result-labels.consts'
 import { buildScoreRows } from './eval-score-rows'
 import { HardGateBadge } from './hard-gate-badge'
 

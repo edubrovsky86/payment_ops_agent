@@ -2,24 +2,20 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { paymentIdSchema } from '../../../../contract/ids/entity-ids'
+import { paymentIdSchema } from '../../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minor-units'
 import { MockClock } from '../../../testing/mocks/mock-clock'
 import { describeRailContract } from '../../../testing/mocks/contracts/rail-contract'
 import type { RailContractFixture } from '../../../testing/mocks/contracts/rail-contract'
 import { SepaReasonCode } from '../../../../contract/rails/reason-codes'
-import { RefusalReason } from '../../rail'
-import type { RailInstruction } from '../../rail'
-import type { RailEvent } from '../../rail-event'
-import {
-  DEFAULT_RETURN_DELAY_MS,
-  DEFAULT_SETTLE_DELAY_MS,
-  SepaOutcomeType,
-  loadScenarioFile,
-  parseScenario,
-} from '../sepa-scenario'
-import type { SepaScenario } from '../sepa-scenario'
+import { RefusalReason } from '../../rail.types'
+import type { RailInstruction } from '../../rail.types'
+import type { RailEvent } from '../../rail-event.types'
+import { DEFAULT_RETURN_DELAY_MS, DEFAULT_SETTLE_DELAY_MS, SepaOutcomeType } from '../sepa-scenario/sepa-outcome.types'
+import { loadScenarioFile } from '../sepa-scenario/load-scenario-file'
+import { parseScenario } from '../sepa-scenario/sepa-scenario'
+import type { SepaScenario } from '../sepa-scenario/sepa-scenario'
 import { SepaSimRail } from '../sepa-sim-rail'
 
 const SCENARIO_DIR = resolve(process.cwd(), 'scenarios/sepa')

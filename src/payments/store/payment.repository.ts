@@ -1,5 +1,5 @@
 import { sql } from 'kysely'
-import { PaymentStatus } from '../../../contract/payments/payment'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { parseRailEvent, serializeRailEvent } from './rail-event-payload'
 import { toRecord } from './payment-row'
 import { PostgresPaymentTransaction } from './postgres-payment-transaction'
@@ -7,15 +7,15 @@ import { PostgresPaymentTransaction } from './postgres-payment-transaction'
 import type { Database } from '../../db'
 import type { LedgerWriter } from '../../ledger'
 import type { RailEvent } from '../../rails'
-import type { PaymentId } from '../../../contract/ids/entity-ids'
-import type { PaymentRecord } from '../payment-record'
+import type { PaymentId } from '../../../contract/ids/entity-ids.types'
+import type { PaymentRecord } from '../payment-record.types'
 import type {
   MalformedInboundEvent,
   PaymentStore,
   PaymentTransaction,
   PendingEventsPage,
   PendingInboundEvent,
-} from '../payment-store'
+} from '../payment-store.types'
 
 function readPendingRows(
   rows: readonly { id: string; payload: unknown; attempts: number; received_at: Date }[],

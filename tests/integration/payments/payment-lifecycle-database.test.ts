@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { nextStatus, PaymentTrigger } from '../../../src/payments/payment-lifecycle'
-import { PaymentStatus } from '../../../contract/payments/payment'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { RailName } from '../../../contract/rails/rail-types'
 import { Currency } from '../../../contract/money/currency'
 import { TestDatabases } from '../ledger/test-database'

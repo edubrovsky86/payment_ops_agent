@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { ValidationError } from '../../../contract/errors/app.errors'
 import { assertLease, assertTransition, isAllowedTransition, restartsAttempts } from '../case-transitions'
 import { InvalidCaseTransitionError } from '../case.errors'
-import { CaseStatus } from '../../../contract/cases/case-enums'
-import { caseIdSchema } from '../../../contract/ids/entity-ids'
+import { CaseStatus } from '../../../contract/cases/case-enums.consts'
+import { caseIdSchema } from '../../../contract/ids/entity-ids.types'
 
 const N = CaseStatus.New
 const P = CaseStatus.Processing

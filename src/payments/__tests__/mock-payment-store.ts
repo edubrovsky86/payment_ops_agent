@@ -1,21 +1,21 @@
 import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../payment.errors'
 import { nextStatus, PaymentTrigger } from '../payment-lifecycle'
-import { PaymentStatus } from '../../../contract/payments/payment'
-import { paymentIdSchema } from '../../../contract/ids/entity-ids'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
+import { paymentIdSchema } from '../../../contract/ids/entity-ids.types'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 
-import type { LedgerReader, LedgerWriter } from '../../ledger/ledger'
-import type { RailEvent } from '../../rails/rail-event'
-import type { AccountId, PaymentId, RailEventId } from '../../../contract/ids/entity-ids'
+import type { LedgerReader, LedgerWriter } from '../../ledger/ledger.types'
+import type { RailEvent } from '../../rails/rail-event.types'
+import type { AccountId, PaymentId, RailEventId } from '../../../contract/ids/entity-ids.types'
 import type { MinorUnits } from '../../../contract/money/minor-units'
-import type { CreatePaymentRequest, PaymentRecord } from '../payment-record'
+import type { CreatePaymentRequest, PaymentRecord } from '../payment-record.types'
 import type {
   NewPaymentEvent,
   PaymentStore,
   PaymentTransaction,
   PendingEventsPage,
   StatusChange,
-} from '../payment-store'
+} from '../payment-store.types'
 
 type InboxState = 'pending' | 'applied' | 'discarded'
 

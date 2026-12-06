@@ -14,13 +14,13 @@ import {
 } from './reversal-harness'
 import { ANA, BEN, CY } from './gateway-harness'
 
-import { LedgerReason } from '../../../contract/ledger/ledger-enums'
-import { accountIdSchema } from '../../../contract/ids/entity-ids'
+import { LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
+import { accountIdSchema } from '../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 
 import type { Harness } from './gateway-harness'
-import type { ReversalRequestId } from '../../../contract/ids/entity-ids'
+import type { ReversalRequestId } from '../../../contract/ids/entity-ids.types'
 
 afterAll(() => databases.dropAll())
 

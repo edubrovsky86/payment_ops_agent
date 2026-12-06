@@ -1,4 +1,4 @@
-import type { LlmUsage } from './llm-client'
+import type { LlmUsage } from './llm-client.types'
 
 /** What one model charges, in millionths of a US dollar per million tokens of each kind. */
 export interface ModelPrice {

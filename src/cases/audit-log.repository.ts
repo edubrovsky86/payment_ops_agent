@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { AuditDecision, FixAction } from '../../contract/cases/case-enums'
-import { proposalIdSchema } from '../../contract/ids/entity-ids'
+import { AuditDecision, FixAction } from '../../contract/cases/case-enums.consts'
+import { proposalIdSchema } from '../../contract/ids/entity-ids.types'
 
 import type { Database } from '../db'
-import type { CaseId, ProposalId } from '../../contract/ids/entity-ids'
+import type { CaseId, ProposalId } from '../../contract/ids/entity-ids.types'
 
 /** One decision, allowed or blocked, with the reason. */
 export interface AuditEntry {

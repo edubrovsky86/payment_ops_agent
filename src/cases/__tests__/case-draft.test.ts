@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
 import { CUSTOMER_REPLY_DESCRIPTION, describeOpening, draftCase, withCustomerReply } from '../case-draft'
-import { decideRoute } from '../../rules/evaluate-rules'
-import { SAMPLE_SANCTIONS_LIST } from '../../screening/sanctions-list'
+import { decideRoute } from '../../rules/evaluate-rules/evaluate-rules'
+import { SAMPLE_SANCTIONS_LIST } from '../../screening/sanctions-list.consts'
 import { SepaReasonCode } from '../../../contract/rails/reason-codes'
-import { CaseRoute, CaseStatus } from '../../../contract/cases/case-enums'
-import { caseIdSchema, accountIdSchema, paymentIdSchema, railEventIdSchema } from '../../../contract/ids/entity-ids'
+import { CaseRoute, CaseStatus } from '../../../contract/cases/case-enums.consts'
+import {
+  caseIdSchema,
+  accountIdSchema,
+  paymentIdSchema,
+  railEventIdSchema,
+} from '../../../contract/ids/entity-ids.types'
 import { toMinorUnits } from '../../../contract/money/minor-units'
-import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment'
+import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment.types'
 import { RailName } from '../../../contract/rails/rail-types'
 
-import type { Payment, PaymentEvent } from '../../../contract/payments/payment'
+import type { Payment, PaymentEvent } from '../../../contract/payments/payment.types'
 import type { CaseSource } from '../case-draft'
 
 const OPENED_AT = new Date('2026-03-10T12:00:00.000Z')

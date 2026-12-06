@@ -1,5 +1,5 @@
 import { ConflictError, ValidationError } from '../../../contract/errors/app.errors'
-import { PaymentStatus, PaymentEventType } from '../../../contract/payments/payment'
+import { PaymentStatus, PaymentEventType } from '../../../contract/payments/payment.types'
 import { InsufficientFundsError, PaymentTimeoutError } from '../payment.errors'
 import { PaymentTrigger, nextStatus } from '../payment-lifecycle'
 import { PostingStep } from '../postings/payment-postings'
@@ -17,8 +17,8 @@ import type { Clock } from '../../clock'
 import type { ScreeningMatch } from '../../screening'
 import type { RailName } from '../../../contract/rails/rail-types'
 import type { PaymentPoster } from '../postings/payment-postings'
-import type { CreatePaymentRequest, PaymentRecord } from '../payment-record'
-import type { PaymentStore, PaymentTransaction } from '../payment-store'
+import type { CreatePaymentRequest, PaymentRecord } from '../payment-record.types'
+import type { PaymentStore, PaymentTransaction } from '../payment-store.types'
 
 /** Kinds of the payment events the service records itself. The rail's own events keep the rail's ids. */
 export const InternalEventKind = {

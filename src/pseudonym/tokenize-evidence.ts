@@ -1,4 +1,4 @@
-import type { EvidenceBundle } from '../../contract/cases/evidence-bundle'
+import type { EvidenceBundle } from '../../contract/cases/evidence-bundle.types'
 import type { Party } from '../../contract/rails/rail-types'
 
 import { TokenKind } from './token-format'

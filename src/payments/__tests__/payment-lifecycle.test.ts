@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PaymentStatus } from '../../../contract/payments/payment'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { RailName } from '../../../contract/rails/rail-types'
 import { InvalidPaymentTransitionError } from '../payment.errors'
 import { PaymentTrigger, nextStatus } from '../payment-lifecycle'

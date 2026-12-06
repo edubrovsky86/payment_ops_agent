@@ -1,7 +1,7 @@
-import { LlmRole, LlmStopReason, LlmContentBlockType } from '../llm/llm-client'
-import { findSubmission } from '../llm/proposal-parser'
+import { LlmRole, LlmStopReason, LlmContentBlockType } from '../llm/llm-client.types'
+import { findSubmission } from '../llm/proposal-parser/submit-proposal-tool'
 
-import type { LlmToolUse, LlmContentBlock, LlmMessage, LlmResponse } from '../llm/llm-client'
+import type { LlmToolUse, LlmContentBlock, LlmMessage, LlmResponse } from '../llm/llm-client.types'
 
 const LAST_STEP_NOTICE = 'This is your last step. Do not call another tool: call submit_proposal now.'
 

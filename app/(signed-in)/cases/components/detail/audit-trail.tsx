@@ -1,5 +1,5 @@
-import type { CaseDetail } from '../../../../../contract/api/case-detail-api'
-import { AuditDecision } from '../../../../../contract/cases/case-enums'
+import type { CaseDetail } from '../../../../../contract/api/case-detail-api.types'
+import { AuditDecision } from '../../../../../contract/cases/case-enums.consts'
 import { auditActorText, auditEventText, FIX_ACTION_LABEL } from '../../../../components/labels/case-labels'
 import { formatTimestamp } from '../../../../components/labels/format-time'
 import { Panel } from '../../../../components/ui/panel'

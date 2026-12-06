@@ -21,7 +21,7 @@ SEPA payments use EUR accounts, stablecoin payments USDC.
 
 ## Postings
 
-`A → B`: a negative entry on A, a positive on B, one balanced transaction. `holds`, `suspense` and `rail_settlement` mean the rail's account. Each row is one `reason` value (`contract/ledger/ledger-enums.ts`); stored values never change.
+`A → B`: a negative entry on A, a positive on B, one balanced transaction. `holds`, `suspense` and `rail_settlement` mean the rail's account. Each row is one `reason` value (`contract/ledger/ledger-enums.consts.ts`); stored values never change.
 
 | Step | Entries | Idempotency key |
 |---|---|---|
@@ -41,7 +41,7 @@ Suspense is where money waits until a case decides its destination: zero when ev
 
 ## Reconciliation and suspense ageing
 
-Two read-only checks per rail on the ledger page (`reconciliation.ts`), each rail in its own currency, from one repeatable-read snapshot of the ledger and payments, so a payment moving between reads isn't a false difference:
+Two read-only checks per rail on the ledger page (`reconciliation/`), each rail in its own currency, from one repeatable-read snapshot of the ledger and payments, so a payment moving between reads isn't a false difference:
 
 - **Reconciliation.** Balance minus the payments it should hold, zero when reconciled: `holds` against `created` and `submitted`, `rail_settlement` against `settled`, `suspense` against `failed` and `returned`.
 - **Suspense by age.** Each open case's money in suspense, bucketed by time there (under 1 hour, 1 hour to 1 day, 1 to 7 days, over 7 days) by the injected clock. Compliance holds age here by design.

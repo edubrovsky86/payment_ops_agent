@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { PaymentStatus } from '../../../contract/payments/payment'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { nextStatus } from '../payment-lifecycle'
 import { openCaseForPayment } from '../case-opener'
 import { PostingStep } from '../postings/payment-postings'
@@ -11,10 +11,10 @@ import type { CaseOpener } from '../case-opener'
 import type { Logger } from '../../logger'
 import type { Rail } from '../../rails'
 import type { RailEvent } from '../../rails'
-import type { PaymentId } from '../../../contract/ids/entity-ids'
+import type { PaymentId } from '../../../contract/ids/entity-ids.types'
 import type { PaymentPoster } from '../postings/payment-postings'
-import type { PaymentRecord } from '../payment-record'
-import type { PaymentStore, PaymentTransaction } from '../payment-store'
+import type { PaymentRecord } from '../payment-record.types'
+import type { PaymentStore, PaymentTransaction } from '../payment-store.types'
 
 /**
  * The fast path: a failed event is tried again right away, up to 6 attempts, waiting 100 ms and doubling (about

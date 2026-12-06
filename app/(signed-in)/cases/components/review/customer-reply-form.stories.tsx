@@ -2,11 +2,11 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn } from 'storybook/test'
 
 import { mockApiClient } from '../../../../../.storybook/mock-api-client'
-import { CaseStatus } from '../../../../../contract/cases/case-enums'
+import { CaseStatus } from '../../../../../contract/cases/case-enums.consts'
 import { ApiError } from '../../../../api-client/api.errors'
 import { buildCaseDetail } from '../detail/case-detail-data'
 
-import type { ApiClient } from '../../../../api-client/api-client'
+import type { ApiClient } from '../../../../api-client/api-client/api-client'
 import { CustomerReplyForm } from './customer-reply-form'
 
 /** The status the API answers when it is down. */

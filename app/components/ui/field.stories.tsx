@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import { Field, Fieldset } from './field'
-import { Radio, TextArea, TextInput } from './form-controls'
+import { Field } from './field'
+import { Fieldset } from './fieldset'
+import { Radio } from './form-controls/radio'
+import { TextArea } from './form-controls/text-area'
+import { TextInput } from './form-controls/text-input'
 
 const meta = {
   component: Field,

@@ -1,4 +1,4 @@
-import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger-enums'
+import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
 import { RailName } from '../../../contract/rails/rail-types'
 
 /** Display text of each value the UI shows. Records keyed by the enum-like objects stay exhaustive. */

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { createLogger } from '../../../logger/logger'
-import { RefusalReason } from '../../../rails/rail'
-import { railEventIdSchema } from '../../../../contract/ids/entity-ids'
+import { RefusalReason } from '../../../rails/rail.types'
+import { railEventIdSchema } from '../../../../contract/ids/entity-ids.types'
 import { PaymentPoster } from '../../postings/payment-postings'
 import { RailEventService } from '../../rail-events/rail-event.service'
 import { SepaReasonCode } from '../../../../contract/rails/reason-codes'
-import { PaymentStatus } from '../../../../contract/payments/payment'
-import type { RailEvent } from '../../../rails/rail-event'
+import { PaymentStatus } from '../../../../contract/payments/payment.types'
+import type { RailEvent } from '../../../rails/rail-event.types'
 import {
   RECOVERY_BATCH_SIZE,
   MAX_PENDING_AGE_MS,

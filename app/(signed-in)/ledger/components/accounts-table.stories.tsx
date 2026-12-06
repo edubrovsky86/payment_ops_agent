@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import type { AccountView } from '../../../../contract/api/ledger-api'
-import { accountIdSchema } from '../../../../contract/ids/entity-ids'
-import { AccountKind } from '../../../../contract/ledger/ledger-enums'
+import type { AccountView } from '../../../../contract/api/ledger-api.types'
+import { accountIdSchema } from '../../../../contract/ids/entity-ids.types'
+import { AccountKind } from '../../../../contract/ledger/ledger-enums.consts'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minor-units'
 import { AccountsTable } from './accounts-table'

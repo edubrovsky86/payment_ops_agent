@@ -1,6 +1,6 @@
-import type { CaseStatus, FixAction } from '../../../../contract/cases/case-enums'
-import type { PaymentId, TransactionId } from '../../../../contract/ids/entity-ids'
-import type { BlockCode } from '../../../../contract/gateway/policy-decision'
+import type { CaseStatus, FixAction } from '../../../../contract/cases/case-enums.consts'
+import type { PaymentId, TransactionId } from '../../../../contract/ids/entity-ids.types'
+import type { BlockCode } from '../../../../contract/gateway/policy-decision.types'
 
 /** What the gateway did with an approval. */
 export type ApprovalOutcome =

@@ -1,15 +1,16 @@
 import { UnreachableError } from '../../../contract/errors/app.errors'
 import { findIbans } from './iban-detector'
-import { findGroupedIdentifiers, findLongIdentifiers } from './identifier-run-detector'
-import { findKnown } from './known-literal-detector'
+import { findGroupedIdentifiers } from './identifier-run-detector/find-grouped-identifiers'
+import { findLongIdentifiers } from './identifier-run-detector/find-long-identifiers'
+import { findKnown } from './known-literal-detector/known-literal-detector'
 import { findAll, GAP } from './span-search'
-import { DIGIT, foldText, LOWERCASE_LETTER } from './text-folding'
+import { DIGIT, foldText, LOWERCASE_LETTER } from './text-folding/text-folding'
 import { TokenKind } from '../token-format'
 import { BASE58_WALLET, BECH32_WALLET, EVM_WALLET } from '../wallet-address'
 
-import type { KnownLiteral } from './known-literal-detector'
+import type { KnownLiteral } from './known-literal-detector/known-literal-detector'
 import type { FoldedSpan } from './span-search'
-import type { FoldedText } from './text-folding'
+import type { FoldedText } from './text-folding/text-folding'
 
 /**
  * A digit run of at least this many digits is treated as a card number (ISO/IEC 7812 numbers have 13 to 19

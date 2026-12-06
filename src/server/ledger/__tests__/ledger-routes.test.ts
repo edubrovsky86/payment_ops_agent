@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createApp } from '../../create-app'
 import { CASE_ID, mockAppServices, sessionCookie } from '../../__tests__/mock-app-services'
-import { accountIdSchema, transactionIdSchema } from '../../../../contract/ids/entity-ids'
+import { accountIdSchema, transactionIdSchema } from '../../../../contract/ids/entity-ids.types'
 import { toMinorUnits } from '../../../../contract/money/minor-units'
-import { Role } from '../../../../contract/auth/session'
+import { Role } from '../../../../contract/auth/session.types'
 
 import type { RequestHandler } from 'express'
 import { vi } from 'vitest'

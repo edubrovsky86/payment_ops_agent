@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-import { sessionSchema } from '../../contract/auth/session'
+import { sessionSchema } from '../../contract/auth/session.types'
 
-import type { Session } from '../../contract/auth/session'
+import type { Session } from '../../contract/auth/session.types'
 
 /** What the auth module needs from the outside. */
 export interface AuthConfig {

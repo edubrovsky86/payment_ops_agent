@@ -1,26 +1,25 @@
 import { describe, expect, it } from 'vitest'
 
-import { CaseRoute, CaseStatus, FixAction } from '../../../../contract/cases/case-enums'
-import { Confidence, ProposalSource, ProposalStatus } from '../../../../contract/gateway/proposal'
-import { PaymentEventType } from '../../../../contract/payments/payment'
-import { railEventIdSchema } from '../../../../contract/ids/entity-ids'
+import { CaseRoute, CaseStatus, FixAction } from '../../../../contract/cases/case-enums.consts'
+import { Confidence, ProposalSource, ProposalStatus } from '../../../../contract/gateway/proposal.types'
+import { PaymentEventType } from '../../../../contract/payments/payment.types'
+import { railEventIdSchema } from '../../../../contract/ids/entity-ids.types'
 import { SepaReasonCode } from '../../../../contract/rails/reason-codes'
-import { EscalationKind } from '../../../../contract/api/case-detail-api'
+import { EscalationKind } from '../../../../contract/api/case-detail-api.types'
 import { buildCaseDetail, RETURN_TO_SENDER } from '../components/detail/case-detail-data'
-import { caseLede, caseTimeline, screeningText, whyHeading, withAPersonText } from '../components/detail/case-narrative'
-import {
-  approvalsSentence,
-  approveLabel,
-  customerMessage,
-  fixChanges,
-  decisionMessage,
-  fixTitle,
-  postingLines,
-  proposedBy,
-  ReviewOutcome,
-} from '../components/review/decision-summary'
+import { caseLede } from '../components/detail/case-narrative/case-lede'
+import { caseTimeline } from '../components/detail/case-narrative/case-timeline'
+import { screeningText } from '../components/detail/case-narrative/screening-text'
+import { whyHeading } from '../components/detail/case-narrative/why-heading'
+import { withAPersonText } from '../components/detail/case-narrative/with-a-person-text'
+import { approvalsSentence } from '../components/review/decision-summary/approvals-sentence'
+import { approveLabel, customerMessage, fixTitle } from '../components/review/decision-summary/decision-summary'
+import { fixChanges } from '../components/review/decision-summary/fix-changes'
+import { decisionMessage, ReviewOutcome } from '../components/review/decision-summary/decision-message'
+import { postingLines } from '../components/review/decision-summary/posting-lines'
+import { proposedBy } from '../components/review/decision-summary/proposed-by'
 
-import type { ProposalView } from '../../../../contract/api/case-detail-api'
+import type { ProposalView } from '../../../../contract/api/case-detail-api.types'
 
 const detail = buildCaseDetail()
 const view = detail.proposal!

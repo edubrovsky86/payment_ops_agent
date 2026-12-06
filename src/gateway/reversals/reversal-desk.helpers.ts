@@ -1,7 +1,7 @@
 import { ConflictError } from '../../../contract/errors/app.errors'
 import { previousDecision } from '../policy/approval-policy'
-import { ApprovalDecision } from '../../../contract/gateway/proposal'
-import { ReversalRequestStatus } from '../../../contract/ledger/ledger-enums'
+import { ApprovalDecision } from '../../../contract/gateway/proposal.types'
+import { ReversalRequestStatus } from '../../../contract/ledger/ledger-enums.consts'
 import { ReversalOutcomeType } from './reversal-outcome.types'
 import { REVERSAL_APPROVALS_REQUIRED } from './reversal-policy'
 

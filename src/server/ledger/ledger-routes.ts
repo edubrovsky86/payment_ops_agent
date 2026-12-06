@@ -1,26 +1,26 @@
 import express from 'express'
 import { z } from 'zod'
 
-import { caseIdSchema, reversalRequestIdSchema } from '../../../contract/ids/entity-ids'
+import { caseIdSchema, reversalRequestIdSchema } from '../../../contract/ids/entity-ids.types'
 import {
   accountsResponseSchema,
   reconciliationResponseSchema,
   suspenseAgingResponseSchema,
   transactionsResponseSchema,
-} from '../../../contract/api/ledger-api'
+} from '../../../contract/api/ledger-api.types'
 import {
   approveReversalRequestSchema,
   rejectReversalRequestSchema,
   requestReversalRequestSchema,
   reversalRequestViewSchema,
   reversalRequestsResponseSchema,
-} from '../../../contract/api/reversal-api'
+} from '../../../contract/api/reversal-api.types'
 import { parseInput, sessionOf } from '../request-parsing'
 
 import { requireReviewer } from '../role-access'
 
 import type { Request, Router } from 'express'
-import type { ReversalRequestId } from '../../../contract/ids/entity-ids'
+import type { ReversalRequestId } from '../../../contract/ids/entity-ids.types'
 import type { LedgerReconciliationService } from './ledger-reconciliation.service'
 import type { LedgerViewService } from './ledger-view.service'
 import type { ReversalService } from './reversal.service'

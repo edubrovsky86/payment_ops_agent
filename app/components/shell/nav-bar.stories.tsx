@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import { Role } from '../../../contract/auth/session'
+import { Role } from '../../../contract/auth/session.types'
 import { NavBar } from './nav-bar'
 
 const meta = {

@@ -4,15 +4,15 @@ import { sql } from 'kysely'
 import { z } from 'zod'
 
 import { NotFoundError } from '../../../contract/errors/app.errors'
-import { ApprovalDecision } from '../../../contract/gateway/proposal'
-import { CaseRoute } from '../../../contract/cases/case-enums'
-import { AccountKind, LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledger-enums'
+import { ApprovalDecision } from '../../../contract/gateway/proposal.types'
+import { CaseRoute } from '../../../contract/cases/case-enums.consts'
+import { AccountKind, LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledger-enums.consts'
 import {
   accountIdSchema,
   caseIdSchema,
   reversalRequestIdSchema,
   transactionIdSchema,
-} from '../../../contract/ids/entity-ids'
+} from '../../../contract/ids/entity-ids.types'
 import { currencySchema } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 
@@ -20,7 +20,7 @@ import type { Selectable } from 'kysely'
 import type { Database } from '../../db'
 import type { ReversalRequests } from '../../db'
 import type { LedgerEntry } from '../../ledger'
-import type { AccountId, CaseId, ReversalRequestId, TransactionId } from '../../../contract/ids/entity-ids'
+import type { AccountId, CaseId, ReversalRequestId, TransactionId } from '../../../contract/ids/entity-ids.types'
 import type { ReversalAccount, ReversalFacts } from './reversal-policy'
 
 /** A request to reverse a posted transaction, with its decisions in the order they were made. */

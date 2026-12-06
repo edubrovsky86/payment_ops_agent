@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import type { AuditRow } from '../../../../contract/api/audit-api'
+import type { AuditRow } from '../../../../contract/api/audit-api.types'
 import { formatTimestamp } from '../../../components/labels/format-time'
 import {
   AUDIT_DECISION_LABEL,
@@ -8,7 +8,12 @@ import {
   auditActorText,
   auditEventText,
 } from '../../../components/labels/case-labels'
-import { Cell, ColumnHeader, DataTable, TableBody, TableHead, TableRow } from '../../../components/ui/data-table'
+import { Cell } from '../../../components/ui/data-table/cell'
+import { ColumnHeader } from '../../../components/ui/data-table/column-header'
+import { DataTable } from '../../../components/ui/data-table/data-table'
+import { TableBody } from '../../../components/ui/data-table/table-body'
+import { TableHead } from '../../../components/ui/data-table/table-head'
+import { TableRow } from '../../../components/ui/data-table/table-row'
 
 /** Gateway decisions and case events, newest first: who did what, to which payment. A row links back to its case. */
 export function AuditTable({ rows }: { rows: readonly AuditRow[] }) {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { ComplianceHint, complianceHint, editableActions, initialFormValues } from '../proposal-form-values'
+import { ComplianceHint, complianceHint } from '../proposal-form-values/compliance-hint'
+import { editableActions } from '../proposal-form-values/editable-actions'
+import { initialFormValues } from '../proposal-form-values/proposal-form-values'
 import { buildCaseDetail } from '../../detail/case-detail-data'
 import { BLANK } from './proposal-form-data'
 

@@ -4,8 +4,8 @@ import { findByKey, findAccounts, findByKeyOrThrow } from './ledger-reads'
 
 import type { Transaction } from 'kysely'
 import type { DB } from '../../db'
-import type { TransactionId } from '../../../contract/ids/entity-ids'
-import type { LedgerTransaction, PostTransactionRequest } from '../ledger'
+import type { TransactionId } from '../../../contract/ids/entity-ids.types'
+import type { LedgerTransaction, PostTransactionRequest } from '../ledger.types'
 
 export function replay(
   existing: LedgerTransaction,

@@ -3,8 +3,8 @@ import {
   type CaseListQuery,
   type CaseListResponse,
   type CaseSummary,
-} from '../../../contract/api/case-list-api'
-import { CaseStatus } from '../../../contract/cases/case-enums'
+} from '../../../contract/api/case-list-api.types'
+import { CaseStatus } from '../../../contract/cases/case-enums.consts'
 import { formatMoney } from '../../../contract/money/money'
 import { CASE_STATUS_LABEL, REASON_LABEL } from '../../components/labels/case-labels'
 import { formatAge } from '../../components/labels/format-time'

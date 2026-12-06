@@ -1,8 +1,8 @@
-import { HttpStatus } from '../../../contract/api/http-status'
+import { HttpStatus } from '../../../contract/api/http-status.consts'
 import { describeError } from '../../api-client/failed-call'
 import { ApiError } from '../../api-client/api.errors'
 
-import type { LoadDemoBatchResponse } from '../../../contract/api/demo-api'
+import type { LoadDemoBatchResponse } from '../../../contract/api/demo-api.types'
 
 /** Tags of `DemoBatchOutcome`. */
 export const DemoBatchOutcomeType = {

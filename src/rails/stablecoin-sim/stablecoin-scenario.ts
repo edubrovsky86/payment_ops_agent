@@ -3,12 +3,12 @@ import { readFile } from 'node:fs/promises'
 import { z } from 'zod'
 
 import { ValidationError } from '../../../contract/errors/app.errors'
-import { paymentIdSchema } from '../../../contract/ids/entity-ids'
+import { paymentIdSchema } from '../../../contract/ids/entity-ids.types'
 import { StablecoinReasonCode } from '../../../contract/rails/reason-codes'
 import { networksOfAddress, StablecoinNetwork, stablecoinNetworkSchema } from '../../../contract/rails/rail-types'
 import { EVM_ADDRESS_PATTERN, STABLECOIN_CURRENCY } from './stablecoin-chain'
 
-import type { RailInstruction } from '../rail'
+import type { RailInstruction } from '../rail.types'
 
 /** Time between two simulated confirmations. Fast enough for a live demo, slow enough to see the count move. */
 export const DEFAULT_CONFIRMATION_INTERVAL_MS = 2_000

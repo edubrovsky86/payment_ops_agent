@@ -1,12 +1,12 @@
-import { railEventIdSchema } from '../../../contract/ids/entity-ids'
+import { railEventIdSchema } from '../../../contract/ids/entity-ids.types'
 import { attempt } from './attempt'
-import { RailSubmitResultType } from '../../rails/rail'
-import { RailEventType } from '../../rails/rail-event'
+import { RailSubmitResultType } from '../../rails/rail.types'
+import { RailEventType } from '../../rails/rail-event.types'
 import { assertNever } from '../../../contract/errors/assert-never'
 
 import type { ReasonCode } from '../../../contract/rails/reason-codes'
-import type { Rail, RailEventListener, RailInstruction, RailSubmitResult, RefusalReason } from '../../rails/rail'
-import type { RailEvent } from '../../rails/rail-event'
+import type { Rail, RailEventListener, RailInstruction, RailSubmitResult, RefusalReason } from '../../rails/rail.types'
+import type { RailEvent } from '../../rails/rail-event.types'
 import type { Clock } from '../../clock/clock'
 import type { RailName } from '../../../contract/rails/rail-types'
 

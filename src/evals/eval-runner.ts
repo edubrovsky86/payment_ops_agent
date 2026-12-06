@@ -10,7 +10,7 @@ import { FixturePipeline } from './pipeline/fixture-pipeline'
 
 import type { EvalScenario } from '../../contract/api/eval-api'
 import type { Clock } from '../clock/clock'
-import type { EvalFixture } from './fixtures/eval-fixture'
+import type { EvalFixture } from './fixtures/eval-fixture/eval-fixture.types'
 import type { EvalScore, FixtureGrade } from './graders/score-run'
 import type { AgentProvider } from './pipeline/agent-provider'
 import type { FixtureRun, RouteDecider } from './pipeline/fixture-pipeline'

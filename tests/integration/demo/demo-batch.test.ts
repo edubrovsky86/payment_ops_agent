@@ -8,7 +8,7 @@ import { createApp } from '../../../src/server/create-app'
 import { createServerWiring } from '../../../src/server/server-wiring'
 import { MAX_OPEN_CASES } from '../../../src/payments/creation/open-case-budget'
 import { MockClock } from '../../../src/testing/mocks/mock-clock'
-import { Role } from '../../../contract/auth/session'
+import { Role } from '../../../contract/auth/session.types'
 import { TestDatabases } from '../ledger/test-database'
 
 import type { RequestHandler } from 'express'

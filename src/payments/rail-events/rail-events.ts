@@ -1,4 +1,4 @@
-import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment'
+import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment.types'
 import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../payment.errors'
 import { PaymentTrigger } from '../payment-lifecycle'
 import { PostingStep } from '../postings/payment-postings'

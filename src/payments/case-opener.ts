@@ -1,8 +1,8 @@
 import { PaymentTimeoutError } from './payment.errors'
 import { withTimeout } from '../async'
 
-import type { CaseId, PaymentId } from '../../contract/ids/entity-ids'
-import type { PaymentStore } from './payment-store'
+import type { CaseId, PaymentId } from '../../contract/ids/entity-ids.types'
+import type { PaymentStore } from './payment-store.types'
 
 /** One hung call to the case opener must not stall the events queued behind it. */
 export const CASE_OPEN_TIMEOUT_MS = 5_000

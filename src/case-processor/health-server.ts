@@ -1,5 +1,5 @@
 import http from 'node:http'
-import { HttpStatus } from '../../contract/api/http-status'
+import { HttpStatus } from '../../contract/api/http-status.consts'
 import type { Heartbeat } from './processor-health'
 
 import type { Logger } from '../logger'

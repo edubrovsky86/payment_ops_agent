@@ -1,9 +1,9 @@
 'use client'
 
-import type { FixAction } from '../../../../../contract/cases/case-enums'
-import type { CaseId, ProposalId } from '../../../../../contract/ids/entity-ids'
+import type { FixAction } from '../../../../../contract/cases/case-enums.consts'
+import type { CaseId, ProposalId } from '../../../../../contract/ids/entity-ids.types'
 import { notify } from '../../../../components/ui/toaster'
-import { decisionMessage, ReviewOutcome } from './decision-summary'
+import { decisionMessage, ReviewOutcome } from './decision-summary/decision-message'
 import { useApiClient } from '../../../../api-client/use-api-client'
 import { useCaseCall } from '../use-case-call'
 import { CaseChangeStateType, IDLE_CASE_CHANGE, type CaseChangeState } from '../case-change-state'

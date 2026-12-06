@@ -1,15 +1,17 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { SAMPLE_SANCTIONS_LIST } from '../../screening/sanctions-list'
+import { SAMPLE_SANCTIONS_LIST } from '../../screening/sanctions-list.consts'
 import { REASON_CODES_BY_RAIL, reasonCodeSchema } from '../../../contract/rails/reason-codes'
-import { CaseRoute } from '../../../contract/cases/case-enums'
-import { evidenceBundleSchema } from '../../../contract/cases/evidence-bundle'
-import { proposalSchema } from '../../../contract/gateway/proposal'
-import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY, RouteReason, decideRoute, evaluateRules } from '../evaluate-rules'
+import { CaseRoute } from '../../../contract/cases/case-enums.consts'
+import { evidenceBundleSchema } from '../../../contract/cases/evidence-bundle.types'
+import { proposalSchema } from '../../../contract/gateway/proposal.types'
+import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY } from '../evaluate-rules/find-settled-duplicate'
+import { RouteReason } from '../evaluate-rules/rules-outcome.types'
+import { decideRoute, evaluateRules } from '../evaluate-rules/evaluate-rules'
 import type { ReasonCode } from '../../../contract/rails/reason-codes'
-import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle'
-import type { RulesOutcome } from '../evaluate-rules'
+import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle.types'
+import type { RulesOutcome } from '../evaluate-rules/rules-outcome.types'
 
 interface PaymentOverrides {
   readonly id?: string

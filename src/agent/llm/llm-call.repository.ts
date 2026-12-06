@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import type { Database } from '../../db'
-import type { CaseId } from '../../../contract/ids/entity-ids'
+import type { CaseId } from '../../../contract/ids/entity-ids.types'
 import type { LlmCallEntry, LlmCallLog } from './llm-call-log'
 
 /** A stored call as read back. The conversation is JSON, for display and audit only. */

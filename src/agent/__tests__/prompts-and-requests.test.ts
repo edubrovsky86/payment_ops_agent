@@ -6,7 +6,7 @@ import { MockChainReader } from '../../testing/mocks/mock-chain-reader'
 import { buildHarness, proposalResponse, toolUseResponse } from './agent-test-support'
 import { buildEvidenceMessage, PROMPT_VERSION, SYSTEM_PROMPT } from '../agent-prompts'
 import { tokenizeEvidence } from '../../pseudonym/tokenize-evidence'
-import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle'
+import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle.types'
 
 const ESCALATE = proposalResponse({
   action: 'escalate',

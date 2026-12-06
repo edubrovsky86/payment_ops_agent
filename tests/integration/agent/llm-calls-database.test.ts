@@ -5,13 +5,13 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { LlmCallRepository } from '../../../src/agent/llm/llm-call.repository'
 import { LlmCallOutcome } from '../../../src/agent/llm/llm-call-log'
-import { LlmStopReason } from '../../../src/agent/llm/llm-client'
-import { caseIdSchema } from '../../../contract/ids/entity-ids'
+import { LlmStopReason } from '../../../src/agent/llm/llm-client.types'
+import { caseIdSchema } from '../../../contract/ids/entity-ids.types'
 import { TestDatabases } from '../ledger/test-database'
 
 import type { Database } from '../../../src/db/database'
 import type { LlmCallEntry } from '../../../src/agent/llm/llm-call-log'
-import type { CaseId } from '../../../contract/ids/entity-ids'
+import type { CaseId } from '../../../contract/ids/entity-ids.types'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const AMOUNT = 10_000n

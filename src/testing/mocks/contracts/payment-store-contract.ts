@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import { PaymentNotFoundError } from '../../../payments/payment.errors'
-import { RailEventType } from '../../../rails/rail-event'
-import { PaymentEventType, PaymentStatus } from '../../../../contract/payments/payment'
+import { RailEventType } from '../../../rails/rail-event.types'
+import { PaymentEventType, PaymentStatus } from '../../../../contract/payments/payment.types'
 import { RailName } from '../../../../contract/rails/rail-types'
-import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entity-ids'
+import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minor-units'
 
-import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/payment-record'
-import type { PaymentStore } from '../../../payments/payment-store'
-import type { RailEvent } from '../../../rails/rail-event'
-import type { AccountId } from '../../../../contract/ids/entity-ids'
+import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/payment-record.types'
+import type { PaymentStore } from '../../../payments/payment-store.types'
+import type { RailEvent } from '../../../rails/rail-event.types'
+import type { AccountId } from '../../../../contract/ids/entity-ids.types'
 import type { MinorUnits } from '../../../../contract/money/minor-units'
 
 /** Before any payment or inbox event the contract stores, whatever clock the store uses. */

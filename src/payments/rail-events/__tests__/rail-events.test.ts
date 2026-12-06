@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import { NotFoundError } from '../../../../contract/errors/app.errors'
 import { SepaReasonCode } from '../../../../contract/rails/reason-codes'
-import { PaymentEventType, PaymentStatus } from '../../../../contract/payments/payment'
-import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entity-ids'
+import { PaymentEventType, PaymentStatus } from '../../../../contract/payments/payment.types'
+import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entity-ids.types'
 import { InvalidPaymentTransitionError, PaymentNotFoundError } from '../../payment.errors'
 import { PaymentTrigger } from '../../payment-lifecycle'
 import { PostingStep } from '../../postings/payment-postings'
 import { parseRailEvent, serializeRailEvent } from '../../store/rail-event-payload'
 import { isPermanentEventFailure, opensCase, railEventEffect } from '../rail-events'
 
-import type { RailEvent } from '../../../rails/rail-event'
+import type { RailEvent } from '../../../rails/rail-event.types'
 
 const base = { id: railEventIdSchema.parse('e1'), paymentId: paymentIdSchema.parse('p1'), occurredAt: new Date(0) }
 

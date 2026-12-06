@@ -1,23 +1,28 @@
-import { AuditDecision, CaseRoute, CaseStatus, FixAction } from '../../../../../contract/cases/case-enums'
-import { PolicyDecisionType } from '../../../../../contract/gateway/policy-decision'
-import { Confidence, ProposalSource, ProposalStatus, type Proposal } from '../../../../../contract/gateway/proposal'
+import { AuditDecision, CaseRoute, CaseStatus, FixAction } from '../../../../../contract/cases/case-enums.consts'
+import { PolicyDecisionType } from '../../../../../contract/gateway/policy-decision.types'
+import {
+  Confidence,
+  ProposalSource,
+  ProposalStatus,
+  type Proposal,
+} from '../../../../../contract/gateway/proposal.types'
 import {
   accountIdSchema,
   caseIdSchema,
   paymentIdSchema,
   proposalIdSchema,
   railEventIdSchema,
-} from '../../../../../contract/ids/entity-ids'
+} from '../../../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../../contract/money/minor-units'
-import { PaymentEventType, PaymentStatus } from '../../../../../contract/payments/payment'
+import { PaymentEventType, PaymentStatus } from '../../../../../contract/payments/payment.types'
 import { RailName } from '../../../../../contract/rails/rail-types'
 import { SepaReasonCode } from '../../../../../contract/rails/reason-codes'
 
-import type { CaseDetail, LedgerPreview, ProposalView } from '../../../../../contract/api/case-detail-api'
-import type { CaseSummary } from '../../../../../contract/api/case-list-api'
-import type { CustomerMessage } from '../../../../../contract/cases/evidence-bundle'
-import type { ScreeningMatchView } from '../../../../../contract/cases/screening-match'
+import type { CaseDetail, LedgerPreview, ProposalView } from '../../../../../contract/api/case-detail-api.types'
+import type { CaseSummary } from '../../../../../contract/api/case-list-api.types'
+import type { CustomerMessage } from '../../../../../contract/cases/evidence-bundle.types'
+import type { ScreeningMatchView } from '../../../../../contract/cases/screening-match.types'
 
 // Case fixtures for stories and unit tests: a plausible failed SEPA payment, typed with the contract (money as
 // `bigint` minor units), so a fixture that drifts from the API fails to compile.

@@ -1,12 +1,17 @@
 import { z } from 'zod'
-import { accountIdSchema, caseIdSchema, paymentIdSchema, transactionIdSchema } from '../../../contract/ids/entity-ids'
-import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger-enums'
+import {
+  accountIdSchema,
+  caseIdSchema,
+  paymentIdSchema,
+  transactionIdSchema,
+} from '../../../contract/ids/entity-ids.types'
+import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
 import { currencySchema } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 
 import type { Selectable } from 'kysely'
 import type { LedgerEntries, LedgerTransactions, Accounts } from '../../db'
-import type { LedgerAccount, LedgerEntry, LedgerReference, LedgerTransaction } from '../ledger'
+import type { LedgerAccount, LedgerEntry, LedgerReference, LedgerTransaction } from '../ledger.types'
 
 export const accountKindSchema = z.enum(AccountKind)
 

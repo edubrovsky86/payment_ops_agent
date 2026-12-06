@@ -1,10 +1,10 @@
-import { accountIdSchema } from '../../../contract/ids/entity-ids'
+import { accountIdSchema } from '../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../contract/money/currency'
 import { parseMoney } from '../../../contract/money/money'
 import { RailName } from '../../../contract/rails/rail-types'
 
 import type { CreatePaymentRequest } from '../../payments'
-import type { AccountId } from '../../../contract/ids/entity-ids'
+import type { AccountId } from '../../../contract/ids/entity-ids.types'
 import type { Party } from '../../../contract/rails/rail-types'
 
 /*

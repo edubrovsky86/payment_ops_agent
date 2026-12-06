@@ -1,7 +1,7 @@
 import { assertNever } from '../../../../../contract/errors/assert-never'
-import { ReversalRequestStatus } from '../../../../../contract/ledger/ledger-enums'
+import { ReversalRequestStatus } from '../../../../../contract/ledger/ledger-enums.consts'
 
-import type { ReversalRequestView } from '../../../../../contract/api/reversal-api'
+import type { ReversalRequestView } from '../../../../../contract/api/reversal-api.types'
 
 /** Tags of `ReversalCallState`. */
 export const ReversalCallStateType = {

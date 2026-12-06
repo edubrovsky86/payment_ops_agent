@@ -4,12 +4,12 @@ import { AuditLogRepository } from './audit-log.repository'
 import { CUSTOMER_REPLY_DESCRIPTION, withCustomerReply } from './case-draft'
 import { CaseRepository } from './case.repository'
 import { ConflictError, NotFoundError } from '../../contract/errors/app.errors'
-import { AuditDecision, CaseStatus } from '../../contract/cases/case-enums'
-import { evidenceBundleSchema } from '../../contract/cases/evidence-bundle'
+import { AuditDecision, CaseStatus } from '../../contract/cases/case-enums.consts'
+import { evidenceBundleSchema } from '../../contract/cases/evidence-bundle.types'
 
 import type { Database } from '../db'
 import type { Clock } from '../clock'
-import type { CaseId } from '../../contract/ids/entity-ids'
+import type { CaseId } from '../../contract/ids/entity-ids.types'
 
 const REPLY_EVENT = 'customer_replied'
 /** The reply is typed in by a reviewer (simulated customer channel), so the audit entry names who entered it. */

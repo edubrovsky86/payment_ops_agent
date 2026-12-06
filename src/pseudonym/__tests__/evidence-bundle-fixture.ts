@@ -1,5 +1,5 @@
-import { evidenceBundleSchema } from '../../../contract/cases/evidence-bundle'
-import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle'
+import { evidenceBundleSchema } from '../../../contract/cases/evidence-bundle.types'
+import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle.types'
 import type { Party } from '../../../contract/rails/rail-types'
 
 export const DEBTOR_IBAN = 'DE89370400440532013000'

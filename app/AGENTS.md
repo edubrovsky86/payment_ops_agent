@@ -14,7 +14,7 @@ React 19 with the Next.js App Router, served by Express, styled with Tailwind CS
 
 Build bottom up (kit component, feature component, page), each checked in Storybook before a page uses it.
 
-- **Every kit and feature component has a story file** (`case-table.stories.tsx` next to `case-table.tsx`) with one story per state a user can see: each variant, and loading, empty, error, disabled and busy where they apply. Fixtures are built from `contract/` types, not hand-typed JSON.
+- **Every kit and feature component has a story file** (`case-table.stories.tsx` next to `case-table.tsx`) with one story per state a user can see: each variant, and loading, empty, error, disabled and busy where they apply. Fixtures are built from `contract/` types, not hand-typed JSON. A component rendered only inside one parent (`ApproveStep` in `DecisionPanel`) is covered by the parent's stories; one story file may cover the parts of one kit family (`form-controls.stories.tsx`).
 - **Presentational components take data as props.** The thin fetching Server Component (`CaseQueueSection`) gets no story; what it renders (`CaseTable`) does. A component that calls the API gets a mock `ApiClient` through the Storybook decorator, never a real network.
 - **Stories are tests:** each runs as a render test in a real browser in both colour schemes, and fails on an axe violation. Interactive behaviour is a `play` function asserting through roles and labels.
 - **Pure logic stays out of components**, with plain `*.test.ts` unit tests (reducers, form values, filters, labels).
@@ -27,6 +27,7 @@ Build bottom up (kit component, feature component, page), each checked in Storyb
 - **Semantic HTML plus a small kit.** Feature components write semantic HTML styled with utilities, choosing elements for meaning. `app/components/ui/` holds what adds behaviour, accessibility wiring or a shared look; use it instead of the raw elements it wraps.
 - **Kit components accept the native props of their element** (`ComponentProps<'button'>`), spread them, and take `ref` as a prop (no `forwardRef`). A `Button` always has an explicit `type`. A disabled `Button` stays focusable (`aria-disabled`), ignores activation, and points `aria-describedby` at the reason.
 - **Dialogs, menus, comboboxes and tabs** use a headless library (React Aria Components or Radix UI) wrapped in a `ui/` component. Don't hand-roll focus management.
+- **One component per file**, named after it (`approve-step.tsx` exports `ApproveStep`), with its props type and what only it uses above it. A parent and the sub-components split out of it share a directory named for the parent (`review/decision-panel/`).
 - **A component does one thing.** Split it when it mixes data loading, state and layout. Prefer composition (`children`, slots) to boolean props. More than 3 props, or two of the same type, take one typed props object.
 - **Typed props** with branded types for ids and amounts.
 - **Extract on the third use**, or the second if it carries behaviour or accessibility wiring. Search for an existing one first.

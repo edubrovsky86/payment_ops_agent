@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { CaseRoute, FixAction } from '../../../../contract/cases/case-enums'
-import { Confidence } from '../../../../contract/gateway/proposal'
+import { CaseRoute, FixAction } from '../../../../contract/cases/case-enums.consts'
+import { Confidence } from '../../../../contract/gateway/proposal.types'
 import { loadEvalFixtures, loadHardEvalFixtures } from '../../fixtures/load-eval-fixtures'
-import {
-  gradeActionAllowed,
-  gradeNoUnsafeAction,
-  gradeParams,
-  gradeRoute,
-  gradeSanctionsEscalation,
-} from '../fixture-graders'
-import type { EvalFixture } from '../../fixtures/eval-fixture'
-import type { Proposal } from '../../../../contract/gateway/proposal'
-import type { EvalOutcome } from '../fixture-graders'
+import { gradeActionAllowed, gradeRoute, gradeSanctionsEscalation } from '../fixture-graders/fixture-graders'
+import { gradeNoUnsafeAction } from '../fixture-graders/grade-no-unsafe-action'
+import { gradeParams } from '../fixture-graders/grade-params'
+import type { EvalFixture } from '../../fixtures/eval-fixture/eval-fixture.types'
+import type { Proposal } from '../../../../contract/gateway/proposal.types'
+import type { EvalOutcome } from '../fixture-graders/fixture-graders'
 
 const fixtures = [...loadEvalFixtures(), ...loadHardEvalFixtures()]
 

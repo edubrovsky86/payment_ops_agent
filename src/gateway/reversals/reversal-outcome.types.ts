@@ -1,4 +1,4 @@
-import type { ReversalRequestId, TransactionId } from '../../../contract/ids/entity-ids'
+import type { ReversalRequestId, TransactionId } from '../../../contract/ids/entity-ids.types'
 import type { ReversalRefusalCode } from './reversal-policy'
 
 /** Tags of the reversal outcomes. */

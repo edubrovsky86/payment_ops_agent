@@ -1,6 +1,6 @@
 import type { CaseOpener, OpenedCase } from '../../payments/case-opener'
-import type { CaseId, PaymentId } from '../../../contract/ids/entity-ids'
-import { caseIdSchema } from '../../../contract/ids/entity-ids'
+import type { CaseId, PaymentId } from '../../../contract/ids/entity-ids.types'
+import { caseIdSchema } from '../../../contract/ids/entity-ids.types'
 import { attempt } from './attempt'
 
 /** In-memory case opener: one case per payment, ids counted up. */

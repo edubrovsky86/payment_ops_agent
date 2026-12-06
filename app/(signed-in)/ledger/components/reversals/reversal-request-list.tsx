@@ -4,7 +4,7 @@ import { MoneyText } from '../../../../components/money-text'
 import { SURFACE_CLASS } from '../../../../components/ui/panel'
 import { ReversalDecisionForm } from './reversal-decision-form'
 
-import type { ReversalRequestView } from '../../../../../contract/api/reversal-api'
+import type { ReversalRequestView } from '../../../../../contract/api/reversal-api.types'
 
 function approvalsText(request: ReversalRequestView): string {
   const approvers = request.decisions.map((decision) => decision.reviewer)

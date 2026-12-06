@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import { AuditDecision, FixAction } from '../../../../contract/cases/case-enums'
+import { AuditDecision, FixAction } from '../../../../contract/cases/case-enums.consts'
 import { AuditFilters } from './audit-filters'
 
 const meta = {

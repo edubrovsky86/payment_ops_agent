@@ -1,5 +1,5 @@
-import type { LedgerReader } from './ledger'
-import type { AccountId } from '../../contract/ids/entity-ids'
+import type { LedgerReader } from './ledger.types'
+import type { AccountId } from '../../contract/ids/entity-ids.types'
 import type { RailName } from '../../contract/rails/rail-types'
 
 /** The suffix of each rail's system accounts, as seeded (`holds_sepa`, `holds_stable`). */

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-import type { TransactionView } from '../../../../contract/api/ledger-api'
+import type { TransactionView } from '../../../../contract/api/ledger-api.types'
 import { formatTimestamp } from '../../../components/labels/format-time'
 import {
   accountDisplayName,

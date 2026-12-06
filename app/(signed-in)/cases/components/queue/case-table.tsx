@@ -1,21 +1,19 @@
 import Link from 'next/link'
 
-import type { CaseSummary } from '../../../../../contract/api/case-list-api'
-import type { CaseStatus } from '../../../../../contract/cases/case-enums'
+import type { CaseSummary } from '../../../../../contract/api/case-list-api.types'
+import type { CaseStatus } from '../../../../../contract/cases/case-enums.consts'
 import { caseHref } from '../../case-filters'
 import { formatAge } from '../../../../components/labels/format-time'
 import { reasonCodeText, ROUTE_LABEL } from '../../../../components/labels/case-labels'
 import { RAIL_LABEL } from '../../../../components/labels/ledger-labels'
 import { MoneyText } from '../../../../components/money-text'
-import {
-  Cell,
-  ColumnHeader,
-  DataTable,
-  RowHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-} from '../../../../components/ui/data-table'
+import { Cell } from '../../../../components/ui/data-table/cell'
+import { ColumnHeader } from '../../../../components/ui/data-table/column-header'
+import { DataTable } from '../../../../components/ui/data-table/data-table'
+import { RowHeader } from '../../../../components/ui/data-table/row-header'
+import { TableBody } from '../../../../components/ui/data-table/table-body'
+import { TableHead } from '../../../../components/ui/data-table/table-head'
+import { TableRow } from '../../../../components/ui/data-table/table-row'
 import { StatusBadge } from '../../../../components/status-badge'
 
 /** Props of `CaseTable`. `now` is passed in so the table renders the same for the same input. */

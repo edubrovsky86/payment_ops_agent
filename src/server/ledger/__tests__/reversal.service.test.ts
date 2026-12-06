@@ -4,10 +4,14 @@ import { ReversalService } from '../reversal.service'
 import { mockService } from '../../__tests__/mock-app-services'
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../../contract/errors/app.errors'
 import { MockLedgerReader } from '../../../testing/mocks/mock-ledger-reader'
-import { ApprovalDecision } from '../../../../contract/gateway/proposal'
-import { CaseRoute } from '../../../../contract/cases/case-enums'
-import { AccountKind, LedgerReason, ReversalRequestStatus } from '../../../../contract/ledger/ledger-enums'
-import { accountIdSchema, reversalRequestIdSchema, transactionIdSchema } from '../../../../contract/ids/entity-ids'
+import { ApprovalDecision } from '../../../../contract/gateway/proposal.types'
+import { CaseRoute } from '../../../../contract/cases/case-enums.consts'
+import { AccountKind, LedgerReason, ReversalRequestStatus } from '../../../../contract/ledger/ledger-enums.consts'
+import {
+  accountIdSchema,
+  reversalRequestIdSchema,
+  transactionIdSchema,
+} from '../../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minor-units'
 
@@ -16,7 +20,7 @@ import type {
   ReversalRequestDetail,
   ReversalRequestRepository,
 } from '../../../gateway/reversals/reversal-request.repository'
-import type { Session } from '../../../../contract/auth/session'
+import type { Session } from '../../../../contract/auth/session.types'
 
 const REQUEST_ID = reversalRequestIdSchema.parse('request-1')
 const TRANSACTION_ID = transactionIdSchema.parse('tx-1')

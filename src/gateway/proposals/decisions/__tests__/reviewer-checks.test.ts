@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { caseRecordFixture, evidenceFixture, storedProposalFixture } from '../../../__tests__/evidence-fixture'
-import { OpenProposalType } from '../open-proposal'
+import { OpenProposalType } from '../../open-proposal'
 import { approvalPolicy, reviewerRefusal } from '../reviewer-checks'
-import { CaseRoute, FixAction } from '../../../../../contract/cases/case-enums'
-import { ApprovalDecision, ProposalSource, proposalSchema } from '../../../../../contract/gateway/proposal'
-import { BlockCode } from '../../../../../contract/gateway/policy-decision'
-import { Role } from '../../../../../contract/auth/session'
+import { CaseRoute, FixAction } from '../../../../../contract/cases/case-enums.consts'
+import { ApprovalDecision, ProposalSource, proposalSchema } from '../../../../../contract/gateway/proposal.types'
+import { BlockCode } from '../../../../../contract/gateway/policy-decision.types'
+import { Role } from '../../../../../contract/auth/session.types'
 
-import type { OpenProposal } from '../open-proposal'
+import type { OpenProposal } from '../../open-proposal'
 import type { StoredAuthor } from '../../../proposal-authors'
 import type { UserActor } from '../../../policy/policy-actor'
-import type { EvidenceBundle } from '../../../../../contract/cases/evidence-bundle'
-import type { Proposal } from '../../../../../contract/gateway/proposal'
+import type { EvidenceBundle } from '../../../../../contract/cases/evidence-bundle.types'
+import type { Proposal } from '../../../../../contract/gateway/proposal.types'
 
 const ANA: UserActor = { type: 'userActor', name: 'Ana', role: Role.Ops }
 

@@ -1,9 +1,9 @@
-import { BlockCode } from '../../../contract/gateway/policy-decision'
-import { CaseRoute, FixAction } from '../../../contract/cases/case-enums'
-import { Role } from '../../../contract/auth/session'
+import { BlockCode } from '../../../contract/gateway/policy-decision.types'
+import { CaseRoute, FixAction } from '../../../contract/cases/case-enums.consts'
+import { Role } from '../../../contract/auth/session.types'
 import { PolicyActorType } from './policy-actor'
 
-import type { ApprovalDecision } from '../../../contract/gateway/proposal'
+import type { ApprovalDecision } from '../../../contract/gateway/proposal.types'
 import type { PolicyActor, UserActor } from './policy-actor'
 
 /** A reviewer's attempt to approve an open proposal. */

@@ -5,9 +5,10 @@ import { Suspense } from 'react'
 import { LoadingState } from '../../components/states/loading-state'
 import { PageHeader } from '../../components/page-header'
 import { AccountsSection } from './components/accounts-section'
-import { ReconciliationSection, SuspenseAgingSection } from './components/ledger-checks-sections'
+import { ReconciliationSection } from './components/reconciliation-section'
+import { SuspenseAgingSection } from './components/suspense-aging-section'
 import { ReversalRequestsSection } from './components/reversal-requests-section'
-import { TransactionsSection } from './components/transactions-section'
+import { TransactionsSection } from './components/transactions-section/transactions-section'
 
 /** The note under the ledger title about the funding accounts. */
 const FUNDING_NOTE = 'Funding is the simulated source of customer opening balances; it is negative by design.'

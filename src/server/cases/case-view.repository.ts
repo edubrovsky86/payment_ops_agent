@@ -1,15 +1,20 @@
 import { z } from 'zod'
 
-import { ApprovalDecision, proposalSchema, ProposalSource, ProposalStatus } from '../../../contract/gateway/proposal'
-import { AuditDecision, FixAction } from '../../../contract/cases/case-enums'
-import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entity-ids'
+import {
+  ApprovalDecision,
+  proposalSchema,
+  ProposalSource,
+  ProposalStatus,
+} from '../../../contract/gateway/proposal.types'
+import { AuditDecision, FixAction } from '../../../contract/cases/case-enums.consts'
+import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entity-ids.types'
 
 import type { Expression, ExpressionBuilder, SqlBool } from 'kysely'
 import type { Database } from '../../db'
 import type { DB } from '../../db'
-import type { Proposal } from '../../../contract/gateway/proposal'
-import type { CaseRoute } from '../../../contract/cases/case-enums'
-import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entity-ids'
+import type { Proposal } from '../../../contract/gateway/proposal.types'
+import type { CaseRoute } from '../../../contract/cases/case-enums.consts'
+import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entity-ids.types'
 
 /**
  * Read-only queries the case views need. `CaseViewRepository` implements it on Postgres; the case and audit services

@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
-import { evidenceBundleSchema } from '../../contract/cases/evidence-bundle'
-import { LlmRole, LlmContentBlockType } from './llm/llm-client'
+import { evidenceBundleSchema } from '../../contract/cases/evidence-bundle.types'
+import { LlmRole, LlmContentBlockType } from './llm/llm-client.types'
 
-import type { EvidenceBundle } from '../../contract/cases/evidence-bundle'
-import type { LlmMessage } from './llm/llm-client'
+import type { EvidenceBundle } from '../../contract/cases/evidence-bundle.types'
+import type { LlmMessage } from './llm/llm-client.types'
 
 /**
  * Version of the prompt text. Logged with every model call and stored with every agent proposal. Change it with

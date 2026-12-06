@@ -11,15 +11,15 @@ import type { ReversalDeskService } from '../../gateway'
 import type { ReversalRefused } from '../../gateway'
 import type { ReversalRequestDetail, ReversalRequestRepository } from '../../gateway'
 import type { LedgerReader } from '../../ledger'
-import type { Session } from '../../../contract/auth/session'
-import type { ReversalRequestId } from '../../../contract/ids/entity-ids'
+import type { Session } from '../../../contract/auth/session.types'
+import type { ReversalRequestId } from '../../../contract/ids/entity-ids.types'
 import type {
   ApproveReversalRequest,
   RejectReversalRequest,
   RequestReversalRequest,
   ReversalRequestView,
   ReversalRequestsResponse,
-} from '../../../contract/api/reversal-api'
+} from '../../../contract/api/reversal-api.types'
 
 /** What the reversal service is built from. */
 export interface ReversalServiceDependencies {

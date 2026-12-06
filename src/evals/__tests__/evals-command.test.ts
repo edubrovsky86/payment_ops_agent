@@ -10,7 +10,7 @@ import { notMocked } from '../../testing/mocks/not-mocked'
 import { EvalFixtureSet, EvalScenario } from '../../../contract/api/eval-api'
 
 import type { EvalsCommand } from '../evals-command'
-import type { EvalRunStore, StoredEvalRun } from '../stored-eval-run'
+import type { EvalRunStore, StoredEvalRun } from '../stored-eval-run.types'
 
 const AGENT_MODEL = 'agent-model'
 const EVAL_MODEL = 'eval-model'

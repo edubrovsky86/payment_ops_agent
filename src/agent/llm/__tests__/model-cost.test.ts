@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { addCost, callCostMicroUsd, MODEL_PRICING } from '../model-cost'
 
-import type { LlmUsage } from '../llm-client'
+import type { LlmUsage } from '../llm-client.types'
 
 const HAIKU = 'claude-haiku-5-5'
 

@@ -1,4 +1,4 @@
-import { PROPOSAL_CHANGED_ERROR_CODE } from '../../contract/api/case-action-api'
+import { PROPOSAL_CHANGED_ERROR_CODE } from '../../contract/api/case-action-api.types'
 import { ApiError } from './api.errors'
 
 /**

@@ -9,14 +9,19 @@ import { NotFoundError } from '../../../contract/errors/app.errors'
 import { MockCaseStore } from '../../testing/mocks/mock-case-store'
 import { MockCaseViewReader } from '../cases/__tests__/mock-case-view-reader'
 import { MockLedgerReader } from '../../testing/mocks/mock-ledger-reader'
-import { caseIdSchema, accountIdSchema, paymentIdSchema, transactionIdSchema } from '../../../contract/ids/entity-ids'
-import { CaseRoute, CaseStatus } from '../../../contract/cases/case-enums'
-import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger-enums'
+import {
+  caseIdSchema,
+  accountIdSchema,
+  paymentIdSchema,
+  transactionIdSchema,
+} from '../../../contract/ids/entity-ids.types'
+import { CaseRoute, CaseStatus } from '../../../contract/cases/case-enums.consts'
+import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 
-import type { CaseRecord } from '../../cases/case-store'
-import type { CaseId } from '../../../contract/ids/entity-ids'
-import type { LedgerAccount, LedgerTransaction } from '../../ledger/ledger'
+import type { CaseRecord } from '../../cases/case-store.types'
+import type { CaseId } from '../../../contract/ids/entity-ids.types'
+import type { LedgerAccount, LedgerTransaction } from '../../ledger/ledger.types'
 
 const OPS = { role: 'ops', displayName: 'Ada' } as const
 const COMPLIANCE = { role: 'compliance', displayName: 'Dana' } as const

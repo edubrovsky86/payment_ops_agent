@@ -1,5 +1,5 @@
 import { formatTimestamp } from '../../../../components/labels/format-time'
-import { EVAL_SCENARIO_LABEL, EVAL_SCENARIO_NOTE, HARD_SET_NOTE } from './eval-scenario-labels'
+import { EVAL_SCENARIO_LABEL, EVAL_SCENARIO_NOTE, HARD_SET_NOTE } from './eval-scenario-labels.consts'
 import { EvalFixtureSet, EvalScenario } from '../../../../../contract/api/eval-api'
 
 import type { EvalRun } from '../../../../../contract/api/eval-api'

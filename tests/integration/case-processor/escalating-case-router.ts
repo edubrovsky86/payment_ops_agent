@@ -1,7 +1,7 @@
-import { CaseRouteOutcomeType } from '../../../src/cases/case-router'
+import { CaseRouteOutcomeType } from '../../../src/cases/case-router.types'
 
 import type { CaseQueue } from '../../../src/case-processor/case-processor'
-import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../../../src/cases/case-router'
+import type { CaseRouteOutcome, CaseRouter, ClaimedCase } from '../../../src/cases/case-router.types'
 
 /** Reason recorded for every case `EscalatingCaseRouter` escalates. */
 export const NO_ROUTER_REASON = 'no router configured'

@@ -1,5 +1,5 @@
 import { NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
-import { LedgerReason } from '../../../contract/ledger/ledger-enums'
+import { LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 import { hydrate, findAccount, transactionConditions } from './ledger-reads'
 import { toAccount } from './ledger-rows'
@@ -8,7 +8,7 @@ import { reverseIn } from './ledger-reversal'
 
 import type { Kysely, Transaction } from 'kysely'
 import type { DB } from '../../db'
-import type { AccountId, TransactionId } from '../../../contract/ids/entity-ids'
+import type { AccountId, TransactionId } from '../../../contract/ids/entity-ids.types'
 import type { Money } from '../../../contract/money/money'
 import type {
   LedgerReader,
@@ -19,7 +19,7 @@ import type {
   PostTransactionRequest,
   ReverseTransactionRequest,
   LedgerWriter,
-} from '../ledger'
+} from '../ledger.types'
 
 /** Postgres ledger. Bound to a pool-backed client it runs each call in its own transaction; bound to an open transaction (`withTransaction`) it joins that one. */
 export class LedgerRepository implements LedgerWriter, LedgerReader {

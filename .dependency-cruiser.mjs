@@ -25,9 +25,9 @@ const config = {
     {
       name: 'module-public-api',
       comment:
-        'Another src/ module is imported only through its index.ts, which re-exports what other modules may use; everything else is internal. Composition roots (*-wiring.ts, *-main.ts), src/testing/ and src/evals/ (harnesses of other modules) may reach in. Tests are excluded from all rules.',
+        'Another src/ module is imported only through its index.ts, which re-exports what other modules may use; everything else is internal. Composition roots (*-wiring.ts, main.ts), src/testing/ and src/evals/ (harnesses of other modules) may reach in. Tests are excluded from all rules.',
       severity: 'error',
-      from: { path: '^src/([^/]+)/', pathNot: '-(wiring|main)\\.ts$|^src/(testing|evals)/' },
+      from: { path: '^src/([^/]+)/', pathNot: '(-wiring|/main)\\.ts$|^src/(testing|evals)/' },
       to: { path: '^src/', pathNot: ['^src/$1/', '^src/[^/]+/index\\.ts$'] },
     },
     {

@@ -1,8 +1,8 @@
 import { ValidationError } from '../../contract/errors/app.errors'
-import { CaseStatus } from '../../contract/cases/case-enums'
+import { CaseStatus } from '../../contract/cases/case-enums.consts'
 import { InvalidCaseTransitionError } from './case.errors'
 
-import type { CaseStatusChange } from './case-store'
+import type { CaseStatusChange } from './case-store.types'
 
 /**
  * Every allowed status change (src/cases/README.md, Statuses and transitions). `processing` to `processing` is a

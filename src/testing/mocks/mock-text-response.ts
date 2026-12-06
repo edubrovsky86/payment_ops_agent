@@ -1,6 +1,6 @@
-import { LlmStopReason, LlmContentBlockType } from '../../agent/llm/llm-client'
+import { LlmStopReason, LlmContentBlockType } from '../../agent/llm/llm-client.types'
 
-import type { LlmResponse } from '../../agent/llm/llm-client'
+import type { LlmResponse } from '../../agent/llm/llm-client.types'
 
 export const MOCK_MODEL = 'mock-model'
 

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import type { TransactionView } from '../../../../contract/api/ledger-api'
-import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../../../../contract/ids/entity-ids'
-import { LedgerReason } from '../../../../contract/ledger/ledger-enums'
+import type { TransactionView } from '../../../../contract/api/ledger-api.types'
+import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../../../../contract/ids/entity-ids.types'
+import { LedgerReason } from '../../../../contract/ledger/ledger-enums.consts'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minor-units'
 import { TransactionList } from './transaction-list'

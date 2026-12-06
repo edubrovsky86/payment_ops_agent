@@ -9,14 +9,14 @@ import type {
   TransactionFilter,
   PostTransactionRequest,
   ReverseTransactionRequest,
-} from '../../ledger/ledger'
+} from '../../ledger/ledger.types'
 import type { Transaction } from 'kysely'
 
 import type { DB } from '../../db/schema'
 import type { Clock } from '../../clock/clock'
-import { LedgerReason } from '../../../contract/ledger/ledger-enums'
-import type { AccountId, TransactionId } from '../../../contract/ids/entity-ids'
-import { transactionIdSchema } from '../../../contract/ids/entity-ids'
+import { LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
+import type { AccountId, TransactionId } from '../../../contract/ids/entity-ids.types'
+import { transactionIdSchema } from '../../../contract/ids/entity-ids.types'
 import type { Money } from '../../../contract/money/money'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 import { attempt } from './attempt'

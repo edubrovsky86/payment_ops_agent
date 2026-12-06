@@ -1,4 +1,4 @@
-import type { ProposalFormValues } from '../proposal-form-values'
+import type { ProposalFormValues } from '../proposal-form-values/proposal-form-values'
 
 export const BLANK: ProposalFormValues = {
   action: 'return_to_sender',

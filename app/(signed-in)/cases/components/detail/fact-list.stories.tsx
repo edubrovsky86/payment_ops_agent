@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 
-import { Fact, FactList } from './fact-list'
+import { Fact } from './fact'
+import { FactList } from './fact-list'
 
 const meta = {
   component: FactList,

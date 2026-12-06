@@ -1,5 +1,5 @@
 import { Field } from '../ui/field'
-import { Select, type SelectOption } from '../ui/form-controls'
+import { Select, type SelectOption } from '../ui/form-controls/select'
 
 /** The first choice of every filter: no filtering. */
 const ALL_OPTION: SelectOption = { value: '', label: 'All' }

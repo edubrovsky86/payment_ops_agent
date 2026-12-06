@@ -1,13 +1,13 @@
 import { headers } from 'next/headers'
 import { cache } from 'react'
 
-import type { CaseDetail } from '../../contract/api/case-detail-api'
-import type { CaseListResponse } from '../../contract/api/case-list-api'
-import type { CaseStatus } from '../../contract/cases/case-enums'
-import type { Session } from '../../contract/auth/session'
-import type { CaseId } from '../../contract/ids/entity-ids'
+import type { CaseDetail } from '../../contract/api/case-detail-api.types'
+import type { CaseListResponse } from '../../contract/api/case-list-api.types'
+import type { CaseStatus } from '../../contract/cases/case-enums.consts'
+import type { Session } from '../../contract/auth/session.types'
+import type { CaseId } from '../../contract/ids/entity-ids.types'
 import { internalApiBaseUrl, loadEnv } from '../../src/config/env'
-import { createApiClient, type ApiClient } from './api-client'
+import { createApiClient, type ApiClient } from './api-client/api-client'
 
 /**
  * The client for Server Components. It calls `/api` of this same process (the Express server serves Next.js)

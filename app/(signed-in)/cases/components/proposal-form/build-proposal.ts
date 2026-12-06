@@ -1,10 +1,10 @@
 import { assertNever } from '../../../../../contract/errors/assert-never'
-import { FixAction } from '../../../../../contract/cases/case-enums'
+import { FixAction } from '../../../../../contract/cases/case-enums.consts'
 import { RailName } from '../../../../../contract/rails/rail-types'
-import { proposalSchema, type Proposal } from '../../../../../contract/gateway/proposal'
+import { proposalSchema, type Proposal } from '../../../../../contract/gateway/proposal.types'
 
-import type { EditableAction } from './proposal-form-schemas'
-import type { ProposalFormValues } from './proposal-form-values'
+import type { EditableAction } from './proposal-form.types'
+import type { ProposalFormValues } from './proposal-form-values/proposal-form-values'
 
 /** Tags of `ProposalFormResult`. */
 export const ProposalFormResultType = {

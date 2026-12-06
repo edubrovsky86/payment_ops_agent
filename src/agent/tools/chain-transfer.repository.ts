@@ -1,10 +1,10 @@
 import { chainTransferOf } from './chain-reader'
 import { networksOfAddress, RailName } from '../../../contract/rails/rail-types'
-import { paymentIdSchema } from '../../../contract/ids/entity-ids'
-import { PaymentEventType } from '../../../contract/payments/payment'
+import { paymentIdSchema } from '../../../contract/ids/entity-ids.types'
+import { PaymentEventType } from '../../../contract/payments/payment.types'
 
 import type { Database } from '../../db'
-import type { PaymentId } from '../../../contract/ids/entity-ids'
+import type { PaymentId } from '../../../contract/ids/entity-ids.types'
 import type { AddressRegistry, StablecoinNetwork } from '../../../contract/rails/rail-types'
 import type { ChainTransfer, ChainReader, RecordedTransfer } from './chain-reader'
 

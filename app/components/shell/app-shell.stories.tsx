@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
 import { mockApiClient } from '../../../.storybook/mock-api-client'
-import { Role } from '../../../contract/auth/session'
-import { AppShell, SessionBar } from './app-shell'
+import { Role } from '../../../contract/auth/session.types'
+import { AppShell } from './app-shell'
+import { SessionBar } from './session-bar'
 
 const meta = {
   component: AppShell,

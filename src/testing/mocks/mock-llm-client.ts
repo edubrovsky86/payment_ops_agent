@@ -1,6 +1,6 @@
 import { MockLlmScriptExhaustedError } from './mock-llm-client.errors'
 
-import type { LlmClient, LlmRequest, LlmResponse } from '../../agent/llm/llm-client'
+import type { LlmClient, LlmRequest, LlmResponse } from '../../agent/llm/llm-client.types'
 
 function abortError(signal: AbortSignal): Error {
   return signal.reason instanceof Error ? signal.reason : new Error('LLM request aborted')

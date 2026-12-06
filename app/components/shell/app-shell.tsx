@@ -1,10 +1,6 @@
-import type { ReactNode } from 'react'
-
-import type { Session } from '../../../contract/auth/session'
-import { LogoutButton } from './logout-button'
-import { NavBar } from './nav-bar'
-import { RoleBadge } from './role-badge'
 import { Toaster } from '../ui/toaster'
+
+import type { ReactNode } from 'react'
 
 /** Props of `AppShell`. `sessionBar` is the part of the top bar that needs the session. */
 interface AppShellProps {
@@ -26,21 +22,5 @@ export function AppShell({ sessionBar, children }: AppShellProps) {
       <main className="mx-auto box-content flex max-w-content flex-col gap-4 p-4 md:p-6">{children}</main>
       <Toaster />
     </div>
-  )
-}
-
-/**
- * The top bar's session part: navigation for the role, then who is signed in and sign out. From `md` up all of it
- * sits on the title's row; below, the navigation moves to a full-width row of its own under them.
- */
-export function SessionBar({ session }: { session: Session }) {
-  return (
-    <>
-      <NavBar role={session.role} className="order-last basis-full md:order-none md:basis-auto" />
-      <div className="ms-auto flex items-center gap-2">
-        {session.displayName} <RoleBadge role={session.role} />
-        <LogoutButton />
-      </div>
-    </>
   )
 }

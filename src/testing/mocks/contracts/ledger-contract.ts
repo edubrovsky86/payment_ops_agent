@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import type { LedgerReader, LedgerEntry, LedgerWriter } from '../../../ledger/ledger'
-import { LedgerReason } from '../../../../contract/ledger/ledger-enums'
-import { transactionIdSchema } from '../../../../contract/ids/entity-ids'
-import type { AccountId, CaseId } from '../../../../contract/ids/entity-ids'
+import type { LedgerReader, LedgerEntry, LedgerWriter } from '../../../ledger/ledger.types'
+import { LedgerReason } from '../../../../contract/ledger/ledger-enums.consts'
+import { transactionIdSchema } from '../../../../contract/ids/entity-ids.types'
+import type { AccountId, CaseId } from '../../../../contract/ids/entity-ids.types'
 import { ConflictError } from '../../../../contract/errors/app.errors'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minor-units'

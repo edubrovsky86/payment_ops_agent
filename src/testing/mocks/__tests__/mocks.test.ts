@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest'
 
-import type { CaseRouteOutcome, ClaimedCase } from '../../../cases/case-router'
-import { LlmStopReason } from '../../../agent/llm/llm-client'
+import type { CaseRouteOutcome, ClaimedCase } from '../../../cases/case-router.types'
+import { LlmStopReason } from '../../../agent/llm/llm-client.types'
 import { SepaReasonCode } from '../../../../contract/rails/reason-codes'
-import type { RailInstruction } from '../../../rails/rail'
-import type { RailEvent } from '../../../rails/rail-event'
-import { RefusalReason } from '../../../rails/rail'
+import type { RailInstruction } from '../../../rails/rail.types'
+import type { RailEvent } from '../../../rails/rail-event.types'
+import { RefusalReason } from '../../../rails/rail.types'
 import { createSystemClock } from '../../../clock/clock'
-import { AccountKind, LedgerReason } from '../../../../contract/ledger/ledger-enums'
+import { AccountKind, LedgerReason } from '../../../../contract/ledger/ledger-enums.consts'
 import { RailName } from '../../../../contract/rails/rail-types'
-import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entity-ids'
+import {
+  accountIdSchema,
+  caseIdSchema,
+  paymentIdSchema,
+  proposalIdSchema,
+} from '../../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minor-units'
 import { describeCaseOpenerContract } from '../contracts/case-opener-contract'

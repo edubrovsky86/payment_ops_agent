@@ -1,4 +1,4 @@
-import { PROPOSAL_CHANGED_ERROR_CODE } from '../../../../contract/api/case-action-api'
+import { PROPOSAL_CHANGED_ERROR_CODE } from '../../../../contract/api/case-action-api.types'
 import { describe, expect, it, vi } from 'vitest'
 
 import { CaseActionService } from '../case-action.service'
@@ -8,12 +8,12 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { createLogger } from '../../../logger/logger'
 import { MockCaseStore } from '../../../testing/mocks/mock-case-store'
 import { MockGateway } from '../../../testing/mocks/mock-gateway'
-import { ProposalChangedError } from '../../../gateway/proposals/decisions/open-proposal.errors'
-import { CaseRoute, CaseStatus } from '../../../../contract/cases/case-enums'
-import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entity-ids'
-import { ProposalStatus, proposalSchema } from '../../../../contract/gateway/proposal'
+import { ProposalChangedError } from '../../../gateway/proposals/open-proposal.errors'
+import { CaseRoute, CaseStatus } from '../../../../contract/cases/case-enums.consts'
+import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entity-ids.types'
+import { ProposalStatus, proposalSchema } from '../../../../contract/gateway/proposal.types'
 
-import type { CaseRecord } from '../../../cases/case-store'
+import type { CaseRecord } from '../../../cases/case-store.types'
 import type { CustomerReplyRepository } from '../../../cases/customer-reply.repository'
 import type { StoredPaymentSender } from '../stored-payment-sender'
 import type { CaseQueryService } from '../case-query.service'

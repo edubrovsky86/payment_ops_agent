@@ -1,10 +1,10 @@
 import express from 'express'
 
 import { ValidationError } from '../../contract/errors/app.errors'
-import { loginRequestSchema } from '../../contract/auth/session'
-import { requireSession } from './auth-middleware'
+import { loginRequestSchema } from '../../contract/auth/session.types'
+import { requireSession } from './auth-middleware/auth-middleware'
 import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS, signSession } from './session-cookie'
-import { HttpStatus } from '../../contract/api/http-status'
+import { HttpStatus } from '../../contract/api/http-status.consts'
 
 import type { Router } from 'express'
 import type { AuthConfig } from './session-cookie'

@@ -91,7 +91,7 @@ Runs on real values and allows a proposal with 0, 1 or 2 approvals, or blocks it
 4. **Sanctions screening** of the resend's debtor and resulting beneficiary (corrected fields over the original), at submission and again at approval. A match is blocked (`sanctions_match`) and audited, so neither the agent nor a reviewer's edit can pay a listed name. The case becomes a compliance sanctions hold (open proposal superseded, case escalated) and leaves ops; the reason names the party, not the list entry or score. A stored proposal that fails on approval is invalidated the same way, nothing posted, and the reviewer gets 409 `proposal_changed`.
 5. **Amount limits**, then the approval count.
 
-Limits are in major units of the payment currency, compared as `bigint` minor units, inclusive. To change a value, change it here, then in `policy/proposal-policy.ts` (`reversals/reversal-policy.ts` for reversals), whose comments repeat the reason.
+Limits are in major units of the payment currency, compared as `bigint` minor units, inclusive. To change a value, change it here, then in `policy/proposal-policy/` (`check-amount-limit.ts`, `allow.ts`; `reversals/reversal-policy.ts` for reversals), whose comments repeat the reason.
 
 | Value | Setting | Why |
 |---|---|---|

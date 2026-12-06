@@ -1,16 +1,17 @@
 import { sql } from 'kysely'
 import { z } from 'zod'
 
-import { ReconciliationCheck } from '../../contract/api/ledger-api'
-import { PaymentStatus } from '../../contract/payments/payment'
+import { ReconciliationCheck } from '../../contract/api/ledger-api.types'
+import { PaymentStatus } from '../../contract/payments/payment.types'
 import { toMinorUnits } from '../../contract/money/minor-units'
 
 import type { Kysely } from 'kysely'
 import type { DB } from '../db'
-import type { AccountId } from '../../contract/ids/entity-ids'
+import type { AccountId } from '../../contract/ids/entity-ids.types'
 import type { MinorUnits } from '../../contract/money/minor-units'
 import type { RailName } from '../../contract/rails/rail-types'
-import type { PaymentTotal, RailAccounts, RailSnapshot, SuspenseHolding } from './reconciliation'
+import type { PaymentTotal, RailAccounts, RailSnapshot } from './reconciliation/reconcile-rail'
+import type { SuspenseHolding } from './reconciliation/bucket-suspense-by-age'
 
 const paymentStatusSchema = z.enum(PaymentStatus)
 

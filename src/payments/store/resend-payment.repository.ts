@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
 
-import { paymentIdSchema } from '../../../contract/ids/entity-ids'
-import { PaymentStatus } from '../../../contract/payments/payment'
+import { paymentIdSchema } from '../../../contract/ids/entity-ids.types'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { toPartyColumns } from './payment-party-columns'
 
 import type { Transaction } from 'kysely'
 import type { DB } from '../../db'
-import type { PaymentId } from '../../../contract/ids/entity-ids'
-import type { CreatePaymentRequest } from '../payment-record'
+import type { PaymentId } from '../../../contract/ids/entity-ids.types'
+import type { CreatePaymentRequest } from '../payment-record.types'
 
 /**
  * Stores the payment of a `resend_corrected` fix, in the gateway's open transaction. The gateway calls it when

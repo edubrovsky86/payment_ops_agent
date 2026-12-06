@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { LedgerReason } from '../../../../contract/ledger/ledger-enums'
-import { paymentIdSchema } from '../../../../contract/ids/entity-ids'
-import { AccountRole } from '../../../ledger/account-role'
+import { LedgerReason } from '../../../../contract/ledger/ledger-enums.consts'
+import { paymentIdSchema } from '../../../../contract/ids/entity-ids.types'
+import { AccountRole } from '../../../ledger/account-role.consts'
 import { POSTING_PLANS, PostingStep } from '../payment-postings'
 
 describe('POSTING_PLANS', () => {

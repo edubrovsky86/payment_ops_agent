@@ -5,7 +5,7 @@ import { createApp } from '../../create-app'
 import { ConflictError } from '../../../../contract/errors/app.errors'
 import { evalRunFixture } from '../../../../contract/api/__tests__/eval-run-fixture'
 import { mockAppServices, sessionCookie } from '../../__tests__/mock-app-services'
-import { Role } from '../../../../contract/auth/session'
+import { Role } from '../../../../contract/auth/session.types'
 
 import type { RequestHandler } from 'express'
 

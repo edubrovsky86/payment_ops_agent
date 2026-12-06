@@ -2,15 +2,16 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
 import { evidenceFixture, CREDITOR_IBAN } from './evidence-fixture'
-import { detokenizeProposal, withRealValues } from '../proposal-detokenization'
+import { detokenizeProposal } from '../proposal-detokenization/detokenize-proposal'
+import { withRealValues } from '../proposal-detokenization/proposal-detokenization'
 import { buildTokenMap } from '../../pseudonym/build-token-map'
 import { TokenNotAllowedError, UnknownTokenError } from '../../pseudonym/token-map.errors'
 import { makeBundle } from '../../pseudonym/__tests__/evidence-bundle-fixture'
 import { iban, personName } from '../../pseudonym/__tests__/identifier-generators'
-import { FixAction } from '../../../contract/cases/case-enums'
-import { Confidence, ProposalSource, proposalSchema } from '../../../contract/gateway/proposal'
+import { FixAction } from '../../../contract/cases/case-enums.consts'
+import { Confidence, ProposalSource, proposalSchema } from '../../../contract/gateway/proposal.types'
 
-import type { Proposal } from '../../../contract/gateway/proposal'
+import type { Proposal } from '../../../contract/gateway/proposal.types'
 
 /** Property runs generate many cases; slow CI runners need more than Vitest's 5 s default. */
 const PROPERTY_TEST_TIMEOUT_MS = 30_000

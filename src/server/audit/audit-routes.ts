@@ -1,7 +1,7 @@
 import express from 'express'
 import { z } from 'zod'
 
-import { auditQuerySchema, auditResponseSchema } from '../../../contract/api/audit-api'
+import { auditQuerySchema, auditResponseSchema } from '../../../contract/api/audit-api.types'
 import { parseInput, sessionOf } from '../request-parsing'
 
 import { requireReviewer } from '../role-access'

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import { Role } from '../../../../contract/auth/session'
-import { OVERVIEW_ALL_CLOSED, OVERVIEW_WITH_OPEN_CASES } from './overview-data'
+import { Role } from '../../../../contract/auth/session.types'
+import { OVERVIEW_ALL_CLOSED, OVERVIEW_WITH_OPEN_CASES } from './overview-data.consts'
 import { OverviewPanels } from './overview-panels'
 
 const meta = {

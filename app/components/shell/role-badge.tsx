@@ -1,5 +1,5 @@
-import type { Role } from '../../../contract/auth/session'
-import { ROLE_LABEL } from './role-labels'
+import type { Role } from '../../../contract/auth/session.types'
+import { ROLE_LABEL } from './role-labels.consts'
 import { Badge } from '../ui/badge'
 
 /** The signed-in role. */

@@ -2,14 +2,14 @@
 
 import { useId, useState } from 'react'
 
-import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../../../contract/api/case-action-api'
-import { type CaseId } from '../../../../../contract/ids/entity-ids'
+import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../../../contract/api/case-action-api.types'
+import { type CaseId } from '../../../../../contract/ids/entity-ids.types'
 import { AlertRegion } from '../../../../components/ui/alert-region'
 import { StatusRegion } from '../../../../components/ui/status-region'
 import { Button } from '../../../../components/ui/button'
 import { cn } from '../../../../components/ui/class-names'
 import { Field } from '../../../../components/ui/field'
-import { TextArea } from '../../../../components/ui/form-controls'
+import { TextArea } from '../../../../components/ui/form-controls/text-area'
 import { Heading } from '../../../../components/ui/heading'
 import { SURFACE_CLASS } from '../../../../components/ui/panel'
 import { useCustomerReply } from './use-customer-reply'

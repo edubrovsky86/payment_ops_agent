@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-import type { Role } from '../../../contract/auth/session'
+import type { Role } from '../../../contract/auth/session.types'
 import { cn } from '../ui/class-names'
 import { isCurrentSection, navLinksFor } from './nav-links'
 

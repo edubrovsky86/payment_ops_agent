@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 
-import { CaseStatus } from '../../../../../contract/cases/case-enums'
-import { caseIdSchema } from '../../../../../contract/ids/entity-ids'
+import { CaseStatus } from '../../../../../contract/cases/case-enums.consts'
+import { caseIdSchema } from '../../../../../contract/ids/entity-ids.types'
 import { toMinorUnits } from '../../../../../contract/money/minor-units'
 import { queueRows, queueTabs } from '../../case-filters'
 import { buildCaseSummary } from '../detail/case-detail-data'

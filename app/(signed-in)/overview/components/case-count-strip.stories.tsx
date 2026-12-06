@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 
 import { CaseCountStrip } from './case-count-strip'
-import { OVERVIEW_ALL_CLOSED, OVERVIEW_WITH_OPEN_CASES } from './overview-data'
+import { OVERVIEW_ALL_CLOSED, OVERVIEW_WITH_OPEN_CASES } from './overview-data.consts'
 
 const meta = {
   component: CaseCountStrip,

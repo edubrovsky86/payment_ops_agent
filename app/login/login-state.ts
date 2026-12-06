@@ -1,4 +1,4 @@
-import { loginRequestSchema, Role, type LoginRequest, type Session } from '../../contract/auth/session'
+import { loginRequestSchema, Role, type LoginRequest, type Session } from '../../contract/auth/session.types'
 
 /** Tags of `LoginState`. */
 export const LoginStateType = {

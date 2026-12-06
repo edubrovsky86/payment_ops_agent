@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
 import { EvalCategory, EvalGatewayDecision, EvalScenario } from '../../../../../contract/api/eval-api'
-import { FixAction } from '../../../../../contract/cases/case-enums'
+import { FixAction } from '../../../../../contract/cases/case-enums.consts'
 import { evalCaseResultFixture, evalRunFixture } from '../../../../../contract/api/__tests__/eval-run-fixture'
 import { StressSummaryPanel } from './stress-summary-panel'
 

@@ -1,4 +1,4 @@
-import { HttpStatus } from '../api/http-status'
+import { HttpStatus } from '../api/http-status.consts'
 
 /** Base class for every domain error. Carries what the API boundary needs to build a response. */
 export class AppError extends Error {

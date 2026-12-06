@@ -1,6 +1,6 @@
 import { requireRole } from '../auth'
-import { CaseRoute } from '../../contract/cases/case-enums'
-import { Role } from '../../contract/auth/session'
+import { CaseRoute } from '../../contract/cases/case-enums.consts'
+import { Role } from '../../contract/auth/session.types'
 
 import type { RequestHandler } from 'express'
 

@@ -6,10 +6,10 @@ import { tokenizeEvidence } from '../../../pseudonym/tokenize-evidence'
 import { MockChainReader } from '../../../testing/mocks/mock-chain-reader'
 import { fixtureEvidence } from '../../__tests__/agent-test-support'
 import { AgentToolbox, MAX_TOOL_RESULT_CHARS } from '../agent-toolbox'
-import { createCaseTools } from '../case-tools'
-import type { EvidenceBundle } from '../../../../contract/cases/evidence-bundle'
+import { createCaseTools } from '../case-tools/case-tools'
+import type { EvidenceBundle } from '../../../../contract/cases/evidence-bundle.types'
 import type { ChainReader } from '../chain-reader'
-import type { LlmToolUse } from '../../llm/llm-client'
+import type { LlmToolUse } from '../../llm/llm-client.types'
 
 const TEST_TIMEOUT_MS = 5_000
 const MIN_NAME_WORD_LENGTH = 4

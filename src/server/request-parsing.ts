@@ -1,10 +1,10 @@
 import { UnauthorizedError, ValidationError } from '../../contract/errors/app.errors'
-import { caseIdSchema } from '../../contract/ids/entity-ids'
+import { caseIdSchema } from '../../contract/ids/entity-ids.types'
 
 import type { Request } from 'express'
 import type { z } from 'zod'
-import type { CaseId } from '../../contract/ids/entity-ids'
-import type { Session } from '../../contract/auth/session'
+import type { CaseId } from '../../contract/ids/entity-ids.types'
+import type { Session } from '../../contract/auth/session.types'
 
 function describeIssues(error: z.ZodError): string {
   return error.issues.map((issue) => `${issue.path.join('.') || 'input'}: ${issue.message}`).join('; ')

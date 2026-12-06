@@ -1,10 +1,10 @@
-import { ApprovalDecision } from '../../gateway/proposal'
-import { LedgerReason, ReversalRequestStatus } from '../../ledger/ledger-enums'
-import { reversalRequestIdSchema, transactionIdSchema } from '../../ids/entity-ids'
+import { ApprovalDecision } from '../../gateway/proposal.types'
+import { LedgerReason, ReversalRequestStatus } from '../../ledger/ledger-enums.consts'
+import { reversalRequestIdSchema, transactionIdSchema } from '../../ids/entity-ids.types'
 import { Currency } from '../../money/currency'
 import { toMinorUnits } from '../../money/minor-units'
 
-import type { ReversalDecisionView, ReversalRequestView } from '../reversal-api'
+import type { ReversalDecisionView, ReversalRequestView } from '../reversal-api.types'
 
 /** An open request to reverse a mistaken opening balance of 1,200.50 EUR, with no approval yet. */
 export function reversalRequestFixture(overrides: Partial<ReversalRequestView> = {}): ReversalRequestView {

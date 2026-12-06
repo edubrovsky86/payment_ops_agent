@@ -1,6 +1,6 @@
 'use client'
 
-import type { CaseId } from '../../../../../contract/ids/entity-ids'
+import type { CaseId } from '../../../../../contract/ids/entity-ids.types'
 import { useApiClient } from '../../../../api-client/use-api-client'
 import { useCaseCall } from '../use-case-call'
 import type { CaseChangeState } from '../case-change-state'

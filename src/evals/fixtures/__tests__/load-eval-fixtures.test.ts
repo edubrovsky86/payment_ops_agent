@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { REASON_CODES_BY_RAIL } from '../../../../contract/rails/reason-codes'
-import { CaseRoute, FixAction } from '../../../../contract/cases/case-enums'
+import { CaseRoute, FixAction } from '../../../../contract/cases/case-enums.consts'
 import { RailName } from '../../../../contract/rails/rail-types'
-import { evalFixtureSchema, FixtureCategory } from '../eval-fixture'
-import { HARD_FIXTURES } from '../hard-fixtures'
+import { evalFixtureSchema, FixtureCategory } from '../eval-fixture/eval-fixture.types'
+import { HARD_FIXTURES } from '../hard-fixtures.consts'
 import { loadEvalFixtures, loadHardEvalFixtures, RAW_EVAL_FIXTURES } from '../load-eval-fixtures'
 import type { ReasonCode } from '../../../../contract/rails/reason-codes'
 

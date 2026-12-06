@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { mockTextResponse } from '../../../testing/mocks/mock-text-response'
-import { LlmContentBlockType, LlmStopReason } from '../llm-client'
-import { Confidence } from '../../../../contract/gateway/proposal'
-import { FixAction } from '../../../../contract/cases/case-enums'
-import { escalateProposal, FallbackCause, parseProposal, SUBMIT_PROPOSAL_TOOL } from '../proposal-parser'
+import { LlmContentBlockType, LlmStopReason } from '../llm-client.types'
+import { Confidence } from '../../../../contract/gateway/proposal.types'
+import { FixAction } from '../../../../contract/cases/case-enums.consts'
+import { escalateProposal, FallbackCause, parseProposal } from '../proposal-parser/proposal-parser'
+import { SUBMIT_PROPOSAL_TOOL } from '../proposal-parser/submit-proposal-tool'
 import { proposalResponse } from '../../__tests__/agent-test-support'
 
 const VALID = {

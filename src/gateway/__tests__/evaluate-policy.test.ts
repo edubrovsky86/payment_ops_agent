@@ -1,28 +1,23 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import {
-  DUAL_APPROVAL_AMOUNT,
-  MAX_RESEND_AMOUNT,
-  MAX_RETURN_AMOUNT,
-  approvalNeedsNote,
-  evaluateProposal,
-  reviewerActions,
-} from '../policy/proposal-policy'
+import { DUAL_APPROVAL_AMOUNT } from '../policy/proposal-policy/allow'
+import { MAX_RESEND_AMOUNT, MAX_RETURN_AMOUNT } from '../policy/proposal-policy/check-amount-limit'
+import { approvalNeedsNote, evaluateProposal, reviewerActions } from '../policy/proposal-policy/proposal-policy'
 import { evaluateApproval, previousDecision } from '../policy/approval-policy'
 import { isSanctionsHold } from '../policy/sanctions-hold'
-import { ApprovalsRequired, BlockCode } from '../../../contract/gateway/policy-decision'
-import { CaseRoute, FixAction } from '../../../contract/cases/case-enums'
-import { ApprovalDecision, Confidence, ProposalSource, proposalSchema } from '../../../contract/gateway/proposal'
-import { PaymentStatus } from '../../../contract/payments/payment'
+import { ApprovalsRequired, BlockCode } from '../../../contract/gateway/policy-decision.types'
+import { CaseRoute, FixAction } from '../../../contract/cases/case-enums.consts'
+import { ApprovalDecision, Confidence, ProposalSource, proposalSchema } from '../../../contract/gateway/proposal.types'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { RailName } from '../../../contract/rails/rail-types'
-import { Role } from '../../../contract/auth/session'
-import { evidenceBundleSchema } from '../../../contract/cases/evidence-bundle'
+import { Role } from '../../../contract/auth/session.types'
+import { evidenceBundleSchema } from '../../../contract/cases/evidence-bundle.types'
 import { CURRENCY_SCALE, Currency } from '../../../contract/money/currency'
 
 import type { PolicyActor, SystemActor, UserActor } from '../policy/policy-actor'
-import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle'
-import type { Proposal } from '../../../contract/gateway/proposal'
+import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle.types'
+import type { Proposal } from '../../../contract/gateway/proposal.types'
 
 const AT = '2026-01-01T10:00:00.000Z'
 const IBAN = 'FR1420041010050500013M02606'

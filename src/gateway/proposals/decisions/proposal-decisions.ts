@@ -1,17 +1,18 @@
 import { ConflictError, NotFoundError, ValidationError } from '../../../../contract/errors/app.errors'
 import { assertNever } from '../../../../contract/errors/assert-never'
 import { LedgerKey } from '../../../ledger'
-import { ApprovalDecision, ProposalStatus } from '../../../../contract/gateway/proposal'
-import { AuditDecision, CaseStatus } from '../../../../contract/cases/case-enums'
-import { BlockCode, PolicyDecisionType } from '../../../../contract/gateway/policy-decision'
-import { approvalNeedsNote } from '../../policy/proposal-policy'
+import { ApprovalDecision, ProposalStatus } from '../../../../contract/gateway/proposal.types'
+import { AuditDecision, CaseStatus } from '../../../../contract/cases/case-enums.consts'
+import { BlockCode, PolicyDecisionType } from '../../../../contract/gateway/policy-decision.types'
+import { approvalNeedsNote } from '../../policy/proposal-policy/proposal-policy'
 import { previousDecision } from '../../policy/approval-policy'
 import { approvalPolicy, reviewerRefusal } from './reviewer-checks'
 import { heldForSanctions } from '../../policy/sanctions-hold'
-import { openProposal } from './open-proposal'
-import { FixPlanType, planFix, previewFix } from '../fix-plan'
-import { RealValuesType } from '../../proposal-detokenization'
-import { GatewayEvent } from '../gateway-event'
+import { openProposal } from '../open-proposal'
+import { FixPlanType, planFix } from '../fix-plan/fix-plan'
+import { previewFix } from '../fix-plan/fix-preview'
+import { RealValuesType } from '../../proposal-detokenization/proposal-detokenization'
+import { GatewayEvent } from '../gateway-event.consts'
 import { ProposalOutcomeType } from './decision-outcome.types'
 import { INVALIDATION_ACTOR } from '../../proposal-authors'
 
@@ -23,7 +24,7 @@ import type {
   ApprovalOutcome,
   RejectionOutcome,
 } from './decision-outcome.types'
-import type { FixPreview } from '../fix-plan'
+import type { FixPreview } from '../fix-plan/fix-preview'
 import type { Transaction } from 'kysely'
 import type { AuditLogRepository } from '../../../cases'
 import type { CaseRecord } from '../../../cases'
@@ -31,11 +32,11 @@ import type { CaseRepository } from '../../../cases'
 import type { DB } from '../../../db'
 import type { LedgerWriter } from '../../../ledger'
 import type { ResendPaymentRepository } from '../../../payments'
-import type { CaseId, PaymentId, ProposalId, TransactionId } from '../../../../contract/ids/entity-ids'
-import type { OpenProposal } from './open-proposal'
-import type { FixPosting } from '../fix-plan'
+import type { CaseId, PaymentId, ProposalId, TransactionId } from '../../../../contract/ids/entity-ids.types'
+import type { OpenProposal } from '../open-proposal'
+import type { FixPosting } from '../fix-plan/fix-posting'
 import type { UserActor } from '../../policy/policy-actor'
-import type { PolicyBlocked } from '../../../../contract/gateway/policy-decision'
+import type { PolicyBlocked } from '../../../../contract/gateway/policy-decision.types'
 import type { ApproveProposalRequest, RejectProposalRequest } from '../gateway.service'
 import type { PaymentResolutionRepository } from '../payment-resolution.repository'
 import type { RailAccountDirectory } from '../../../ledger'
@@ -79,7 +80,7 @@ function withNote(reason: string, note: string | undefined): string {
 /**
  * Approvals and rejections, inside the caller's database transaction. Every decision on a case runs under a lock
  * on the case row, so two reviewers deciding at once are handled one after the other. The decisions themselves
- * are the pure functions in `open-proposal.ts`, `reviewer-checks.ts` and `../fix-plan.ts`; this class reads and writes around them.
+ * are the pure functions in `../open-proposal.ts`, `reviewer-checks.ts` and `../fix-plan/`; this class reads and writes around them.
  */
 export class ProposalDecisions {
   constructor(private readonly _deps: ProposalDecisionDependencies) {}

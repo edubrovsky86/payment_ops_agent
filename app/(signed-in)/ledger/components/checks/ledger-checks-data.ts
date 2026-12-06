@@ -4,7 +4,7 @@ import {
   type RailReconciliation,
   type ReconciliationResponse,
   type SuspenseAgingResponse,
-} from '../../../../../contract/api/ledger-api'
+} from '../../../../../contract/api/ledger-api.types'
 import { Currency } from '../../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../../contract/money/minor-units'
 import { RailName } from '../../../../../contract/rails/rail-types'

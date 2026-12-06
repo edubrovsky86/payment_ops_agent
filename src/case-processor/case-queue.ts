@@ -1,7 +1,7 @@
 import { AuditLogRepository } from '../cases'
 import { ESCALATED_EVENT } from '../cases'
 import { CaseRepository } from '../cases'
-import { AuditDecision, CaseStatus } from '../../contract/cases/case-enums'
+import { AuditDecision, CaseStatus } from '../../contract/cases/case-enums.consts'
 
 import type { Database } from '../db'
 import type { CaseClaim } from '../cases'

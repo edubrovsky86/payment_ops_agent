@@ -2,17 +2,17 @@
 
 import { useId, useState } from 'react'
 
-import { MAX_REVERSAL_REASON_LENGTH } from '../../../../../contract/api/reversal-api'
+import { MAX_REVERSAL_REASON_LENGTH } from '../../../../../contract/api/reversal-api.types'
 import { useApiClient } from '../../../../api-client/use-api-client'
 import { AlertRegion } from '../../../../components/ui/alert-region'
 import { Button } from '../../../../components/ui/button'
 import { Field } from '../../../../components/ui/field'
-import { TextArea } from '../../../../components/ui/form-controls'
+import { TextArea } from '../../../../components/ui/form-controls/text-area'
 import { StatusRegion } from '../../../../components/ui/status-region'
 import { ReversalCallStateType, reversalOutcomeText } from './reversal-call'
 import { useReversalCall } from './use-reversal-call'
 
-import type { TransactionId } from '../../../../../contract/ids/entity-ids'
+import type { TransactionId } from '../../../../../contract/ids/entity-ids.types'
 
 /** Visible lines of the reason. */
 const REASON_ROWS = 2

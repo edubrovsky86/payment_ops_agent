@@ -2,8 +2,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError } from '../../../contract/errors/app.errors'
 import { SepaReasonCode } from '../../../contract/rails/reason-codes'
-import { CaseStatus } from '../../../contract/cases/case-enums'
-import { LedgerReason } from '../../../contract/ledger/ledger-enums'
+import { CaseStatus } from '../../../contract/cases/case-enums.consts'
+import { LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
 import {
   ANA,
   BEN,

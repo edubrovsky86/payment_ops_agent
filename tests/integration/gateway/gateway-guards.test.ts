@@ -3,11 +3,11 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { ConflictError, LeaseLostError, ValidationError } from '../../../contract/errors/app.errors'
 import { buildTokenMap } from '../../../src/pseudonym/build-token-map'
 import { SepaReasonCode } from '../../../contract/rails/reason-codes'
-import { AuditDecision, CaseStatus } from '../../../contract/cases/case-enums'
-import { accountIdSchema } from '../../../contract/ids/entity-ids'
-import { LedgerReason } from '../../../contract/ledger/ledger-enums'
-import { ProposalStatus } from '../../../contract/gateway/proposal'
-import { Role } from '../../../contract/auth/session'
+import { AuditDecision, CaseStatus } from '../../../contract/cases/case-enums.consts'
+import { accountIdSchema } from '../../../contract/ids/entity-ids.types'
+import { LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
+import { ProposalStatus } from '../../../contract/gateway/proposal.types'
+import { Role } from '../../../contract/auth/session.types'
 import {
   AGENT_AUTHOR,
   ANA,
@@ -27,7 +27,7 @@ import {
 } from './gateway-harness'
 
 import type { Harness } from './gateway-harness'
-import type { CaseId } from '../../../contract/ids/entity-ids'
+import type { CaseId } from '../../../contract/ids/entity-ids.types'
 
 afterAll(() => databases.dropAll())
 

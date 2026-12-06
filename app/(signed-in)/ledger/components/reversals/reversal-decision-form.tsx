@@ -2,17 +2,17 @@
 
 import { useId, useState } from 'react'
 
-import { MAX_REVIEW_NOTE_LENGTH } from '../../../../../contract/api/case-action-api'
+import { MAX_REVIEW_NOTE_LENGTH } from '../../../../../contract/api/case-action-api.types'
 import { useApiClient } from '../../../../api-client/use-api-client'
 import { AlertRegion } from '../../../../components/ui/alert-region'
 import { Button } from '../../../../components/ui/button'
 import { Field } from '../../../../components/ui/field'
-import { TextArea } from '../../../../components/ui/form-controls'
+import { TextArea } from '../../../../components/ui/form-controls/text-area'
 import { StatusRegion } from '../../../../components/ui/status-region'
 import { ReversalCallStateType, reversalOutcomeText } from './reversal-call'
 import { useReversalCall } from './use-reversal-call'
 
-import type { ReversalRequestId } from '../../../../../contract/ids/entity-ids'
+import type { ReversalRequestId } from '../../../../../contract/ids/entity-ids.types'
 
 /** Props of `ReversalDecisionForm`. `subject` names what is decided, so each form on the page has its own name. */
 interface ReversalDecisionFormProps {

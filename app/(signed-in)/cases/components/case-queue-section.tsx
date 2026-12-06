@@ -10,8 +10,8 @@ import { queueHref, queueTabs } from '../case-filters'
 import { CaseTable } from './queue/case-table'
 import { QueueTabs } from './queue/queue-tabs'
 
-import type { CaseListQuery } from '../../../../contract/api/case-list-api'
-import type { CaseStatus } from '../../../../contract/cases/case-enums'
+import type { CaseListQuery } from '../../../../contract/api/case-list-api.types'
+import type { CaseStatus } from '../../../../contract/cases/case-enums.consts'
 
 /**
  * Loads one page of the case queue and renders it: the tabs with their counts, the cases, and where the page sits,

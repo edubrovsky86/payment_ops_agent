@@ -6,12 +6,12 @@ import { CaseRepository } from './case.repository'
 import { describeOpening, draftCase } from './case-draft'
 import type { RouteDecider } from './case-draft'
 import { UnreachableError } from '../../contract/errors/app.errors'
-import { AuditDecision, CaseStatus } from '../../contract/cases/case-enums'
-import { caseIdSchema } from '../../contract/ids/entity-ids'
+import { AuditDecision, CaseStatus } from '../../contract/cases/case-enums.consts'
+import { caseIdSchema } from '../../contract/ids/entity-ids.types'
 
 import type { Database } from '../db'
 import type { Clock } from '../clock'
-import type { PaymentId } from '../../contract/ids/entity-ids'
+import type { PaymentId } from '../../contract/ids/entity-ids.types'
 import type { CaseOpener, OpenedCase } from '../payments'
 
 /** Actor and event of the audit entry written when a case is opened. */

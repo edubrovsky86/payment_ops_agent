@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
-import { AuditDecision, FixAction } from '../../../../contract/cases/case-enums'
-import { type AuditQuery } from '../../../../contract/api/audit-api'
+import { AuditDecision, FixAction } from '../../../../contract/cases/case-enums.consts'
+import { type AuditQuery } from '../../../../contract/api/audit-api.types'
 import { FilterSelect } from '../../../components/lists/filter-select'
 import { Button } from '../../../components/ui/button'
 import { AUDIT_DECISION_LABEL, FIX_ACTION_LABEL } from '../../../components/labels/case-labels'

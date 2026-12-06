@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { reasonCodeSchema } from '../../../contract/rails/reason-codes'
-import { paymentIdSchema, railEventIdSchema } from '../../../contract/ids/entity-ids'
+import { paymentIdSchema, railEventIdSchema } from '../../../contract/ids/entity-ids.types'
 import { RailEventType } from '../../rails'
 
 import type { RailEvent } from '../../rails'

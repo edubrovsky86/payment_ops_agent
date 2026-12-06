@@ -5,12 +5,12 @@ import { describe, expect, it } from 'vitest'
 import { MockClock } from '../../../testing/mocks/mock-clock'
 import { describeRailContract } from '../../../testing/mocks/contracts/rail-contract'
 import { RailName, STABLECOIN_CONFIRMATIONS, StablecoinNetwork } from '../../../../contract/rails/rail-types'
-import { paymentIdSchema } from '../../../../contract/ids/entity-ids'
+import { paymentIdSchema } from '../../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../../contract/money/currency'
 import { toMinorUnits } from '../../../../contract/money/minor-units'
 import { StablecoinReasonCode } from '../../../../contract/rails/reason-codes'
-import { RefusalReason } from '../../rail'
-import { RailEventType } from '../../rail-event'
+import { RefusalReason } from '../../rail.types'
+import { RailEventType } from '../../rail-event.types'
 import {
   DEFAULT_CONFIRMATION_INTERVAL_MS,
   parseStablecoinScenario,
@@ -19,8 +19,8 @@ import {
 import { StablecoinSim } from '../stablecoin-sim'
 
 import type { RailContractFixture } from '../../../testing/mocks/contracts/rail-contract'
-import type { RailInstruction } from '../../rail'
-import type { RailEvent } from '../../rail-event'
+import type { RailInstruction } from '../../rail.types'
+import type { RailEvent } from '../../rail-event.types'
 
 const DEFAULT_SCENARIO_PATH = fileURLToPath(new URL('../../../../scenarios/stablecoin/default.json', import.meta.url))
 const ADDRESS = '0x2222222222222222222222222222222222222222'

@@ -7,11 +7,11 @@ import { PaymentPoster } from '../../postings/payment-postings'
 import { RailEventService } from '../rail-event.service'
 import { InvalidPaymentTransitionError } from '../../payment.errors'
 import { SepaReasonCode } from '../../../../contract/rails/reason-codes'
-import { PaymentStatus, PaymentEventType } from '../../../../contract/payments/payment'
-import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entity-ids'
+import { PaymentStatus, PaymentEventType } from '../../../../contract/payments/payment.types'
+import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entity-ids.types'
 import { FUNDED_MINOR_UNITS, balances, buildHarness, sepaRequest } from '../../__tests__/payment-test-harness'
 
-import type { RailEvent } from '../../../rails/rail-event'
+import type { RailEvent } from '../../../rails/rail-event.types'
 import type { MockRailOutcome } from '../../../testing/mocks/mock-rail'
 
 const AMOUNT = 10_000n

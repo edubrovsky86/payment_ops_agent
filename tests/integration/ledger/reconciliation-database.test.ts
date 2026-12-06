@@ -3,27 +3,33 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { planFixPosting } from '../../../src/gateway/proposals/fix-plan'
+import { planFixPosting } from '../../../src/gateway/proposals/fix-plan/fix-posting'
 import { evidenceFixture } from '../../../src/gateway/__tests__/evidence-fixture'
-import { LedgerKey } from '../../../src/ledger/ledger'
+import { LedgerKey } from '../../../src/ledger/ledger.types'
 import { LedgerRepository } from '../../../src/ledger/ledger-repository/ledger.repository'
-import { bucketSuspenseByAge, reconcileRail } from '../../../src/ledger/reconciliation'
+import { bucketSuspenseByAge } from '../../../src/ledger/reconciliation/bucket-suspense-by-age'
+import { reconcileRail } from '../../../src/ledger/reconciliation/reconcile-rail'
 import { ReconciliationRepository } from '../../../src/ledger/reconciliation.repository'
 import { PaymentPoster, PostingStep } from '../../../src/payments/postings/payment-postings'
-import { ReconciliationCheck, SuspenseAgeBucket } from '../../../contract/api/ledger-api'
-import { FixAction } from '../../../contract/cases/case-enums'
-import { accountIdSchema, caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entity-ids'
+import { ReconciliationCheck, SuspenseAgeBucket } from '../../../contract/api/ledger-api.types'
+import { FixAction } from '../../../contract/cases/case-enums.consts'
+import {
+  accountIdSchema,
+  caseIdSchema,
+  paymentIdSchema,
+  proposalIdSchema,
+} from '../../../contract/ids/entity-ids.types'
 import { toMinorUnits } from '../../../contract/money/minor-units'
-import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger-enums'
+import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
 import { Currency } from '../../../contract/money/currency'
-import { PaymentStatus } from '../../../contract/payments/payment'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { RailName } from '../../../contract/rails/rail-types'
 import { TestDatabases } from './test-database'
 
 import type { Database } from '../../../src/db/database'
-import type { RailAccounts } from '../../../src/ledger/reconciliation'
-import type { PaymentRecord } from '../../../src/payments/payment-record'
-import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle'
+import type { RailAccounts } from '../../../src/ledger/reconciliation/reconcile-rail'
+import type { PaymentRecord } from '../../../src/payments/payment-record.types'
+import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle.types'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const NOW = new Date('2026-03-10T12:00:00.000Z')

@@ -2,9 +2,9 @@ import { MockCaseOpener } from '../../testing/mocks/mock-case-opener'
 import { MockClock } from '../../testing/mocks/mock-clock'
 import { MockLedger } from '../../testing/mocks/mock-ledger'
 import { MockRail } from '../../testing/mocks/mock-rail'
-import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger-enums'
+import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
 import { RailName } from '../../../contract/rails/rail-types'
-import { accountIdSchema } from '../../../contract/ids/entity-ids'
+import { accountIdSchema } from '../../../contract/ids/entity-ids.types'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 import { createLogger } from '../../logger/logger'
@@ -15,7 +15,7 @@ import { RailEventService } from '../rail-events/rail-event.service'
 import { MockPaymentStore } from './mock-payment-store'
 
 import type { MockRailOptions } from '../../testing/mocks/mock-rail'
-import type { CreatePaymentRequest } from '../payment-record'
+import type { CreatePaymentRequest } from '../payment-record.types'
 
 /** Overrides for the harness's services. */
 export interface HarnessOptions {

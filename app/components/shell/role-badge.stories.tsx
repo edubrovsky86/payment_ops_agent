@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 
-import { Role } from '../../../contract/auth/session'
+import { Role } from '../../../contract/auth/session.types'
 import { RoleBadge } from './role-badge'
 
 const meta = {

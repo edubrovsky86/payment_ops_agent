@@ -2,11 +2,11 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
-import { caseIdSchema } from '../../../../contract/ids/entity-ids'
+import { caseIdSchema } from '../../../../contract/ids/entity-ids.types'
 import { ApiError } from '../../../api-client/api.errors'
 import { getCaseDetail } from '../../../api-client/server-api-client'
 import { LoadingState } from '../../../components/states/loading-state'
-import { CaseDetailSection } from '../components/case-detail-section'
+import { CaseDetailSection } from '../components/case-detail-section/case-detail-section'
 import { CaseQueueSidebar } from '../components/queue/case-queue-sidebar'
 import { parseCaseFilters, type SearchParams } from '../case-filters'
 

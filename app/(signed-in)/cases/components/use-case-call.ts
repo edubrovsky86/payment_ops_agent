@@ -13,7 +13,7 @@ import {
   CaseChangeEventType,
 } from './case-change-state'
 
-import type { CaseDetail } from '../../../../contract/api/case-detail-api'
+import type { CaseDetail } from '../../../../contract/api/case-detail-api.types'
 
 /** One change to send: what it is about, what identifies its content, and the call that sends it with a key. */
 export interface CaseChange {

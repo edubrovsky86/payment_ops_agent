@@ -2,8 +2,8 @@ import { hiddenRouteFor } from '../role-access'
 import { paymentReference } from '../cases/case-query.service'
 
 import type { CaseViewReader } from '../cases/case-view.repository'
-import type { AuditQuery, AuditResponse } from '../../../contract/api/audit-api'
-import type { Session } from '../../../contract/auth/session'
+import type { AuditQuery, AuditResponse } from '../../../contract/api/audit-api.types'
+import type { Session } from '../../../contract/auth/session.types'
 
 /** Audit entries on one page: a screenful to scan, small enough to load at once. */
 const AUDIT_PAGE_SIZE = 50

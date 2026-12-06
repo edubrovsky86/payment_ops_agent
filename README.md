@@ -175,7 +175,7 @@ A read-only k6 journey on a laptop: 100 virtual users gave p95 14 ms (about 585 
 
 **Pseudonymization is best effort.** Odd email forms, abbreviated wallets, transliterated or third-party names and obfuscated text can slip through. The agent has no write tool, so a leak costs privacy, not money.
 
-**Screening is a fuzzy match on Latin script.** Other scripts aren't transliterated and lookalike letters aren't folded (a Cyrillic "а" slips through). It could share the pseudonymizer's folding (`src/pseudonym/detection/text-folding.ts`) minus the letter-to-digit step.
+**Screening is a fuzzy match on Latin script.** Other scripts aren't transliterated and lookalike letters aren't folded (a Cyrillic "а" slips through). It could share the pseudonymizer's folding (`src/pseudonym/detection/text-folding/`) minus the letter-to-digit step.
 
 **Smaller gaps.** The rail event inbox is never pruned, and an event whose first insert fails for about 25 seconds is lost (logged). Case leases (180 s) aren't renewed; they outlast the agent timeout (60 s). Reset is an operator script.
 

@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn } from 'storybook/test'
 
-import { Button, LinkButton } from './button'
+import { Button } from './button'
+import { LinkButton } from './link-button'
 
 const meta = {
   component: Button,

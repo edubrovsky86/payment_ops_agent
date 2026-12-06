@@ -1,5 +1,5 @@
 import { SURFACE_CLASS } from '../../../../components/ui/panel'
-import { EVAL_CATEGORY_LABEL, EVAL_GATEWAY_LABEL } from './eval-result-labels'
+import { EVAL_CATEGORY_LABEL, EVAL_GATEWAY_LABEL } from './eval-result-labels.consts'
 
 import type { EvalFailure } from './eval-failures'
 

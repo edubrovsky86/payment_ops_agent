@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import { CaseRoute, CaseStatus } from '../../../../../contract/cases/case-enums'
+import { CaseRoute, CaseStatus } from '../../../../../contract/cases/case-enums.consts'
 import { CaseFilters } from './case-filters'
 
 const meta = {

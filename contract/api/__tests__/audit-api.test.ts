@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { auditRowSchema } from '../audit-api'
-import { AuditDecision, FixAction } from '../../cases/case-enums'
+import { auditRowSchema } from '../audit-api.types'
+import { AuditDecision, FixAction } from '../../cases/case-enums.consts'
 
 const AT = '2026-01-01T10:00:00.000Z'
 

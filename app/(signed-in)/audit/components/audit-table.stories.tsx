@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect } from 'storybook/test'
 
-import type { AuditRow } from '../../../../contract/api/audit-api'
-import { AuditDecision, FixAction } from '../../../../contract/cases/case-enums'
-import { caseIdSchema } from '../../../../contract/ids/entity-ids'
+import type { AuditRow } from '../../../../contract/api/audit-api.types'
+import { AuditDecision, FixAction } from '../../../../contract/cases/case-enums.consts'
+import { caseIdSchema } from '../../../../contract/ids/entity-ids.types'
 import { AuditTable } from './audit-table'
 
 const ROWS: readonly AuditRow[] = [

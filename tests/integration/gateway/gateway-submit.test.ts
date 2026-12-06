@@ -2,10 +2,10 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { buildTokenMap } from '../../../src/pseudonym/build-token-map'
 import { LeaseLostError } from '../../../contract/errors/app.errors'
-import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctions-list'
+import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctions-list.consts'
 import { SepaReasonCode } from '../../../contract/rails/reason-codes'
-import { AuditDecision, CaseStatus } from '../../../contract/cases/case-enums'
-import { ProposalStatus } from '../../../contract/gateway/proposal'
+import { AuditDecision, CaseStatus } from '../../../contract/cases/case-enums.consts'
+import { ProposalStatus } from '../../../contract/gateway/proposal.types'
 import {
   AGENT_AUTHOR,
   ANA,
@@ -23,7 +23,7 @@ import {
   proposal,
 } from './gateway-harness'
 
-import type { ProposalId } from '../../../contract/ids/entity-ids'
+import type { ProposalId } from '../../../contract/ids/entity-ids.types'
 import type { Harness } from './gateway-harness'
 
 afterAll(() => databases.dropAll())

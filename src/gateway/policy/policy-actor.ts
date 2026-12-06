@@ -1,6 +1,6 @@
-import { ProposalSource } from '../../../contract/gateway/proposal'
+import { ProposalSource } from '../../../contract/gateway/proposal.types'
 
-import type { Role } from '../../../contract/auth/session'
+import type { Role } from '../../../contract/auth/session.types'
 
 /** Who or what made a proposal or an approval. */
 export type PolicyActor = SystemActor | UserActor

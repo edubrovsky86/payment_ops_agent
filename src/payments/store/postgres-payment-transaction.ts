@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
-import { PaymentStatus } from '../../../contract/payments/payment'
-import { CaseStatus } from '../../../contract/cases/case-enums'
+import { PaymentStatus } from '../../../contract/payments/payment.types'
+import { CaseStatus } from '../../../contract/cases/case-enums.consts'
 import { toPartyColumns } from './payment-party-columns'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 import { PaymentNotFoundError } from '../payment.errors'
@@ -10,10 +10,10 @@ import { toRecord } from './payment-row'
 import type { Transaction } from 'kysely'
 import type { DB } from '../../db'
 import type { LedgerWriter } from '../../ledger'
-import type { AccountId, PaymentId, RailEventId } from '../../../contract/ids/entity-ids'
+import type { AccountId, PaymentId, RailEventId } from '../../../contract/ids/entity-ids.types'
 import type { MinorUnits } from '../../../contract/money/minor-units'
-import type { CreatePaymentRequest, PaymentRecord } from '../payment-record'
-import type { NewPaymentEvent, PaymentTransaction, StatusChange } from '../payment-store'
+import type { CreatePaymentRequest, PaymentRecord } from '../payment-record.types'
+import type { NewPaymentEvent, PaymentTransaction, StatusChange } from '../payment-store.types'
 
 /** Advisory lock that serializes open-case budget checks. Any number no other lock uses (migrations use 7_420_001). */
 const OPEN_CASE_BUDGET_LOCK_KEY = 7_420_002

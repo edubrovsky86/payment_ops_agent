@@ -7,13 +7,13 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { AuditLogRepository } from '../../../src/cases/audit-log.repository'
 import { CaseOpenerRepository } from '../../../src/cases/case-opener.repository'
-import { decideRoute } from '../../../src/rules/evaluate-rules'
-import { MAX_ATTEMPTS, CASE_LEASE_MS } from '../../../src/cases/case-store'
+import { decideRoute } from '../../../src/rules/evaluate-rules/evaluate-rules'
+import { MAX_ATTEMPTS, CASE_LEASE_MS } from '../../../src/cases/case-store.types'
 import { CaseRepository } from '../../../src/cases/case.repository'
 import { CaseProcessor } from '../../../src/case-processor/case-processor'
 import { runCaseProcessorLoop } from '../../../src/case-processor/case-processor-loop'
 import { installShutdown } from '../../../src/case-processor/case-processor-shutdown'
-import { GatewayEvent } from '../../../src/gateway/proposals/gateway-event'
+import { GatewayEvent } from '../../../src/gateway/proposals/gateway-event.consts'
 import { PostgresCaseQueue } from '../../../src/case-processor/case-queue'
 import { createDatabase } from '../../../src/db/database'
 import { createPool } from '../../../src/db/create-pool'
@@ -21,15 +21,15 @@ import { createLogger } from '../../../src/logger/logger'
 import { SepaReasonCode } from '../../../contract/rails/reason-codes'
 import { MockClock } from '../../../src/testing/mocks/mock-clock'
 import { MockCaseRouter } from '../../../src/testing/mocks/mock-case-router'
-import { CaseStatus } from '../../../contract/cases/case-enums'
-import { paymentIdSchema } from '../../../contract/ids/entity-ids'
-import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment'
+import { CaseStatus } from '../../../contract/cases/case-enums.consts'
+import { paymentIdSchema } from '../../../contract/ids/entity-ids.types'
+import { PaymentEventType, PaymentStatus } from '../../../contract/payments/payment.types'
 import { TestDatabases } from '../ledger/test-database'
 import { EscalatingCaseRouter, NO_ROUTER_REASON } from './escalating-case-router'
 
 import type { Database } from '../../../src/db/database'
-import type { CaseRouter } from '../../../src/cases/case-router'
-import type { CaseId } from '../../../contract/ids/entity-ids'
+import type { CaseRouter } from '../../../src/cases/case-router.types'
+import type { CaseId } from '../../../contract/ids/entity-ids.types'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const CUSTOMER = 'acme_gmbh_eur'
@@ -378,7 +378,7 @@ describe('case processor against Postgres', () => {
 
       const child = spawn(
         path.join(import.meta.dirname, '../../../node_modules/.bin/tsx'),
-        [path.join(import.meta.dirname, '../../../src/case-processor/case-processor-main.ts')],
+        [path.join(import.meta.dirname, '../../../src/case-processor/main.ts')],
         {
           env: {
             NODE_ENV: 'test',

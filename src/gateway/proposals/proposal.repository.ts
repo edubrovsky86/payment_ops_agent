@@ -2,16 +2,21 @@ import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { z } from 'zod'
 
-import { ApprovalDecision, ProposalSource, ProposalStatus, proposalSchema } from '../../../contract/gateway/proposal'
-import { CaseStatus } from '../../../contract/cases/case-enums'
-import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entity-ids'
+import {
+  ApprovalDecision,
+  ProposalSource,
+  ProposalStatus,
+  proposalSchema,
+} from '../../../contract/gateway/proposal.types'
+import { CaseStatus } from '../../../contract/cases/case-enums.consts'
+import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entity-ids.types'
 import { authorNameOf, sourceOf, ProposalAuthorType } from '../proposal-authors'
 
 import type { Selectable } from 'kysely'
 import type { Database } from '../../db'
 import type { Proposals } from '../../db'
-import type { CaseId, ProposalId } from '../../../contract/ids/entity-ids'
-import type { Proposal } from '../../../contract/gateway/proposal'
+import type { CaseId, ProposalId } from '../../../contract/ids/entity-ids.types'
+import type { Proposal } from '../../../contract/gateway/proposal.types'
 import type { ProposalAuthor, StoredAuthor } from '../proposal-authors'
 import type { ReviewerDecision } from '../policy/approval-policy'
 

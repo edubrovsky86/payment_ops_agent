@@ -2,10 +2,10 @@ import { NotFoundError } from '../../../contract/errors/app.errors'
 import { canSeeRoute, hiddenRouteFor } from '../role-access'
 
 import type { CaseStore } from '../../cases'
-import type { Session } from '../../../contract/auth/session'
+import type { Session } from '../../../contract/auth/session.types'
 import type { LedgerReader, LedgerTransaction } from '../../ledger'
-import type { AccountsResponse, TransactionsResponse, TransactionView } from '../../../contract/api/ledger-api'
-import type { CaseId } from '../../../contract/ids/entity-ids'
+import type { AccountsResponse, TransactionsResponse, TransactionView } from '../../../contract/api/ledger-api.types'
+import type { CaseId } from '../../../contract/ids/entity-ids.types'
 
 /** Transactions on one page of the explorer: a screenful, small enough to load at once. */
 const LEDGER_PAGE_SIZE = 50

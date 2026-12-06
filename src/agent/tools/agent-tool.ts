@@ -4,7 +4,7 @@ import { ToolInputError } from './tools.errors'
 
 import type { TokenKind } from '../../pseudonym'
 import type { TokenMap } from '../../pseudonym'
-import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle'
+import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle.types'
 
 /** A read-only tool the model may call. Every tool takes tokens, never raw identifiers. */
 export interface AgentTool {

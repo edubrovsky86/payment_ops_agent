@@ -8,7 +8,7 @@ import { EvalScenario, type EvalRun } from '../../../../contract/api/eval-api'
 import { evalRunFixture } from '../../../../contract/api/__tests__/eval-run-fixture'
 import { RunMockEvalsButton } from './run-mock-evals-button'
 
-import type { ApiClient } from '../../../api-client/api-client'
+import type { ApiClient } from '../../../api-client/api-client/api-client'
 
 /** The status the API answers when the eval run is refused. */
 const SERVICE_UNAVAILABLE = 503

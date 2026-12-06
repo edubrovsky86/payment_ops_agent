@@ -1,7 +1,7 @@
 import { assertNever } from '../../../../contract/errors/assert-never'
 
-import type { CaseDetail } from '../../../../contract/api/case-detail-api'
-import type { ProposalId } from '../../../../contract/ids/entity-ids'
+import type { CaseDetail } from '../../../../contract/api/case-detail-api.types'
+import type { ProposalId } from '../../../../contract/ids/entity-ids.types'
 
 /** The proposal a change was about (a decision), or `null` for a change about the case (an edit, a reply). */
 export type ChangeSubject = ProposalId | null

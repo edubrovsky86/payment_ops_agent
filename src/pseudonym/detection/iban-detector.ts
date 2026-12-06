@@ -7,7 +7,7 @@ import {
   isValidIban,
 } from '../iban-validation'
 import { GAP } from './span-search'
-import { ALPHANUMERIC, NON_ALPHANUMERIC } from './text-folding'
+import { ALPHANUMERIC, NON_ALPHANUMERIC } from './text-folding/text-folding'
 import { entryKey, TokenKind } from '../token-format'
 
 import type { FoldedSpan } from './span-search'

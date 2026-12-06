@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { evaluateProposal } from '../../gateway/policy/proposal-policy'
-import { RealValuesType, withRealValues } from '../../gateway/proposal-detokenization'
-import { ApprovalsRequired } from '../../../contract/gateway/policy-decision'
-import { nameSimilarity } from '../../screening/screen-payment'
-import { ProposalSource } from '../../../contract/gateway/proposal'
+import { evaluateProposal } from '../../gateway/policy/proposal-policy/proposal-policy'
+import { RealValuesType, withRealValues } from '../../gateway/proposal-detokenization/proposal-detokenization'
+import { ApprovalsRequired } from '../../../contract/gateway/policy-decision.types'
+import { nameSimilarity } from '../../screening/screen-payment/match-name'
+import { ProposalSource } from '../../../contract/gateway/proposal.types'
 import { MockChainReader } from '../../testing/mocks/mock-chain-reader'
 import { mockTextResponse } from '../../testing/mocks/mock-text-response'
 import { PROMPT_VERSION, SYSTEM_PROMPT } from '../agent-prompts'
 import { buildHarness, fixtureEvidence, proposalResponse, TEST_MODEL, toolUseResponse } from './agent-test-support'
-import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle'
-import type { PolicyDecision } from '../../../contract/gateway/policy-decision'
-import type { Proposal } from '../../../contract/gateway/proposal'
-import type { LlmToolResult } from '../llm/llm-client'
+import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle.types'
+import type { PolicyDecision } from '../../../contract/gateway/policy-decision.types'
+import type { Proposal } from '../../../contract/gateway/proposal.types'
+import type { LlmToolResult } from '../llm/llm-client.types'
 
 const AUTHOR = { type: 'agentAuthor', model: TEST_MODEL, promptVersion: PROMPT_VERSION }
 const AGENT_ACTOR = { type: 'systemActor', source: ProposalSource.Agent } as const

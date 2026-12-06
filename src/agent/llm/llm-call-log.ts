@@ -1,7 +1,7 @@
-import { FallbackCause } from './proposal-parser'
+import { FallbackCause } from './proposal-parser/proposal-parser'
 import type { Logger } from '../../logger'
-import type { CaseId } from '../../../contract/ids/entity-ids'
-import type { LlmContentBlock, LlmMessage, LlmStopReason } from './llm-client'
+import type { CaseId } from '../../../contract/ids/entity-ids.types'
+import type { LlmContentBlock, LlmMessage, LlmStopReason } from './llm-client.types'
 
 /** Records every model call for audit and cost tracking (`llm_calls`, db/README.md). */
 export interface LlmCallLog {

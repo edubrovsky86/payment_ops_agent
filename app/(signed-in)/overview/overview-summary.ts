@@ -1,6 +1,6 @@
-import { CaseStatus } from '../../../contract/cases/case-enums'
-import { Role } from '../../../contract/auth/session'
-import { type OverviewResponse } from '../../../contract/api/overview-api'
+import { CaseStatus } from '../../../contract/cases/case-enums.consts'
+import { Role } from '../../../contract/auth/session.types'
+import { type OverviewResponse } from '../../../contract/api/overview-api.types'
 
 /** Statuses of a case that is not finished: its money may still sit in suspense. */
 const OPEN_STATUSES: readonly CaseStatus[] = [

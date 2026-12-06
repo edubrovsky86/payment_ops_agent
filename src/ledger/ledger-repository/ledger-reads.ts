@@ -1,11 +1,11 @@
 import { NotFoundError } from '../../../contract/errors/app.errors'
-import { accountIdSchema } from '../../../contract/ids/entity-ids'
+import { accountIdSchema } from '../../../contract/ids/entity-ids.types'
 import { toTransaction, toAccount } from './ledger-rows'
 
 import type { Expression, ExpressionBuilder, Kysely, Selectable, SqlBool } from 'kysely'
 import type { DB, LedgerTransactions } from '../../db'
-import type { AccountId, TransactionId } from '../../../contract/ids/entity-ids'
-import type { LedgerAccount, LedgerTransaction, TransactionFilter } from '../ledger'
+import type { AccountId, TransactionId } from '../../../contract/ids/entity-ids.types'
+import type { LedgerAccount, LedgerTransaction, TransactionFilter } from '../ledger.types'
 
 type Queryable = Kysely<DB>
 

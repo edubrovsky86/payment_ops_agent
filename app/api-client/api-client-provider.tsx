@@ -2,7 +2,7 @@
 
 import { createContext, useState, type ReactNode } from 'react'
 
-import type { ApiClient } from './api-client'
+import type { ApiClient } from './api-client/api-client'
 import { createBrowserApiClient } from './browser-api-client'
 
 /** Holds the client that client components use. `null` outside the provider. */

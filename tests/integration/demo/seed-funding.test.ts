@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { seedFunding } from '../../../db/seed/seed-funding'
 import { LedgerRepository } from '../../../src/ledger/ledger-repository/ledger.repository'
-import { accountIdSchema } from '../../../contract/ids/entity-ids'
+import { accountIdSchema } from '../../../contract/ids/entity-ids.types'
 import { TestDatabases } from '../ledger/test-database'
 
 const databases = new TestDatabases(process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app')

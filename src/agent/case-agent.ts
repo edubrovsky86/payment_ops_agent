@@ -1,16 +1,16 @@
 import { buildTokenMap } from '../pseudonym'
 import { tokenizeEvidence } from '../pseudonym'
-import { escalateProposal, FallbackCause } from './llm/proposal-parser'
+import { escalateProposal, FallbackCause } from './llm/proposal-parser/proposal-parser'
 import { findTokenViolation, violationProposal } from './proposal-token-check'
 import { buildEvidenceMessage, PROMPT_VERSION, SYSTEM_PROMPT } from './agent-prompts'
 import { AgentToolbox } from './tools/agent-toolbox'
-import { createCaseTools } from './tools/case-tools'
+import { createCaseTools } from './tools/case-tools/case-tools'
 import { ProposalAuthorType } from '../gateway'
 
 import type { AgentLoop } from './agent-loop/agent-loop'
 import type { Logger } from '../logger'
 import type { SubmitProposalRequest } from '../gateway'
-import type { EvidenceBundle } from '../../contract/cases/evidence-bundle'
+import type { EvidenceBundle } from '../../contract/cases/evidence-bundle.types'
 import type { ChainReader } from './tools/chain-reader'
 
 /**

@@ -1,5 +1,5 @@
-import { AuditDecision, CaseRoute, CaseStatus, FixAction } from '../../../contract/cases/case-enums'
-import { Confidence } from '../../../contract/gateway/proposal'
+import { AuditDecision, CaseRoute, CaseStatus, FixAction } from '../../../contract/cases/case-enums.consts'
+import { Confidence } from '../../../contract/gateway/proposal.types'
 import { SepaReasonCode, StablecoinReasonCode, type ReasonCode } from '../../../contract/rails/reason-codes'
 
 /** Display text of each value the UI shows. Records keyed by the enum-like objects stay exhaustive. */

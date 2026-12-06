@@ -2,7 +2,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest'
 
 import { createCaseRouter } from '../../../src/case-processor/case-processor-wiring'
 import { AGENT_NOT_CONFIGURED_REASON } from '../../../src/case-processor/case-routing.service'
-import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../contract/api/case-action-api'
+import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../contract/api/case-action-api.types'
 import { toMinorUnits } from '../../../contract/money/minor-units'
 import { createLogger } from '../../../src/logger/logger'
 import { proposalResponse } from '../../../src/agent/__tests__/agent-test-support'
@@ -29,11 +29,11 @@ import {
   sepaPaymentBody,
 } from './wiring-harness'
 
-import { accountIdSchema, caseIdSchema } from '../../../contract/ids/entity-ids'
+import { accountIdSchema, caseIdSchema } from '../../../contract/ids/entity-ids.types'
 
-import type { LlmResponse } from '../../../src/agent/llm/llm-client'
+import type { LlmResponse } from '../../../src/agent/llm/llm-client.types'
 import type { Harness } from './wiring-harness'
-import type { Session } from '../../../contract/auth/session'
+import type { Session } from '../../../contract/auth/session.types'
 
 const SMALL_AMOUNT = 10_000n
 /** More than the 200 transactions the explorer lists. */

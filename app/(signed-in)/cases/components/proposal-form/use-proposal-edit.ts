@@ -1,7 +1,7 @@
 'use client'
 
-import type { CaseId } from '../../../../../contract/ids/entity-ids'
-import type { Proposal } from '../../../../../contract/gateway/proposal'
+import type { CaseId } from '../../../../../contract/ids/entity-ids.types'
+import type { Proposal } from '../../../../../contract/gateway/proposal.types'
 import { useApiClient } from '../../../../api-client/use-api-client'
 import { notify } from '../../../../components/ui/toaster'
 import { useCaseCall } from '../use-case-call'

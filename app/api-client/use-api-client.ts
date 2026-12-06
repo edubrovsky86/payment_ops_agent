@@ -2,7 +2,7 @@
 
 import { useContext } from 'react'
 
-import type { ApiClient } from './api-client'
+import type { ApiClient } from './api-client/api-client'
 import { ApiClientContext } from './api-client-provider'
 
 /** Returns the API client from the provider. */

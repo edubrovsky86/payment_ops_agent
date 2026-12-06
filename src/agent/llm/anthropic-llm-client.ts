@@ -1,5 +1,5 @@
 import { assertNever } from '../../../contract/errors/assert-never'
-import { LlmStopReason, LlmContentBlockType } from './llm-client'
+import { LlmStopReason, LlmContentBlockType } from './llm-client.types'
 import { LlmResponseError } from './anthropic-llm-client.errors'
 
 import type {
@@ -20,7 +20,7 @@ import type {
   LlmResponse,
   LlmStopReason as StopReasonValue,
   LlmToolDefinition,
-} from './llm-client'
+} from './llm-client.types'
 
 /** Content block types of the Anthropic Messages API. */
 const AnthropicBlockType = {

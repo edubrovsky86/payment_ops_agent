@@ -6,7 +6,7 @@ import { reversalRequestFixture } from '../../../../../contract/api/__tests__/re
 import { ApiError } from '../../../../api-client/api.errors'
 import { RequestReversalForm } from './request-reversal-form'
 
-import type { ApiClient } from '../../../../api-client/api-client'
+import type { ApiClient } from '../../../../api-client/api-client/api-client'
 
 /** The status the API answers when the gateway refuses the reversal. */
 const CONFLICT = 409

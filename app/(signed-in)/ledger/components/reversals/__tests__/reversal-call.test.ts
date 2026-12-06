@@ -4,8 +4,8 @@ import {
   reversalApprovalFixture,
   reversalRequestFixture,
 } from '../../../../../../contract/api/__tests__/reversal-request-fixture'
-import { ReversalRequestStatus } from '../../../../../../contract/ledger/ledger-enums'
-import { transactionIdSchema } from '../../../../../../contract/ids/entity-ids'
+import { ReversalRequestStatus } from '../../../../../../contract/ledger/ledger-enums.consts'
+import { transactionIdSchema } from '../../../../../../contract/ids/entity-ids.types'
 import { reversalOutcomeText } from '../reversal-call'
 
 describe('reversalOutcomeText', () => {

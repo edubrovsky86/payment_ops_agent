@@ -2,11 +2,11 @@ import { LedgerKey } from '../../ledger'
 import { transferEntries } from '../../ledger'
 import { AccountRole } from '../../ledger'
 import { RAIL_ACCOUNT_SUFFIX } from '../../ledger'
-import { LedgerReason } from '../../../contract/ledger/ledger-enums'
+import { LedgerReason } from '../../../contract/ledger/ledger-enums.consts'
 
 import type { LedgerReader, LedgerTransaction, LedgerWriter } from '../../ledger'
-import type { AccountId, PaymentId } from '../../../contract/ids/entity-ids'
-import type { PaymentRecord } from '../payment-record'
+import type { AccountId, PaymentId } from '../../../contract/ids/entity-ids.types'
+import type { PaymentRecord } from '../payment-record.types'
 
 /** The postings of a payment's lifecycle (src/ledger/README.md, Postings). */
 export const PostingStep = {

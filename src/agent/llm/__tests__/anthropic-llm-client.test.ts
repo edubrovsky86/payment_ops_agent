@@ -1,11 +1,11 @@
 import type { Message, MessageCreateParamsNonStreaming } from '@anthropic-ai/sdk/resources/messages'
 import { describe, expect, it } from 'vitest'
 
-import { LlmRole, LlmStopReason } from '../llm-client'
-import type { LlmRequest } from '../llm-client'
+import { LlmRole, LlmStopReason } from '../llm-client.types'
+import type { LlmRequest } from '../llm-client.types'
 import { AGENT_EFFORT, AnthropicLlmClient, MAX_OUTPUT_TOKENS } from '../anthropic-llm-client'
 import { LlmResponseError } from '../anthropic-llm-client.errors'
-import { SUBMIT_PROPOSAL_TOOL } from '../proposal-parser'
+import { SUBMIT_PROPOSAL_TOOL } from '../proposal-parser/submit-proposal-tool'
 
 const MODEL = 'claude-test'
 

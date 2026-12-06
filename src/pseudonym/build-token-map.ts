@@ -5,7 +5,7 @@ import { isWalletAddress } from './wallet-address'
 import type { TokenEntry } from './token-map'
 import { MAX_FREE_TEXT_LENGTH, prepareFreeText, isKnownKind, TokenMap } from './token-map'
 
-import type { EvidenceBundle } from '../../contract/cases/evidence-bundle'
+import type { EvidenceBundle } from '../../contract/cases/evidence-bundle.types'
 import type { Party } from '../../contract/rails/rail-types'
 
 /** Label of tokens found in free text: `[IBAN:message#1]`. */

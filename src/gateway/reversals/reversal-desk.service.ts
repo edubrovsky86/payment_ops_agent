@@ -8,9 +8,9 @@ import type {
 import { AuditLogRepository } from '../../cases'
 import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
 import { LedgerKey } from '../../ledger'
-import { AuditDecision } from '../../../contract/cases/case-enums'
-import { ApprovalDecision } from '../../../contract/gateway/proposal'
-import { ReversalRequestStatus } from '../../../contract/ledger/ledger-enums'
+import { AuditDecision } from '../../../contract/cases/case-enums.consts'
+import { ApprovalDecision } from '../../../contract/gateway/proposal.types'
+import { ReversalRequestStatus } from '../../../contract/ledger/ledger-enums.consts'
 import { assertOpen, countApproval, decisionRow, refused, replayOf, withNote } from './reversal-desk.helpers'
 import {
   REVERSAL_APPROVALS_REQUIRED,
@@ -24,7 +24,7 @@ import type { Transaction } from 'kysely'
 import type { Database } from '../../db'
 import type { DB } from '../../db'
 import type { LedgerWriter } from '../../ledger'
-import type { ReversalRequestId, TransactionId } from '../../../contract/ids/entity-ids'
+import type { ReversalRequestId, TransactionId } from '../../../contract/ids/entity-ids.types'
 import type { UserActor } from '../policy/policy-actor'
 import type { ReversalTarget, StoredReversalRequest } from './reversal-request.repository'
 

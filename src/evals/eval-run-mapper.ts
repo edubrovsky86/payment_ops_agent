@@ -1,8 +1,8 @@
 import { UnreachableError } from '../../contract/errors/app.errors'
-import { FixtureCategory } from './fixtures/eval-fixture'
+import { FixtureCategory } from './fixtures/eval-fixture/eval-fixture.types'
 import { PERCENT } from './graders/score-run'
 
-import type { StoredEvalBatch, StoredEvalRun } from './stored-eval-run'
+import type { StoredEvalBatch, StoredEvalRun } from './stored-eval-run.types'
 import type { EvalCaseResult, EvalRun, EvalScores } from '../../contract/api/eval-api'
 
 /** Every token the agent's calls used: uncached prompt, cache reads and writes, and output. */

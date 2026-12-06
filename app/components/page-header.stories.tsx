@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 
-import { CaseStatus } from '../../contract/cases/case-enums'
+import { CaseStatus } from '../../contract/cases/case-enums.consts'
 import { PageHeader } from './page-header'
 import { StatusBadge } from './status-badge'
 

@@ -1,0 +1,63 @@
+import { buildTokenMap } from '../../pseudonym'
+import { TokenNotAllowedError, UnknownTokenError } from '../../pseudonym'
+import { ProposalSource } from '../../../contract/gateway/proposal.types'
+import { rawIdentityParam } from './raw-identity-param'
+import { hasUnknownNetwork } from './has-unknown-network'
+import { detokenizeProposal } from './detokenize-proposal'
+
+import type { EvidenceBundle } from '../../../contract/cases/evidence-bundle.types'
+import type { Proposal } from '../../../contract/gateway/proposal.types'
+
+/** The result of `withRealValues`. */
+export type RealValues = ProposalWithRealValues | DetokenizeFailure
+
+/** Tags of `RealValues`. */
+export const RealValuesType = {
+  ProposalWithRealValues: 'proposalWithRealValues',
+  DetokenizeFailure: 'detokenizeFailure',
+} as const
+
+/** The proposal with its real values. */
+export interface ProposalWithRealValues {
+  readonly type: typeof RealValuesType.ProposalWithRealValues
+  readonly proposal: Proposal
+}
+
+/** The proposal holds a token the case does not know, or one in a place that takes none. */
+export interface DetokenizeFailure {
+  readonly type: typeof RealValuesType.DetokenizeFailure
+  readonly reason: string
+}
+
+/**
+ * Gives an agent proposal its real values, so policy and the dry run see what the payment will use. Proposals
+ * of rules and reviewers already hold real values and pass through unchanged.
+ * @param proposal - the proposal as stored or submitted
+ * @param source - who made it
+ * @param evidence - the case evidence, which the token map is rebuilt from
+ * @returns the proposal with real values, or the reason it cannot be trusted
+ */
+export function withRealValues(proposal: Proposal, source: ProposalSource, evidence: EvidenceBundle): RealValues {
+  if (source !== ProposalSource.Agent) return { type: RealValuesType.ProposalWithRealValues, proposal }
+
+  const raw = rawIdentityParam(proposal)
+
+  if (raw !== undefined)
+    return { type: RealValuesType.DetokenizeFailure, reason: `Agent parameter ${raw} must be a token` }
+
+  if (hasUnknownNetwork(proposal))
+    return { type: RealValuesType.DetokenizeFailure, reason: 'Agent parameter network is not a known network' }
+
+  try {
+    return {
+      type: RealValuesType.ProposalWithRealValues,
+      proposal: detokenizeProposal(proposal, buildTokenMap(evidence)),
+    }
+  } catch (err) {
+    if (err instanceof UnknownTokenError || err instanceof TokenNotAllowedError) {
+      return { type: RealValuesType.DetokenizeFailure, reason: err.message }
+    }
+
+    throw err
+  }
+}

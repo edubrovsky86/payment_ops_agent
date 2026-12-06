@@ -1,4 +1,4 @@
-import { auditQuerySchema, type AuditQuery } from '../../../contract/api/audit-api'
+import { auditQuerySchema, type AuditQuery } from '../../../contract/api/audit-api.types'
 import { listHref, parseSearchFilters, type SearchParams } from '../../components/lists/search-filters'
 
 /**
