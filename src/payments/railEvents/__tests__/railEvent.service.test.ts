@@ -11,7 +11,7 @@ import { PaymentStatus, PaymentEventType } from '../../../../contract/payments/p
 import { paymentIdSchema, railEventIdSchema } from '../../../../contract/ids/entityIds.types'
 import { FUNDED_MINOR_UNITS, balances, buildHarness, sepaRequest } from '../../__tests__/paymentTestHarness'
 
-import type { RailEvent } from '../../../rails/railEvent.types'
+import type { RailEvent } from '../../../rails'
 import type { MockRailOutcome } from '../../../testing/mocks/mockRail'
 
 const AMOUNT = 10_000n

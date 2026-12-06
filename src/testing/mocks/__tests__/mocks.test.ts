@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import type { CaseRouteOutcome, ClaimedCase } from '../../../cases/caseRouter.types'
+import type { CaseRouteOutcome, ClaimedCase } from '../../../cases'
 import { LlmStopReason } from '../../../agent/llm/llmClient.types'
 import { SepaReasonCode } from '../../../../contract/rails/reasonCodes'
-import type { RailInstruction } from '../../../rails/rail.types'
-import type { RailEvent } from '../../../rails/railEvent.types'
+import type { RailInstruction, RailEvent } from '../../../rails'
 import { RefusalReason } from '../../../rails/rail.types'
 import { createSystemClock } from '../../../clock/clock'
 import { AccountKind, LedgerReason } from '../../../../contract/ledger/ledger.enums'

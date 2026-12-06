@@ -11,8 +11,8 @@ import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { TestDatabases } from './testDatabase'
 
-import type { Database } from '../../../src/db/database'
-import type { LedgerEntry } from '../../../src/ledger/ledger.types'
+import type { Database } from '../../../src/db'
+import type { LedgerEntry } from '../../../src/ledger'
 import type { AccountId, CaseId } from '../../../contract/ids/entityIds.types'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'

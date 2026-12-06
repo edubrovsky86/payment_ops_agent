@@ -1,11 +1,8 @@
-import { AuditLogRepository } from '../cases'
-import { ESCALATED_EVENT } from '../cases'
-import { CaseRepository } from '../cases'
+import { AuditLogRepository, ESCALATED_EVENT, CaseRepository } from '../cases'
 import { AuditDecision, CaseStatus } from '../../contract/cases/case.enums'
 
 import type { Database } from '../db'
-import type { CaseClaim } from '../cases'
-import type { ClaimedCase } from '../cases'
+import type { CaseClaim, ClaimedCase } from '../cases'
 import type { CaseQueue } from './caseProcessor'
 
 /** The case queue in Postgres, claimed as one case processor (`claim.workerId`) with a lease of `claim.leaseMs`. */

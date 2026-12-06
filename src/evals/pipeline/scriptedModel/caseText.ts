@@ -1,5 +1,5 @@
-import type { TokenKind } from '../../../pseudonym/tokenFormat'
-import { TOKEN_PATTERN } from '../../../pseudonym/tokenFormat'
+import type { TokenKind } from '../../../pseudonym'
+import { TOKEN_PATTERN } from '../../../pseudonym'
 import { StablecoinNetwork } from '../../../../contract/rails/railTypes'
 
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'

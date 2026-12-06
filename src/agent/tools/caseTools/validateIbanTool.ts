@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { describeIban } from '../../../pseudonym'
-import { TokenKind } from '../../../pseudonym'
+import { describeIban, TokenKind } from '../../../pseudonym'
 import { defineTool, resolveToken } from '../agentTool'
 
 import type { AgentTool, CaseToolContext } from '../agentTool'

@@ -9,15 +9,15 @@ import { loadScenarioFile } from '../../../rails/sepaSim/sepaScenario/loadScenar
 import { outcomeFor } from '../../../rails/sepaSim/sepaScenario/sepaScenario'
 import { loadStablecoinScenario, planOutcome } from '../../../rails/stablecoinSim/stablecoinScenario'
 import { nameSimilarity, SANCTIONS_MATCH_THRESHOLD } from '../../../screening/screenPayment/matchName'
-import { screenPayment } from '../../../screening/screenPayment/screenPayment'
+import { screenPayment } from '../../../screening'
 import { paymentIdSchema } from '../../../../contract/ids/entityIds.types'
 import { RailName } from '../../../../contract/rails/railTypes'
 import { DEMO_PAYMENTS } from '../demoBatchPayments'
 import { DemoBatchService } from '../demoBatch.service'
 
 import type { CreatePaymentRequest, PaymentRecord } from '../../../payments/paymentRecord.types'
-import type { PaymentService } from '../../../payments/creation/payment.service'
-import type { RailInstruction } from '../../../rails/rail.types'
+import type { PaymentService } from '../../../payments'
+import type { RailInstruction } from '../../../rails'
 
 const SCENARIOS_DIR = path.join(import.meta.dirname, '../../../../scenarios')
 const PAYMENT_ID = paymentIdSchema.parse('payment-1')

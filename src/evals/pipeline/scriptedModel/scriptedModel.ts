@@ -1,5 +1,4 @@
-import { buildTokenMap } from '../../../pseudonym/buildTokenMap'
-import { tokenizeEvidence } from '../../../pseudonym/tokenizeEvidence'
+import { buildTokenMap, tokenizeEvidence } from '../../../pseudonym'
 import { EvalScenario } from '../../../../contract/api/evalApi'
 import { LlmStopReason, LlmContentBlockType } from '../../../agent/llm/llmClient.types'
 import { SUBMIT_PROPOSAL_TOOL_NAME } from '../../../agent/llm/proposalParser/submitProposalTool'

@@ -1,16 +1,19 @@
 import { NotFoundError } from '../../../contract/errors/app.errors'
 import { ESCALATED_EVENT } from '../../cases'
-import { GatewayEvent } from '../../gateway'
-import { INVALIDATION_ACTOR } from '../../gateway'
-import { screenPayment } from '../../screening'
-import { ScreeningResultType } from '../../screening'
-import { evaluateProposal, reviewerActions } from '../../gateway'
-import { storedPolicyActor } from '../../gateway'
-import { withRealValues, RealValuesType } from '../../gateway'
+import {
+  GatewayEvent,
+  INVALIDATION_ACTOR,
+  evaluateProposal,
+  reviewerActions,
+  storedPolicyActor,
+  withRealValues,
+  RealValuesType,
+  ProposalOutcomeType,
+} from '../../gateway'
+import { screenPayment, ScreeningResultType } from '../../screening'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/case.enums'
 import { ProposalSource, ProposalStatus } from '../../../contract/gateway/proposal.types'
 import { canSeeRoute, hiddenRouteFor } from '../roleAccess'
-import { ProposalOutcomeType } from '../../gateway'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision.types'
 import { EscalationKind } from '../../../contract/api/caseDetailApi.types'
 import { CaseListSort } from '../../../contract/api/caseListApi.types'

@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { nextStatus, PaymentTrigger } from '../../../src/payments/paymentLifecycle'
+import { nextStatus, PaymentTrigger } from '../../../src/payments'
 import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { RailName } from '../../../contract/rails/railTypes'
 import { Currency } from '../../../contract/money/currency'
 import { TestDatabases } from '../ledger/testDatabase'
 
-import type { Database } from '../../../src/db/database'
+import type { Database } from '../../../src/db'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const databases = new TestDatabases(databaseUrl)

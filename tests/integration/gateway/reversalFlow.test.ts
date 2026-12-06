@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
-import { LedgerKey } from '../../../src/ledger/ledger.types'
+import { LedgerKey } from '../../../src/ledger'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { CaseRoute } from '../../../contract/cases/case.enums'
 import { LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledger.enums'

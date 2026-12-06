@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
 import { ProposalChangedError } from '../../../src/gateway/proposals/openProposal.errors'
-import { buildTokenMap } from '../../../src/pseudonym/buildTokenMap'
+import { buildTokenMap } from '../../../src/pseudonym'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctionsList.consts'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { AuditDecision, CaseStatus } from '../../../contract/cases/case.enums'

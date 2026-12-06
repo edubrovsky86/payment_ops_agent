@@ -8,7 +8,7 @@ import { Currency } from '../../../contract/money/currency'
 
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle.types'
 import type { Proposal } from '../../../contract/gateway/proposal.types'
-import type { CaseRecord } from '../../cases/caseStore.types'
+import type { CaseRecord } from '../../cases'
 import type { StoredAuthor } from '../proposalAuthors'
 import type { StoredProposal } from '../proposals/proposal.repository'
 

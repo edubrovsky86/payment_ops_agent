@@ -13,12 +13,11 @@ import { CaseRoute, CaseStatus } from '../../../../contract/cases/case.enums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds.types'
 import { ProposalStatus, proposalSchema } from '../../../../contract/gateway/proposal.types'
 
-import type { CaseRecord } from '../../../cases/caseStore.types'
-import type { CustomerReplyRepository } from '../../../cases/customerReply.repository'
+import type { CaseRecord, CustomerReplyRepository } from '../../../cases'
 import type { StoredPaymentSender } from '../storedPaymentSender'
 import type { CaseQueryService } from '../caseQuery.service'
 import type { ApprovalOutcome, RejectionOutcome } from '../../../gateway/proposals/decisions/decisionOutcome.types'
-import type { SubmittedProposal } from '../../../gateway/proposals/submission/proposalSubmission'
+import type { SubmittedProposal } from '../../../gateway'
 
 const OPS = { role: 'ops', displayName: 'Ada' } as const
 

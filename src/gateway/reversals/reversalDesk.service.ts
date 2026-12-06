@@ -21,8 +21,7 @@ import {
 import { ReversalRequestRepository } from './reversalRequest.repository'
 
 import type { Transaction } from 'kysely'
-import type { Database } from '../../db'
-import type { DB } from '../../db'
+import type { Database, DB } from '../../db'
 import type { LedgerWriter } from '../../ledger'
 import type { ReversalRequestId, TransactionId } from '../../../contract/ids/entityIds.types'
 import type { UserActor } from '../policy/policyActor'

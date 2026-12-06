@@ -6,9 +6,7 @@ import { checkCaseTakesProposal, decideSubmission, SubmissionDecisionType } from
 import { heldForSanctions } from '../../policy/sanctionsHold'
 import { authorNameOf, ProposalAuthorType } from '../../proposalAuthors'
 
-import type { AuditLogRepository } from '../../../cases'
-import type { CaseRecord, CaseStatusChange } from '../../../cases'
-import type { CaseRepository } from '../../../cases'
+import type { AuditLogRepository, CaseRecord, CaseStatusChange, CaseRepository } from '../../../cases'
 import type { PolicyAllowed } from '../../../../contract/gateway/policyDecision.types'
 import type { SubmissionBlocked } from './submissionDecision'
 import type { SubmitProposalRequest } from '../gateway.service'

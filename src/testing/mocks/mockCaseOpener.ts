@@ -1,4 +1,4 @@
-import type { CaseOpener, OpenedCase } from '../../payments/caseOpener'
+import type { CaseOpener, OpenedCase } from '../../payments'
 import type { CaseId, PaymentId } from '../../../contract/ids/entityIds.types'
 import { caseIdSchema } from '../../../contract/ids/entityIds.types'
 import { attempt } from './attempt'

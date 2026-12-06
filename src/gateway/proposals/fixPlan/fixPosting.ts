@@ -3,9 +3,8 @@ import { transferEntries } from '../../../ledger'
 import { FixAction } from '../../../../contract/cases/case.enums'
 import { LedgerReason } from '../../../../contract/ledger/ledger.enums'
 
-import type { LedgerEntry } from '../../../ledger'
+import type { LedgerEntry, SuspenseAndHoldAccounts } from '../../../ledger'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'
-import type { SuspenseAndHoldAccounts } from '../../../ledger'
 
 /** The entries of a fix and why they are posted. */
 export interface FixPosting {

@@ -6,7 +6,7 @@ import { scriptedResponses } from './scriptedModel/scriptedModel'
 import { UsageLog } from './usageLog'
 
 import type { LlmClient } from '../../agent/llm/llmClient.types'
-import type { Logger } from '../../logger/logger'
+import type { Logger } from '../../logger'
 import type { AddressRegistry } from '../../../contract/rails/railTypes'
 import type { EvalFixture } from '../fixtures/evalFixture/evalFixture.types'
 import type { ScriptedScenario } from './scriptedModel/scriptedModel'

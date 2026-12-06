@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { reasonCodeSchema } from '../../../../contract/rails/reasonCodes'
-import type { Rail, RailInstruction } from '../../../rails/rail.types'
+import type { Rail, RailInstruction } from '../../../rails'
 import type { RailEvent, RailRejected } from '../../../rails/railEvent.types'
 import { paymentIdSchema } from '../../../../contract/ids/entityIds.types'
 

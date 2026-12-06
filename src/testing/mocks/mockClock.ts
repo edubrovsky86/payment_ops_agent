@@ -1,4 +1,4 @@
-import type { Clock } from '../../clock/clock'
+import type { Clock } from '../../clock'
 
 /** A clock that only moves when the test says so. */
 export class MockClock implements Clock {

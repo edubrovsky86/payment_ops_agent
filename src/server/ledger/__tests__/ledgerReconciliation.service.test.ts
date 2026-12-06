@@ -12,8 +12,7 @@ import { toMinorUnits } from '../../../../contract/money/minorUnits'
 import { PaymentStatus } from '../../../../contract/payments/payment.types'
 import { RailName } from '../../../../contract/rails/railTypes'
 
-import type { LedgerAccount } from '../../../ledger/ledger.types'
-import type { ReconciliationRepository } from '../../../ledger/reconciliation.repository'
+import type { LedgerAccount, ReconciliationRepository } from '../../../ledger'
 
 const NOW = new Date('2026-03-10T12:00:00.000Z')
 const TWO_HOURS_MS = 7_200_000

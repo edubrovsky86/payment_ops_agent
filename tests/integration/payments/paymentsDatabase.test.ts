@@ -26,9 +26,9 @@ import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { TestDatabases } from '../ledger/testDatabase'
 
-import type { Database } from '../../../src/db/database'
-import type { CreatePaymentRequest } from '../../../src/payments/paymentRecord.types'
-import type { RailEvent } from '../../../src/rails/railEvent.types'
+import type { Database } from '../../../src/db'
+import type { CreatePaymentRequest } from '../../../src/payments'
+import type { RailEvent } from '../../../src/rails'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 

@@ -5,7 +5,7 @@ import { Currency } from '../../contract/money/currency'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 import { CUSTOMER_ACCOUNTS, FUNDING_ACCOUNTS } from './seedAccounts'
 
-import type { Database } from '../../src/db/database'
+import type { Database } from '../../src/db'
 import type { MinorUnits } from '../../contract/money/minorUnits'
 
 /** What each demo customer starts with: 10,000,000 EUR (scale 2) or 10,000,000 USDC (scale 6), enough for many demo batches. */

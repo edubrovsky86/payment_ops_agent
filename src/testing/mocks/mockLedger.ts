@@ -12,8 +12,8 @@ import type {
 } from '../../ledger/ledger.types'
 import type { Transaction } from 'kysely'
 
-import type { DB } from '../../db/schema'
-import type { Clock } from '../../clock/clock'
+import type { DB } from '../../db'
+import type { Clock } from '../../clock'
 import { LedgerReason } from '../../../contract/ledger/ledger.enums'
 import type { AccountId, TransactionId } from '../../../contract/ids/entityIds.types'
 import { transactionIdSchema } from '../../../contract/ids/entityIds.types'

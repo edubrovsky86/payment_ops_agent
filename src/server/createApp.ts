@@ -1,7 +1,6 @@
 import express from 'express'
 
-import { createSessionRouter } from '../auth'
-import { pageGuard, requireSession, sessionMiddleware } from '../auth'
+import { createSessionRouter, pageGuard, requireSession, sessionMiddleware } from '../auth'
 import { NotFoundError } from '../../contract/errors/app.errors'
 import { errorHandler } from './middleware/errorHandler'
 import { requestContext } from './middleware/requestContext'

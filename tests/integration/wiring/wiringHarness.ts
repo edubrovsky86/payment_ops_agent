@@ -8,7 +8,7 @@ import { signSession, SESSION_COOKIE_NAME } from '../../../src/auth/sessionCooki
 import { CaseProcessor } from '../../../src/caseProcessor/caseProcessor'
 import { PostgresCaseQueue } from '../../../src/caseProcessor/caseQueue'
 import { CASE_LEASE_MS } from '../../../src/cases/caseStore.types'
-import { CaseRepository } from '../../../src/cases/case.repository'
+import { CaseRepository } from '../../../src/cases'
 import { CaseRoutingService } from '../../../src/caseProcessor/caseRouting.service'
 import { GatewayService } from '../../../src/gateway/proposals/gateway.service'
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository/ledger.repository'
@@ -33,7 +33,7 @@ import { TestDatabases } from '../ledger/testDatabase'
 
 import type { RequestHandler } from 'express'
 import type { LlmResponse } from '../../../src/agent/llm/llmClient.types'
-import type { Database } from '../../../src/db/database'
+import type { Database } from '../../../src/db'
 import type { ServerWiring } from '../../../src/server/wiring'
 import type { Session } from '../../../contract/auth/session.types'
 

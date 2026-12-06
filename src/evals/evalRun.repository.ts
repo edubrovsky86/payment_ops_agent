@@ -9,7 +9,7 @@ import { NO_MODEL } from './evalRunner'
 import { byCategorySchema, storedGradesSchema, storedOutcomeSchema } from './storedEvalRun.types'
 
 import type { Insertable, Selectable, Transaction } from 'kysely'
-import type { Database } from '../db/database'
+import type { Database } from '../db'
 import type { DB, EvalResults, EvalRuns } from '../db/schema'
 import type { ConfigRun, EvalBatch, FixtureResult } from './evalRunner'
 import type { EvalRunStore, RunSelector } from './storedEvalRun.types'

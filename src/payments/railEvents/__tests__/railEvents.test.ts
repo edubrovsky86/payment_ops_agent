@@ -10,7 +10,7 @@ import { PostingStep } from '../../postings/paymentPostings'
 import { parseRailEvent, serializeRailEvent } from '../../store/railEventPayload'
 import { isPermanentEventFailure, opensCase, railEventEffect } from '../railEvents'
 
-import type { RailEvent } from '../../../rails/railEvent.types'
+import type { RailEvent } from '../../../rails'
 
 const base = { id: railEventIdSchema.parse('e1'), paymentId: paymentIdSchema.parse('p1'), occurredAt: new Date(0) }
 

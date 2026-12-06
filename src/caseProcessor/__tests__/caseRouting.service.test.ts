@@ -9,13 +9,11 @@ import { MockGateway } from '../../testing/mocks/mockGateway'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/case.enums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds.types'
 
-import type { SubmitProposalRequest } from '../../gateway/proposals/gateway.service'
-import type { SubmittedProposal } from '../../gateway/proposals/submission/proposalSubmission'
+import type { SubmitProposalRequest, SubmittedProposal } from '../../gateway'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle.types'
-import type { CaseRecord } from '../../cases/caseStore.types'
+import type { CaseRecord, ClaimedCase } from '../../cases'
 import type { CaseRoutingDependencies } from '../caseRouting.service'
-import type { ClaimedCase } from '../../cases/caseRouter.types'
-import type { CaseAgent } from '../../agent/caseAgent'
+import type { CaseAgent } from '../../agent'
 
 const CLAIMED: ClaimedCase = {
   caseId: caseIdSchema.parse('case-1'),

@@ -13,7 +13,7 @@ import { RailName } from '../../../contract/rails/railTypes'
 import { Role } from '../../../contract/auth/session.types'
 
 import type { PaymentRecord } from '../../payments/paymentRecord.types'
-import type { PaymentService } from '../../payments/creation/payment.service'
+import type { PaymentService } from '../../payments'
 import type { CaseDetail } from '../../../contract/api/caseDetailApi.types'
 import type { CaseSummary } from '../../../contract/api/caseListApi.types'
 import type { AppServices } from '../createApp'

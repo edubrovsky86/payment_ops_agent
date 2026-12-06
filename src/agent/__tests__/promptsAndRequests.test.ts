@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { loadEvalFixtures } from '../../evals/fixtures/loadEvalFixtures'
-import { buildTokenMap } from '../../pseudonym/buildTokenMap'
+import { buildTokenMap, tokenizeEvidence } from '../../pseudonym'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { buildHarness, proposalResponse, toolUseResponse } from './agentTestSupport'
 import { buildEvidenceMessage, PROMPT_VERSION, SYSTEM_PROMPT } from '../agentPrompts'
-import { tokenizeEvidence } from '../../pseudonym/tokenizeEvidence'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle.types'
 
 const ESCALATE = proposalResponse({
