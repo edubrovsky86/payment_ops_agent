@@ -1,7 +1,6 @@
 ---
 name: frontend-review
-description: >-
-  Independent review of the whole front end (app/ and how Next.js is served and loaded) against current React and Next.js practice: performance and bundle size, code quality, component design, CSS approach, Next.js setup and loading, data flow, accessibility, testing and the project's own UI rules. Gives a short verdict, then ranked recommended changes; pass `verbose` for the full analysis and the comparison with what modern teams do. Use when the user asks whether the UI code is good, how it compares with modern React, or whether a front-end convention should change.
+description: Review of the whole front end (app/ and how Next.js is served) against current React and Next.js practice: performance, bundle, components, CSS, data flow, accessibility, testing. Short verdict, then ranked changes; `verbose` for the full analysis. Use when asked whether the UI code is good or a front-end convention should change.
 ---
 
 # Front-end review

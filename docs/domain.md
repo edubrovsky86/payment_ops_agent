@@ -34,7 +34,7 @@ The terms the code and the UI use, and where each module's finance rules live. E
 | Case statuses and transitions | [src/cases](../src/cases/README.md) |
 | Reason codes and routing | [src/rules](../src/rules/README.md) |
 | Sanctions screening | [src/screening](../src/screening/README.md) |
-| Fix actions, policy checks and limits, reversals | [src/gateway](../src/gateway/README.md) |
+| Fix actions, policy checks and limits, reversals | [src/gateway](../src/gateway/README.md), [reversals](../src/gateway/reversals/README.md) |
 | Agent limits and tools | [src/agent](../src/agent/README.md) |
 | Polling, leases and retries | [src/caseProcessor](../src/caseProcessor/README.md) |
 | Finality: SEPA Instant versus stablecoin | [src/rails](../src/rails/README.md) |

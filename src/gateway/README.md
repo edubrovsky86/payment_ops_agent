@@ -2,7 +2,7 @@
 
 The only code that turns a proposal into ledger entries. Rules, the agent and reviewers submit through it; policy decides, humans approve, then money moves.
 
-Two flows, each a folder whose entry point is a `.service.ts` file: `proposals/` (submit, approve, reject, and carry out the fix) and `reversals/`. `policy/` holds the pure checks both flows run (who acts, proposal policy, approval policy). The top level holds what else the flows share: proposal authors and detokenization. Each flow defines its outcomes next to the code that returns them (`proposals/submission/proposalSubmission.ts`, `proposals/decisions/decisionOutcome.types.ts`, `reversals/reversalOutcome.types.ts`).
+Two flows: `proposals/` (submit, approve, reject, and carry out the fix) and `reversals/` (undoing a manual posting: [reversals/README.md](reversals/README.md)). `policy/` holds the pure checks both flows run (who acts, proposal policy, approval policy). The top level holds what else the flows share: proposal authors and detokenization. Each flow defines its outcomes next to the code that returns them (`proposals/submission/proposalSubmission.ts`, `proposals/decisions/decisionOutcome.types.ts`, `reversals/reversalOutcome.types.ts`).
 
 - **Pure decisions, thin orchestration.** Policy, approval counts and the fix plan are pure; the orchestration only locks, reads and writes, so a new rule goes into the decisions. The dry run and the posting share the fix plan, so they match.
 - **One lock per case.** Every call is one transaction under `SELECT ... FOR UPDATE` on the case row.
@@ -32,39 +32,6 @@ stateDiagram-v2
   open --> rejected: reviewer rejects, or its tokens no longer resolve
 ```
 
-## Reversals
-
-Undoes a mistaken manual posting: a `funding` opening balance on the wrong account or amount. An operator flow on the ledger page (`ReversalDeskService`):
-
-1. **Request.** An `ops` or `compliance` user names a `funding` posting and a reason (required).
-2. **Approve.** Two people other than the requester approve (`REVERSAL_APPROVALS_REQUIRED`); one rejection with a note closes it. The requester may reject (withdraw), never approve. A repeated decision returns the request as it stands and writes nothing.
-3. **Post.** The second approval posts the opposite entries (`LedgerWriter.reverse`, key `reversal:<transaction id>`) in the same database transaction as the approval, the `posted` status and the audit entry, under a lock on the original transaction. Concurrent approvals post once.
-
-**Only manual postings are reversible.** Every system posting (hold, release, settle, fail, return, fixes, reversals) tracks a payment or case status, and reversing one would make ledger and status disagree: a reversed hold after a release credits the customer twice; a reversed fix puts money in suspense with no open case. Balance checks can't catch it because system accounts pool every payment. A wrong system posting gets a forward fix. The gateway refuses such a request and the database refuses to store it (migration 021).
-
-Refused, and audited as `blocked`:
-
-| Refusal | Why |
-|---|---|
-| Not a manual posting (`not_manual_posting`), or a reversal (`reversal_of_reversal`) | See above |
-| Already reversed, or a request already open | One reversal per transaction, one request at a time |
-| A customer account would go below zero | The customer may have spent the funding. Checked under the account locks at request and again on the last approval; failing then closes it as rejected (`reversal_invalidated`), nothing posted |
-| The requester approving | Four eyes besides the requester (403) |
-
-A funding posting has no payment or case, so a reversal changes no status and no reconciled account. Were a compliance case's posting reversible, it would be `compliance` only and a 404 for `ops`; with funding only, that rule is a safeguard.
-
-[Open full size ↗](https://edubrovsky86.github.io/payment_ops_agent/reversal-status.html)
-
-```mermaid
-stateDiagram-v2
-  state "Reversal requested" as requested
-  requested --> open: rules allow it
-  open --> open: first approval
-  open --> posted: second approval, reversal posted
-  open --> rejected: an approver or the requester rejects with a note
-  open --> rejected: rules no longer allow it on the last approval
-```
-
 ## Fix actions
 
 | Action | Effect | Allowed on |
@@ -91,7 +58,7 @@ Runs on real values and allows a proposal with 0, 1 or 2 approvals, or blocks it
 4. **Sanctions screening** of the resend's debtor and resulting beneficiary (corrected fields over the original), at submission and again at approval. A match is blocked (`sanctions_match`) and audited, so neither the agent nor a reviewer's edit can pay a listed name. The case becomes a compliance sanctions hold (open proposal superseded, case escalated) and leaves ops; the reason names the party, not the list entry or score. A stored proposal that fails on approval is invalidated the same way, nothing posted, and the reviewer gets 409 `proposal_changed`.
 5. **Amount limits**, then the approval count.
 
-Limits are in major units of the payment currency, compared as `bigint` minor units, inclusive. To change a value, change it here, then in `policy/proposalPolicy/` (`checkAmountLimit.ts`, `allow.ts`; `reversals/reversalPolicy.ts` for reversals), whose comments repeat the reason.
+Limits are in major units of the payment currency, compared as `bigint` minor units, inclusive. To change a value, change it here, then in `policy/proposalPolicy/` (`checkAmountLimit.ts`, `allow.ts`), whose comments repeat the reason.
 
 | Value | Setting | Why |
 |---|---|---|
@@ -103,4 +70,3 @@ Limits are in major units of the payment currency, compared as `bigint` minor un
 | `request_info` | one approval, no amount limit | Moves no money |
 | Proposal author | cannot approve | The author of a `human` proposal (an edit, or a fix for an escalated case) is never its approver |
 | Compliance route | only by `compliance` | Freezing and reporting a confirmed hit is out of scope, so money stays held unless compliance clears the match |
-| `REVERSAL_APPROVALS_REQUIRED` | 2, neither the requester | Moves money outside every fix policy (no amount limit, no case), so the strictest review |

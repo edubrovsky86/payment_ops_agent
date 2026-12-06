@@ -10,14 +10,31 @@ React 19 with the Next.js App Router, served by Express, styled with Tailwind CS
 - **Show money from minor units through `formatMoney`**, never a JS `number`.
 - **No optimistic updates for decisions that move money.** After a mutation, `router.refresh()` shows what the gateway decided.
 
-## Component-driven development
+## Stories
 
-Build bottom up (kit component, feature component, page), each checked in Storybook before a page uses it.
+Build bottom up (kit component, feature component, page), each checked in Storybook before a page uses it. A component's tests are its stories.
 
-- **Every kit and feature component has a story file** (`CaseTable.stories.tsx` next to `CaseTable.tsx`) with one story per state a user can see: each variant, and loading, empty, error, disabled and busy where they apply. Fixtures are built from `contract/` types, not hand-typed JSON. A component rendered only inside one parent (`ApproveStep` in `DecisionPanel`) is covered by the parent's stories; one story file may cover the parts of one kit family (`FormControls.stories.tsx`).
-- **Presentational components take data as props.** The thin fetching Server Component (`CaseQueueSection`) gets no story; what it renders (`CaseTable`) does. A component that calls the API gets a mock `ApiClient` through the Storybook decorator, never a real network.
-- **Stories are tests:** each runs as a render test in a real browser in both colour schemes, and fails on an axe violation. Interactive behaviour is a `play` function asserting through roles and labels.
-- **Pure logic stays out of components**, with plain `*.test.ts` unit tests (reducers, form values, filters, labels).
+- **Every kit and feature component has a story file** (`CaseTable.stories.tsx` next to `CaseTable.tsx`) with one story per state a user can see: each variant, and loading, empty, error, disabled and busy where they apply. A component rendered only inside a parent (`ApproveStep` in `DecisionPanel`, a table row) is covered by the parent's stories; one story file may cover one kit family (`FormControls.stories.tsx`). A thin fetching Server Component (`CaseQueueSection`) gets no story; what it renders (`CaseTable`) does.
+- **Stories are tests:** each renders in a real browser in both colour schemes (the `stories` and `stories-dark` projects), runs its `play` function, and fails on any axe violation (`a11y: { test: 'error' }`). Behaviour is a `play` function that acts and asserts through roles and labels, as a user would.
+- **Pure logic stays out of components** (reducers, form values, filters, labels), as plain functions with `*.test.ts` unit tests in `__tests__/`.
+- **Presentational components take data as props.** Mock API calls per story with `parameters: mockApiClient({ ... })` (`.storybook/mockApiClient.ts`), never a real network. An unmocked call rejects and names the method.
+- **Reset spies and held promises in `beforeEach`.** A spy is declared at module level (`parameters` need it), and each story that uses it resets it and sets its answer in `beforeEach`:
+
+  ```typescript
+  export const Rejecting: Story = {
+    parameters: mockApiClient({ rejectCase: rejectSpy }),
+    beforeEach: () => {
+      rejectSpy.mockReset()
+      rejectSpy.mockResolvedValue(closed)
+    },
+    play: async ({ canvas, userEvent }) => { ... },
+  }
+  ```
+
+  To check a pending state, `beforeEach` sets an implementation that keeps the promise's `resolve`, and `play` calls it after the check.
+
+- **Build fixtures from the `contract/` types** (money as `bigint`), never hand-typed JSON. One shared through the contract lives in `contract/**/__tests__/` as `*Fixture.ts`; one used by a single feature lives next to it as `*Data.ts`.
+- **A component whose layout changes with width gets a phone story** (`globals: { viewport: { value: 'mobile1' } }`, as `AppShell`'s `Phone`).
 
 ## Components
 
@@ -29,7 +46,7 @@ Build bottom up (kit component, feature component, page), each checked in Storyb
 - **Dialogs, menus, comboboxes and tabs** use a headless library (React Aria Components or Radix UI) wrapped in a `ui/` component. Don't hand-roll focus management.
 - **One component per file**, named after it (`ApproveStep.tsx` exports `ApproveStep`), with its props type and what only it uses above it. A parent and the sub-components split out of it share a directory named for the parent (`review/decisionPanel/`).
 - **A component does one thing.** Split it when it mixes data loading, state and layout. Prefer composition (`children`, slots) to boolean props. More than 3 props, or two of the same type, take one typed props object.
-- **Components are small.** Break out each part with its own concern into its own component and file: a table's header and its row are `AuditTableHead` and `AuditTableRow`, grouped with `AuditTable` in `auditTable/`. A part rendered only inside feature components (a row, a cell, a section) is covered by their stories and needs none of its own.
+- **Components are small.** Break out each part with its own concern into its own component and file: a table's header and its row are `AuditTableHead` and `AuditTableRow`, grouped with `AuditTable` in `auditTable/`.
 - **JSX shows names, not computation.** Compute values (function calls, lookups, ternaries and `??` that pick a value, template strings, handlers) into named consts above the `return` and render `<Cell>{action}</Cell>`, not `<Cell>{row.action ? FIX_ACTION_LABEL[row.action] : '-'}</Cell>`. Fixed text (headers, captions, placeholders) is a module-level const above the component; a set of them is an `as const` list or map (`AUDIT_COLUMNS`). No conditionals in the returned JSX either: an element shown or chosen by a condition is a named const above the `return` (`const networkField = onStablecoin ? <Field …/> : null`, rendered as `{networkField}`), or its own component when it is more than a few lines. Inline are fine: `.map` over a list, and props passed through.
 - **Typed props** with branded types for ids and amounts.
 - **Extract on the third use**, or the second if it carries behaviour or accessibility wiring. Search for an existing one first.
@@ -64,4 +81,4 @@ The interface uses the reviewer's words, not the system's. Users are _operations
 - **Class strings are complete literals**, never concatenated (`` `text-${tone}` ``), since Tailwind scans the source. Variants are an `as const` map to full class strings, as in `Button`.
 - **Merge with `cn`** (`app/components/ui/classNames.ts`) when a component takes a caller's `className`, so the caller's class wins.
 - **The component is the unit of reuse**, not a CSS class: no `@apply` in components, a custom `@utility` only for a non-component pattern (rare). The one shared class string is `SURFACE_CLASS` (`ui/Panel.tsx`), the bordered box used on different elements.
-- **Responsive from 320px to 2560px:** no horizontal page scroll, nothing cut off or overlapping (WCAG 1.4.10). Mobile-first, adding layout with `sm:`, `md:`, `lg:`. Wide tables scroll inside `DataTable`. Use container queries for components in panels of different widths. Check phone, tablet and desktop widths before done (see `TESTING.md`).
+- **Responsive from 320px to 2560px:** no horizontal page scroll, nothing cut off or overlapping (WCAG 1.4.10). Mobile-first, adding layout with `sm:`, `md:`, `lg:`. Wide tables scroll inside `DataTable`. Use container queries for components in panels of different widths. `tests/e2e/responsive.spec.ts` catches sideways scroll on every page; check phone, tablet and desktop widths by eye before done.

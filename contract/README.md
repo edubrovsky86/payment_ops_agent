@@ -1,5 +1,5 @@
 # contract
-What the server (`src/`) and the UI (`app/`) share, so neither imports the other. It imports nothing from `src/` or `app/` (lint enforces it, and `app/` may import only from here); `src/` modules import from it the same way.
+What the server (`src/`) and the UI (`app/`) share, so neither imports the other. It imports nothing from `src/` or `app/` (lint enforces it; `app/` imports only from here, except `app/apiClient/serverApiClient.ts`); `src/` modules import from it the same way.
 
 Topic folders, one per domain area:
 - `api/`: Zod schemas and inferred types of the `/api` request and response bodies, one file per topic. Amounts travel as decimal strings of minor units and decode to `bigint`.

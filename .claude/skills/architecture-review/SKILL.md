@@ -1,6 +1,6 @@
 ---
 name: architecture-review
-description: Independent review of the whole system against what the product is meant to achieve, drawing on software architecture, TypeScript and Node practice, and payments-domain knowledge. Gives a short verdict, then ranked recommended changes covering stack, architecture, implementation, logic and process; pass `verbose` for the full analysis as well. Use when the user asks whether the project is good overall, what to change, or for a design or architecture review; not for reviewing a single diff (use review-invariants for that).
+description: Independent review of the whole system against the product's goals (architecture, TypeScript and Node practice, payments domain). Short verdict, then ranked changes across stack, architecture, implementation, logic and process; `verbose` for the full analysis. Use for whether the project is good overall or what to change; not for a diff (review-invariants).
 ---
 
 # Architecture and product review

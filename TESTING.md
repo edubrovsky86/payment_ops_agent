@@ -11,7 +11,7 @@ Each kind of code is tested at its own level:
 - **Pure logic** (decisions, money math, transitions) is pulled out of services and unit-tested without mocks. Try this first.
 - **Services** with real branching over stored data (error paths, retries, replays) are unit-tested with a mock store.
 - **Repositories** (SQL, constraints, locks, triggers) get integration tests against Postgres only.
-- **UI components** are tested through their stories (below).
+- **UI components** are tested through their stories ([app/AGENTS.md](app/AGENTS.md), Stories).
 
 ## Where tests live
 
@@ -48,30 +48,6 @@ describe('postTransaction', () => {
 - **Assert on observable results** (balances, entries, statuses, outcomes, thrown error class and message), not on which internal function was called.
 - **Batch assertions on one expensive setup into one test.** Keep separate tests for distinct behaviors, error paths and inputs.
 - Cover the failure paths, not only the happy path.
-
-## UI components: stories
-
-A component's tests are its stories. Each story renders in a real browser, runs its `play` function, and fails on any axe violation (`a11y: { test: 'error' }`). Every story runs in both colour schemes (the `stories` and `stories-dark` projects).
-
-- **A story for what a user sees, a `*.test.ts` for logic.** Each visible state is a story (variants, empty, error, disabled, busy). Behaviour is a `play` function that acts and asserts through roles and labels, as a user would. Pure logic (reducers, form values, filters, labels) is a plain function with a unit test in `__tests__/`. A thin Server Component that only fetches gets no story; the component it renders does.
-- **Every width from 320px to 2560px:** no sideways scroll, nothing cut off or overlapping. `tests/e2e/responsive.spec.ts` catches sideways scroll on every page; look at a UI change at phone, tablet and desktop widths for the rest. A component whose layout changes with width gets a phone story (`globals: { viewport: { value: 'mobile1' } }`, as `AppShell`'s `Phone`).
-- **Mock API calls per story** with `parameters: mockApiClient({ ... })` (`.storybook/mockApiClient.ts`). An unmocked call rejects and names the method.
-- **Reset spies and held promises in `beforeEach`.** A spy is declared at module level (`parameters` need it), and each story that uses it resets it and sets its answer in `beforeEach`:
-
-  ```typescript
-  export const Rejecting: Story = {
-    parameters: mockApiClient({ rejectCase: rejectSpy }),
-    beforeEach: () => {
-      rejectSpy.mockReset()
-      rejectSpy.mockResolvedValue(closed)
-    },
-    play: async ({ canvas, userEvent }) => { ... },
-  }
-  ```
-
-  To check a pending state, `beforeEach` sets an implementation that keeps the promise's `resolve`, and `play` calls it after the check.
-
-- **Build fixtures from the `contract/` types** (money as `bigint`), never hand-typed JSON. One shared through the contract lives in `contract/**/__tests__/` as `*Fixture.ts`; one used by a single feature lives next to it as `*Data.ts`.
 
 ## Payments, the ledger and the gateway
 

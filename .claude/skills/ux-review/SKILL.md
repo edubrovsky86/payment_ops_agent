@@ -1,7 +1,6 @@
 ---
 name: ux-review
-description: >-
-  Review of the running app as its users meet it: the user experience of each task (find the case that needs me, understand it, decide, check the result) and the visual design (hierarchy, type, spacing, colour, data display), from screenshots at phone, tablet and desktop widths in both colour schemes. Proposes two or three design directions with Anthropic's frontend-design skill, built as mockups of the case page. Gives a short verdict, then ranked recommended changes; pass `verbose` for the full walk-through. Use when the user asks whether the UI is easy or pleasant to use, how it should look, for a theme or a visual refresh, or for a UX refactor plan; not for code quality (use frontend-review).
+description: Review of the running app as users meet it: each task's user experience and the visual design, from screenshots at phone, tablet and desktop widths in both colour schemes, with two or three design directions as mockups. Short verdict, then ranked changes; `verbose` for the full walk-through. Not for code quality (frontend-review).
 ---
 
 # UX review

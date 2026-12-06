@@ -154,7 +154,7 @@ The key decisions, why, and what they cost. The rules and values themselves are 
 
 ## 19. Operator reversals: manual postings only, with two approvals
 
-**Decision.** Only a manual `funding` posting can be reversed, on a request with a reason and two approvals from people other than the requester. The gateway posts the reversal in one transaction with the approval, request status and audit entry. The flow and its refusals are in [src/gateway](../src/gateway/README.md) (Reversals).
+**Decision.** Only a manual `funding` posting can be reversed, on a request with a reason and two approvals from people other than the requester. The gateway posts the reversal in one transaction with the approval, request status and audit entry. The flow and its refusals are in [src/gateway/reversals](../src/gateway/reversals/README.md).
 
 **Why.** System postings mirror payment and case statuses, so reversing one breaks that agreement: a rejected payment's hold reversed after release credits the customer twice. Pooled accounts (`holds`, `suspense`, `rail_settlement`) can't catch it with a balance check. A funding posting touches no status, so the customer balance is its only risk.
 

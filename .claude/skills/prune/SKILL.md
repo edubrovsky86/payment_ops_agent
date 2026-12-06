@@ -1,6 +1,6 @@
 ---
 name: prune
-description: Whole-repo review for code that is over-engineered, longer than it needs to be, or hand-rolls what the stack or a well-maintained library already does. Gives ranked suggestions to write less without weakening design, safety or the project's invariants, and weighs each new dependency by where it runs (dev, server or browser). Pass a path to limit the scope. Use when the user asks where the code could be smaller, simpler or replaced by a library; not for the current diff (use /simplify) or for whole-system fitness (use architecture-review).
+description: Whole-repo review for over-engineered or overlong code and code that hand-rolls what the stack or a library already does, with ranked suggestions to write less. Pass a path to limit scope. Not for the current diff (/simplify) or whole-system fitness (architecture-review).
 ---
 
 # Prune review

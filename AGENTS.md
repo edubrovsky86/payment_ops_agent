@@ -27,15 +27,15 @@ Breaking one of these is a serious bug. The database enforces them too (constrai
 
 - **Pure core, I/O at the edges.** Business rules, money math and state transitions are pure functions; database, network and model calls wrap around them.
 - **Inject dependencies** once, through a constructor or factory. No module-level singletons in business logic.
-- **Add an interface only when** there are two real implementations, the dependency is an external system (rail, LLM, clock), or a service with real branching is unit-tested against a mock store. Declare it next to its consumer, or in a file of its own when several modules use it (`ledger/ledger.types.ts`).
-- **The money, ledger and gateway core stays our own code**, not a library. The `prune` skill reviews the rest for hand-rolled code.
+- **Add an interface only when** there are two real implementations, the dependency is an external system (rail, LLM, clock), or a service with real branching is unit-tested against a mock store.
+- **The money, ledger and gateway core stays our own code**, not a library.
 - **Parse at every boundary** (HTTP bodies, env, `jsonb`, rail messages, LLM output) with Zod, then trust the types. No `as` on outside data.
 - **Errors** are domain error classes (subclasses of those in `contract/errors/app.errors.ts`) that carry a status and the original `cause`, and are thrown. Only the error middleware turns them into responses and logs them.
 - **Time comes from the injected `Clock`** and is stored as `timestamptz` (UTC). **Config comes from `src/config/env.ts`**, the only reader of `process.env`.
 - **Logs** are structured (Pino, injected), carry the request id, are written once at the boundary, and never contain secrets or personal data.
 - **Deny by default.** Every `/api` route needs a session (`requireSession` in `createApp.ts`) and a role (`requireReviewer`), unless it is on the public list in `src/server/README.md`.
 - **SQL is parameterized** (Kysely, its `sql` tag, or `$1` placeholders), never built from strings.
-- **Boundaries.** `app/` imports only `contract/`, which imports nothing from `src/` or `app/`. All reads and writes go through `/api` (Express runs first and hands other requests to Next). Front-end rules: `app/AGENTS.md`.
+- **Boundaries.** `app/` imports only `contract/` (except `app/apiClient/serverApiClient.ts`, which reads `src/config/env`), and `contract/` imports nothing from `src/` or `app/`. All reads and writes go through `/api` (Express runs first and hands other requests to Next). Front-end rules: `app/AGENTS.md`.
 
 ## Code style
 
@@ -47,7 +47,7 @@ Breaking one of these is a serious bug. The database enforces them too (constrai
 
 ## Done
 
-Scripts are in `package.json`. Before a commit, these pass (the pre-commit hook runs them): `npm run test:coverage`, `npm run lint`, `npm run format:check`, `npm run type-check` and `npm run test:stories`. CI adds `npm run build`, `npm audit`, `npm run test:integ` and `npm run test:e2e` (both need Postgres). After a migration, run `npm run db:migrate` and `npm run db:types`. For a UI change, open the page with `npm run dev`.
+Scripts are in `package.json`. Before a commit, these pass (the pre-commit hook runs them): `npm run test:coverage`, `npm run lint`, `npm run format:check`, `npm run type-check` and `npm run test:stories`. CI adds `npm run build`, `npm audit`, `npm run test:integ` and `npm run test:e2e` (both need Postgres). After a migration, run `npm run db:migrate` and `npm run db:types`. Open UI changes with `npm run dev`.
 
 **Pushing:** you may push `main` to `origin` (GitHub, `edubrovsky86/payment_ops_agent`) once every gate passes, including the integration and Playwright tests. `docs/_*` stays local.
 
@@ -56,7 +56,6 @@ Scripts are in `package.json`. Before a commit, these pass (the pre-commit hook 
 - **Independent review** runs the `review-invariants` skill on the diff. Parallel parts may share one reviewer.
 - **Open review findings come before refactors** when the latest architecture or front-end review ranks them higher.
 - **Paid model calls:** `npm run evals -- --real`, `npm run case-processor` while an `ANTHROPIC_API_KEY` is set (`.env.local` has one), and the real-model eval workflow. Free: unit, integration and Playwright tests, `npm run evals` with scripted models, and `npm run dev` (the web process never calls the model).
-- **Parallel work** runs with the `orchestrate` skill.
 
 ## Where to look
 
@@ -66,8 +65,6 @@ Scripts are in `package.json`. Before a commit, these pass (the pre-commit hook 
 |---|---|
 | Domain terms, and which README holds a finance rule | [docs/domain.md](docs/domain.md) |
 | Why something is built the way it is, accepted limits | [docs/decisions.md](docs/decisions.md) |
-| How the parts fit together (diagrams), or drawing one | [README.md](README.md) (How it works), [db/README.md](db/README.md), module READMEs, the `diagrams` skill |
+| How the parts fit together (diagrams), or drawing one | [README.md](README.md) (How it works), [db/README.md](db/README.md), module READMEs, the `diagrams` skill; `npm run diagrams:site` builds the pages published on push to `main` |
 | Deploying | [docs/deploy.md](docs/deploy.md) |
 | Directory layout | [README.md](README.md) (Directory structure) |
-
-**Diagram pages** (the `diagrams` skill): `https://edubrovsky86.github.io/payment_ops_agent/`, built by `npm run diagrams:site`, published on push to `main`.
