@@ -64,6 +64,8 @@ export function DecisionPanel({
   edit,
 }: DecisionPanelProps) {
   const [editing, setEditing] = useState(false)
+  // While a save is on its way the dialog stays open, so the editor keeps the save's state and idempotency key.
+  const [saving, setSaving] = useState(false)
   const hasPostings = wording.postings.length > 0
   const hasChanges = wording.changes.length > 0
 
@@ -71,20 +73,27 @@ export function DecisionPanel({
     setEditing(false)
   }
 
+  const changeEditing = (open: boolean): void => {
+    if (!saving) setEditing(open)
+  }
+
   const editDialog = (
     <Dialog
       title={EDIT_TITLE}
       open={editing}
-      onOpenChange={setEditing}
+      onOpenChange={changeEditing}
       trigger={<Button type="button">{EDIT_LABEL}</Button>}
     >
       <ProposalEditor
+        // A new proposal (after a refused edit's refresh) starts the editor again from it.
+        key={proposal.id}
         caseId={caseId}
         route={edit.route}
         actions={edit.actions}
         current={proposal}
         rail={edit.rail}
         onSaved={closeEditor}
+        onSavingChange={setSaving}
       />
     </Dialog>
   )

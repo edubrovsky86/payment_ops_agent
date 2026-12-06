@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { type CaseId } from '../../../../../contract/ids/entityIds.types'
 import type { CaseStatus } from '../../../../../contract/cases/case.enums'
 import { ApiError } from '../../../../apiClient/api.errors'
-import { getCaseDetail } from '../../../../apiClient/serverApiClient'
+import { getCaseDetail, preloadCaseTransactions } from '../../../../apiClient/serverApiClient'
 import { queueHref } from '../../caseFilters'
 import { CaseBody } from './CaseBody'
 import { CaseHistory } from './CaseHistory'
@@ -31,6 +31,8 @@ async function readCase(caseId: CaseId): Promise<CaseDetail> {
  */
 export function CaseDetailSection({ caseId, queueStatus }: { caseId: CaseId; queueStatus: CaseStatus }) {
   const detail = readCase(caseId)
+
+  preloadCaseTransactions(caseId)
   const backHref = queueHref({}, { status: queueStatus })
 
   return (

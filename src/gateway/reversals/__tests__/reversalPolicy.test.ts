@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ReversalRefusalCode, mayHandleReversal, reversalRefusal, reversalReviewerRefusal } from '../reversalPolicy'
-import { PolicyActorType } from '../../policy/policyActor'
+import { PolicyActorType } from '../../shared/policyActor'
 import { AccountKind, LedgerReason } from '../../../../contract/ledger/ledger.enums'
 import { ApprovalDecision } from '../../../../contract/gateway/proposal.types'
 import { CaseRoute } from '../../../../contract/cases/case.enums'
@@ -11,7 +11,7 @@ import { accountIdSchema, transactionIdSchema } from '../../../../contract/ids/e
 import { toMinorUnits } from '../../../../contract/money/minorUnits'
 
 import type { ReversalFacts } from '../reversalPolicy'
-import type { UserActor } from '../../policy/policyActor'
+import type { UserActor } from '../../shared/policyActor'
 
 const CUSTOMER = accountIdSchema.parse('acme_gmbh_eur')
 const FUNDING = accountIdSchema.parse('funding_sepa')

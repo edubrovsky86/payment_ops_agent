@@ -19,7 +19,7 @@ import type {
   PostTransactionRequest,
   ReverseTransactionRequest,
   LedgerWriter,
-} from '../ledger.types'
+} from '../shared/ledger.types'
 
 /** Postgres ledger. Bound to a pool-backed client it runs each call in its own transaction; bound to an open transaction (`withTransaction`) it joins that one. */
 export class LedgerRepository implements LedgerWriter, LedgerReader {

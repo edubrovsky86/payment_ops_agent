@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { AGENT_NOT_CONFIGURED_REASON, CaseRoutingService } from '../caseRouting.service'
 import { ConflictError, LeaseLostError, NotFoundError } from '../../../contract/errors/app.errors'
-import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
+import { evidenceFixture } from '../../testing/evidenceFixture'
 import { createLogger } from '../../logger/logger'
 import { MockCaseStore } from '../../testing/mocks/mockCaseStore'
 import { MockGateway } from '../../testing/mocks/mockGateway'

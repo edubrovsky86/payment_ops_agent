@@ -61,6 +61,8 @@ Scripts are in `package.json`. Before a commit, these pass (the pre-commit hook 
 
 **Module rules live in the module's `README.md`** (postings, reason codes, policy values, lifecycles). A `CLAUDE.md` beside it containing `@README.md` makes Claude Code load it when you open a file there; give every new module README one.
 
+**Diagrams change with the code they show**, in the same commit: a migration updates the ER diagram in `db/README.md`, a status or transition change updates that module's state diagram, a new process, module or external call updates the overviews in `README.md`. Redraw from the code (`diagrams` skill), not from the old picture.
+
 | When | Read |
 |---|---|
 | Domain terms, and which README holds a finance rule | [docs/domain.md](docs/domain.md) |

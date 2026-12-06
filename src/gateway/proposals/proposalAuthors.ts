@@ -1,10 +1,10 @@
-import { assertNever } from '../../contract/errors/assertNever'
-import { CaseRoute } from '../../contract/cases/case.enums'
-import { ProposalSource } from '../../contract/gateway/proposal.types'
-import { Role } from '../../contract/auth/session.types'
-import { PolicyActorType } from './policy/policyActor'
+import { assertNever } from '../../../contract/errors/assertNever'
+import { CaseRoute } from '../../../contract/cases/case.enums'
+import { ProposalSource } from '../../../contract/gateway/proposal.types'
+import { Role } from '../../../contract/auth/session.types'
+import { PolicyActorType } from '../shared/policyActor'
 
-import type { PolicyActor } from './policy/policyActor'
+import type { PolicyActor } from '../shared/policyActor'
 
 /** Where a proposal came from. The gateway stores it with the proposal. */
 export type ProposalAuthor = RulesAuthor | AgentAuthor | HumanAuthor

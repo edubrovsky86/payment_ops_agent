@@ -24,7 +24,7 @@ import type { Transaction } from 'kysely'
 import type { Database, DB } from '../../db'
 import type { LedgerWriter } from '../../ledger'
 import type { ReversalRequestId, TransactionId } from '../../../contract/ids/entityIds.types'
-import type { UserActor } from '../policy/policyActor'
+import type { UserActor } from '../shared/policyActor'
 import type { ReversalTarget, StoredReversalRequest } from './reversalRequest.repository'
 
 /** The `event` values a reversal writes to the audit log. Stored values never change. */

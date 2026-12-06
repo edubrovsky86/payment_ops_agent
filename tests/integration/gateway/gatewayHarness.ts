@@ -6,6 +6,7 @@ import { AuditLogRepository, CaseRepository } from '../../../src/cases'
 import { CaseOpenerRepository } from '../../../src/cases/caseOpener.repository'
 import { decideRoute } from '../../../src/rules/evaluateRules/evaluateRules'
 import { GatewayService } from '../../../src/gateway/proposals/gateway.service'
+import { ProposalRepository } from '../../../src/gateway/proposals/proposal.repository'
 import { LedgerKey, transferEntries } from '../../../src/ledger'
 import { LedgerRepository } from '../../../src/ledger/ledgerRepository/ledger.repository'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
@@ -26,7 +27,8 @@ import type { LedgerEntry, LedgerTransaction } from '../../../src/ledger'
 import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entityIds.types'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle.types'
 import type { Proposal } from '../../../contract/gateway/proposal.types'
-import type { ProposalAuthor } from '../../../src/gateway/proposalAuthors'
+import type { ProposalAuthor } from '../../../src/gateway/proposals/proposalAuthors'
+import { ProposalAuthorType } from '../../../src/gateway'
 import type { SubmitProposalRequest, SubmittedProposal, UserActor } from '../../../src/gateway'
 
 export const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
@@ -240,9 +242,17 @@ export function reviewer(name: string, role: Role = Role.Ops): UserActor {
   return { type: 'userActor', name, role }
 }
 
-/** Submits like the router does: with the lease holder of the claimed case. */
-export function submit(harness: Harness, request: SubmitProposalRequest): Promise<SubmittedProposal> {
-  return harness.gateway.submit({ lockedBy: WORKER, ...request })
+/**
+ * Submits like the router does: with the lease holder of the claimed case. A reviewer edits the proposal open now,
+ * unless the request names the one they saw (`replacesProposalId`).
+ */
+export async function submit(harness: Harness, request: SubmitProposalRequest): Promise<SubmittedProposal> {
+  const seen =
+    request.author.type === ProposalAuthorType.HumanAuthor && request.replacesProposalId === undefined
+      ? { replacesProposalId: (await new ProposalRepository(harness.db).openProposalId(request.caseId)) ?? null }
+      : {}
+
+  return harness.gateway.submit({ lockedBy: WORKER, ...seen, ...request })
 }
 
 /** Submits a proposal that must be stored, and returns its id. */

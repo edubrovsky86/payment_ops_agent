@@ -6,6 +6,7 @@ import type { CaseListResponse } from '../../contract/api/caseListApi.types'
 import type { CaseStatus } from '../../contract/cases/case.enums'
 import type { Session } from '../../contract/auth/session.types'
 import type { CaseId } from '../../contract/ids/entityIds.types'
+import type { TransactionsResponse } from '../../contract/api/ledgerApi.types'
 import { internalApiBaseUrl, loadEnv } from '../../src/config/env'
 import { createApiClient, type ApiClient } from './apiClient/apiClient'
 
@@ -37,3 +38,20 @@ export const getCaseQueue = cache(async (status: CaseStatus): Promise<CaseListRe
 
 /** One case, fetched once per request: the page's metadata and its content share the call. */
 export const getCaseDetail = cache(async (id: CaseId): Promise<CaseDetail> => (await getServerApiClient()).getCase(id))
+
+/**
+ * A case's ledger transactions, fetched once per request. The case page starts it with the case read (see
+ * `preloadCaseTransactions`), so the two load in parallel.
+ */
+export const getCaseTransactions = cache(async (id: CaseId): Promise<TransactionsResponse> =>
+  (await getServerApiClient()).getTransactions({ caseId: id }),
+)
+
+/**
+ * Starts `getCaseTransactions` without waiting for it. Its failure is left to the section that reads it, so the
+ * early start can never become an unhandled rejection.
+ * @param id - the case
+ */
+export function preloadCaseTransactions(id: CaseId): void {
+  getCaseTransactions(id).catch(() => undefined)
+}

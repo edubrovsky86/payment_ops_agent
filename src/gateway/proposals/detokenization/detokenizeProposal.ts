@@ -1,9 +1,9 @@
-import { ValidationError } from '../../../contract/errors/app.errors'
-import { TokenKind } from '../../pseudonym'
-import { proposalSchema } from '../../../contract/gateway/proposal.types'
+import { ValidationError } from '../../../../contract/errors/app.errors'
+import { TokenKind } from '../../../pseudonym'
+import { proposalSchema } from '../../../../contract/gateway/proposal.types'
 
-import type { TokenMap } from '../../pseudonym'
-import type { Proposal } from '../../../contract/gateway/proposal.types'
+import type { TokenMap } from '../../../pseudonym'
+import type { Proposal } from '../../../../contract/gateway/proposal.types'
 
 const NAME_TOKENS: readonly TokenKind[] = [TokenKind.Name]
 

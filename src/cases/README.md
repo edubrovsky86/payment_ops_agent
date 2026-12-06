@@ -41,7 +41,7 @@ stateDiagram-v2
   needs_review --> needs_review: one of two approvals, or an edit
   needs_review --> closed: last approval, fix posted
   needs_review --> awaiting_info: last approval of request_info
-  needs_review --> escalated: reviewer rejects, or the tokens no longer resolve
+  needs_review --> escalated: reviewer rejects, policy blocks it on approval, or the tokens no longer resolve
   escalated --> needs_review: reviewer proposes a fix
   awaiting_info --> new: customer replies
 ```

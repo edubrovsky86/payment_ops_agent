@@ -1,6 +1,6 @@
 import { FixAction } from '../../../../contract/cases/case.enums'
 import { reviewerActionsOf } from '../../../../contract/gateway/routeActions'
-import { isSanctionsHold } from '../sanctionsHold'
+import { isSanctionsHold } from './sanctionsHold'
 import { allowedActions, checkRoute } from './checkRoute'
 import { checkProposer } from './checkProposer'
 import { checkResendImmutable } from './checkResendImmutable'
@@ -12,7 +12,7 @@ import type { ReviewerAction } from '../../../../contract/gateway/routeActions'
 import type { PolicyDecision } from '../../../../contract/gateway/policyDecision.types'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'
 import type { Proposal } from '../../../../contract/gateway/proposal.types'
-import type { PolicyActor } from '../policyActor'
+import type { PolicyActor } from '../../shared/policyActor'
 
 /** A proposal to check, with its evidence and its author. Parameters must already hold real values, not tokens. */
 export interface PolicyRequest {

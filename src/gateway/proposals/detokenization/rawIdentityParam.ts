@@ -1,7 +1,7 @@
-import { TOKEN_PATTERN } from '../../pseudonym'
-import { FixAction } from '../../../contract/cases/case.enums'
+import { TOKEN_PATTERN } from '../../../pseudonym'
+import { FixAction } from '../../../../contract/cases/case.enums'
 
-import type { Proposal } from '../../../contract/gateway/proposal.types'
+import type { Proposal } from '../../../../contract/gateway/proposal.types'
 
 /** Resend parameters that name a party. The agent only sees tokens, so it can only write tokens here. */
 const IDENTITY_PARAMS: readonly string[] = ['creditorName', 'creditorAccount']

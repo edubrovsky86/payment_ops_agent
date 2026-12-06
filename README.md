@@ -21,7 +21,7 @@ flowchart TD
   P[Payment created through the API] --> S{Screening: sanctions near-match on either party?}
   S -- yes --> X[Rejected before the hold: no money moves, never sent, no case]
   S -- no --> A[Hold posted, payment sent to a simulated rail]
-  A --> A2[Payment fails on the rail]
+  A --> A2[Payment fails on the rail, or a settled SEPA payment is returned]
   A2 --> B[Ledger: money moves to the suspense account]
   B --> C{Screening again, or a regulatory reason code?}
   C -- yes --> H[Compliance route: only compliance staff see it, no rules or agent]
@@ -55,7 +55,7 @@ flowchart LR
     next["Next.js UI (app/)"]
     payments["payments: create (screened), rail events, recovery"]
     sims["Rail simulators (src/rails)"]
-    gwWeb["gateway: approve, reject"]
+    gwWeb["gateway: reviewer proposals, approve, reject, reversals"]
   end
 
   subgraph worker["Case processor: src/caseProcessor"]

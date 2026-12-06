@@ -1,10 +1,10 @@
 /** Public API of `src/gateway`: what other modules may import. Everything else in the module is internal. */
 
-export { PolicyActorType } from './policy/policyActor'
-export type { UserActor } from './policy/policyActor'
-export { evaluateProposal, reviewerActions } from './policy/proposalPolicy/proposalPolicy'
-export { INVALIDATION_ACTOR, ProposalAuthorType, storedPolicyActor } from './proposalAuthors'
-export { RealValuesType, withRealValues } from './proposalDetokenization/proposalDetokenization'
+export { PolicyActorType } from './shared/policyActor'
+export type { UserActor } from './shared/policyActor'
+export { evaluateProposal, reviewerActions } from './proposals/policy/proposalPolicy'
+export { INVALIDATION_ACTOR, ProposalAuthorType, storedPolicyActor } from './proposals/proposalAuthors'
+export { RealValuesType, withRealValues } from './proposals/detokenization/proposalDetokenization'
 export { ProposalOutcomeType } from './proposals/decisions/decisionOutcome.types'
 export { GatewayEvent } from './proposals/gatewayEvent.enums'
 export type { Gateway, SubmitProposalRequest } from './proposals/gateway.service'

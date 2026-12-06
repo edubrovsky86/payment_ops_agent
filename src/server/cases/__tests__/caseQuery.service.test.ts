@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { CaseQueryService } from '../caseQuery.service'
-import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
+import { evidenceFixture } from '../../../testing/evidenceFixture'
 import { NotFoundError } from '../../../../contract/errors/app.errors'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
 import { MockCaseViewReader } from './mockCaseViewReader'

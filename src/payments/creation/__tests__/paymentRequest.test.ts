@@ -31,11 +31,20 @@ describe('isSameRequest', () => {
     expect(isSameRequest(stored, request)).toBe(true)
   })
 
+  // One case per instruction field: a replay that differs in any of them must not return the stored payment.
   it.each([
+    ['rail', { rail: RailName.Stablecoin }],
+    ['debit account', { debitAccountId: accountIdSchema.parse('other_eur') }],
     ['amount', { amount: toMinorUnits(1_001n) }],
-    ['creditor', { creditor: { name: 'Bob', account: 'DE3' } }],
-    ['resent payment', { resendsPaymentId: paymentIdSchema.parse('p0') }],
+    ['currency', { currency: Currency.Usdc }],
     ['remittance text', { remittanceText: 'Other' }],
+    ['resent payment', { resendsPaymentId: paymentIdSchema.parse('p0') }],
+    ['debtor name', { debtor: { name: 'Other', account: 'DE1' } }],
+    ['debtor account', { debtor: { name: 'Acme', account: 'DE9' } }],
+    ['debtor network', { debtor: { name: 'Acme', account: 'DE1', network: 'ethereum' } }],
+    ['creditor name', { creditor: { name: 'Other', account: 'DE2' } }],
+    ['creditor account', { creditor: { name: 'Bob', account: 'DE3' } }],
+    ['creditor network', { creditor: { name: 'Bob', account: 'DE2', network: 'ethereum' } }],
   ])('rejects a different %s', (_label, change) => {
     expect(isSameRequest(stored, { ...request, ...change })).toBe(false)
   })

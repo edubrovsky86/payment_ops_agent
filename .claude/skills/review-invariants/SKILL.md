@@ -38,6 +38,7 @@ Review the given diff (default: the current branch against `main`, `git diff mai
 - Time comes from the injected `Clock`; config only from `src/config/env.ts`.
 - `app/` imports only `contract/`.
 - Errors are domain error classes that keep their `cause`, thrown, not sent.
+- No diagram the diff makes wrong is left unchanged: compare the ER diagram (`db/README.md`) with a new migration, a module's state diagram with a changed transition table or status, and the `README.md` overviews with a new process, module or external call.
 - Code follows `CODE_STYLE.md` where lint can't check it (file layout, one concept per file, names that say what a file holds).
 
 **Tests**

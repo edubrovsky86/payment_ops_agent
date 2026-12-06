@@ -1,11 +1,11 @@
 import { BlockCode } from '../../../../contract/gateway/policyDecision.types'
 import { CaseRoute, FixAction } from '../../../../contract/cases/case.enums'
 import { Role } from '../../../../contract/auth/session.types'
-import { describeActor, isAgent, PolicyActorType } from '../policyActor'
+import { describeActor, isAgent, PolicyActorType } from '../../shared/policyActor'
 import { blocked } from './blocked'
 
 import type { PolicyBlocked } from '../../../../contract/gateway/policyDecision.types'
-import type { PolicyActor } from '../policyActor'
+import type { PolicyActor } from '../../shared/policyActor'
 
 /** Rules only work route `rules` and the agent only route `agent`. Users may propose on any route. */
 function isProposerForRoute(proposer: PolicyActor, route: CaseRoute): boolean {

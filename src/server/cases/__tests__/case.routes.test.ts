@@ -167,17 +167,20 @@ describe('/api/cases', () => {
       const res = await api(services)
         .post(`/api/cases/${CASE_ID}/proposals`)
         .set('cookie', sessionCookie())
-        .send({ ...KEY, proposal: RETURN_PROPOSAL })
+        .send({ ...KEY, replacesProposalId: null, proposal: RETURN_PROPOSAL })
 
       expect(res.status).toBe(200)
-      expect(services.caseActions.submitProposal).toHaveBeenCalledWith(CASE_ID, ADA, RETURN_PROPOSAL)
+      expect(services.caseActions.submitProposal).toHaveBeenCalledWith(CASE_ID, ADA, {
+        proposal: RETURN_PROPOSAL,
+        replacesProposalId: null,
+      })
     })
 
     it('answers 400 for a proposal that breaks the schema', async () => {
       const res = await api()
         .post(`/api/cases/${CASE_ID}/proposals`)
         .set('cookie', sessionCookie())
-        .send({ ...KEY, proposal: { ...RETURN_PROPOSAL, action: 'refund_everything' } })
+        .send({ ...KEY, replacesProposalId: null, proposal: { ...RETURN_PROPOSAL, action: 'refund_everything' } })
 
       expect(res.status).toBe(400)
     })

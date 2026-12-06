@@ -10,14 +10,14 @@ import {
 } from '../../../contract/gateway/proposal.types'
 import { CaseStatus } from '../../../contract/cases/case.enums'
 import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds.types'
-import { authorNameOf, sourceOf, ProposalAuthorType } from '../proposalAuthors'
+import { authorNameOf, sourceOf, ProposalAuthorType } from './proposalAuthors'
 
 import type { Selectable } from 'kysely'
 import type { Database, Proposals } from '../../db'
 import type { CaseId, ProposalId } from '../../../contract/ids/entityIds.types'
 import type { Proposal } from '../../../contract/gateway/proposal.types'
-import type { ProposalAuthor, StoredAuthor } from '../proposalAuthors'
-import type { ReviewerDecision } from '../policy/approvalPolicy'
+import type { ProposalAuthor, StoredAuthor } from './proposalAuthors'
+import type { ReviewerDecision } from '../shared/approvalPolicy'
 
 /** A proposal as stored. Parameters of an agent proposal hold tokens, not real values. */
 export interface StoredProposal {
@@ -102,6 +102,18 @@ export class ProposalRepository {
       .execute()
 
     return id
+  }
+
+  /** The id of the case's open proposal, if it has one. */
+  public async openProposalId(caseId: CaseId): Promise<ProposalId | undefined> {
+    const row = await this._db
+      .selectFrom('proposals')
+      .select('id')
+      .where('case_id', '=', caseId)
+      .where('status', '=', ProposalStatus.Open)
+      .executeTakeFirst()
+
+    return row === undefined ? undefined : proposalIdSchema.parse(row.id)
   }
 
   /** Marks the open proposal of a case, if there is one, as superseded. */

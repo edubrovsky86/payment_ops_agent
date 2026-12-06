@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { buildTokenMap } from '../../../src/pseudonym'
-import { LeaseLostError } from '../../../contract/errors/app.errors'
+import { LeaseLostError, ValidationError } from '../../../contract/errors/app.errors'
+import { OutdatedEditError } from '../../../src/gateway/proposals/openProposal.errors'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctionsList.consts'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { AuditDecision, CaseStatus } from '../../../contract/cases/case.enums'
@@ -9,6 +10,7 @@ import { ProposalStatus } from '../../../contract/gateway/proposal.types'
 import {
   AGENT_AUTHOR,
   ANA,
+  BEN,
   COMPLIANCE,
   CORRECTED_IBAN,
   RULES_AUTHOR,
@@ -189,6 +191,76 @@ describe('GatewayService.submit', () => {
       ])
 
       expect(await statusOf(h, caseId)).toBe(CaseStatus.NeedsReview)
+    })
+
+    it('refuses an edit of a proposal someone else replaced meanwhile, and writes nothing', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
+      const first = await submit(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+
+      if (first.type !== 'proposalStored') throw new Error('not stored')
+      await submit(h, { caseId, proposal: INFO, author: humanAuthor(ANA), replacesProposalId: first.proposalId })
+      const rowsBefore = await proposalRows(h)
+      const auditBefore = await h.audit.listForCase(caseId)
+
+      const stale = submit(h, {
+        caseId,
+        proposal: RETURN,
+        author: humanAuthor(BEN),
+        replacesProposalId: first.proposalId,
+      })
+
+      await expect(stale).rejects.toBeInstanceOf(OutdatedEditError)
+      expect([await proposalRows(h), await h.audit.listForCase(caseId)]).toStrictEqual([rowsBefore, auditBefore])
+    })
+
+    it('stores one of two edits racing from the same proposal and refuses the other', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
+      const first = await submit(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+
+      if (first.type !== 'proposalStored') throw new Error('not stored')
+      const seen = { caseId, replacesProposalId: first.proposalId }
+
+      const results = await Promise.allSettled([
+        submit(h, { ...seen, proposal: INFO, author: humanAuthor(ANA) }),
+        submit(h, { ...seen, proposal: RETURN, author: humanAuthor(BEN) }),
+      ])
+
+      expect({
+        stored: results.filter((r) => r.status === 'fulfilled').length,
+        refused: results.filter((r) => r.status === 'rejected' && r.reason instanceof OutdatedEditError).length,
+        open: (await proposalRows(h)).filter((row) => row.status === ProposalStatus.Open).length,
+      }).toStrictEqual({ stored: 1, refused: 1, open: 1 })
+    })
+
+    it('refuses a fix for an escalated case once someone else proposed one meanwhile', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h)
+
+      await submit(h, {
+        caseId,
+        proposal: proposal({ action: 'escalate', params: { reason: 'Unclear' } }),
+        author: AGENT_AUTHOR,
+      })
+      await submit(h, { caseId, proposal: INFO, author: humanAuthor(ANA), replacesProposalId: null })
+      const rowsBefore = await proposalRows(h)
+
+      const late = submit(h, { caseId, proposal: RETURN, author: humanAuthor(BEN), replacesProposalId: null })
+
+      await expect(late).rejects.toBeInstanceOf(OutdatedEditError)
+      expect(await proposalRows(h)).toStrictEqual(rowsBefore)
+    })
+
+    it('refuses a reviewer proposal that does not say which proposal it replaces', async () => {
+      const h = await createHarness()
+      const { caseId } = await openClaimedCase(h, { reasonCode: SepaReasonCode.ClosedAccount })
+
+      await submit(h, { caseId, proposal: RETURN, author: RULES_AUTHOR })
+
+      await expect(h.gateway.submit({ caseId, proposal: INFO, author: humanAuthor(ANA) })).rejects.toBeInstanceOf(
+        ValidationError,
+      )
     })
   })
 

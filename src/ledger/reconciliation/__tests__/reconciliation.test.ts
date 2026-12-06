@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { bucketSuspenseByAge, suspenseAgeBucket } from '../reconciliation/bucketSuspenseByAge'
-import { reconcileRail } from '../reconciliation/reconcileRail'
-import { UnreachableError } from '../../../contract/errors/app.errors'
-import { ReconciliationCheck, SuspenseAgeBucket } from '../../../contract/api/ledgerApi.types'
-import { accountIdSchema } from '../../../contract/ids/entityIds.types'
-import { AccountKind } from '../../../contract/ledger/ledger.enums'
-import { Currency } from '../../../contract/money/currency'
-import { toMinorUnits } from '../../../contract/money/minorUnits'
-import { PaymentStatus } from '../../../contract/payments/payment.types'
+import { bucketSuspenseByAge, suspenseAgeBucket } from '../bucketSuspenseByAge'
+import { reconcileRail } from '../reconcileRail'
+import { UnreachableError } from '../../../../contract/errors/app.errors'
+import { ReconciliationCheck, SuspenseAgeBucket } from '../../../../contract/api/ledgerApi.types'
+import { accountIdSchema } from '../../../../contract/ids/entityIds.types'
+import { AccountKind } from '../../../../contract/ledger/ledger.enums'
+import { Currency } from '../../../../contract/money/currency'
+import { toMinorUnits } from '../../../../contract/money/minorUnits'
+import { PaymentStatus } from '../../../../contract/payments/payment.types'
 
-import type { RailAccounts, RailSnapshot } from '../reconciliation/reconcileRail'
-import type { LedgerAccount } from '../ledger.types'
+import type { RailAccounts, RailSnapshot } from '../reconcileRail'
+import type { LedgerAccount } from '../../shared/ledger.types'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE

@@ -9,7 +9,7 @@ import type {
   TransactionFilter,
   PostTransactionRequest,
   ReverseTransactionRequest,
-} from '../../ledger/ledger.types'
+} from '../../ledger/shared/ledger.types'
 import type { Transaction } from 'kysely'
 
 import type { DB } from '../../db'

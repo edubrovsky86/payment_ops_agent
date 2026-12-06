@@ -11,7 +11,7 @@ import { toMinorUnits } from '../../../contract/money/minorUnits'
 
 import type { Selectable } from 'kysely'
 import type { LedgerEntries, LedgerTransactions, Accounts } from '../../db'
-import type { LedgerAccount, LedgerEntry, LedgerReference, LedgerTransaction } from '../ledger.types'
+import type { LedgerAccount, LedgerEntry, LedgerReference, LedgerTransaction } from '../shared/ledger.types'
 
 export const accountKindSchema = z.enum(AccountKind)
 

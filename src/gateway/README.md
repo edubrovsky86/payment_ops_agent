@@ -2,7 +2,7 @@
 
 The only code that turns a proposal into ledger entries. Rules, the agent and reviewers submit through it; policy decides, humans approve, then money moves.
 
-Two flows: `proposals/` (submit, approve, reject, and carry out the fix) and `reversals/` (undoing a manual posting: [reversals/README.md](reversals/README.md)). `policy/` holds the pure checks both flows run (who acts, proposal policy, approval policy). The top level holds what else the flows share: proposal authors and detokenization. Each flow defines its outcomes next to the code that returns them (`proposals/submission/proposalSubmission.ts`, `proposals/decisions/decisionOutcome.types.ts`, `reversals/reversalOutcome.types.ts`).
+Two flows: `proposals/` (submit, approve, reject, and carry out the fix) and `reversals/` (undoing a manual posting: [reversals/README.md](reversals/README.md)). Each flow keeps its own rules: proposal policy, sanctions hold, proposal authors and detokenization live in `proposals/`. `shared/` holds what both flows use: who acts (`policyActor.ts`) and approval counts (`approvalPolicy.ts`). Each flow defines its outcomes next to the code that returns them (`proposals/submission/proposalSubmission.ts`, `proposals/decisions/decisionOutcome.types.ts`, `reversals/reversalOutcome.types.ts`).
 
 - **Pure decisions, thin orchestration.** Policy, approval counts and the fix plan are pure; the orchestration only locks, reads and writes, so a new rule goes into the decisions. The dry run and the posting share the fix plan, so they match.
 - **One lock per case.** Every call is one transaction under `SELECT ... FOR UPDATE` on the case row.
@@ -11,7 +11,7 @@ Two flows: `proposals/` (submit, approve, reject, and carry out the fix) and `re
 
 ## Submit and decide
 
-- **Submit:** blocked is audited and escalates the case; allowed supersedes any open proposal and waits for review. Rules and the agent must hold the case's unexpired lease (else `LeaseLostError`); reviewers act on `needs_review` or `escalated` cases.
+- **Submit:** blocked is audited and escalates the case; allowed supersedes any open proposal and waits for review. Rules and the agent must hold the case's unexpired lease (else `LeaseLostError`); reviewers act on `needs_review` or `escalated` cases, and name the open proposal their edit replaces (`replacesProposalId`, `null` for none): if another is open by now, the edit is refused with 409 `proposal_changed` and nothing is written.
 - **Approve and reject name the proposal the reviewer saw.** One no longer `open` gets a 409 ("review it again"). A repeated decision (a retry after a lost response) writes nothing.
 - **Approve reruns policy**, so an approval never executes a fix policy now refuses (screening now matches, a limit). The author and the wrong role are refused and audited; one approval per reviewer.
 - **The last approval carries out the fix** in the same transaction, under the ledger key `proposal:<id>:post`. A resend becomes a new `created` payment.
@@ -29,7 +29,7 @@ stateDiagram-v2
   submitted --> open: allowed by policy
   open --> superseded: a newer proposal for the same case (an edit)
   open --> approved: last required approval, fix carried out
-  open --> rejected: reviewer rejects, or its tokens no longer resolve
+  open --> rejected: reviewer rejects, policy blocks it on approval, or its tokens no longer resolve
 ```
 
 ## Fix actions
@@ -58,7 +58,7 @@ Runs on real values and allows a proposal with 0, 1 or 2 approvals, or blocks it
 4. **Sanctions screening** of the resend's debtor and resulting beneficiary (corrected fields over the original), at submission and again at approval. A match is blocked (`sanctions_match`) and audited, so neither the agent nor a reviewer's edit can pay a listed name. The case becomes a compliance sanctions hold (open proposal superseded, case escalated) and leaves ops; the reason names the party, not the list entry or score. A stored proposal that fails on approval is invalidated the same way, nothing posted, and the reviewer gets 409 `proposal_changed`.
 5. **Amount limits**, then the approval count.
 
-Limits are in major units of the payment currency, compared as `bigint` minor units, inclusive. To change a value, change it here, then in `policy/proposalPolicy/` (`checkAmountLimit.ts`, `allow.ts`), whose comments repeat the reason.
+Limits are in major units of the payment currency, compared as `bigint` minor units, inclusive. To change a value, change it here, then in `proposals/policy/` (`checkAmountLimit.ts`, `allow.ts`), whose comments repeat the reason.
 
 | Value | Setting | Why |
 |---|---|---|

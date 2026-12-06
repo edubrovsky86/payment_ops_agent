@@ -1,12 +1,12 @@
 import { ConflictError, NotFoundError } from '../../../contract/errors/app.errors'
 import { LedgerReason } from '../../../contract/ledger/ledger.enums'
-import { negateEntries } from '../ledgerEntries'
+import { negateEntries } from './ledgerEntries'
 import { findByKey, loadTransaction } from './ledgerReads'
 import { postIn } from './ledgerPosting'
 
 import type { Transaction } from 'kysely'
 import type { DB } from '../../db'
-import type { LedgerTransaction, PostTransactionRequest, ReverseTransactionRequest } from '../ledger.types'
+import type { LedgerTransaction, PostTransactionRequest, ReverseTransactionRequest } from '../shared/ledger.types'
 
 async function assertReversible(trx: Transaction<DB>, original: LedgerTransaction): Promise<void> {
   if (original.reversesId !== null) throw new ConflictError('A reversal cannot be reversed')

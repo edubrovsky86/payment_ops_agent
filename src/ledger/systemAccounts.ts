@@ -1,4 +1,4 @@
-import type { LedgerReader } from './ledger.types'
+import type { LedgerReader } from './shared/ledger.types'
 import type { AccountId } from '../../contract/ids/entityIds.types'
 import type { RailName } from '../../contract/rails/railTypes'
 

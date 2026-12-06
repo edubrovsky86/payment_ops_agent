@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 
 import { mockApiClient } from '../../../../../.storybook/mockApiClient'
+import { Toaster } from '../../../../components/ui/Toaster'
 import {
   reversalApprovalFixture,
   reversalRequestFixture,
@@ -20,6 +21,15 @@ const open = reversalRequestFixture()
 
 const meta = {
   component: ReversalDecisionForm,
+  // The toast that confirms an outcome needs its host, as in the app shell.
+  decorators: [
+    (Story) => (
+      <>
+        <Story />
+        <Toaster />
+      </>
+    ),
+  ],
   args: { requestId: open.id, subject: `the reversal of ${open.transactionId}` },
 } satisfies Meta<typeof ReversalDecisionForm>
 
@@ -48,7 +58,8 @@ export const ApprovingFirst: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
 
-    await expect(await canvas.findByText('Approval recorded: 1 of 2.')).toBe(canvas.getByRole('status'))
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Approval recorded: 1 of 2.'))
+    await waitFor(() => expect(canvas.getAllByText('Approval recorded: 1 of 2.')).toHaveLength(2))
     await expect(approveReversal.mock.lastCall?.[0]).toBe(args.requestId)
     await expect(approveReversal.mock.lastCall?.[1]).not.toHaveProperty('note')
     await expect(canvas.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-disabled', 'true')
@@ -72,7 +83,9 @@ export const ApprovingLast: Story = {
     await userEvent.type(canvas.getByRole('textbox', { name: 'Decision note' }), ' Statement checked ')
     await userEvent.click(canvas.getByRole('button', { name: 'Approve' }))
 
-    await expect(await canvas.findByText('Reversal posted as txn-reversal-1.')).toBe(canvas.getByRole('status'))
+    // The status region says it while the form is on screen; a toast says it once the refresh removes the form.
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Reversal posted as txn-reversal-1.'))
+    await waitFor(() => expect(canvas.getAllByText('Reversal posted as txn-reversal-1.')).toHaveLength(2))
     await expect(approveReversal.mock.lastCall?.[1].note).toBe('Statement checked')
   },
 }
@@ -93,9 +106,11 @@ export const Rejecting: Story = {
     await userEvent.type(canvas.getByRole('textbox', { name: 'Decision note' }), 'The funding was right')
     await userEvent.click(reject)
 
-    await expect(await canvas.findByText('Reversal request closed. Nothing was posted.')).toBe(
-      canvas.getByRole('status'),
+    // The status region says it while the form is on screen; a toast says it once the refresh removes the form.
+    await waitFor(() =>
+      expect(canvas.getByRole('status')).toHaveTextContent('Reversal request closed. Nothing was posted.'),
     )
+    await waitFor(() => expect(canvas.getAllByText('Reversal request closed. Nothing was posted.')).toHaveLength(2))
     await expect(rejectReversal.mock.lastCall?.[1].note).toBe('The funding was right')
   },
 }

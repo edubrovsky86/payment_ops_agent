@@ -77,8 +77,27 @@ async function latestProposalId(harness: Harness, caseId: string): Promise<strin
   return row?.id ?? NO_PROPOSAL
 }
 
+/** An edit names the open proposal the reviewer sees, or `null` when the case has none. */
+async function openProposalId(harness: Harness, caseId: string): Promise<string | null> {
+  const row = await harness.db
+    .selectFrom('proposals')
+    .select('id')
+    .where('case_id', '=', caseId)
+    .where('status', '=', 'open')
+    .executeTakeFirst()
+
+  return row?.id ?? null
+}
+
+async function sentBody(harness: Harness, caseId: string, action: string, body: object): Promise<object> {
+  if (DECISIONS.includes(action)) return { proposalId: await latestProposalId(harness, caseId), ...body }
+  if (action === 'proposals') return { replacesProposalId: await openProposalId(harness, caseId), ...body }
+
+  return body
+}
+
 async function act(harness: Harness, session: Session, caseId: string, action: string, body: object = KEY) {
-  const sent = DECISIONS.includes(action) ? { proposalId: await latestProposalId(harness, caseId), ...body } : body
+  const sent = await sentBody(harness, caseId, action, body)
 
   return harness.api.post(`/api/cases/${caseId}/${action}`).set('cookie', cookieOf(session)).send(sent)
 }

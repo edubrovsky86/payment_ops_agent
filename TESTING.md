@@ -37,7 +37,7 @@ describe('postTransaction', () => {
 
 ## Mocks
 
-- Test doubles are called mocks (`MockRail`, `MockCaseStore`). Shared ones live in `src/testing/mocks/`; one used by a single module lives in its `__tests__/`.
+- Test doubles are called mocks (`MockRail`, `MockCaseStore`). Shared ones live in `src/testing/mocks/` (shared fixtures such as `evidenceFixture.ts` in `src/testing/`); one used by a single module lives in its `__tests__/`.
 - **A mock with behavior of its own** (an in-memory store such as `MockLedger` or `MockPaymentStore`) **passes the same contract suite as the real implementation** (`src/testing/mocks/contracts/`). A `vi.fn` stub needs none: each test states what it returns.
 - `vi.fn` store mocks throw on every method a test didn't set up.
 - The LLM, the rails and the clock are always mocked in unit tests. Real model calls happen only in evals.
@@ -52,7 +52,7 @@ describe('postTransaction', () => {
 ## Payments, the ledger and the gateway
 
 - **Integration tests on real Postgres** for what a mock can't check: constraints, triggers, idempotency keys, locks and concurrency (racing claimers, a replayed rail event).
-- **Property tests (fast-check) for invariants:** entries sum to zero, a replayed idempotency key posts once, suspense returns to zero once every case is closed.
+- **Invariants:** a property test (fast-check) checks that ledger entries sum to zero; example tests on Postgres check that a replayed idempotency key posts once and that suspense returns to zero once every case is closed. Use fast-check for a pure invariant over many inputs (money math, pseudonymization, policy).
 - **Tests are independent:** each creates its own data.
 - **Express routes** are tested with supertest against `createApp(...)` built with mocks: status codes, 401 and 403, Zod validation errors.
 

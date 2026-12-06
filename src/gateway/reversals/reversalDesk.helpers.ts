@@ -1,11 +1,11 @@
 import { ConflictError } from '../../../contract/errors/app.errors'
-import { previousDecision } from '../policy/approvalPolicy'
+import { previousDecision } from '../shared/approvalPolicy'
 import { ApprovalDecision } from '../../../contract/gateway/proposal.types'
 import { ReversalRequestStatus } from '../../../contract/ledger/ledger.enums'
 import { ReversalOutcomeType } from './reversalOutcome.types'
 import { REVERSAL_APPROVALS_REQUIRED } from './reversalPolicy'
 
-import type { UserActor } from '../policy/policyActor'
+import type { UserActor } from '../shared/policyActor'
 import type { ReversalDecisionReplayed, ReversalRefused } from './reversalOutcome.types'
 import type { ReversalRefusal } from './reversalPolicy'
 import type { NewReversalDecision, StoredReversalRequest } from './reversalRequest.repository'

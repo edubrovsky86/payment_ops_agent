@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 
 import { SESSION_COOKIE_NAME, signSession } from '../../auth/sessionCookie'
 import { createLogger } from '../../logger/logger'
-import { evidenceFixture } from '../../gateway/__tests__/evidenceFixture'
+import { evidenceFixture } from '../../testing/evidenceFixture'
 import { evalRunFixture } from '../../../contract/api/__tests__/evalRunFixture'
 import { reversalRequestFixture } from '../../../contract/api/__tests__/reversalRequestFixture'
 import { CaseRoute, CaseStatus } from '../../../contract/cases/case.enums'

@@ -5,7 +5,8 @@ import { useActionState, useRef } from 'react'
 
 import { describeError } from '../../../../apiClient/failedCall'
 import { afterFailure, nextAttempt, type DecisionAttempt } from '../../../../apiClient/idempotencyKeys'
-import { IDLE_REVERSAL_CALL, ReversalCallStateType, type ReversalCallState } from './reversalCall'
+import { notify } from '../../../../components/ui/Toaster'
+import { IDLE_REVERSAL_CALL, ReversalCallStateType, reversalOutcomeText, type ReversalCallState } from './reversalCall'
 
 import type { ReversalRequestView } from '../../../../../contract/api/reversalApi.types'
 
@@ -25,7 +26,8 @@ export interface ReversalCall {
 
 /**
  * Sends a reversal request or a decision on one with a safe idempotency key, and refreshes the page's server data
- * when it succeeds, so the ledger shows what the gateway decided.
+ * when it succeeds, so the ledger shows what the gateway decided. A toast confirms the outcome: a posted or closed
+ * request leaves the open list on refresh, taking its form and status region with it.
  */
 export function useReversalCall(): ReversalCall {
   const router = useRouter()
@@ -40,6 +42,7 @@ export function useReversalCall(): ReversalCall {
       try {
         const request = await change.send(current.key)
 
+        notify(reversalOutcomeText(request))
         router.refresh()
 
         return { type: ReversalCallStateType.Done, request }

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { CaseActionService } from '../caseAction.service'
 import { caseDetail, mockService } from '../../__tests__/mockAppServices'
-import { evidenceFixture } from '../../../gateway/__tests__/evidenceFixture'
+import { evidenceFixture } from '../../../testing/evidenceFixture'
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../contract/errors/app.errors'
 import { createLogger } from '../../../logger/logger'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
@@ -230,11 +230,12 @@ describe('CaseActionService', () => {
     it('submits a human proposal with the reviewer as author', async () => {
       const { service, submit } = setup()
 
-      await service.submitProposal(CASE_ID, COMPLIANCE, PROPOSAL)
+      await service.submitProposal(CASE_ID, COMPLIANCE, { proposal: PROPOSAL, replacesProposalId: null })
 
       expect(submit).toHaveBeenCalledWith({
         caseId: CASE_ID,
         proposal: PROPOSAL,
+        replacesProposalId: null,
         author: { type: 'humanAuthor', displayName: 'Dana', role: 'compliance' },
       })
     })
@@ -245,7 +246,9 @@ describe('CaseActionService', () => {
     ])('reports %j as a validation error', async (submission) => {
       const { service } = setup({ submission })
 
-      await expect(service.submitProposal(CASE_ID, OPS, PROPOSAL)).rejects.toThrow(ValidationError)
+      await expect(
+        service.submitProposal(CASE_ID, OPS, { proposal: PROPOSAL, replacesProposalId: null }),
+      ).rejects.toThrow(ValidationError)
     })
   })
 

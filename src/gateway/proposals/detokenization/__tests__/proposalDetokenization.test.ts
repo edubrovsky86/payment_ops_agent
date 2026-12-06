@@ -1,16 +1,16 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { evidenceFixture, CREDITOR_IBAN } from './evidenceFixture'
-import { detokenizeProposal } from '../proposalDetokenization/detokenizeProposal'
-import { withRealValues } from '../proposalDetokenization/proposalDetokenization'
-import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../../pseudonym'
-import { makeBundle } from '../../pseudonym/__tests__/evidenceBundleFixture'
-import { iban, personName } from '../../pseudonym/__tests__/identifierGenerators'
-import { FixAction } from '../../../contract/cases/case.enums'
-import { Confidence, ProposalSource, proposalSchema } from '../../../contract/gateway/proposal.types'
+import { evidenceFixture, CREDITOR_IBAN } from '../../../../testing/evidenceFixture'
+import { detokenizeProposal } from '../detokenizeProposal'
+import { withRealValues } from '../proposalDetokenization'
+import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../../../../pseudonym'
+import { makeBundle } from '../../../../pseudonym/__tests__/evidenceBundleFixture'
+import { iban, personName } from '../../../../pseudonym/__tests__/identifierGenerators'
+import { FixAction } from '../../../../../contract/cases/case.enums'
+import { Confidence, ProposalSource, proposalSchema } from '../../../../../contract/gateway/proposal.types'
 
-import type { Proposal } from '../../../contract/gateway/proposal.types'
+import type { Proposal } from '../../../../../contract/gateway/proposal.types'
 
 /** Property runs generate many cases; slow CI runners need more than Vitest's 5 s default. */
 const PROPERTY_TEST_TIMEOUT_MS = 30_000

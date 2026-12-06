@@ -1,14 +1,14 @@
 import { ConflictError } from '../../../../contract/errors/app.errors'
 import { CaseStatus, FixAction } from '../../../../contract/cases/case.enums'
 import { BlockCode, PolicyDecisionType } from '../../../../contract/gateway/policyDecision.types'
-import { evaluateProposal } from '../../policy/proposalPolicy/proposalPolicy'
-import { authorNameOf, policyActorOf, sourceOf, ProposalAuthorType } from '../../proposalAuthors'
-import { withRealValues, RealValuesType } from '../../proposalDetokenization/proposalDetokenization'
+import { evaluateProposal } from '../policy/proposalPolicy'
+import { authorNameOf, policyActorOf, sourceOf, ProposalAuthorType } from '../proposalAuthors'
+import { withRealValues, RealValuesType } from '../detokenization/proposalDetokenization'
 
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'
 import type { Proposal } from '../../../../contract/gateway/proposal.types'
 import type { PolicyAllowed } from '../../../../contract/gateway/policyDecision.types'
-import type { ProposalAuthor } from '../../proposalAuthors'
+import type { ProposalAuthor } from '../proposalAuthors'
 
 /** Case statuses a reviewer's proposal can start from. Rules and the agent work on a `processing` case. */
 const HUMAN_PROPOSAL_STATUSES: readonly CaseStatus[] = [CaseStatus.NeedsReview, CaseStatus.Escalated]

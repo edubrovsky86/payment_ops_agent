@@ -163,9 +163,15 @@ describe('api schemas', () => {
     expect(overviewResponseSchema.parse(overview).suspense[0]?.balance).toBe(1_243_000n)
   })
 
-  it('requires an idempotency key on a mutation and a valid proposal', () => {
-    expect(submitProposalRequestSchema.safeParse({ proposal }).success).toBe(false)
-    expect(submitProposalRequestSchema.safeParse({ idempotencyKey: 'k', proposal }).success).toBe(true)
+  it('requires an idempotency key, the proposal the edit replaces (or null) and a valid proposal', () => {
+    const parses = (body: object): boolean => submitProposalRequestSchema.safeParse(body).success
+
+    expect({
+      noKey: parses({ replacesProposalId: null, proposal }),
+      noReplaces: parses({ idempotencyKey: 'k', proposal }),
+      replacesNone: parses({ idempotencyKey: 'k', replacesProposalId: null, proposal }),
+      replacesOne: parses({ idempotencyKey: 'k', replacesProposalId: 'proposal-1', proposal }),
+    }).toStrictEqual({ noKey: false, noReplaces: false, replacesNone: true, replacesOne: true })
   })
 
   it('rejects a case count object that misses a status', () => {

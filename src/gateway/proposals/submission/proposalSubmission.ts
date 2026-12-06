@@ -1,10 +1,11 @@
 import { GatewayEvent } from '../gatewayEvent.enums'
 import { ConflictError, LeaseLostError, NotFoundError, ValidationError } from '../../../../contract/errors/app.errors'
+import { OutdatedEditError } from '../openProposal.errors'
 import { assertNever } from '../../../../contract/errors/assertNever'
 import { AuditDecision, CaseStatus, FixAction } from '../../../../contract/cases/case.enums'
 import { checkCaseTakesProposal, decideSubmission, SubmissionDecisionType } from './submissionDecision'
-import { heldForSanctions } from '../../policy/sanctionsHold'
-import { authorNameOf, ProposalAuthorType } from '../../proposalAuthors'
+import { heldForSanctions } from '../policy/sanctionsHold'
+import { authorNameOf, ProposalAuthorType } from '../proposalAuthors'
 
 import type { AuditLogRepository, CaseRecord, CaseStatusChange, CaseRepository } from '../../../cases'
 import type { PolicyAllowed } from '../../../../contract/gateway/policyDecision.types'
@@ -60,6 +61,7 @@ export class ProposalSubmission {
    * @throws NotFoundError when the case does not exist
    * @throws LeaseLostError when a rules or agent author's case processor no longer holds the lease
    * @throws ConflictError when the case is not in a status the author can propose from, or moved on meanwhile
+   * @throws OutdatedEditError when a reviewer's edit replaces a proposal that is no longer the open one
    */
   public async run(request: SubmitProposalRequest): Promise<SubmittedProposal> {
     await this._proposals.lockCase(request.caseId)
@@ -69,6 +71,7 @@ export class ProposalSubmission {
     // The lease first: a case another processor took over and moved on is a lost lease, not a wrong status.
     await this._assertLease(request)
     checkCaseTakesProposal(request.author, record.status)
+    await this._assertEditCurrent(request)
 
     const decision = decideSubmission(request.proposal, request.author, record.evidence)
 
@@ -100,6 +103,17 @@ export class ProposalSubmission {
     if (!(await this._proposals.holdsLease(request.caseId, request.lockedBy))) {
       throw new LeaseLostError('The case processor no longer holds the lease on this case')
     }
+  }
+
+  /** A reviewer's edit replaces the proposal they saw: if another is open by now, saving would overwrite it unseen. */
+  private async _assertEditCurrent(request: SubmitProposalRequest): Promise<void> {
+    if (request.author.type !== ProposalAuthorType.HumanAuthor) return
+    if (request.replacesProposalId === undefined)
+      throw new ValidationError('A reviewer proposal needs replacesProposalId')
+
+    const open = (await this._proposals.openProposalId(request.caseId)) ?? null
+
+    if (open !== request.replacesProposalId) throw new OutdatedEditError()
   }
 
   private async _block(

@@ -1,6 +1,6 @@
 import { BlockCode } from '../../../../contract/gateway/policyDecision.types'
 import { ALLOWED_ACTIONS_BY_ROUTE, SANCTIONS_HOLD_ACTIONS } from '../../../../contract/gateway/routeActions'
-import { isSanctionsHold } from '../sanctionsHold'
+import { isSanctionsHold } from './sanctionsHold'
 import { blocked } from './blocked'
 
 import type { PolicyBlocked } from '../../../../contract/gateway/policyDecision.types'

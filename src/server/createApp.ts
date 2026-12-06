@@ -45,6 +45,31 @@ export interface AppServices {
   readonly checkReady: () => Promise<void>
 }
 
+/**
+ * The `/api` routers behind the session check, by mount path. Every route in them needs a session; the
+ * authentication test walks this list, so a new route is checked without being listed by hand.
+ * @param services - the app services
+ * @returns the mount paths and their routers
+ */
+export function protectedRouters(services: AppServices): ReadonlyArray<readonly [string, Router]> {
+  return [
+    ['/overview', createOverviewRoutes(services.overview)],
+    ['/cases', createCaseRoutes({ cases: services.cases, actions: services.caseActions })],
+    ['/payments', createPaymentRoutes(services.payments)],
+    [
+      '/ledger',
+      createLedgerRoutes({
+        view: services.ledger,
+        reconciliation: services.reconciliation,
+        reversals: services.reversals,
+      }),
+    ],
+    ['/audit', createAuditRoutes(services.audit)],
+    ['/demo', createDemoRoutes(services.demo)],
+    ['/evals', createEvalRoutes(services.evals)],
+  ]
+}
+
 function createApiRouter(services: AppServices): Router {
   const router = express.Router()
 
@@ -61,20 +86,7 @@ function createApiRouter(services: AppServices): Router {
 
   router.use('/session', createSessionRouter(services.auth))
   router.use(requireSession())
-  router.use('/overview', createOverviewRoutes(services.overview))
-  router.use('/cases', createCaseRoutes({ cases: services.cases, actions: services.caseActions }))
-  router.use('/payments', createPaymentRoutes(services.payments))
-  router.use(
-    '/ledger',
-    createLedgerRoutes({
-      view: services.ledger,
-      reconciliation: services.reconciliation,
-      reversals: services.reversals,
-    }),
-  )
-  router.use('/audit', createAuditRoutes(services.audit))
-  router.use('/demo', createDemoRoutes(services.demo))
-  router.use('/evals', createEvalRoutes(services.evals))
+  for (const [path, routes] of protectedRouters(services)) router.use(path, routes)
 
   router.use((req) => {
     throw new NotFoundError(`No route for ${req.method} ${req.originalUrl}`)

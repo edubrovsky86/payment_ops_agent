@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { ConflictError } from '../../../contract/errors/app.errors'
+import { ProposalChangedError } from '../../../src/gateway/proposals/openProposal.errors'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
 import { CaseStatus } from '../../../contract/cases/case.enums'
 import { LedgerReason } from '../../../contract/ledger/ledger.enums'
@@ -110,7 +111,11 @@ describe('GatewayService under concurrent decisions', () => {
         h.gateway.reject({ caseId, proposalId, reviewer: BEN, note: 'No' }),
       ])
 
-      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+      // The loser finds the proposal decided: a clean 409, not a deadlock or a 500.
+      expect({
+        fulfilled: results.filter((r) => r.status === 'fulfilled').length,
+        refused: results.filter((r) => r.status === 'rejected' && r.reason instanceof ProposalChangedError).length,
+      }).toStrictEqual({ fulfilled: 1, refused: 1 })
 
       const status = (await h.cases.findCase(caseId))?.status
       const posted = await transactionsOf(h, LedgerReason.FixReturnToSender)

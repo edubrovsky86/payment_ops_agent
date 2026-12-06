@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { caseRecordFixture, evidenceFixture, storedProposalFixture } from '../../../__tests__/evidenceFixture'
+import { caseRecordFixture, evidenceFixture, storedProposalFixture } from '../../../../testing/evidenceFixture'
 import { OpenProposalType } from '../../openProposal'
 import { approvalPolicy, reviewerRefusal } from '../reviewerChecks'
 import { CaseRoute, FixAction } from '../../../../../contract/cases/case.enums'
@@ -8,8 +8,8 @@ import { BlockCode } from '../../../../../contract/gateway/policyDecision.types'
 import { Role } from '../../../../../contract/auth/session.types'
 
 import type { OpenProposal } from '../../openProposal'
-import type { StoredAuthor } from '../../../proposalAuthors'
-import type { UserActor } from '../../../policy/policyActor'
+import type { StoredAuthor } from '../../proposalAuthors'
+import type { UserActor } from '../../../shared/policyActor'
 import type { EvidenceBundle } from '../../../../../contract/cases/evidenceBundle.types'
 import type { Proposal } from '../../../../../contract/gateway/proposal.types'
 

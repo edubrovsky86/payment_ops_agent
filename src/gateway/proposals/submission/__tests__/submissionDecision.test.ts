@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { evidenceFixture } from '../../../__tests__/evidenceFixture'
+import { evidenceFixture } from '../../../../testing/evidenceFixture'
 import { checkCaseTakesProposal, decideSubmission } from '../submissionDecision'
 import { ConflictError } from '../../../../../contract/errors/app.errors'
 import { CaseRoute, CaseStatus, FixAction } from '../../../../../contract/cases/case.enums'
 import { proposalSchema } from '../../../../../contract/gateway/proposal.types'
 import { Role } from '../../../../../contract/auth/session.types'
 
-import type { ProposalAuthor } from '../../../proposalAuthors'
+import type { ProposalAuthor } from '../../proposalAuthors'
 import type { Proposal } from '../../../../../contract/gateway/proposal.types'
 
 const RULES: ProposalAuthor = { type: 'rulesAuthor' }

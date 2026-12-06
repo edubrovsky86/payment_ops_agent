@@ -1,13 +1,13 @@
 import { ApprovalDecision } from '../../../../contract/gateway/proposal.types'
 import { BlockCode } from '../../../../contract/gateway/policyDecision.types'
-import { ApprovalCheckType, evaluateApproval } from '../../policy/approvalPolicy'
-import { evaluateProposal } from '../../policy/proposalPolicy/proposalPolicy'
-import { storedPolicyActor } from '../../proposalAuthors'
+import { ApprovalCheckType, evaluateApproval } from '../../shared/approvalPolicy'
+import { evaluateProposal } from '../policy/proposalPolicy'
+import { storedPolicyActor } from '../proposalAuthors'
 import { ProposalOutcomeType } from './decisionOutcome.types'
 import type { OpenProposal } from '../openProposal'
 
 import type { PolicyDecision } from '../../../../contract/gateway/policyDecision.types'
-import type { UserActor } from '../../policy/policyActor'
+import type { UserActor } from '../../shared/policyActor'
 import type { ApprovalRefused } from './decisionOutcome.types'
 
 /**

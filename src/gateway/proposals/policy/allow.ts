@@ -2,7 +2,7 @@ import { assertNever } from '../../../../contract/errors/assertNever'
 import { ApprovalsRequired, PolicyDecisionType } from '../../../../contract/gateway/policyDecision.types'
 import { FixAction } from '../../../../contract/cases/case.enums'
 import { PaymentStatus } from '../../../../contract/payments/payment.types'
-import { isSanctionsHold } from '../sanctionsHold'
+import { isSanctionsHold } from './sanctionsHold'
 import { resendCreditor } from './resendCreditor'
 import { majorToMinor } from './majorToMinor'
 

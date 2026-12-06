@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { startTransition, useState, type FormEvent } from 'react'
 
 import { Confidence } from '../../../../../../contract/gateway/proposal.types'
@@ -37,6 +38,8 @@ interface ProposalEditorProps {
   readonly rail: RailName
   /** Runs once the proposal is saved, for a dialog to close. */
   readonly onSaved?: () => void
+  /** Told when a save starts and ends, for a dialog to stay open while one is on its way. */
+  readonly onSavingChange?: (saving: boolean) => void
 }
 
 /** Visible lines of the reasoning field. */
@@ -52,6 +55,8 @@ const LABEL = {
   confidence: 'Confidence',
   reasoning: 'Reasoning',
   save: 'Save proposal',
+  saving: 'Saving the proposal…',
+  showCurrent: 'Show the current proposal',
 } as const
 
 const CHOOSE_ACTION = { value: '', label: 'Choose a fix' } as const
@@ -67,11 +72,21 @@ const SAVED_MESSAGE = {
  * Edit the proposal, or pick a fix for an escalated case. Saving creates a new human proposal, so approvals start again.
  * It has no frame or heading of its own: the dialog or the panel it sits in names it.
  */
-export function ProposalEditor({ caseId, route, actions, current, rail, onSaved }: ProposalEditorProps) {
+export function ProposalEditor({
+  caseId,
+  route,
+  actions,
+  current,
+  rail,
+  onSaved,
+  onSavingChange,
+}: ProposalEditorProps) {
   const [values, setValues] = useState<ProposalFormValues>(() => initialFormValues(current, actions))
   const hint = complianceHint(route, actions)
   const [problem, setProblem] = useState<string | null>(null)
-  const { state, pending, submit } = useProposalEdit(caseId)
+  // The edit replaces the proposal its values started from, not whatever is open when it is saved.
+  const [replacesProposalId] = useState(() => current?.id ?? null)
+  const { state, pending, submit } = useProposalEdit(caseId, replacesProposalId)
   const busy = pending || state.type === CaseChangeStateType.Decided
   const savedMessage = current ? SAVED_MESSAGE.edited : SAVED_MESSAGE.proposed
   const formLabel = current ? LABEL.edit : LABEL.propose
@@ -82,8 +97,10 @@ export function ProposalEditor({ caseId, route, actions, current, rail, onSaved 
     ...editableActions(actions).map((action) => ({ value: action, label: FIX_ACTION_LABEL[action] })),
   ]
   const confidenceOptions = [...(values.confidence === null ? [CHOOSE_CONFIDENCE] : []), ...CONFIDENCE_OPTIONS]
-  const status = state.type === CaseChangeStateType.Decided ? savedMessage : ''
+  const status = pending ? LABEL.saving : state.type === CaseChangeStateType.Decided ? savedMessage : ''
   const alert = problem ?? (state.type === CaseChangeStateType.Failed ? state.message : '')
+  const proposalChanged = state.type === CaseChangeStateType.Failed && state.proposalChanged
+  const router = useRouter()
 
   const change = (patch: Partial<ProposalFormValues>): void => {
     setValues({ ...values, ...patch })
@@ -113,10 +130,29 @@ export function ProposalEditor({ caseId, route, actions, current, rail, onSaved 
 
     if (result.type === ProposalFormResultType.InvalidProposal) return setProblem(result.message)
     setProblem(null)
-    startTransition(() => submit(result.proposal, { message: savedMessage, ...(onSaved ? { onSaved } : {}) }))
+    onSavingChange?.(true)
+    startTransition(() =>
+      submit(result.proposal, {
+        message: savedMessage,
+        ...(onSaved ? { onSaved } : {}),
+        ...(onSavingChange ? { onSettled: () => onSavingChange(false) } : {}),
+      }),
+    )
+  }
+
+  // The edit started from a proposal that is gone: the refresh shows the current one (the dialog's editor starts
+  // again from it), so the reviewer edits what is there now.
+  const refresh = (): void => {
+    router.refresh()
   }
 
   const hintNote = hint ? <p className="text-muted">{hint}</p> : null
+
+  const showCurrent = proposalChanged ? (
+    <Button type="button" className="self-start" onClick={refresh}>
+      {LABEL.showCurrent}
+    </Button>
+  ) : null
 
   return (
     <form aria-label={formLabel} onSubmit={onSubmit} className="flex flex-col gap-3">
@@ -136,6 +172,7 @@ export function ProposalEditor({ caseId, route, actions, current, rail, onSaved 
       </Button>
       <StatusRegion>{status}</StatusRegion>
       <AlertRegion>{alert}</AlertRegion>
+      {showCurrent}
     </form>
   )
 }

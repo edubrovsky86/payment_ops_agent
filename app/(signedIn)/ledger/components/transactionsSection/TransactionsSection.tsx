@@ -1,4 +1,4 @@
-import { getServerApiClient } from '../../../../apiClient/serverApiClient'
+import { getCaseTransactions, getServerApiClient } from '../../../../apiClient/serverApiClient'
 import { settleCall, SectionResultType } from '../../../../apiClient/settleCall'
 import { EmptyState } from '../../../../components/states/EmptyState'
 import { ErrorState } from '../../../../components/states/ErrorState'
@@ -32,8 +32,9 @@ export async function TransactionsSection({
   page = 1,
   customer,
 }: TransactionsSectionProps) {
-  const query = caseId === undefined ? { page } : { caseId }
-  const result = await settleCall(async () => (await getServerApiClient()).getTransactions(query))
+  const result = await settleCall(async () =>
+    caseId === undefined ? (await getServerApiClient()).getTransactions({ page }) : getCaseTransactions(caseId),
+  )
 
   const content =
     result.type === SectionResultType.Failed ? (

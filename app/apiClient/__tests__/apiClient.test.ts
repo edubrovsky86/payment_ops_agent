@@ -126,7 +126,7 @@ describe('createApiClient', () => {
       await client.listCases({ status: CaseStatus.Closed, page: 2 })
       await client.approveCase(CASE_ID, { idempotencyKey: 'k1', proposalId: PROPOSAL_ID })
       await client.rejectCase(CASE_ID, { idempotencyKey: 'k2', proposalId: PROPOSAL_ID, note: 'wrong name' })
-      await client.submitProposal(CASE_ID, { idempotencyKey: 'k3', proposal })
+      await client.submitProposal(CASE_ID, { idempotencyKey: 'k3', replacesProposalId: PROPOSAL_ID, proposal })
       await client.replyToCase(CASE_ID, { idempotencyKey: 'k4', text: 'IBAN is DE00' })
       await client.getOverview()
       await client.getAccounts()
@@ -164,7 +164,7 @@ describe('createApiClient', () => {
       expect(seen.slice(1, 5).map((request) => request.body)).toStrictEqual([
         { idempotencyKey: 'k1', proposalId: PROPOSAL_ID },
         { idempotencyKey: 'k2', proposalId: PROPOSAL_ID, note: 'wrong name' },
-        { idempotencyKey: 'k3', proposal },
+        { idempotencyKey: 'k3', replacesProposalId: PROPOSAL_ID, proposal },
         { idempotencyKey: 'k4', text: 'IBAN is DE00' },
       ])
     })

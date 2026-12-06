@@ -1,6 +1,6 @@
 import { CaseRepository, AuditLogRepository } from '../../cases'
 import { NotFoundError } from '../../../contract/errors/app.errors'
-import { RealValuesType } from '../proposalDetokenization/proposalDetokenization'
+import { RealValuesType } from './detokenization/proposalDetokenization'
 import { openProposal } from './openProposal'
 import { previewFix } from './fixPlan/fixPreview'
 import { PaymentResolutionRepository } from './paymentResolution.repository'
@@ -16,8 +16,8 @@ import type { ResendPaymentRepository } from '../../payments'
 import type { CaseId, ProposalId } from '../../../contract/ids/entityIds.types'
 import type { Proposal } from '../../../contract/gateway/proposal.types'
 import type { Transaction } from 'kysely'
-import type { UserActor } from '../policy/policyActor'
-import type { ProposalAuthor } from '../proposalAuthors'
+import type { UserActor } from '../shared/policyActor'
+import type { ProposalAuthor } from './proposalAuthors'
 import type { ApprovalOutcome, ProposalInvalidated, RejectionOutcome } from './decisions/decisionOutcome.types'
 import type { FixPreview } from './fixPlan/fixPreview'
 import type { SubmittedProposal } from './submission/proposalSubmission'
@@ -86,6 +86,12 @@ export interface SubmitProposalRequest {
    * Reviewers do not need it.
    */
   readonly lockedBy?: string
+  /**
+   * The open proposal a reviewer edited, or `null` when the case had none (an escalated case). Required for
+   * reviewers: if the case's open proposal is another one by now, the call throws `OutdatedEditError` and writes
+   * nothing, so an edit never silently replaces a version its author didn't see. Rules and the agent leave it out.
+   */
+  readonly replacesProposalId?: ProposalId | null
 }
 
 /** An approval to record. The reviewer comes from the session. */

@@ -1,5 +1,5 @@
 import { TokenKind } from '../../../pseudonym'
-import { MAX_RESEND_AMOUNT } from '../../../gateway/policy/proposalPolicy/checkAmountLimit'
+import { MAX_RESEND_AMOUNT } from '../../../gateway/proposals/policy/checkAmountLimit'
 import { SepaReasonCode, StablecoinReasonCode } from '../../../../contract/rails/reasonCodes'
 import { Confidence } from '../../../../contract/gateway/proposal.types'
 import { FixAction } from '../../../../contract/cases/case.enums'

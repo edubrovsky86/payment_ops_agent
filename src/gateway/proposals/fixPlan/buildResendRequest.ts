@@ -1,5 +1,5 @@
 import type { FixAction } from '../../../../contract/cases/case.enums'
-import { resendCreditor } from '../../policy/proposalPolicy/resendCreditor'
+import { resendCreditor } from '../policy/resendCreditor'
 
 import type { CreatePaymentRequest } from '../../../payments'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'

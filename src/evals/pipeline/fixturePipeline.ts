@@ -7,7 +7,7 @@ import { ProposalSource } from '../../../contract/gateway/proposal.types'
 import { assertNever } from '../../../contract/errors/assertNever'
 import { PolicyDecisionType } from '../../../contract/gateway/policyDecision.types'
 
-import type { PolicyActor } from '../../gateway/policy/policyActor'
+import type { PolicyActor } from '../../gateway/shared/policyActor'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle.types'
 import type { Proposal } from '../../../contract/gateway/proposal.types'
 import type { EvalFixture } from '../fixtures/evalFixture/evalFixture.types'

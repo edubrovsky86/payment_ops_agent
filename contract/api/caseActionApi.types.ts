@@ -35,9 +35,14 @@ export const rejectRequestSchema = z.object({
 })
 export type RejectRequest = z.infer<typeof rejectRequestSchema>
 
-/** Body of `POST /api/cases/:id/proposals`: a human edit of a proposal, or the fix for an escalated case. */
+/**
+ * Body of `POST /api/cases/:id/proposals`: a human edit of a proposal, or the fix for an escalated case.
+ * `replacesProposalId` is the open proposal the reviewer edited (`null` for none): if another is open by now, the
+ * edit is refused with `proposal_changed`.
+ */
 export const submitProposalRequestSchema = z.object({
   idempotencyKey: idempotencyKeySchema,
+  replacesProposalId: proposalIdSchema.nullable(),
   proposal: proposalSchema,
 })
 export type SubmitProposalRequest = z.infer<typeof submitProposalRequestSchema>

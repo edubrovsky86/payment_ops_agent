@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { caseRecordFixture, evidenceFixture, storedProposalFixture } from '../../__tests__/evidenceFixture'
+import { caseRecordFixture, evidenceFixture, storedProposalFixture } from '../../../testing/evidenceFixture'
 import { openProposal } from '../openProposal'
 import { ConflictError } from '../../../../contract/errors/app.errors'
 import { CaseStatus, FixAction } from '../../../../contract/cases/case.enums'
 import { ProposalSource, ProposalStatus, proposalSchema } from '../../../../contract/gateway/proposal.types'
 
-import type { StoredAuthor } from '../../proposalAuthors'
+import type { StoredAuthor } from '../proposalAuthors'
 import type { Proposal } from '../../../../contract/gateway/proposal.types'
 
 const STORED_AGENT: StoredAuthor = { source: ProposalSource.Agent, name: 'agent' }

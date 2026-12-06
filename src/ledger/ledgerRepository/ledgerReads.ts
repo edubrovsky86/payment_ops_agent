@@ -5,7 +5,7 @@ import { toTransaction, toAccount } from './ledgerRows'
 import type { Expression, ExpressionBuilder, Kysely, Selectable, SqlBool } from 'kysely'
 import type { DB, LedgerTransactions } from '../../db'
 import type { AccountId, TransactionId } from '../../../contract/ids/entityIds.types'
-import type { LedgerAccount, LedgerTransaction, TransactionFilter } from '../ledger.types'
+import type { LedgerAccount, LedgerTransaction, TransactionFilter } from '../shared/ledger.types'
 
 type Queryable = Kysely<DB>
 

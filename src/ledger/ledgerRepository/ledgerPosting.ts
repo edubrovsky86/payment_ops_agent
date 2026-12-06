@@ -1,11 +1,11 @@
 import { ConflictError } from '../../../contract/errors/app.errors'
-import { assertValidEntries, isSameRequest } from '../ledgerEntries'
+import { assertValidEntries, isSameRequest } from './ledgerEntries'
 import { findByKey, findAccounts, findByKeyOrThrow } from './ledgerReads'
 
 import type { Transaction } from 'kysely'
 import type { DB } from '../../db'
 import type { TransactionId } from '../../../contract/ids/entityIds.types'
-import type { LedgerTransaction, PostTransactionRequest } from '../ledger.types'
+import type { LedgerTransaction, PostTransactionRequest } from '../shared/ledger.types'
 
 export function replay(
   existing: LedgerTransaction,

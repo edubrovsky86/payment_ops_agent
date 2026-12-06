@@ -1,11 +1,11 @@
-import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../../pseudonym'
-import { ProposalSource } from '../../../contract/gateway/proposal.types'
+import { buildTokenMap, TokenNotAllowedError, UnknownTokenError } from '../../../pseudonym'
+import { ProposalSource } from '../../../../contract/gateway/proposal.types'
 import { rawIdentityParam } from './rawIdentityParam'
 import { hasUnknownNetwork } from './hasUnknownNetwork'
 import { detokenizeProposal } from './detokenizeProposal'
 
-import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle.types'
-import type { Proposal } from '../../../contract/gateway/proposal.types'
+import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'
+import type { Proposal } from '../../../../contract/gateway/proposal.types'
 
 /** The result of `withRealValues`. */
 export type RealValues = ProposalWithRealValues | DetokenizeFailure

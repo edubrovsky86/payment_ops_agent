@@ -1,7 +1,7 @@
-import { StablecoinNetwork } from '../../../contract/rails/railTypes'
-import { FixAction } from '../../../contract/cases/case.enums'
+import { StablecoinNetwork } from '../../../../contract/rails/railTypes'
+import { FixAction } from '../../../../contract/cases/case.enums'
 
-import type { Proposal } from '../../../contract/gateway/proposal.types'
+import type { Proposal } from '../../../../contract/gateway/proposal.types'
 
 const KNOWN_NETWORKS: readonly string[] = Object.values(StablecoinNetwork)
 

@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { assertOpen, countApproval, decisionRow, refused, replayOf, withNote } from '../reversalDesk.helpers'
 import { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from '../reversalPolicy'
 import { ReversalOutcomeType } from '../reversalOutcome.types'
-import { PolicyActorType } from '../../policy/policyActor'
+import { PolicyActorType } from '../../shared/policyActor'
 import { ApprovalDecision } from '../../../../contract/gateway/proposal.types'
 import { ReversalRequestStatus } from '../../../../contract/ledger/ledger.enums'
 import { Role } from '../../../../contract/auth/session.types'
 import { ConflictError } from '../../../../contract/errors/app.errors'
 import { reversalRequestIdSchema, transactionIdSchema } from '../../../../contract/ids/entityIds.types'
 
-import type { UserActor } from '../../policy/policyActor'
+import type { UserActor } from '../../shared/policyActor'
 import type { StoredReversalDecision, StoredReversalRequest } from '../reversalRequest.repository'
 
 const REQUEST_ID = reversalRequestIdSchema.parse('rev_1')

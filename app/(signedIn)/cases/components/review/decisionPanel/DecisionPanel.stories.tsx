@@ -201,14 +201,14 @@ async function expectToast(canvas: { getAllByText: (text: string) => HTMLElement
   await waitFor(() => expect(canvas.getAllByText(text).at(-1)).toBeVisible())
 }
 
-/** Saving in the dialog closes it, a toast confirms the save, and focus is back on Edit. */
+/** Saving in the dialog sends the proposal it edits, closes, a toast confirms the save, and focus is back on Edit. */
 export const SaveInDialog: Story = {
   parameters: mockApiClient({ submitProposal: submitSpy }),
   beforeEach: () => {
     submitSpy.mockReset()
     submitSpy.mockResolvedValue(detail)
   },
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Edit' }))
     const body = within(canvasElement.ownerDocument.body)
 
@@ -217,7 +217,56 @@ export const SaveInDialog: Story = {
     await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
     await expectToast(canvas, 'Proposal saved. Approvals start again.')
     await expect(submitSpy).toHaveBeenCalledOnce()
+    await expect(submitSpy.mock.lastCall?.[1].replacesProposalId).toBe(args.proposal.id)
     await expect(canvas.getByRole('button', { name: 'Edit' })).toHaveFocus()
+  },
+}
+
+/** An edit refused because someone replaced the proposal meanwhile offers to show the current one. */
+export const EditRefusedProposalChanged: Story = {
+  parameters: mockApiClient({ submitProposal: submitSpy }),
+  beforeEach: () => {
+    submitSpy.mockReset()
+    submitSpy.mockRejectedValue(new ApiError(CONFLICT, PROPOSAL_CHANGED_ERROR_CODE, PROPOSAL_CHANGED_MESSAGE))
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit' }))
+    const body = within(canvasElement.ownerDocument.body)
+
+    await userEvent.click(await body.findByRole('button', { name: 'Save proposal' }))
+
+    const dialog = body.getByRole('dialog', { name: 'Change the proposed fix' })
+
+    await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent(PROPOSAL_CHANGED_MESSAGE))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Show the current proposal' }))
+    await expect(getRouter().refresh).toHaveBeenCalled()
+  },
+}
+
+/** Answers a save a story holds, so its play function sees the saving state first. */
+let finishSave: (after: CaseDetail) => void = () => undefined
+
+/** While a save is on its way the dialog says so and Escape doesn't close it, so a retry can't store a second one. */
+export const SavingKeepsDialogOpen: Story = {
+  parameters: mockApiClient({ submitProposal: submitSpy }),
+  beforeEach: () => {
+    submitSpy.mockReset()
+    submitSpy.mockImplementation(() => new Promise<CaseDetail>((resolve) => (finishSave = resolve)))
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit' }))
+    const body = within(canvasElement.ownerDocument.body)
+
+    await userEvent.click(await body.findByRole('button', { name: 'Save proposal' }))
+    await userEvent.keyboard('{Escape}')
+
+    const dialog = body.getByRole('dialog', { name: 'Change the proposed fix' })
+
+    await expect(within(dialog).getByRole('status')).toHaveTextContent('Saving the proposal…')
+
+    finishSave(detail)
+
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
   },
 }
 

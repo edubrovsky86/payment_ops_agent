@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { caseRecordFixture, evidenceFixture, storedProposalFixture } from '../../__tests__/evidenceFixture'
+import { caseRecordFixture, evidenceFixture, storedProposalFixture } from '../../../testing/evidenceFixture'
 import { buildResendRequest } from '../fixPlan/buildResendRequest'
 import { planFix } from '../fixPlan/fixPlan'
 import { planFixPosting } from '../fixPlan/fixPosting'

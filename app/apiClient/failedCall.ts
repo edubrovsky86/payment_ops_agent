@@ -2,8 +2,8 @@ import { PROPOSAL_CHANGED_ERROR_CODE } from '../../contract/api/caseActionApi.ty
 import { ApiError } from './api.errors'
 
 /**
- * Whether a decision was refused because the proposal on screen changed meanwhile (superseded or decided), so the
- * page should show the current one.
+ * Whether a decision or an edit was refused because the proposal on screen changed meanwhile (superseded or
+ * decided), so the page should show the current one.
  * @param error - anything thrown by the client
  */
 export function isProposalChanged(error: unknown): boolean {

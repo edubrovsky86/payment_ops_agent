@@ -5,7 +5,7 @@ import { toMinorUnits } from '../../../contract/money/minorUnits'
 
 import type { ReconciliationLine } from '../../../contract/api/ledgerApi.types'
 import type { MinorUnits } from '../../../contract/money/minorUnits'
-import type { LedgerAccount } from '../ledger.types'
+import type { LedgerAccount } from '../shared/ledger.types'
 
 /** A rail's system accounts, one per check. All in the rail's currency. */
 export type RailAccounts = Readonly<Record<ReconciliationCheck, LedgerAccount>>

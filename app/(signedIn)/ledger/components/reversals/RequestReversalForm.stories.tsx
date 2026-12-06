@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 
 import { mockApiClient } from '../../../../../.storybook/mockApiClient'
+import { Toaster } from '../../../../components/ui/Toaster'
 import { reversalRequestFixture } from '../../../../../contract/api/__tests__/reversalRequestFixture'
 import { ApiError } from '../../../../apiClient/api.errors'
 import { RequestReversalForm } from './RequestReversalForm'
@@ -15,6 +16,15 @@ const requested = reversalRequestFixture()
 
 const meta = {
   component: RequestReversalForm,
+  // The toast that confirms an outcome needs its host, as in the app shell.
+  decorators: [
+    (Story) => (
+      <>
+        <Story />
+        <Toaster />
+      </>
+    ),
+  ],
   args: { transactionId: requested.transactionId },
 } satisfies Meta<typeof RequestReversalForm>
 
@@ -50,8 +60,14 @@ export const Requests: Story = {
     await userEvent.type(reason, '  Funded the wrong customer account ')
     await userEvent.click(submit)
 
-    await expect(await canvas.findByText('Reversal requested. It needs 2 approvals from other reviewers.')).toBe(
-      canvas.getByRole('status'),
+    // The status region says it while the form is on screen; a toast says it once the refresh removes the form.
+    await waitFor(() =>
+      expect(canvas.getByRole('status')).toHaveTextContent(
+        'Reversal requested. It needs 2 approvals from other reviewers.',
+      ),
+    )
+    await waitFor(() =>
+      expect(canvas.getAllByText('Reversal requested. It needs 2 approvals from other reviewers.')).toHaveLength(2),
     )
     await expect(requestReversal.mock.lastCall?.[0]).toMatchObject({
       transactionId: args.transactionId,

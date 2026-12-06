@@ -1,7 +1,7 @@
-import { CaseRoute } from '../../../contract/cases/case.enums'
-import { screenPayment, ScreeningResultType } from '../../screening'
+import { CaseRoute } from '../../../../contract/cases/case.enums'
+import { screenPayment, ScreeningResultType } from '../../../screening'
 
-import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle.types'
+import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'
 
 /**
  * Whether a compliance case is a sanctions match: screening matches a party of the payment, or the gateway held the

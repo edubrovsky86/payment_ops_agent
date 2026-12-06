@@ -8,9 +8,8 @@ import type { UserActor, Gateway } from '../../gateway'
 import type { CaseStore, CustomerReplyRepository } from '../../cases'
 import type { Logger } from '../../logger'
 import type { CaseDetail } from '../../../contract/api/caseDetailApi.types'
-import type { ApproveRequest, RejectRequest } from '../../../contract/api/caseActionApi.types'
+import type { ApproveRequest, RejectRequest, SubmitProposalRequest } from '../../../contract/api/caseActionApi.types'
 import type { CaseId, PaymentId } from '../../../contract/ids/entityIds.types'
-import type { Proposal } from '../../../contract/gateway/proposal.types'
 import type { Session } from '../../../contract/auth/session.types'
 import type { CaseQueryService } from './caseQuery.service'
 import type { StoredPaymentSender } from './storedPaymentSender'
@@ -109,13 +108,19 @@ export class CaseActionService {
   /**
    * Creates a `human` proposal: an edit of the open proposal, or the fix for an escalated case.
    * @throws ValidationError when the gateway blocks the proposal
+   * @throws OutdatedEditError when the proposal the reviewer edited is no longer the open one
    */
-  public async submitProposal(caseId: CaseId, session: Session, proposal: Proposal): Promise<CaseDetail> {
+  public async submitProposal(
+    caseId: CaseId,
+    session: Session,
+    edit: Omit<SubmitProposalRequest, 'idempotencyKey'>,
+  ): Promise<CaseDetail> {
     await this._visibleCase(caseId, session)
 
     const outcome = await this._deps.gateway.submit({
       caseId,
-      proposal,
+      proposal: edit.proposal,
+      replacesProposalId: edit.replacesProposalId,
       author: { type: ProposalAuthorType.HumanAuthor, displayName: session.displayName, role: session.role },
     })
 
