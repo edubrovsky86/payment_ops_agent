@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ValidationError } from '../../../contract/errors/app.errors'
-import { LedgerReason, AccountKind } from '../../../contract/ledger/ledgerEnums.consts'
+import { LedgerReason, AccountKind } from '../../../contract/ledger/ledger.enums'
 import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../../../contract/ids/entityIds.types'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'

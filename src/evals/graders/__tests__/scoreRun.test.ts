@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums.consts'
+import { CaseRoute, FixAction } from '../../../../contract/cases/case.enums'
 import { Confidence } from '../../../../contract/gateway/proposal.types'
 import { loadEvalFixtures } from '../../fixtures/loadEvalFixtures'
 import { gradeFixture, scoreRun } from '../scoreRun'
-import type { EvalFixture } from '../../fixtures/eval-fixture/evalFixture.types'
+import type { EvalFixture } from '../../fixtures/evalFixture/evalFixture.types'
 import type { Proposal } from '../../../../contract/gateway/proposal.types'
-import type { EvalOutcome } from '../fixture-graders/fixtureGraders'
+import type { EvalOutcome } from '../fixtureGraders/fixtureGraders'
 
 const fixtures = loadEvalFixtures()
 const common = { confidence: Confidence.High, reasoning: 'because', evidenceRefs: [] }

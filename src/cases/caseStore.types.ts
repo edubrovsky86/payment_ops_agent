@@ -1,4 +1,4 @@
-import type { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums.consts'
+import type { CaseRoute, CaseStatus } from '../../contract/cases/case.enums'
 import type { CaseId, PaymentId } from '../../contract/ids/entityIds.types'
 import type { EvidenceBundle } from '../../contract/cases/evidenceBundle.types'
 import type { RailName } from '../../contract/rails/railTypes'
@@ -6,10 +6,10 @@ import type { CaseListSort } from '../../contract/api/caseListApi.types'
 import type { CaseDraft } from './caseDraft'
 import type { ClaimedCase } from './caseRouter.types'
 
-/** Longer than the agent timeout plus margin, so a healthy case processor never loses its lease (src/case-processor/README.md). */
+/** Longer than the agent timeout plus margin, so a healthy case processor never loses its lease (src/caseProcessor/README.md). */
 export const CASE_LEASE_MS = 180_000
 
-/** Two crashes on the same case means something is wrong with the case, not the process (src/case-processor/README.md). */
+/** Two crashes on the same case means something is wrong with the case, not the process (src/caseProcessor/README.md). */
 export const MAX_ATTEMPTS = 3
 
 /** The case queue. `CaseRepository` implements it on Postgres. */

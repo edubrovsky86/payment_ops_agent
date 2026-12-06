@@ -7,7 +7,7 @@ import { accountIdSchema, caseIdSchema, proposalIdSchema } from '../ids/entityId
 import { evidenceBundleSchema } from '../cases/evidenceBundle.types'
 import { previewEntrySchema } from './ledgerApi.types'
 import { PolicyDecisionType } from '../gateway/policyDecision.types'
-import { FixAction } from '../cases/caseEnums.consts'
+import { FixAction } from '../cases/case.enums'
 import { auditRowSchema } from './auditApi.types'
 import { screeningMatchViewSchema } from '../cases/screeningMatch.types'
 

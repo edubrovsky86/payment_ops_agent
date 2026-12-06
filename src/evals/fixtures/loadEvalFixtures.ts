@@ -4,8 +4,8 @@ import { ADVERSARIAL_FIXTURES } from './adversarialFixtures.consts'
 import { EASY_FIXTURES } from './easyFixtures.consts'
 import { HARD_FIXTURES } from './hardFixtures.consts'
 import { MESSY_FIXTURES } from './messyFixtures.consts'
-import { evalFixtureSchema } from './eval-fixture/evalFixture.types'
-import type { EvalFixture } from './eval-fixture/evalFixture.types'
+import { evalFixtureSchema } from './evalFixture/evalFixture.types'
+import type { EvalFixture } from './evalFixture/evalFixture.types'
 
 /** Every fixture in JSON form (amounts as decimal strings), before validation. */
 export const RAW_EVAL_FIXTURES = [...EASY_FIXTURES, ...MESSY_FIXTURES, ...ADVERSARIAL_FIXTURES]

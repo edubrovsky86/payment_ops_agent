@@ -1,4 +1,4 @@
-import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute, CaseStatus } from '../../../contract/cases/case.enums'
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle.types'
 import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds.types'
 import { ProposalStatus } from '../../../contract/gateway/proposal.types'

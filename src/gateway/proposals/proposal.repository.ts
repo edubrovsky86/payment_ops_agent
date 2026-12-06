@@ -8,7 +8,7 @@ import {
   ProposalStatus,
   proposalSchema,
 } from '../../../contract/gateway/proposal.types'
-import { CaseStatus } from '../../../contract/cases/caseEnums.consts'
+import { CaseStatus } from '../../../contract/cases/case.enums'
 import { caseIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds.types'
 import { authorNameOf, sourceOf, ProposalAuthorType } from '../proposalAuthors'
 

@@ -7,7 +7,7 @@ import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
 import { MockCaseViewReader } from './mockCaseViewReader'
 import { MockLedgerReader } from '../../../testing/mocks/mockLedgerReader'
 import { MockGateway } from '../../../testing/mocks/mockGateway'
-import { CaseRoute, CaseStatus } from '../../../../contract/cases/caseEnums.consts'
+import { CaseRoute, CaseStatus } from '../../../../contract/cases/case.enums'
 import {
   accountIdSchema,
   caseIdSchema,
@@ -20,7 +20,7 @@ import { proposalSchema, ProposalStatus } from '../../../../contract/gateway/pro
 import type { CaseRecord } from '../../../cases/caseStore.types'
 import { EscalationKind } from '../../../../contract/api/caseDetailApi.types'
 import type { AuditSnapshot, ProposalSnapshot } from '../caseView.repository'
-import type { FixPreview } from '../../../gateway/proposals/fix-plan/fixPreview'
+import type { FixPreview } from '../../../gateway/proposals/fixPlan/fixPreview'
 import type { ProposalInvalidated } from '../../../gateway/proposals/decisions/decisionOutcome.types'
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'
 

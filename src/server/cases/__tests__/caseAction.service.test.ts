@@ -9,7 +9,7 @@ import { createLogger } from '../../../logger/logger'
 import { MockCaseStore } from '../../../testing/mocks/mockCaseStore'
 import { MockGateway } from '../../../testing/mocks/mockGateway'
 import { ProposalChangedError } from '../../../gateway/proposals/openProposal.errors'
-import { CaseRoute, CaseStatus } from '../../../../contract/cases/caseEnums.consts'
+import { CaseRoute, CaseStatus } from '../../../../contract/cases/case.enums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../../contract/ids/entityIds.types'
 import { ProposalStatus, proposalSchema } from '../../../../contract/gateway/proposal.types'
 

@@ -23,7 +23,7 @@ The interface names things as the reviewer knows them. These go in one place (`a
 
 ## Steps
 
-Sequential. Step 1 changes the shared look that every later step builds on, and T3.2 (`docs/tasks.md`) owns `contract/api/`, `src/server/` and `app/(signed-in)/ledger/` while it runs, so the API work waits for it. Revisit after step 2 whether steps 5 and 6 can run in parallel (they own different pages).
+Sequential. Step 1 changes the shared look that every later step builds on, and T3.2 (`docs/tasks.md`) owns `contract/api/`, `src/server/` and `app/(signedIn)/ledger/` while it runs, so the API work waits for it. Revisit after step 2 whether steps 5 and 6 can run in parallel (they own different pages).
 
 1. ✅ **Look and words.**
    - Tokens in `app/styles/globals.css`: the mockup's palette (light and dark), Atkinson fonts through `next/font/google`, radii. A tone for "with a person" (Escalated) that isn't red. Check every pair at WCAG AA.
@@ -45,7 +45,7 @@ Sequential. Step 1 changes the shared look that every later step builds on, and 
    - For escalated and compliance cases, the panel says why the case is with a person and offers the fix form. The compliance match details come in step 5.
 4. ✅ **The cases desk** (after T3.2 merges).
    - API: `GET /api/cases` takes a page and a sort (oldest first by default) and returns counts per status and a total, so nothing is cut off silently.
-   - UI: the list beside the case as a layout of `app/(signed-in)/cases/`, with tabs and plain-language rows. After a decision, the panel offers the next case in the list.
+   - UI: the list beside the case as a layout of `app/(signedIn)/cases/`, with tabs and plain-language rows. After a decision, the panel offers the next case in the list.
    - Phone: the list and the case as separate pages.
 5. ✅ **Compliance and audit facts** (after T3.2).
    - The screening match (listed name, list, score) in the case evidence, so a compliance specialist sees what matched. `ScreeningMatch` exists in `src/screening/`; it needs a place in `evidenceBundleSchema` and the evidence builder.

@@ -6,14 +6,14 @@ import {
   ProposalSource,
   ProposalStatus,
 } from '../../../contract/gateway/proposal.types'
-import { AuditDecision, FixAction } from '../../../contract/cases/caseEnums.consts'
+import { AuditDecision, FixAction } from '../../../contract/cases/case.enums'
 import { caseIdSchema, paymentIdSchema, proposalIdSchema } from '../../../contract/ids/entityIds.types'
 
 import type { Expression, ExpressionBuilder, SqlBool } from 'kysely'
 import type { Database } from '../../db'
 import type { DB } from '../../db'
 import type { Proposal } from '../../../contract/gateway/proposal.types'
-import type { CaseRoute } from '../../../contract/cases/caseEnums.consts'
+import type { CaseRoute } from '../../../contract/cases/case.enums'
 import type { CaseId, PaymentId, ProposalId } from '../../../contract/ids/entityIds.types'
 
 /**

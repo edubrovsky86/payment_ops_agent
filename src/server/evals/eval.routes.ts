@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { evalRunSchema, evalsResponseSchema, runEvalsRequestSchema } from '../../../contract/api/evalApi'
 import { parseInput } from '../requestParsing'
 import { requireReviewer } from '../roleAccess'
-import { HttpStatus } from '../../../contract/api/httpStatus.consts'
+import { HttpStatus } from '../../../contract/api/httpStatus.enums'
 
 import type { Router } from 'express'
 import type { EvalService } from './eval.service'

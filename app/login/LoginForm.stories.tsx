@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, waitFor } from 'storybook/test'
 
 import { mockApiClient } from '../../.storybook/mockApiClient'
-import { HttpStatus } from '../../contract/api/httpStatus.consts'
+import { HttpStatus } from '../../contract/api/httpStatus.enums'
 import { Role, type LoginRequest, type Session } from '../../contract/auth/session.types'
-import { ApiError } from '../api-client/api.errors'
+import { ApiError } from '../apiClient/api.errors'
 import { LoginForm } from './LoginForm'
 
 const meta = {

@@ -1,6 +1,6 @@
 import type { Session } from '../../../contract/auth/session.types'
 import { LogoutButton } from './LogoutButton'
-import { NavBar } from './nav-bar/NavBar'
+import { NavBar } from './navBar/NavBar'
 import { RoleBadge } from './RoleBadge'
 
 /**

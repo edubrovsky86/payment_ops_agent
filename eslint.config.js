@@ -13,7 +13,7 @@ const testFiles = ['**/__tests__/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}', '**/*.te
 // File names (micromatch extglobs): a camelCase or PascalCase base, then an optional role and an optional test kind.
 const camelName = '+([a-z])*([a-zA-Z0-9])'
 const pascalName = '+([A-Z])*([a-zA-Z0-9])'
-const roleSuffix = '?(.@(service|repository|routes|helpers|errors|types|consts))?(.@(test|spec|stories))'
+const roleSuffix = '?(.@(service|repository|routes|helpers|errors|types|consts|enums))?(.@(test|spec|stories))'
 // The lowercase .tsx files Next.js and Storybook name for us.
 const frameworkTsx = 'page|layout|error|loading|not-found|global-error|template|default|preview'
 
@@ -136,8 +136,9 @@ export default defineConfig([
   },
 
   // File names are camelCase `<domain>.<role>` (or a bare `main` or `wiring`), React components PascalCase, with
-  // `.test`, `.spec` or `.stories` on top (AGENTS.md, Names). Folders are kebab-case, except `__tests__` and the
-  // Next.js route folders under app/ (`(signed-in)`, `[id]`).
+  // `.test`, `.spec` or `.stories` on top (AGENTS.md, Names). Folders are camelCase too, except `__tests__`;
+  // under app/ Next.js's folder forms wrap a camelCase name (`(signedIn)`, `[id]`, `[...slug]`,
+  // `@slot`, `_private`).
   {
     files: ['{src,contract,app,db,scripts,tests,.storybook}/**/*.{ts,tsx,js}'],
     plugins: { 'check-file': checkFile },
@@ -154,7 +155,10 @@ export default defineConfig([
       ],
       'check-file/folder-naming-convention': [
         'error',
-        { 'app/**/': 'NEXT_JS_APP_ROUTER_CASE', '{src,contract,db,scripts,tests}/**/': 'KEBAB_CASE' },
+        {
+          'app/**/': `@(${camelName}|\\(${camelName}\\)|\\[${camelName}\\]|\\[...${camelName}\\]|\\[\\[...${camelName}\\]\\]|@${camelName}|_${camelName})`,
+          '{src,contract,db,scripts,tests}/**/': camelName,
+        },
         { ignoreWords: ['__tests__'] },
       ],
     },
@@ -321,7 +325,7 @@ export default defineConfig([
   // The UI imports only contract/. Its server-side API client may read the config.
   {
     files: ['app/**/*.{ts,tsx}'],
-    ignores: ['app/api-client/serverApiClient.ts'],
+    ignores: ['app/apiClient/serverApiClient.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

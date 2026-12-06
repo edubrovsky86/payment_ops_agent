@@ -16,7 +16,7 @@ Make every module's layout show what it does: entry points at the top level, sub
 - **Sequential, one commit per step.** Every step crosses module boundaries (renames, shared types), which AGENTS.md runs sequentially.
 - **Moves keep history:** `git mv`, then fix imports with a throwaway ts-morph script in the scratchpad (not committed). `npm run type-check` and `npm run lint` find what it misses.
 - **Gates per step:** pre-commit (unit, lint, format, type-check, stories), plus `npm run test:integ` for modules with repositories and `npm run test:e2e` for `app/` steps.
-- **Docs follow the code** in the same commit: module READMEs, [README.md](../../../README.md) (Directory structure), diagrams that name paths, and paths in `package.json`, `Dockerfile`, `eslint.config.js`, `.github/workflows/evals.yml`, `TESTING.md`, `app/AGENTS.md`, `app/api-client/README.md`, `db/README.md` and the `frontend-review` skill.
+- **Docs follow the code** in the same commit: module READMEs, [README.md](../../../README.md) (Directory structure), diagrams that name paths, and paths in `package.json`, `Dockerfile`, `eslint.config.js`, `.github/workflows/evals.yml`, `TESTING.md`, `app/AGENTS.md`, `app/apiClient/README.md`, `db/README.md` and the `frontend-review` skill.
 
 ## Steps
 

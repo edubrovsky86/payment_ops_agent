@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { LedgerReader, LedgerEntry, LedgerWriter } from '../../../ledger/ledger.types'
-import { LedgerReason } from '../../../../contract/ledger/ledgerEnums.consts'
+import { LedgerReason } from '../../../../contract/ledger/ledger.enums'
 import { transactionIdSchema } from '../../../../contract/ids/entityIds.types'
 import type { AccountId, CaseId } from '../../../../contract/ids/entityIds.types'
 import { ConflictError } from '../../../../contract/errors/app.errors'

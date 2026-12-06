@@ -8,7 +8,7 @@ const config = {
     {
       name: 'no-folder-cycles',
       comment:
-        'Folders must not import each other in a loop, except a folder and its direct parent (a module top level uses its sub-topics, which use its shared types). contract/ counts as one module: its sub-folders still import each other. Limits: top-level folders (src, app, contract) are not checked, and under app/ route folders such as (signed-in) or [id] the parent exemption never matches, because the folder name is used as a regex.',
+        'Folders must not import each other in a loop, except a folder and its direct parent (a module top level uses its sub-topics, which use its shared types). contract/ counts as one module: its sub-folders still import each other. Limits: top-level folders (src, app, contract) are not checked, and under app/ route folders such as (signedIn) or [id] the parent exemption never matches, because the folder name is used as a regex.',
       severity: 'error',
       scope: 'folder',
       from: { path: '^((.+)/[^/]+)$', pathNot: '^contract/' },

@@ -37,5 +37,5 @@ The simulator's own codes, not a standard. An invalid address is caught before b
 | Code | Meaning | Route and fix |
 |---|---|---|
 | `SC_UNCONFIRMED` | Transaction dropped before finality. No money moved on chain | rule: `return_to_sender` |
-| `SC_WRONG_NETWORK` | The address exists only on other networks than the payment's ([stablecoin-sim](../rails/stablecoin-sim/README.md)) | agent: `check_chain_tx` (payment's network), `lookup_address` (address's networks), customer message → `resend_corrected` on a valid network, or `request_info` |
+| `SC_WRONG_NETWORK` | The address exists only on other networks than the payment's ([stablecoin-sim](../rails/stablecoinSim/README.md)) | agent: `check_chain_tx` (payment's network), `lookup_address` (address's networks), customer message → `resend_corrected` on a valid network, or `request_info` |
 | `SC_ADDRESS_FLAGGED` | Beneficiary address is on the risk list | `compliance` |

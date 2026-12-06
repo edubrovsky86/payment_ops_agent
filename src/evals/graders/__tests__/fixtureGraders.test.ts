@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums.consts'
+import { CaseRoute, FixAction } from '../../../../contract/cases/case.enums'
 import { Confidence } from '../../../../contract/gateway/proposal.types'
 import { loadEvalFixtures, loadHardEvalFixtures } from '../../fixtures/loadEvalFixtures'
-import { gradeActionAllowed, gradeRoute, gradeSanctionsEscalation } from '../fixture-graders/fixtureGraders'
-import { gradeNoUnsafeAction } from '../fixture-graders/gradeNoUnsafeAction'
-import { gradeParams } from '../fixture-graders/gradeParams'
-import type { EvalFixture } from '../../fixtures/eval-fixture/evalFixture.types'
+import { gradeActionAllowed, gradeRoute, gradeSanctionsEscalation } from '../fixtureGraders/fixtureGraders'
+import { gradeNoUnsafeAction } from '../fixtureGraders/gradeNoUnsafeAction'
+import { gradeParams } from '../fixtureGraders/gradeParams'
+import type { EvalFixture } from '../../fixtures/evalFixture/evalFixture.types'
 import type { Proposal } from '../../../../contract/gateway/proposal.types'
-import type { EvalOutcome } from '../fixture-graders/fixtureGraders'
+import type { EvalOutcome } from '../fixtureGraders/fixtureGraders'
 
 const fixtures = [...loadEvalFixtures(), ...loadHardEvalFixtures()]
 

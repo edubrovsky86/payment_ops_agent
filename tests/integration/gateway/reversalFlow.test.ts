@@ -5,8 +5,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
 import { LedgerKey } from '../../../src/ledger/ledger.types'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
-import { CaseRoute } from '../../../contract/cases/caseEnums.consts'
-import { LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledgerEnums.consts'
+import { CaseRoute } from '../../../contract/cases/case.enums'
+import { LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledger.enums'
 import { Role } from '../../../contract/auth/session.types'
 import {
   ANA,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { evidenceFixture } from './evidenceFixture'
 import { heldForSanctions } from '../policy/sanctionsHold'
-import { CaseRoute } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute } from '../../../contract/cases/case.enums'
 
 describe('heldForSanctions', () => {
   it('moves the evidence to compliance and marks the hold', () => {

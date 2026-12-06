@@ -1,4 +1,4 @@
-import type { ApiClient } from '../app/api-client/api-client/apiClient'
+import type { ApiClient } from '../app/apiClient/apiClient/apiClient'
 
 /** The calls a story answers, by `ApiClient` method name. */
 export type MockApiClientCalls = Partial<ApiClient>

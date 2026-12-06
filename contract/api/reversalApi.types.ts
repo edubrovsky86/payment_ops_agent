@@ -4,7 +4,7 @@ import { idempotencyKeySchema, isoDateSchema } from './apiFields.types'
 import { MAX_REVIEW_NOTE_LENGTH } from './caseActionApi.types'
 import { previewEntrySchema } from './ledgerApi.types'
 import { ApprovalDecision } from '../gateway/proposal.types'
-import { LedgerReason, ReversalRequestStatus } from '../ledger/ledgerEnums.consts'
+import { LedgerReason, ReversalRequestStatus } from '../ledger/ledger.enums'
 import { caseIdSchema, reversalRequestIdSchema, transactionIdSchema } from '../ids/entityIds.types'
 
 /** Longest reason accepted for a reversal request. It is stored with the request and shown in the audit trail. */

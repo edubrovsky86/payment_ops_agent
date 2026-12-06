@@ -1,4 +1,4 @@
-import type { CaseStatus, FixAction } from '../../../../contract/cases/caseEnums.consts'
+import type { CaseStatus, FixAction } from '../../../../contract/cases/case.enums'
 import type { PaymentId, TransactionId } from '../../../../contract/ids/entityIds.types'
 import type { BlockCode } from '../../../../contract/gateway/policyDecision.types'
 

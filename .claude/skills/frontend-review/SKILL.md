@@ -14,7 +14,7 @@ Don't edit code. Never call the real model.
 
 - Read `docs/product.md` (what the UI is for: an internal ops review tool), `README.md` and `app/AGENTS.md`.
 - Read `docs/_role.md` if present, so you know what an evaluator of this demo will look for in the front end. It is private, so don't quote it.
-- Look at the screens: the pages in `app/(signed-in)/` and `app/login/`, `app/components/` and the kit in `app/components/ui/`, the hooks, `app/api-client/`, the one stylesheet (`app/styles/globals.css`, Tailwind and the theme tokens), and `.storybook/` with the stories next to the components.
+- Look at the screens: the pages in `app/(signedIn)/` and `app/login/`, `app/components/` and the kit in `app/components/ui/`, the hooks, `app/apiClient/`, the one stylesheet (`app/styles/globals.css`, Tailwind and the theme tokens), and `.storybook/` with the stories next to the components.
 
 ## 2. Assess
 

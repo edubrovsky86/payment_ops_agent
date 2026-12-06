@@ -2,5 +2,5 @@
 
 export { toEvalRun } from './evalRunMapper'
 export type { EvalSetRuns } from './evalRunner'
-export { judgeAndSave } from './eval-verdict/evalVerdict'
+export { judgeAndSave } from './evalVerdict/evalVerdict'
 export type { EvalRunStore } from './storedEvalRun.types'

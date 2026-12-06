@@ -3,9 +3,9 @@ import { expect } from 'storybook/test'
 
 import { Field } from './Field'
 import { Fieldset } from './Fieldset'
-import { Radio } from './form-controls/Radio'
-import { TextArea } from './form-controls/TextArea'
-import { TextInput } from './form-controls/TextInput'
+import { Radio } from './formControls/Radio'
+import { TextArea } from './formControls/TextArea'
+import { TextInput } from './formControls/TextInput'
 
 const meta = {
   component: Field,

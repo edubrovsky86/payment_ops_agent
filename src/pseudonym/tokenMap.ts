@@ -2,7 +2,7 @@ import { detectSpans } from './detection/detectSpans'
 import { entryKey, formatToken, neutralizeTokens, TOKEN_PATTERN, TokenKind } from './tokenFormat'
 import { UnknownTokenError, TokenNotAllowedError } from './tokenMap.errors'
 
-import type { KnownLiteral } from './detection/known-literal-detector/knownLiteralDetector'
+import type { KnownLiteral } from './detection/knownLiteralDetector/knownLiteralDetector'
 
 /** Longest free text handled per field. The rest is cut off, never passed on, and the cut is marked. */
 export const MAX_FREE_TEXT_LENGTH = 10_000

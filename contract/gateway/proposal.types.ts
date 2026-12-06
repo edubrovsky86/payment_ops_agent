@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { FixAction } from '../cases/caseEnums.consts'
+import { FixAction } from '../cases/case.enums'
 
 /** Longest reasoning text accepted from a rule, the agent or a reviewer. */
 const MAX_REASONING_LENGTH = 2_000

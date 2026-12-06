@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { CaseRoute } from './caseEnums.consts'
+import { CaseRoute } from './case.enums'
 import { accountIdSchema, caseIdSchema } from '../ids/entityIds.types'
 import { currencySchema } from '../money/currency'
 import { paymentEventSchema, paymentSchema } from '../payments/payment.types'

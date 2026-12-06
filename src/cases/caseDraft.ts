@@ -1,5 +1,5 @@
 import { FAILURE_EVENT_TYPES } from '../payments'
-import { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums.consts'
+import { CaseRoute, CaseStatus } from '../../contract/cases/case.enums'
 
 import type { CaseId } from '../../contract/ids/entityIds.types'
 import type { AccountDetails, EvidenceBundle } from '../../contract/cases/evidenceBundle.types'

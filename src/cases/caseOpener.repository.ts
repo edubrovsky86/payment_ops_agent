@@ -6,7 +6,7 @@ import { CaseRepository } from './case.repository'
 import { describeOpening, draftCase } from './caseDraft'
 import type { RouteDecider } from './caseDraft'
 import { UnreachableError } from '../../contract/errors/app.errors'
-import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums.consts'
+import { AuditDecision, CaseStatus } from '../../contract/cases/case.enums'
 import { caseIdSchema } from '../../contract/ids/entityIds.types'
 
 import type { Database } from '../db'

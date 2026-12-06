@@ -1,5 +1,5 @@
 import { assertNever } from '../../contract/errors/assertNever'
-import { CaseRoute } from '../../contract/cases/caseEnums.consts'
+import { CaseRoute } from '../../contract/cases/case.enums'
 import { ProposalSource } from '../../contract/gateway/proposal.types'
 import { Role } from '../../contract/auth/session.types'
 import { PolicyActorType } from './policy/policyActor'

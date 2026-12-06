@@ -1,4 +1,4 @@
-import { CaseRoute } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute } from '../../../contract/cases/case.enums'
 import { screenPayment, ScreeningResultType } from '../../screening'
 
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle.types'

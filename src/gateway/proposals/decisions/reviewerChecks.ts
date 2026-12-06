@@ -1,7 +1,7 @@
 import { ApprovalDecision } from '../../../../contract/gateway/proposal.types'
 import { BlockCode } from '../../../../contract/gateway/policyDecision.types'
 import { ApprovalCheckType, evaluateApproval } from '../../policy/approvalPolicy'
-import { evaluateProposal } from '../../policy/proposal-policy/proposalPolicy'
+import { evaluateProposal } from '../../policy/proposalPolicy/proposalPolicy'
 import { storedPolicyActor } from '../../proposalAuthors'
 import { ProposalOutcomeType } from './decisionOutcome.types'
 import type { OpenProposal } from '../openProposal'

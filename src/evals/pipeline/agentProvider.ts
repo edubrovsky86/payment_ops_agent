@@ -1,15 +1,15 @@
-import { AgentLoop } from '../../agent/agent-loop/agentLoop'
+import { AgentLoop } from '../../agent/agentLoop/agentLoop'
 import { CaseAgent } from '../../agent/caseAgent'
 import { MockChainReader } from '../../testing/mocks/mockChainReader'
 import { MockLlmClient } from '../../testing/mocks/mockLlmClient'
-import { scriptedResponses } from './scripted-model/scriptedModel'
+import { scriptedResponses } from './scriptedModel/scriptedModel'
 import { UsageLog } from './usageLog'
 
 import type { LlmClient } from '../../agent/llm/llmClient.types'
 import type { Logger } from '../../logger/logger'
 import type { AddressRegistry } from '../../../contract/rails/railTypes'
-import type { EvalFixture } from '../fixtures/eval-fixture/evalFixture.types'
-import type { ScriptedScenario } from './scripted-model/scriptedModel'
+import type { EvalFixture } from '../fixtures/evalFixture/evalFixture.types'
+import type { ScriptedScenario } from './scriptedModel/scriptedModel'
 
 /** What the model calls for one fixture cost. */
 export interface AgentUsage {

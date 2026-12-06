@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { authorNameOf, policyActorOf, sourceOf, storedPolicyActor } from '../proposalAuthors'
-import { CaseRoute } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute } from '../../../contract/cases/case.enums'
 import { ProposalSource } from '../../../contract/gateway/proposal.types'
 import { Role } from '../../../contract/auth/session.types'
 

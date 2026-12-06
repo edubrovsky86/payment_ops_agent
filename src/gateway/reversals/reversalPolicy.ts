@@ -1,6 +1,6 @@
-import { AccountKind, LedgerReason } from '../../../contract/ledger/ledgerEnums.consts'
+import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger.enums'
 import { ApprovalDecision } from '../../../contract/gateway/proposal.types'
-import { CaseRoute } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute } from '../../../contract/cases/case.enums'
 import { Role } from '../../../contract/auth/session.types'
 import { isSameName } from '../policy/approvalPolicy'
 

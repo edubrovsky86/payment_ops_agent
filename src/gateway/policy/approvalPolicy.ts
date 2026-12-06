@@ -1,5 +1,5 @@
 import { BlockCode } from '../../../contract/gateway/policyDecision.types'
-import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute, FixAction } from '../../../contract/cases/case.enums'
 import { Role } from '../../../contract/auth/session.types'
 import { PolicyActorType } from './policyActor'
 

@@ -4,15 +4,15 @@ import { createClientAgentProvider } from '../agentProvider'
 import { FixturePipeline } from '../fixturePipeline'
 import { createLogger } from '../../../logger/logger'
 import { LlmStopReason } from '../../../agent/llm/llmClient.types'
-import { SUBMIT_PROPOSAL_TOOL_NAME } from '../../../agent/llm/proposal-parser/submitProposalTool'
+import { SUBMIT_PROPOSAL_TOOL_NAME } from '../../../agent/llm/proposalParser/submitProposalTool'
 import { MockLlmClient } from '../../../testing/mocks/mockLlmClient'
-import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums.consts'
+import { CaseRoute, FixAction } from '../../../../contract/cases/case.enums'
 import { EvalGatewayDecision } from '../../../../contract/api/evalApi'
 import { loadEvalFixtures } from '../../fixtures/loadEvalFixtures'
-import { CREDITOR_WALLET } from '../../fixtures/fixture-builder/buildEvidence'
+import { CREDITOR_WALLET } from '../../fixtures/fixtureBuilder/buildEvidence'
 
 import type { LlmResponse } from '../../../agent/llm/llmClient.types'
-import type { EvalFixture } from '../../fixtures/eval-fixture/evalFixture.types'
+import type { EvalFixture } from '../../fixtures/evalFixture/evalFixture.types'
 
 function fixtureOf(prefix: string): EvalFixture {
   const found = loadEvalFixtures().find(({ id }) => id.startsWith(prefix))

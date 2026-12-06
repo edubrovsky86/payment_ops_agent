@@ -2,9 +2,9 @@ import express from 'express'
 
 import { ValidationError } from '../../contract/errors/app.errors'
 import { loginRequestSchema } from '../../contract/auth/session.types'
-import { requireSession } from './auth-middleware/authMiddleware'
+import { requireSession } from './authMiddleware/authMiddleware'
 import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS, signSession } from './sessionCookie'
-import { HttpStatus } from '../../contract/api/httpStatus.consts'
+import { HttpStatus } from '../../contract/api/httpStatus.enums'
 
 import type { Router } from 'express'
 import type { AuthConfig } from './sessionCookie'

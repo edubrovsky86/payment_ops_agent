@@ -1,7 +1,7 @@
 import { describePaymentStoreContract } from '../../testing/mocks/contracts/paymentStoreContract'
 import { MockClock } from '../../testing/mocks/mockClock'
 import { MockLedger } from '../../testing/mocks/mockLedger'
-import { AccountKind, LedgerReason } from '../../../contract/ledger/ledgerEnums.consts'
+import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger.enums'
 import { accountIdSchema } from '../../../contract/ids/entityIds.types'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'

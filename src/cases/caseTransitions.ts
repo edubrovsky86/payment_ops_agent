@@ -1,5 +1,5 @@
 import { ValidationError } from '../../contract/errors/app.errors'
-import { CaseStatus } from '../../contract/cases/caseEnums.consts'
+import { CaseStatus } from '../../contract/cases/case.enums'
 import { InvalidCaseTransitionError } from './case.errors'
 
 import type { CaseStatusChange } from './caseStore.types'

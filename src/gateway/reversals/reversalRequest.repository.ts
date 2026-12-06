@@ -5,8 +5,8 @@ import { z } from 'zod'
 
 import { NotFoundError } from '../../../contract/errors/app.errors'
 import { ApprovalDecision } from '../../../contract/gateway/proposal.types'
-import { CaseRoute } from '../../../contract/cases/caseEnums.consts'
-import { AccountKind, LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledgerEnums.consts'
+import { CaseRoute } from '../../../contract/cases/case.enums'
+import { AccountKind, LedgerReason, ReversalRequestStatus } from '../../../contract/ledger/ledger.enums'
 import {
   accountIdSchema,
   caseIdSchema,

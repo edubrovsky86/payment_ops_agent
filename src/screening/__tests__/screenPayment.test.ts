@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { LEGAL_SUFFIXES } from '../normalizeName'
 import { SAMPLE_SANCTIONS_LIST } from '../sanctionsList.consts'
-import { MAX_COMPARED_NAME_LENGTH, nameSimilarity, SANCTIONS_MATCH_THRESHOLD } from '../screen-payment/matchName'
-import { screenPayment } from '../screen-payment/screenPayment'
+import { MAX_COMPARED_NAME_LENGTH, nameSimilarity, SANCTIONS_MATCH_THRESHOLD } from '../screenPayment/matchName'
+import { screenPayment } from '../screenPayment/screenPayment'
 import { MatchBasis, PartyRole } from '../../../contract/cases/screeningMatch.types'
 import type { Party } from '../../../contract/rails/railTypes'
 

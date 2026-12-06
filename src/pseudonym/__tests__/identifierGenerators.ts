@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 
-import { foldValue } from '../detection/text-folding/textFolding'
+import { foldValue } from '../detection/textFolding/textFolding'
 
 const NAME_ALPHABET = [...'qxzjvwéöñ']
 const SEPARATORS = [' ', '  ', '\u00a0', '.', '-', ' - ', ', ', '/', '_', '\u2011']

@@ -1,6 +1,6 @@
 /** Public API of `src/ledger`: what other modules may import. Everything else in the module is internal. */
 
-export { AccountRole } from './accountRole.consts'
+export { AccountRole } from './accountRole.enums'
 export { LedgerKey } from './ledger.types'
 export type { LedgerAccount, LedgerEntry, LedgerReader, LedgerTransaction, LedgerWriter } from './ledger.types'
 export { negateEntries, transferEntries } from './ledgerEntries'

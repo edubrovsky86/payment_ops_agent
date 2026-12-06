@@ -1,4 +1,4 @@
-import { CaseRoute, FixAction } from '../../cases/caseEnums.consts'
+import { CaseRoute, FixAction } from '../../cases/case.enums'
 import { EvalCategory, EvalFixtureSet, EvalGatewayDecision, EvalScenario } from '../evalApi'
 
 import type { EvalCaseResult, EvalRun, EvalScores } from '../evalApi'

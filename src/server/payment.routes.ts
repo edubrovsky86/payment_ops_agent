@@ -9,7 +9,7 @@ import { partySchema, RailName } from '../../contract/rails/railTypes'
 import { paymentSchema } from '../../contract/payments/payment.types'
 import { parseInput } from './requestParsing'
 import { requireReviewer } from './roleAccess'
-import { HttpStatus } from '../../contract/api/httpStatus.consts'
+import { HttpStatus } from '../../contract/api/httpStatus.enums'
 
 import type { Router } from 'express'
 import type { PaymentService } from '../payments'

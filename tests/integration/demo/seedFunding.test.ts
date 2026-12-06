@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { seedFunding } from '../../../db/seed/seedFunding'
-import { LedgerRepository } from '../../../src/ledger/ledger-repository/ledger.repository'
+import { LedgerRepository } from '../../../src/ledger/ledgerRepository/ledger.repository'
 import { accountIdSchema } from '../../../contract/ids/entityIds.types'
 import { TestDatabases } from '../ledger/testDatabase'
 

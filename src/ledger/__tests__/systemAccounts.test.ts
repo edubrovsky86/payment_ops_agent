@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { RailAccountDirectory } from '../systemAccounts'
 import { MockLedgerReader } from '../../testing/mocks/mockLedgerReader'
 import { accountIdSchema } from '../../../contract/ids/entityIds.types'
-import { AccountKind } from '../../../contract/ledger/ledgerEnums.consts'
+import { AccountKind } from '../../../contract/ledger/ledger.enums'
 import { Currency } from '../../../contract/money/currency'
 import { RailName } from '../../../contract/rails/railTypes'
 

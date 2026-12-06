@@ -1,4 +1,4 @@
-import { AuditDecision, CaseRoute, CaseStatus, FixAction } from '../../../contract/cases/caseEnums.consts'
+import { AuditDecision, CaseRoute, CaseStatus, FixAction } from '../../../contract/cases/case.enums'
 import { Confidence } from '../../../contract/gateway/proposal.types'
 import { SepaReasonCode, StablecoinReasonCode, type ReasonCode } from '../../../contract/rails/reasonCodes'
 

@@ -1,9 +1,9 @@
 import { ConflictError } from '../../../../contract/errors/app.errors'
-import { CaseStatus, FixAction } from '../../../../contract/cases/caseEnums.consts'
+import { CaseStatus, FixAction } from '../../../../contract/cases/case.enums'
 import { BlockCode, PolicyDecisionType } from '../../../../contract/gateway/policyDecision.types'
-import { evaluateProposal } from '../../policy/proposal-policy/proposalPolicy'
+import { evaluateProposal } from '../../policy/proposalPolicy/proposalPolicy'
 import { authorNameOf, policyActorOf, sourceOf, ProposalAuthorType } from '../../proposalAuthors'
-import { withRealValues, RealValuesType } from '../../proposal-detokenization/proposalDetokenization'
+import { withRealValues, RealValuesType } from '../../proposalDetokenization/proposalDetokenization'
 
 import type { EvidenceBundle } from '../../../../contract/cases/evidenceBundle.types'
 import type { Proposal } from '../../../../contract/gateway/proposal.types'

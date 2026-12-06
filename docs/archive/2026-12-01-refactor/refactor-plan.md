@@ -58,7 +58,7 @@ The new testing layers in `CLAUDE.md` apply. Targets, with current unit coverage
 
 - `src/gateway/proposalDecisions.ts` (2%) and `proposalSubmission.ts` (2%): extract the decisions (which outcome for which proposal, case status and approvals) as pure functions, unit-test them table-driven, keep the transaction code thin and integration-tested.
 - `src/gateway/railAccounts.ts` (17%), `gateway.service.ts` (13%): same treatment, or fold into the gateway class if no logic is left.
-- `src/case-processor/caseQueue.ts` (0%): SQL only, so integration-tested; make sure it is excluded from unit coverage like the repositories.
+- `src/caseProcessor/caseQueue.ts` (0%): SQL only, so integration-tested; make sure it is excluded from unit coverage like the repositories.
 
 Target: gateway unit coverage at the project's 80% without counting repositories.
 

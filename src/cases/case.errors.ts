@@ -1,5 +1,5 @@
 import { ConflictError } from '../../contract/errors/app.errors'
-import type { CaseStatus } from '../../contract/cases/caseEnums.consts'
+import type { CaseStatus } from '../../contract/cases/case.enums'
 
 import type { PaymentId } from '../../contract/ids/entityIds.types'
 

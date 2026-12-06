@@ -1,5 +1,5 @@
 import { UnreachableError } from '../../contract/errors/app.errors'
-import { FixtureCategory } from './fixtures/eval-fixture/evalFixture.types'
+import { FixtureCategory } from './fixtures/evalFixture/evalFixture.types'
 import { PERCENT } from './graders/scoreRun'
 
 import type { StoredEvalBatch, StoredEvalRun } from './storedEvalRun.types'

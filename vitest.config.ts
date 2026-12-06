@@ -49,12 +49,12 @@ export default defineConfig({
         'src/testing/mocks/**',
         'src/**/*.repository.ts',
         // Split out of a repository: its SQL and row mapping, covered by tests/integration like the repository.
-        'src/ledger/ledger-repository/**',
+        'src/ledger/ledgerRepository/**',
         'src/payments/store/postgresPaymentTransaction.ts',
         'src/payments/store/paymentRow.ts',
         'src/server/main.ts',
-        'src/case-processor/main.ts',
-        'src/case-processor/caseQueue.ts',
+        'src/caseProcessor/main.ts',
+        'src/caseProcessor/caseQueue.ts',
         // The gateway's lock-read-write orchestration: no rules of their own, covered by tests/integration/gateway.
         'src/gateway/proposals/gateway.service.ts',
         'src/gateway/proposals/decisions/proposalDecisions.ts',

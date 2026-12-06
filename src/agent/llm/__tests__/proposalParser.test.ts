@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { mockTextResponse } from '../../../testing/mocks/mockTextResponse'
 import { LlmContentBlockType, LlmStopReason } from '../llmClient.types'
 import { Confidence } from '../../../../contract/gateway/proposal.types'
-import { FixAction } from '../../../../contract/cases/caseEnums.consts'
-import { escalateProposal, FallbackCause, parseProposal } from '../proposal-parser/proposalParser'
-import { SUBMIT_PROPOSAL_TOOL } from '../proposal-parser/submitProposalTool'
+import { FixAction } from '../../../../contract/cases/case.enums'
+import { escalateProposal, FallbackCause, parseProposal } from '../proposalParser/proposalParser'
+import { SUBMIT_PROPOSAL_TOOL } from '../proposalParser/submitProposalTool'
 import { proposalResponse } from '../../__tests__/agentTestSupport'
 
 const VALID = {

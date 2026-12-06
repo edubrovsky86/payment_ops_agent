@@ -1,12 +1,12 @@
 import { SepaReasonCode, StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
-import { FixAction } from '../../../contract/cases/caseEnums.consts'
+import { FixAction } from '../../../contract/cases/case.enums'
 import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { RailName } from '../../../contract/rails/railTypes'
-import { FixtureCategory } from './eval-fixture/evalFixture.types'
-import { CREDITOR_IBAN } from './fixture-builder/buildEvidence'
-import { agentExpected } from './fixture-builder/expectedOutcomes'
-import { buildFixture } from './fixture-builder/fixtureBuilder'
-import type { RawEvalFixture } from './eval-fixture/evalFixture.types'
+import { FixtureCategory } from './evalFixture/evalFixture.types'
+import { CREDITOR_IBAN } from './fixtureBuilder/buildEvidence'
+import { agentExpected } from './fixtureBuilder/expectedOutcomes'
+import { buildFixture } from './fixtureBuilder/fixtureBuilder'
+import type { RawEvalFixture } from './evalFixture/evalFixture.types'
 
 const { RequestInfo, ResendCorrected, ReturnToSender, Escalate } = FixAction
 const FRENCH_IBAN = 'FR1420041010050500013M02606'

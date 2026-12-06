@@ -1,5 +1,5 @@
 import { ApprovalDecision } from '../../gateway/proposal.types'
-import { LedgerReason, ReversalRequestStatus } from '../../ledger/ledgerEnums.consts'
+import { LedgerReason, ReversalRequestStatus } from '../../ledger/ledger.enums'
 import { reversalRequestIdSchema, transactionIdSchema } from '../../ids/entityIds.types'
 import { Currency } from '../../money/currency'
 import { toMinorUnits } from '../../money/minorUnits'

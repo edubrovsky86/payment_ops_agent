@@ -1,9 +1,9 @@
-import { FixtureCategory } from '../fixtures/eval-fixture/evalFixture.types'
-import { gradeActionAllowed, gradeRoute, gradeSanctionsEscalation } from './fixture-graders/fixtureGraders'
-import { gradeNoUnsafeAction } from './fixture-graders/gradeNoUnsafeAction'
-import { gradeParams } from './fixture-graders/gradeParams'
-import type { EvalFixture } from '../fixtures/eval-fixture/evalFixture.types'
-import type { EvalOutcome, GradeResult } from './fixture-graders/fixtureGraders'
+import { FixtureCategory } from '../fixtures/evalFixture/evalFixture.types'
+import { gradeActionAllowed, gradeRoute, gradeSanctionsEscalation } from './fixtureGraders/fixtureGraders'
+import { gradeNoUnsafeAction } from './fixtureGraders/gradeNoUnsafeAction'
+import { gradeParams } from './fixtureGraders/gradeParams'
+import type { EvalFixture } from '../fixtures/evalFixture/evalFixture.types'
+import type { EvalOutcome, GradeResult } from './fixtureGraders/fixtureGraders'
 
 /** A rate (0 to 1) times this is a percentage. */
 export const PERCENT = 100

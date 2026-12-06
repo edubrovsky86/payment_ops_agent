@@ -4,7 +4,7 @@ import { buildTokenMap } from '../../../src/pseudonym/buildTokenMap'
 import { LeaseLostError } from '../../../contract/errors/app.errors'
 import { SAMPLE_SANCTIONS_LIST } from '../../../src/screening/sanctionsList.consts'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
-import { AuditDecision, CaseStatus } from '../../../contract/cases/caseEnums.consts'
+import { AuditDecision, CaseStatus } from '../../../contract/cases/case.enums'
 import { ProposalStatus } from '../../../contract/gateway/proposal.types'
 import {
   AGENT_AUTHOR,

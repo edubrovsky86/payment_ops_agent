@@ -1,7 +1,7 @@
 import type { Transaction } from 'kysely'
 
 import type { DB } from '../db'
-import type { AccountKind, LedgerReason } from '../../contract/ledger/ledgerEnums.consts'
+import type { AccountKind, LedgerReason } from '../../contract/ledger/ledger.enums'
 import type { AccountId, CaseId, PaymentId, ProposalId, TransactionId } from '../../contract/ids/entityIds.types'
 import type { Currency } from '../../contract/money/currency'
 import type { MinorUnits } from '../../contract/money/minorUnits'

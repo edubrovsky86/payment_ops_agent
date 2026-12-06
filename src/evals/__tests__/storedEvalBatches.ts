@@ -1,4 +1,4 @@
-import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute, FixAction } from '../../../contract/cases/case.enums'
 import {
   EvalCategory,
   EvalConfig,

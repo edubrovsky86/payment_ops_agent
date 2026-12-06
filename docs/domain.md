@@ -36,7 +36,7 @@ The terms the code and the UI use, and where each module's finance rules live. E
 | Sanctions screening | [src/screening](../src/screening/README.md) |
 | Fix actions, policy checks and limits, reversals | [src/gateway](../src/gateway/README.md) |
 | Agent limits and tools | [src/agent](../src/agent/README.md) |
-| Polling, leases and retries | [src/case-processor](../src/case-processor/README.md) |
+| Polling, leases and retries | [src/caseProcessor](../src/caseProcessor/README.md) |
 | Finality: SEPA Instant versus stablecoin | [src/rails](../src/rails/README.md) |
-| Wrong network and the address registry | [src/rails/stablecoin-sim](../src/rails/stablecoin-sim/README.md) |
+| Wrong network and the address registry | [src/rails/stablecoinSim](../src/rails/stablecoinSim/README.md) |
 | Tables and what SQL enforces | [db](../db/README.md) |

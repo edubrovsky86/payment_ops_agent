@@ -8,9 +8,9 @@ import type {
 import { AuditLogRepository } from '../../cases'
 import { ConflictError, NotFoundError, ValidationError } from '../../../contract/errors/app.errors'
 import { LedgerKey } from '../../ledger'
-import { AuditDecision } from '../../../contract/cases/caseEnums.consts'
+import { AuditDecision } from '../../../contract/cases/case.enums'
 import { ApprovalDecision } from '../../../contract/gateway/proposal.types'
-import { ReversalRequestStatus } from '../../../contract/ledger/ledgerEnums.consts'
+import { ReversalRequestStatus } from '../../../contract/ledger/ledger.enums'
 import { assertOpen, countApproval, decisionRow, refused, replayOf, withNote } from './reversalDesk.helpers'
 import {
   REVERSAL_APPROVALS_REQUIRED,

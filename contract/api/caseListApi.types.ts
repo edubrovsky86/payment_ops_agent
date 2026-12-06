@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields.types'
-import { CaseRoute, CaseStatus } from '../cases/caseEnums.consts'
+import { CaseRoute, CaseStatus } from '../cases/case.enums'
 import { caseIdSchema, paymentIdSchema } from '../ids/entityIds.types'
 import { currencySchema } from '../money/currency'
 import { positiveMinorUnitsSchema } from '../money/minorUnits'

@@ -1,12 +1,12 @@
 import { ConflictError } from '../../../contract/errors/app.errors'
 import { ProposalStatus } from '../../../contract/gateway/proposal.types'
-import { CaseStatus } from '../../../contract/cases/caseEnums.consts'
-import { withRealValues, RealValuesType } from '../proposal-detokenization/proposalDetokenization'
+import { CaseStatus } from '../../../contract/cases/case.enums'
+import { withRealValues, RealValuesType } from '../proposalDetokenization/proposalDetokenization'
 import { ProposalChangedError } from './openProposal.errors'
 
 import type { CaseRecord } from '../../cases'
 import type { Proposal } from '../../../contract/gateway/proposal.types'
-import type { DetokenizeFailure } from '../proposal-detokenization/proposalDetokenization'
+import type { DetokenizeFailure } from '../proposalDetokenization/proposalDetokenization'
 import type { StoredProposal } from './proposal.repository'
 
 /** Tag of `OpenProposal`, which `openProposal` returns beside a `DetokenizeFailure`. */

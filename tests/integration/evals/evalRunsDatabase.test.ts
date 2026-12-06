@@ -12,7 +12,7 @@ import { EvalConfig, EvalFixtureSet, EvalScenario, evalRunSchema } from '../../.
 import { TestDatabases } from '../ledger/testDatabase'
 
 import type { EvalBatch } from '../../../src/evals/evalRunner'
-import type { ScriptedScenario } from '../../../src/evals/pipeline/scripted-model/scriptedModel'
+import type { ScriptedScenario } from '../../../src/evals/pipeline/scriptedModel/scriptedModel'
 
 const databaseUrl = process.env['DATABASE_URL'] ?? 'postgres://app:app@localhost:5432/app'
 const FIXTURE_COUNT = 41

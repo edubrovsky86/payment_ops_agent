@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { evidenceFixture } from '../../../__tests__/evidenceFixture'
 import { checkCaseTakesProposal, decideSubmission } from '../submissionDecision'
 import { ConflictError } from '../../../../../contract/errors/app.errors'
-import { CaseRoute, CaseStatus, FixAction } from '../../../../../contract/cases/caseEnums.consts'
+import { CaseRoute, CaseStatus, FixAction } from '../../../../../contract/cases/case.enums'
 import { proposalSchema } from '../../../../../contract/gateway/proposal.types'
 import { Role } from '../../../../../contract/auth/session.types'
 

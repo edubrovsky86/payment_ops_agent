@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
-import { CaseRoute } from '../../contract/cases/caseEnums.consts'
+import { CaseRoute } from '../../contract/cases/case.enums'
 import { EvalGatewayDecision } from '../../contract/api/evalApi'
 import { proposalSchema } from '../../contract/gateway/proposal.types'
-import { FixtureCategory } from './fixtures/eval-fixture/evalFixture.types'
+import { FixtureCategory } from './fixtures/evalFixture/evalFixture.types'
 
 import type { EvalConfig, EvalFixtureSet, EvalScenario } from '../../contract/api/evalApi'
 import type { EvalBatch } from './evalRunner'

@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { proposalResponse, toolUseResponse } from '../../../src/agent/__tests__/agentTestSupport'
-import { CaseProcessor } from '../../../src/case-processor/caseProcessor'
-import { createCaseRouter } from '../../../src/case-processor/wiring'
+import { CaseProcessor } from '../../../src/caseProcessor/caseProcessor'
+import { createCaseRouter } from '../../../src/caseProcessor/wiring'
 import { createLogger } from '../../../src/logger/logger'
-import { parseStablecoinScenario } from '../../../src/rails/stablecoin-sim/stablecoinScenario'
+import { parseStablecoinScenario } from '../../../src/rails/stablecoinSim/stablecoinScenario'
 import { MockLlmClient } from '../../../src/testing/mocks/mockLlmClient'
 import {
   caseOf,

@@ -1,4 +1,4 @@
-import { CaseStatus } from '../../contract/cases/caseEnums.consts'
+import { CaseStatus } from '../../contract/cases/case.enums'
 import { CASE_STATUS_LABEL } from './labels/caseLabels'
 import { Badge, type BadgeTone } from './ui/Badge'
 

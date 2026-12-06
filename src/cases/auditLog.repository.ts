@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { AuditDecision, FixAction } from '../../contract/cases/caseEnums.consts'
+import { AuditDecision, FixAction } from '../../contract/cases/case.enums'
 import { proposalIdSchema } from '../../contract/ids/entityIds.types'
 
 import type { Database } from '../db'

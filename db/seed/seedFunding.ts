@@ -1,6 +1,6 @@
-import { LedgerRepository } from '../../src/ledger/ledger-repository/ledger.repository'
+import { LedgerRepository } from '../../src/ledger/ledgerRepository/ledger.repository'
 import { accountIdSchema } from '../../contract/ids/entityIds.types'
-import { LedgerReason } from '../../contract/ledger/ledgerEnums.consts'
+import { LedgerReason } from '../../contract/ledger/ledger.enums'
 import { Currency } from '../../contract/money/currency'
 import { toMinorUnits } from '../../contract/money/minorUnits'
 import { CUSTOMER_ACCOUNTS, FUNDING_ACCOUNTS } from './seedAccounts'

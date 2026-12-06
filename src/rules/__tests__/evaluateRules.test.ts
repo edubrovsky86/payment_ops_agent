@@ -3,15 +3,15 @@ import { describe, expect, it } from 'vitest'
 
 import { SAMPLE_SANCTIONS_LIST } from '../../screening/sanctionsList.consts'
 import { REASON_CODES_BY_RAIL, reasonCodeSchema } from '../../../contract/rails/reasonCodes'
-import { CaseRoute } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute } from '../../../contract/cases/case.enums'
 import { evidenceBundleSchema } from '../../../contract/cases/evidenceBundle.types'
 import { proposalSchema } from '../../../contract/gateway/proposal.types'
-import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY } from '../evaluate-rules/findSettledDuplicate'
-import { RouteReason } from '../evaluate-rules/rulesOutcome.types'
-import { decideRoute, evaluateRules } from '../evaluate-rules/evaluateRules'
+import { DUPLICATE_WINDOW_DAYS, MS_PER_DAY } from '../evaluateRules/findSettledDuplicate'
+import { RouteReason } from '../evaluateRules/rulesOutcome.types'
+import { decideRoute, evaluateRules } from '../evaluateRules/evaluateRules'
 import type { ReasonCode } from '../../../contract/rails/reasonCodes'
 import type { EvidenceBundle } from '../../../contract/cases/evidenceBundle.types'
-import type { RulesOutcome } from '../evaluate-rules/rulesOutcome.types'
+import type { RulesOutcome } from '../evaluateRules/rulesOutcome.types'
 
 interface PaymentOverrides {
   readonly id?: string

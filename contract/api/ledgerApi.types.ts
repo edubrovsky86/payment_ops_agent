@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields.types'
-import { AccountKind, LedgerReason } from '../ledger/ledgerEnums.consts'
+import { AccountKind, LedgerReason } from '../ledger/ledger.enums'
 import { accountIdSchema, caseIdSchema, transactionIdSchema } from '../ids/entityIds.types'
 import { currencySchema } from '../money/currency'
 import { minorUnitsSchema } from '../money/minorUnits'

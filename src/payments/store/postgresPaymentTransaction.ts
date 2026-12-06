@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { sql } from 'kysely'
 import { PaymentStatus } from '../../../contract/payments/payment.types'
-import { CaseStatus } from '../../../contract/cases/caseEnums.consts'
+import { CaseStatus } from '../../../contract/cases/case.enums'
 import { toPartyColumns } from './paymentPartyColumns'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { PaymentNotFoundError } from '../payment.errors'

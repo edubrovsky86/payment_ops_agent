@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { NotFoundError } from '../../contract/errors/app.errors'
 import { EvalConfig, EvalFixtureSet, EvalScenario } from '../../contract/api/evalApi'
-import { FixtureCategory } from './fixtures/eval-fixture/evalFixture.types'
+import { FixtureCategory } from './fixtures/evalFixture/evalFixture.types'
 import { NO_MODEL } from './evalRunner'
 import { byCategorySchema, storedGradesSchema, storedOutcomeSchema } from './storedEvalRun.types'
 

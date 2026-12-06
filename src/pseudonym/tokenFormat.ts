@@ -1,5 +1,5 @@
 import { assertNever } from '../../contract/errors/assertNever'
-import { foldValue } from './detection/text-folding/textFolding'
+import { foldValue } from './detection/textFolding/textFolding'
 
 /** What a token stands for. Stored in no database: tokens only exist in prompts and proposals. */
 export const TokenKind = {

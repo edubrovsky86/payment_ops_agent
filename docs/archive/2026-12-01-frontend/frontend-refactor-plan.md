@@ -62,7 +62,7 @@ Phase 1 is shared ground (tooling, the kit, the shell, route moves), so it runs 
 - `Box`, `Stack`, `Text`, `Strong`, `Code`, `List`, `Landmarks`, `Form`, `DescriptionList` and `Disclosure` **stay as they are for now** (marked deprecated in TSDoc). Phase 2 inlines their uses, and Phase 3 deletes them.
 
 **1d. Shell and routes**
-- `app/(signed-in)/` route group:
+- `app/(signedIn)/` route group:
   - `layout.tsx` renders `AppShell` once, with a metadata title template, and pages stop wrapping themselves in `AppShell`.
   - `loading.tsx`.
   - `metadata` on every page, with `generateMetadata` for the case reference.
@@ -82,9 +82,9 @@ Each part does the same things to the directories it owns:
 
 | Part | Owns | Notable |
 |---|---|---|
-| **A. Cases** | `app/(signed-in)/cases/**` | The largest (14 components, 5 hooks). Stories with `play` for `ApprovalControls` (Reject disabled until a note is typed; Approve shows its blocked reason; sending, then recorded; failure alert), `ProposalEditor` (fields follow the action; invalid shows an alert) and `CustomerReplyForm`. Fetch the case's transactions in parallel with the case. |
-| **B. Overview and login** | `app/(signed-in)/page.tsx` + `overview/**`, `app/login/**` | `LoginForm` moves to a form action. `DemoBatchControl` uses `useTransition`. |
-| **C. Evals, ledger and audit** | `app/(signed-in)/evals/**`, `ledger/**`, `audit/**` | Mostly tables and panels. `EvalsSection` uses `settleCall`. |
+| **A. Cases** | `app/(signedIn)/cases/**` | The largest (14 components, 5 hooks). Stories with `play` for `ApprovalControls` (Reject disabled until a note is typed; Approve shows its blocked reason; sending, then recorded; failure alert), `ProposalEditor` (fields follow the action; invalid shows an alert) and `CustomerReplyForm`. Fetch the case's transactions in parallel with the case. |
+| **B. Overview and login** | `app/(signedIn)/page.tsx` + `overview/**`, `app/login/**` | `LoginForm` moves to a form action. `DemoBatchControl` uses `useTransition`. |
+| **C. Evals, ledger and audit** | `app/(signedIn)/evals/**`, `ledger/**`, `audit/**` | Mostly tables and panels. `EvalsSection` uses `settleCall`. |
 
 ### Phase 3: cleanup (sequential)
 

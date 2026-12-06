@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { CUSTOMER_REPLY_DESCRIPTION, describeOpening, draftCase, withCustomerReply } from '../caseDraft'
-import { decideRoute } from '../../rules/evaluate-rules/evaluateRules'
+import { decideRoute } from '../../rules/evaluateRules/evaluateRules'
 import { SAMPLE_SANCTIONS_LIST } from '../../screening/sanctionsList.consts'
 import { SepaReasonCode } from '../../../contract/rails/reasonCodes'
-import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute, CaseStatus } from '../../../contract/cases/case.enums'
 import {
   caseIdSchema,
   accountIdSchema,

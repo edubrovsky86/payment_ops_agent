@@ -14,7 +14,7 @@ import {
 } from './reversalHarness'
 import { ANA, BEN, CY } from './gatewayHarness'
 
-import { LedgerReason } from '../../../contract/ledger/ledgerEnums.consts'
+import { LedgerReason } from '../../../contract/ledger/ledger.enums'
 import { accountIdSchema } from '../../../contract/ids/entityIds.types'
 import { Currency } from '../../../contract/money/currency'
 import { toMinorUnits } from '../../../contract/money/minorUnits'

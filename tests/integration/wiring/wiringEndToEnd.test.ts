@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 
-import { createCaseRouter } from '../../../src/case-processor/wiring'
-import { AGENT_NOT_CONFIGURED_REASON } from '../../../src/case-processor/caseRouting.service'
+import { createCaseRouter } from '../../../src/caseProcessor/wiring'
+import { AGENT_NOT_CONFIGURED_REASON } from '../../../src/caseProcessor/caseRouting.service'
 import { MAX_CUSTOMER_REPLY_LENGTH } from '../../../contract/api/caseActionApi.types'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 import { createLogger } from '../../../src/logger/logger'

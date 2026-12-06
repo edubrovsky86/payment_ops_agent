@@ -5,7 +5,7 @@ import { REVERSAL_APPROVALS_REQUIRED, ReversalRefusalCode } from '../reversalPol
 import { ReversalOutcomeType } from '../reversalOutcome.types'
 import { PolicyActorType } from '../../policy/policyActor'
 import { ApprovalDecision } from '../../../../contract/gateway/proposal.types'
-import { ReversalRequestStatus } from '../../../../contract/ledger/ledgerEnums.consts'
+import { ReversalRequestStatus } from '../../../../contract/ledger/ledger.enums'
 import { Role } from '../../../../contract/auth/session.types'
 import { ConflictError } from '../../../../contract/errors/app.errors'
 import { reversalRequestIdSchema, transactionIdSchema } from '../../../../contract/ids/entityIds.types'

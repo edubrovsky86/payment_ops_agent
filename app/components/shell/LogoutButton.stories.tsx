@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn } from 'storybook/test'
 
 import { mockApiClient } from '../../../.storybook/mockApiClient'
-import { ApiError } from '../../api-client/api.errors'
+import { ApiError } from '../../apiClient/api.errors'
 import { LogoutButton } from './LogoutButton'
 
 /** The status the API answers when it cannot end the session. */

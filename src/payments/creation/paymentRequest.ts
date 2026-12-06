@@ -1,5 +1,5 @@
 import { ValidationError } from '../../../contract/errors/app.errors'
-import { AccountKind } from '../../../contract/ledger/ledgerEnums.consts'
+import { AccountKind } from '../../../contract/ledger/ledger.enums'
 import { RailName } from '../../../contract/rails/railTypes'
 import { Currency } from '../../../contract/money/currency'
 

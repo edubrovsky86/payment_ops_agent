@@ -1,6 +1,6 @@
 import { RAIL_ACCOUNT_SUFFIX } from '../../ledger'
 import { RailName } from '../../../contract/rails/railTypes'
-import { CaseRoute } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute } from '../../../contract/cases/case.enums'
 import { hiddenRouteFor } from '../roleAccess'
 
 import type { CaseStore } from '../../cases'

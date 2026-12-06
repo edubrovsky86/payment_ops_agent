@@ -1,37 +1,24 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { useFormStatus } from 'react-dom'
 
 import { MAX_DISPLAY_NAME_LENGTH, Role } from '../../contract/auth/session.types'
 import { AlertRegion } from '../components/ui/AlertRegion'
-import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'
 import { Fieldset } from '../components/ui/Fieldset'
-import { Radio } from '../components/ui/form-controls/Radio'
-import { TextInput } from '../components/ui/form-controls/TextInput'
+import { Radio } from '../components/ui/formControls/Radio'
+import { TextInput } from '../components/ui/formControls/TextInput'
 import { ROLE_LABEL } from '../components/shell/roleLabels.consts'
 import { LoginStateType, preselectedRole } from './loginState'
+import { SignInButton } from './SignInButton'
 import { useLogin } from './useLogin'
 
 /** The labels of the form's controls and the name's hint. */
-const LABEL = { role: 'Role', displayName: 'Display name', signIn: 'Sign in' } as const
+const LABEL = { role: 'Role', displayName: 'Display name' } as const
 const NAME_HINT = 'Enter a name to sign in.'
 
 /** Every role with its label, as radio choices. */
 const ROLE_OPTIONS = Object.values(Role).map((value) => ({ value, label: ROLE_LABEL[value] }))
-
-/** The submit button, disabled while the sign-in runs. `describedBy` is the id of the hint that says what it needs. */
-function SignInButton({ disabled, describedBy }: { disabled: boolean; describedBy: string }) {
-  const { pending } = useFormStatus()
-  const busy = disabled || pending
-
-  return (
-    <Button type="submit" variant="primary" disabled={busy} aria-describedby={describedBy}>
-      {LABEL.signIn}
-    </Button>
-  )
-}
 
 /**
  * Role picker, display name and a sign-in button. A form action resets the form when it ends, so after a failure the

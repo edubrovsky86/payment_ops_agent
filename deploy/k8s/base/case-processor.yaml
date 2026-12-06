@@ -1,5 +1,5 @@
 # The case processor. Several replicas are safe: cases are claimed with FOR UPDATE SKIP LOCKED and a lease, and every
-# status change is conditional on holding it (src/case-processor/README.md).
+# status change is conditional on holding it (src/caseProcessor/README.md).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -47,7 +47,7 @@ spec:
       containers:
         - name: case-processor
           image: payment-ops-agent
-          command: ['node', '--import', 'tsx', 'src/case-processor/main.ts']
+          command: ['node', '--import', 'tsx', 'src/caseProcessor/main.ts']
           ports:
             - { name: health, containerPort: 9090 }
           envFrom:

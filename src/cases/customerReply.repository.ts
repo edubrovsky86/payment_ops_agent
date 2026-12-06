@@ -4,7 +4,7 @@ import { AuditLogRepository } from './auditLog.repository'
 import { CUSTOMER_REPLY_DESCRIPTION, withCustomerReply } from './caseDraft'
 import { CaseRepository } from './case.repository'
 import { ConflictError, NotFoundError } from '../../contract/errors/app.errors'
-import { AuditDecision, CaseStatus } from '../../contract/cases/caseEnums.consts'
+import { AuditDecision, CaseStatus } from '../../contract/cases/case.enums'
 import { evidenceBundleSchema } from '../../contract/cases/evidenceBundle.types'
 
 import type { Database } from '../db'

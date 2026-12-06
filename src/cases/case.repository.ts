@@ -2,7 +2,7 @@ import { sql } from 'kysely'
 import { z } from 'zod'
 
 import { assertLease, assertTransition, restartsAttempts } from './caseTransitions'
-import { CaseRoute, CaseStatus } from '../../contract/cases/caseEnums.consts'
+import { CaseRoute, CaseStatus } from '../../contract/cases/case.enums'
 import { caseIdSchema, paymentIdSchema } from '../../contract/ids/entityIds.types'
 import { evidenceBundleSchema } from '../../contract/cases/evidenceBundle.types'
 import { CaseListSort } from '../../contract/api/caseListApi.types'

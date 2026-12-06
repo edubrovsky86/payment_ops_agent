@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { CaseStatus } from '../cases/caseEnums.consts'
+import { CaseStatus } from '../cases/case.enums'
 import { currencySchema } from '../money/currency'
 import { minorUnitsSchema } from '../money/minorUnits'
 import { RailName } from '../rails/railTypes'

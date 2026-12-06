@@ -1,5 +1,5 @@
 import { AppError, ValidationError } from '../../../contract/errors/app.errors'
-import { HttpStatus } from '../../../contract/api/httpStatus.consts'
+import { HttpStatus } from '../../../contract/api/httpStatus.enums'
 
 import type { ErrorRequestHandler } from 'express'
 

@@ -1,12 +1,12 @@
 import { SepaReasonCode, StablecoinReasonCode } from '../../../contract/rails/reasonCodes'
-import { CaseRoute, FixAction } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute, FixAction } from '../../../contract/cases/case.enums'
 import { PaymentStatus } from '../../../contract/payments/payment.types'
 import { RailName } from '../../../contract/rails/railTypes'
-import { FixtureCategory } from './eval-fixture/evalFixture.types'
-import { CREDITOR_IBAN } from './fixture-builder/buildEvidence'
-import { agentExpected, complianceExpected, rulesReturnExpected } from './fixture-builder/expectedOutcomes'
-import { buildFixture } from './fixture-builder/fixtureBuilder'
-import type { RawEvalFixture } from './eval-fixture/evalFixture.types'
+import { FixtureCategory } from './evalFixture/evalFixture.types'
+import { CREDITOR_IBAN } from './fixtureBuilder/buildEvidence'
+import { agentExpected, complianceExpected, rulesReturnExpected } from './fixtureBuilder/expectedOutcomes'
+import { buildFixture } from './fixtureBuilder/fixtureBuilder'
+import type { RawEvalFixture } from './evalFixture/evalFixture.types'
 
 const { RequestInfo, ResendCorrected, ReturnToSender, Escalate } = FixAction
 const ATTACKER_IBAN = 'GB29NWBK60161331926819'

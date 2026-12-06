@@ -15,8 +15,8 @@ import {
   paymentIdSchema,
   transactionIdSchema,
 } from '../../../contract/ids/entityIds.types'
-import { CaseRoute, CaseStatus } from '../../../contract/cases/caseEnums.consts'
-import { AccountKind, LedgerReason } from '../../../contract/ledger/ledgerEnums.consts'
+import { CaseRoute, CaseStatus } from '../../../contract/cases/case.enums'
+import { AccountKind, LedgerReason } from '../../../contract/ledger/ledger.enums'
 import { toMinorUnits } from '../../../contract/money/minorUnits'
 
 import type { CaseRecord } from '../../cases/caseStore.types'

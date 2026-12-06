@@ -6,7 +6,7 @@ import type { Logger } from '../../logger'
 import type { Clock } from '../../clock'
 import type { PaymentId } from '../../../contract/ids/entityIds.types'
 import type { PaymentService } from '../creation/payment.service'
-import type { RailEventService } from '../rail-events/railEvent.service'
+import type { RailEventService } from '../railEvents/railEvent.service'
 import type { MalformedInboundEvent, PaymentStore, PendingInboundEvent } from '../paymentStore.types'
 
 /**

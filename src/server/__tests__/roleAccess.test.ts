@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { canSeeRoute, hiddenRouteFor } from '../roleAccess'
-import { CaseRoute } from '../../../contract/cases/caseEnums.consts'
+import { CaseRoute } from '../../../contract/cases/case.enums'
 import { Role } from '../../../contract/auth/session.types'
 
 describe('canSeeRoute', () => {

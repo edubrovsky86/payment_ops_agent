@@ -7,7 +7,7 @@ import type { RailInstruction } from '../../../rails/rail.types'
 import type { RailEvent } from '../../../rails/railEvent.types'
 import { RefusalReason } from '../../../rails/rail.types'
 import { createSystemClock } from '../../../clock/clock'
-import { AccountKind, LedgerReason } from '../../../../contract/ledger/ledgerEnums.consts'
+import { AccountKind, LedgerReason } from '../../../../contract/ledger/ledger.enums'
 import { RailName } from '../../../../contract/rails/railTypes'
 import {
   accountIdSchema,

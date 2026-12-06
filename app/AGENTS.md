@@ -4,8 +4,8 @@ React 19 with the Next.js App Router, served by Express, styled with Tailwind CS
 
 ## Data
 
-- **Pages stay thin and get data from `/api`** through the typed client in `app/api-client/`. Server Components call it on the server and forward the session cookie. No Next route handlers or Server Actions.
-- **Import only `contract/`**, never `src/`: Next bundles `app/` separately, so a service import would create a second database pool. The one exception is `app/api-client/serverApiClient.ts`, which reads `src/config/env`.
+- **Pages stay thin and get data from `/api`** through the typed client in `app/apiClient/`. Server Components call it on the server and forward the session cookie. No Next route handlers or Server Actions.
+- **Import only `contract/`**, never `src/`: Next bundles `app/` separately, so a service import would create a second database pool. The one exception is `app/apiClient/serverApiClient.ts`, which reads `src/config/env`.
 - **Parse API responses and form input with Zod.** Business rules stay in `src/`, not in components.
 - **Show money from minor units through `formatMoney`**, never a JS `number`.
 - **No optimistic updates for decisions that move money.** After a mutation, `router.refresh()` shows what the gateway decided.
@@ -22,14 +22,14 @@ Build bottom up (kit component, feature component, page), each checked in Storyb
 ## Components
 
 - **Server Components by default.** `'use client'` only for state, effects, browser APIs or event handlers the component attaches itself; keep those small and low in the tree.
-- **Signed-in pages live in the `(signed-in)` route group**, whose `layout.tsx`, `loading.tsx` and `error.tsx` keep the shell. Every page exports `metadata` with a title.
+- **Signed-in pages live in the `(signedIn)` route group**, whose `layout.tsx`, `loading.tsx` and `error.tsx` keep the shell. Every page exports `metadata` with a title.
 - **Slow data doesn't hold the page.** Wrap each slow section in `<Suspense>`, start independent fetches before awaiting, and wrap per-request reads used in several places (the session) in `React.cache`. Every list view has loading, empty and error states.
 - **Semantic HTML plus a small kit.** Feature components write semantic HTML styled with utilities, choosing elements for meaning. `app/components/ui/` holds what adds behaviour, accessibility wiring or a shared look; use it instead of the raw elements it wraps.
 - **Kit components accept the native props of their element** (`ComponentProps<'button'>`), spread them, and take `ref` as a prop (no `forwardRef`). A `Button` always has an explicit `type`. A disabled `Button` stays focusable (`aria-disabled`), ignores activation, and points `aria-describedby` at the reason.
 - **Dialogs, menus, comboboxes and tabs** use a headless library (React Aria Components or Radix UI) wrapped in a `ui/` component. Don't hand-roll focus management.
-- **One component per file**, named after it (`ApproveStep.tsx` exports `ApproveStep`), with its props type and what only it uses above it. A parent and the sub-components split out of it share a directory named for the parent (`review/decision-panel/`).
+- **One component per file**, named after it (`ApproveStep.tsx` exports `ApproveStep`), with its props type and what only it uses above it. A parent and the sub-components split out of it share a directory named for the parent (`review/decisionPanel/`).
 - **A component does one thing.** Split it when it mixes data loading, state and layout. Prefer composition (`children`, slots) to boolean props. More than 3 props, or two of the same type, take one typed props object.
-- **Components are small.** Break out each part with its own concern into its own component and file: a table's header and its row are `AuditTableHead` and `AuditTableRow`, grouped with `AuditTable` in `audit-table/`. A part rendered only inside feature components (a row, a cell, a section) is covered by their stories and needs none of its own.
+- **Components are small.** Break out each part with its own concern into its own component and file: a table's header and its row are `AuditTableHead` and `AuditTableRow`, grouped with `AuditTable` in `auditTable/`. A part rendered only inside feature components (a row, a cell, a section) is covered by their stories and needs none of its own.
 - **JSX shows names, not computation.** Compute values (function calls, lookups, ternaries and `??` that pick a value, template strings, handlers) into named consts above the `return` and render `<Cell>{action}</Cell>`, not `<Cell>{row.action ? FIX_ACTION_LABEL[row.action] : '-'}</Cell>`. Fixed text (headers, captions, placeholders) is a module-level const above the component; a set of them is an `as const` list or map (`AUDIT_COLUMNS`). No conditionals in the returned JSX either: an element shown or chosen by a condition is a named const above the `return` (`const networkField = onStablecoin ? <Field …/> : null`, rendered as `{networkField}`), or its own component when it is more than a few lines. Inline are fine: `.map` over a list, and props passed through.
 - **Typed props** with branded types for ids and amounts.
 - **Extract on the third use**, or the second if it carries behaviour or accessibility wiring. Search for an existing one first.

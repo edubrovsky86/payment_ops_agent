@@ -5,7 +5,7 @@ import { LlmRole, LlmStopReason } from '../llmClient.types'
 import type { LlmRequest } from '../llmClient.types'
 import { AGENT_EFFORT, AnthropicLlmClient, MAX_OUTPUT_TOKENS } from '../anthropicLlmClient'
 import { LlmResponseError } from '../anthropicLlmClient.errors'
-import { SUBMIT_PROPOSAL_TOOL } from '../proposal-parser/submitProposalTool'
+import { SUBMIT_PROPOSAL_TOOL } from '../proposalParser/submitProposalTool'
 
 const MODEL = 'claude-test'
 

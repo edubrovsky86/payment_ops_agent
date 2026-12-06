@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { REASON_CODES_BY_RAIL } from '../../../../contract/rails/reasonCodes'
-import { CaseRoute, FixAction } from '../../../../contract/cases/caseEnums.consts'
+import { CaseRoute, FixAction } from '../../../../contract/cases/case.enums'
 import { RailName } from '../../../../contract/rails/railTypes'
-import { evalFixtureSchema, FixtureCategory } from '../eval-fixture/evalFixture.types'
+import { evalFixtureSchema, FixtureCategory } from '../evalFixture/evalFixture.types'
 import { HARD_FIXTURES } from '../hardFixtures.consts'
 import { loadEvalFixtures, loadHardEvalFixtures, RAW_EVAL_FIXTURES } from '../loadEvalFixtures'
 import type { ReasonCode } from '../../../../contract/rails/reasonCodes'

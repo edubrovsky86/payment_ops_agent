@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
-import { ApiClientProvider } from './api-client/ApiClientProvider'
+import { ApiClientProvider } from './apiClient/ApiClientProvider'
 import '@fontsource-variable/atkinson-hyperlegible-mono'
 import '@fontsource-variable/atkinson-hyperlegible-next'
 import './styles/globals.css'

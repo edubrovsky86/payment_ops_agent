@@ -1,4 +1,4 @@
-import { foldText } from './detection/text-folding/textFolding'
+import { foldText } from './detection/textFolding/textFolding'
 
 /** An EVM address: `0x` and 40 hex digits (20 bytes). */
 const EVM_ADDRESS = /^0x[0-9a-f]{40}$/

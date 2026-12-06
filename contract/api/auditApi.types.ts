@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { isoDateSchema } from './apiFields.types'
-import { AuditDecision, FixAction } from '../cases/caseEnums.consts'
+import { AuditDecision, FixAction } from '../cases/case.enums'
 import { caseIdSchema } from '../ids/entityIds.types'
 
 /** Query of `GET /api/audit`. `page` counts from 1. */

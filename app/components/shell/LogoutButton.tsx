@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
-import { describeError } from '../../api-client/failedCall'
-import { useApiClient } from '../../api-client/useApiClient'
+import { describeError } from '../../apiClient/failedCall'
+import { useApiClient } from '../../apiClient/useApiClient'
 import { AlertRegion } from '../ui/AlertRegion'
 import { Button } from '../ui/Button'
 
