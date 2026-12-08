@@ -95,7 +95,7 @@ jobs:
         with:
           version: v0.33.0
           install_only: true
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - name: Render the production overlay
         run: kubectl kustomize deploy/k8s/overlays/production > /dev/null
       - name: Deploy to kind and smoke test
